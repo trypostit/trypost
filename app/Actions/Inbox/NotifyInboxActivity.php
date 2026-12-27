@@ -24,7 +24,7 @@ class NotifyInboxActivity
 
     public static function execute(): int
     {
-        $platforms = Platform::inboxValues();
+        $platforms = Platform::inboxNetworkValues();
 
         if ($platforms === []) {
             return 0;

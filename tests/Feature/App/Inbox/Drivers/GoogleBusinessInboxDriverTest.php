@@ -356,7 +356,7 @@ test('the review list is read page after page until a page reaches the watermark
 test('a reply Google refuses fails and can be sent again', function (int $status, string $reason) {
     Queue::fake();
     switchInbox(true);
-    $account = SocialAccount::factory()->googleBusiness()->withInboxScopes()->create(['token_expires_at' => now()->addHour()]);
+    $account = SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create(['token_expires_at' => now()->addHour()]);
     $review = pendingGoogleReply($account, 'r1')->parent;
     Http::fake(["{$this->api}/{$this->location}/reviews/r1/reply" => Http::response(['error' => ['code' => $status, 'status' => $reason]], $status)]);
     Exceptions::fake();

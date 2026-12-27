@@ -64,7 +64,7 @@ test('a channel without an inbox or of another workspace has no inbox page', fun
 ]);
 
 test('a channel inbox shows only the tabs its channel has', function () {
-    $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $this->workspace->id]);
+    $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->workspace->id]);
     InboxConversation::factory()->create(['workspace_id' => $this->workspace->id, 'social_account_id' => $youtube->id, 'kind' => ConversationKind::Comment]);
 
     $this->actingAs($this->user)->get(route('app.channels.inbox', $youtube))
@@ -72,7 +72,7 @@ test('a channel inbox shows only the tabs its channel has', function () {
 });
 
 test('a channel inbox keeps the messages tab of a channel that has not granted it, so it can ask for the permission', function () {
-    $x = SocialAccount::factory()->x()->withInboxScopes()->create(['workspace_id' => $this->workspace->id]);
+    $x = SocialAccount::factory()->x()->withInboxCommentScopes()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.channels.inbox', $x))
         ->assertInertia(fn (AssertableInertia $page) => $page

@@ -24,7 +24,7 @@ beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     Sleep::fake();
     $this->graph = config('trypost.platforms.threads.graph_api');
-    $this->account = SocialAccount::factory()->threads()->withInboxScopes()->create([
+    $this->account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create([
         'platform_user_id' => 'threads-user-1',
         'username' => 'brand',
         'token_expires_at' => now()->addDays(30),

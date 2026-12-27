@@ -169,7 +169,7 @@ class InboxConversationController extends Controller
     {
         $drivers = app(InboxDrivers::class);
         $channels = $workspace->socialAccounts()
-            ->whereIn('platform', Platform::inboxValues())
+            ->whereIn('platform', Platform::inboxNetworkValues())
             ->when(filled($channelIds), fn (Builder $query) => $query->whereKey($channelIds))
             ->get(['id', 'platform']);
 

@@ -33,7 +33,7 @@ beforeEach(function () {
 
 function facebookInboxChannel(): SocialAccount
 {
-    return SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    return SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
 }
 
 function failCommentSync(SocialAccount $account, array $error, int $status = 403): InboxSyncState
@@ -71,9 +71,9 @@ test('a Meta permission error while reading comments is read by its code', funct
 
 dataset('meta comment channels', [
     'facebook' => [fn (): SocialAccount => facebookInboxChannel()],
-    'instagram' => [fn (): SocialAccount => SocialAccount::factory()->instagram()->withInboxScopes()->create(['token_expires_at' => null])],
-    'instagram via facebook' => [fn (): SocialAccount => SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create(['token_expires_at' => null])],
-    'threads' => [fn (): SocialAccount => SocialAccount::factory()->threads()->withInboxScopes()->create(['token_expires_at' => null])],
+    'instagram' => [fn (): SocialAccount => SocialAccount::factory()->instagram()->withInboxCommentScopes()->create(['token_expires_at' => null])],
+    'instagram via facebook' => [fn (): SocialAccount => SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['token_expires_at' => null])],
+    'threads' => [fn (): SocialAccount => SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['token_expires_at' => null])],
 ]);
 
 test('a publications list refusing the token marks the channel expired and counts no sync failure', function (Closure $channel) {

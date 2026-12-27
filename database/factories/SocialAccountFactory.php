@@ -113,10 +113,10 @@ class SocialAccountFactory extends Factory
 
     public function withDirectMessageScopes(): static
     {
-        return $this->withInboxScopes()->withInboxTabScopes(InboxTab::Messages);
+        return $this->withInboxCommentScopes()->withInboxTabScopes(InboxTab::Messages);
     }
 
-    public function withInboxScopes(): static
+    public function withInboxCommentScopes(): static
     {
         return $this->withInboxTabScopes(InboxTab::Comments);
     }

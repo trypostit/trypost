@@ -179,7 +179,7 @@ test('a workspace with a comment channel keeps the view toggle and comment wordi
 });
 
 test('a reviews-only channel with nothing yet speaks of reviews and offers no post to write', function () {
-    $empty = SocialAccount::factory()->googleBusiness()->withInboxScopes()->create(['workspace_id' => $this->location->workspace_id, 'username' => 'Second Cafe']);
+    $empty = SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create(['workspace_id' => $this->location->workspace_id, 'username' => 'Second Cafe']);
 
     $page = visit(route('app.channels.inbox', $empty));
 

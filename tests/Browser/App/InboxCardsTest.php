@@ -250,7 +250,7 @@ test('a comment the channel hid on the network shows the hidden icon with what i
 });
 
 test('an instagram channel lists its posts as full cards, and a video without a still shows its first frame', function () {
-    $instagram = SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $instagram = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
     $post = Post::factory()->forAccount($instagram)->published()->create([
         'content' => 'Reel caption',
         'media' => [['id' => 'v1', 'url' => 'https://cdn.example.test/reel.mp4', 'type' => 'video', 'mime_type' => 'video/mp4']],

@@ -37,7 +37,7 @@ beforeEach(function () {
     switchInbox(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, ImportExternalPostMedia::class]);
     $this->ig = config('trypost.platforms.instagram.graph_api');
-    $this->account = SocialAccount::factory()->instagram()->withInboxScopes()->create([
+    $this->account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create([
         'platform_user_id' => 'app-scoped-1',
         'username' => 'brand',
         'token_expires_at' => now()->addDays(30),
@@ -554,7 +554,7 @@ function postFirstPending(SocialAccount $account, string $postId, string $commen
 
 test('a comment on a Facebook video TryPost lacks reads that post by id and imports it with the video preview', function () {
     $graph = config('trypost.platforms.facebook.graph_api');
-    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     postFirstPending($page, 'page-1_post-9', 'fc1');
     Http::fake([
         "{$graph}/page-1_post-9*" => Http::response([
@@ -581,7 +581,7 @@ test('a comment on a Facebook video TryPost lacks reads that post by id and impo
 
 test('a comment on a Threads post TryPost lacks reads that post by id and imports it', function () {
     $graph = config('trypost.platforms.threads.graph_api');
-    $threads = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]);
+    $threads = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]);
     postFirstPending($threads, 'thread-9', 'tc1');
     Http::fake(["{$graph}/thread-9*" => Http::response([
         'id' => 'thread-9',
@@ -601,8 +601,8 @@ test('a comment on a Threads post TryPost lacks reads that post by id and import
 
 test('a post the network answers without its id or time, or that another account wrote, is not imported and its comments stop waiting', function (string $platform, array $row) {
     $account = match ($platform) {
-        'facebook' => SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]),
-        'threads' => SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]),
+        'facebook' => SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]),
+        'threads' => SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]),
     };
     postFirstPending($account, 'post-9', 'c9');
     $publishedAt = inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO');

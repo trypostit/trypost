@@ -38,7 +38,7 @@ enum InboxTab: string
      */
     public function enabledOn(Platform $platform): bool
     {
-        return collect($this->conversationKinds())->contains(fn (ConversationKind $kind): bool => $platform->inboxKindEnabled($kind));
+        return collect($this->conversationKinds())->contains(fn (ConversationKind $kind): bool => $platform->isInboxKindEnabled($kind));
     }
 
     /** @return list<string> */

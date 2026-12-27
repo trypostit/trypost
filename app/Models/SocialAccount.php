@@ -655,18 +655,18 @@ class SocialAccount extends Model
      */
     public function syncsInbox(): bool
     {
-        if ($this->status !== Status::Connected || ! $this->platform->inboxEnabled()) {
+        if ($this->status !== Status::Connected || ! $this->platform->isInboxEnabled()) {
             return false;
         }
 
-        if (! $this->hasInboxAccess()) {
+        if (! $this->hasInboxCommentAccess()) {
             return false;
         }
 
         return (bool) $this->workspace?->account?->canUseInbox();
     }
 
-    public function hasInboxAccess(): bool
+    public function hasInboxCommentAccess(): bool
     {
         if (! app(InboxDrivers::class)->supportsPlatform($this->platform)) {
             return false;
@@ -683,7 +683,7 @@ class SocialAccount extends Model
     public function hasInboxAccessFor(ConversationKind $kind): bool
     {
         return match ($kind) {
-            ConversationKind::Comment, ConversationKind::Review => $this->hasInboxAccess(),
+            ConversationKind::Comment, ConversationKind::Review => $this->hasInboxCommentAccess(),
             ConversationKind::Mention => $this->hasInboxMentionAccess(),
             ConversationKind::DirectMessage => $this->hasInboxDirectMessageAccess(),
         };
@@ -691,13 +691,13 @@ class SocialAccount extends Model
 
     public function hasInboxMentionAccess(): bool
     {
-        return $this->hasInboxAccess()
+        return $this->hasInboxCommentAccess()
             && ChannelPermissions::grants($this, ChannelPermissions::inboxScopes($this->platform, InboxTab::Mentions));
     }
 
     private function hasInboxDirectMessageAccess(): bool
     {
-        if (! $this->hasInboxAccess()) {
+        if (! $this->hasInboxCommentAccess()) {
             return false;
         }
 
@@ -754,7 +754,7 @@ class SocialAccount extends Model
         return filled($this->x_inbox_enabled_at);
     }
 
-    public function inboxSwitchUnchanged(): bool
+    public function isXInboxStillOn(): bool
     {
         if (! $this->isInboxEnabled()) {
             return false;

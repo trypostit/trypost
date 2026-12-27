@@ -209,7 +209,7 @@ test('the replied count follows the channel filter and never counts a mention', 
 
 test('each inbox channel says whether a reply starts with the mention, and the page carries the backfill days', function () {
     config(['trypost.inbox.backfill_days' => 14]);
-    $facebook = SocialAccount::factory()->facebook()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $facebook = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertInertia(fn ($page) => $page
@@ -585,7 +585,7 @@ test('reading the post comments again around a comment returns the page that hol
 
 test('a workspace whose inbox channels all have reviews only opens the list view', function () {
     Queue::fake();
-    $account = SocialAccount::factory()->googleBusiness()->withInboxScopes()->create();
+    $account = SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create();
     $user = $account->workspace->owner;
     $user->update(['current_workspace_id' => $account->workspace_id]);
 

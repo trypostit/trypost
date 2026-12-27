@@ -18,7 +18,7 @@ class Inbox
      */
     public static function isOn(): bool
     {
-        if (! Platform::inboxModuleEnabled()) {
+        if (! Platform::hasInboxNetworks()) {
             return false;
         }
 

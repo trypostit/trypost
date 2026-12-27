@@ -38,7 +38,7 @@ class ResolveInboxMessages
             ->whereNull('resolved_at')
             ->whereNull('removed_at')
             ->whereHas('conversation', fn (Builder $conversations) => $conversations->where('workspace_id', $workspace->id))
-            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', Platform::inboxValues()));
+            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', Platform::inboxNetworkValues()));
 
         $rootId = $message?->threadRootId();
 

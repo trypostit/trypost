@@ -88,12 +88,12 @@ enum Platform: string
         };
     }
 
-    public static function inboxModuleEnabled(): bool
+    public static function hasInboxNetworks(): bool
     {
-        return filled(self::inboxValues());
+        return filled(self::inboxNetworkValues());
     }
 
-    public function inboxEnabled(): bool
+    public function isInboxEnabled(): bool
     {
         if (! collect(config()->array("trypost.inbox.networks.{$this->value}", []))->containsStrict(true)) {
             return false;
@@ -102,7 +102,7 @@ enum Platform: string
         return app(InboxDrivers::class)->supportsPlatform($this);
     }
 
-    public function inboxKindEnabled(ConversationKind $kind): bool
+    public function isInboxKindEnabled(ConversationKind $kind): bool
     {
         $tab = InboxTab::forKind($kind);
 
@@ -114,20 +114,20 @@ enum Platform: string
     }
 
     /** @return list<string> */
-    public static function inboxValues(): array
+    public static function inboxNetworkValues(): array
     {
         return collect(self::cases())
-            ->filter(fn (self $platform): bool => $platform->inboxEnabled())
+            ->filter(fn (self $platform): bool => $platform->isInboxEnabled())
             ->map(fn (self $platform): string => $platform->value)
             ->values()
             ->all();
     }
 
     /** @return list<string> */
-    public static function inboxValuesFor(ConversationKind $kind): array
+    public static function inboxNetworkValuesFor(ConversationKind $kind): array
     {
-        return collect(self::inboxValues())
-            ->filter(fn (string $value): bool => self::from($value)->inboxKindEnabled($kind))
+        return collect(self::inboxNetworkValues())
+            ->filter(fn (string $value): bool => self::from($value)->isInboxKindEnabled($kind))
             ->values()
             ->all();
     }

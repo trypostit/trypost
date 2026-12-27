@@ -40,7 +40,7 @@ class DispatchInboxSync extends Command
 
     public function handle(InboxDrivers $drivers): int
     {
-        $platforms = Platform::inboxValues();
+        $platforms = Platform::inboxNetworkValues();
 
         if (blank($platforms)) {
             return self::SUCCESS;
@@ -90,7 +90,7 @@ class DispatchInboxSync extends Command
 
     private static function syncAccount(SocialAccount $account, InboxDrivers $drivers): void
     {
-        if (! $account->hasInboxAccess()) {
+        if (! $account->hasInboxCommentAccess()) {
             self::postpone($account, $drivers->supportedKinds($account->platform), now()->addHours(self::NO_ACCESS_RECHECK_HOURS));
 
             return;

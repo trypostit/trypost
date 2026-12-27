@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 beforeEach(function () {
     switchInbox(true);
     $this->graph = config('trypost.platforms.threads.graph_api');
-    $this->account = SocialAccount::factory()->threads()->withInboxScopes()->create([
+    $this->account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create([
         'scopes' => ['threads_basic', 'threads_delete'],
         'token_expires_at' => now()->addDays(30),
     ]);

@@ -56,7 +56,7 @@ beforeEach(function () {
 });
 
 test('a Meta channel has DM access only with every DM scope granted', function () {
-    $account = SocialAccount::factory()->facebook()->withInboxScopes()->create();
+    $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create();
 
     expect($account->hasInboxAccessFor(ConversationKind::DirectMessage))->toBeFalse()
         ->and(app(InboxDrivers::class)->enabledKinds($account))->not->toContain(ConversationKind::DirectMessage);

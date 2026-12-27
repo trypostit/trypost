@@ -190,11 +190,11 @@ test('a reply always targets the top-level comment and spends 50 units', functio
 });
 
 test('a channel without force-ssl has no inbox access', function () {
-    expect($this->account->hasInboxAccess())->toBeTrue();
+    expect($this->account->hasInboxCommentAccess())->toBeTrue();
 
     $this->account->update(['scopes' => ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly']]);
 
-    expect($this->account->fresh()->hasInboxAccess())->toBeFalse();
+    expect($this->account->fresh()->hasInboxCommentAccess())->toBeFalse();
 });
 
 test('a poll reads three pages of threads, a first read twenty, and both stop at a thread older than the backfill', function (?string $cursor, int $pages) {

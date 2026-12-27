@@ -245,7 +245,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
             return false;
         }
 
-        if (! $account->platform->inboxKindEnabled(ConversationKind::DirectMessage) || ! $account->hasInboxAccessFor(ConversationKind::DirectMessage)) {
+        if (! $account->platform->isInboxKindEnabled(ConversationKind::DirectMessage) || ! $account->hasInboxAccessFor(ConversationKind::DirectMessage)) {
             return false;
         }
 
@@ -303,7 +303,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
 
     public function isVisible(): bool
     {
-        return (bool) $this->socialAccount?->platform->inboxKindEnabled($this->kind);
+        return (bool) $this->socialAccount?->platform->isInboxKindEnabled($this->kind);
     }
 
     /**
@@ -314,7 +314,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
      */
     public function scopeVisibleInTab(Builder $query, Workspace $workspace, InboxTab $tab): Builder
     {
-        $platforms = collect(Platform::inboxValues())->filter(fn (string $value): bool => $tab->enabledOn(Platform::from($value)))->values()->all();
+        $platforms = collect(Platform::inboxNetworkValues())->filter(fn (string $value): bool => $tab->enabledOn(Platform::from($value)))->values()->all();
 
         return $query
             ->where('workspace_id', $workspace->id)

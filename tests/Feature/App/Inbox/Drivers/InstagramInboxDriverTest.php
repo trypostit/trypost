@@ -24,7 +24,7 @@ beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->ig = config('trypost.platforms.instagram.graph_api');
     $this->fb = config('trypost.platforms.instagram-facebook.graph_api');
-    $this->account = SocialAccount::factory()->instagram()->withInboxScopes()->create([
+    $this->account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create([
         'platform_user_id' => 'app-scoped-1',
         'username' => 'brand',
         'token_expires_at' => now()->addDays(30),
@@ -298,7 +298,7 @@ test('a reply to a nested reply goes to the top-level comment', function () {
 });
 
 test('facebook login reads and replies on graph.facebook.com and subscribes through the page', function () {
-    $account = SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create([
+    $account = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create([
         'platform_user_id' => '17841400000000002',
         'token_expires_at' => null,
         'meta' => ['page_id' => 'page-1'],
@@ -342,7 +342,7 @@ test('the reply limit is the account limit and mentions are prefilled', function
 });
 
 test('a channel connected through facebook shows a professional commenter picture, asked once per person', function () {
-    $account = SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create(['platform_user_id' => '17841400000000002', 'username' => 'brand', 'token_expires_at' => null, 'meta' => ['page_id' => 'page-1']]);
+    $account = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['platform_user_id' => '17841400000000002', 'username' => 'brand', 'token_expires_at' => null, 'meta' => ['page_id' => 'page-1']]);
     instagramKnownSubject($account);
     Http::preventStrayRequests();
     Http::fake(["{$this->fb}/17841400000000002*" => Http::sequence()
@@ -428,7 +428,7 @@ test('a webhook comment without its id or its media is ignored', function (array
 ]);
 
 test('a commenter picture Instagram cannot answer for now is asked again next time', function () {
-    $account = SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create(['platform_user_id' => '17841400000000002', 'username' => 'brand', 'token_expires_at' => null, 'meta' => ['page_id' => 'page-1']]);
+    $account = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['platform_user_id' => '17841400000000002', 'username' => 'brand', 'token_expires_at' => null, 'meta' => ['page_id' => 'page-1']]);
     instagramKnownSubject($account);
     Sleep::fake();
     Http::fake(["{$this->fb}/17841400000000002*" => Http::sequence()

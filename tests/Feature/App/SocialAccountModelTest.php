@@ -248,7 +248,7 @@ test('hasPostingSchedule is true only when the schedule yields an upcoming slot'
 test('inbox access needs every inbox scope of the platform', function (string $state, array $granted, bool $expected) {
     $account = SocialAccount::factory()->{$state}()->create(['workspace_id' => $this->workspace->id, 'scopes' => $granted]);
 
-    expect($account->hasInboxAccess())->toBe($expected);
+    expect($account->hasInboxCommentAccess())->toBe($expected);
 })->with([
     'instagram without comments' => ['instagram', ['instagram_business_basic'], false],
     'instagram with comments' => ['instagram', ['instagram_business_basic', 'instagram_business_manage_comments'], true],
@@ -263,9 +263,9 @@ test('inbox access needs every inbox scope of the platform', function (string $s
 ]);
 
 test('the inbox scopes factory state grants what the inbox needs', function (string $state) {
-    $account = SocialAccount::factory()->{$state}()->withInboxScopes()->create(['workspace_id' => $this->workspace->id]);
+    $account = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create(['workspace_id' => $this->workspace->id]);
 
-    expect($account->hasInboxAccess())->toBeTrue();
+    expect($account->hasInboxCommentAccess())->toBeTrue();
 })->with(['instagram', 'instagramFacebook', 'facebook', 'threads']);
 
 test('the instagram account id is public for webhook routing', function () {

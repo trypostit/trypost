@@ -45,7 +45,7 @@ class ListInboxMessagesTool extends Tool
 
         $validated = $request->validate([
             'channel_ids' => ['sometimes', 'nullable', 'array'],
-            'channel_ids.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxValues())],
+            'channel_ids.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxNetworkValues())],
             'status' => ['sometimes', Rule::enum(StatusFilter::class)],
             'sort' => ['sometimes', Rule::enum(Sort::class)],
             'range' => ['sometimes', Rule::enum(DateRange::class)],

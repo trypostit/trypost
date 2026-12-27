@@ -150,13 +150,13 @@ class ChannelPermissions
      */
     public static function inboxConnectScopes(Platform $platform): array
     {
-        if (! $platform->inboxEnabled()) {
+        if (! $platform->isInboxEnabled()) {
             return [];
         }
 
         $requirements = collect(self::inboxScopes($platform, InboxTab::Comments))
-            ->when($platform->inboxKindEnabled(ConversationKind::Mention), fn (Collection $scopes): Collection => $scopes->merge(self::inboxScopes($platform, InboxTab::Mentions)))
-            ->when($platform->inboxKindEnabled(ConversationKind::DirectMessage), fn (Collection $scopes): Collection => $scopes->merge(self::inboxScopes($platform, InboxTab::Messages)))
+            ->when($platform->isInboxKindEnabled(ConversationKind::Mention), fn (Collection $scopes): Collection => $scopes->merge(self::inboxScopes($platform, InboxTab::Mentions)))
+            ->when($platform->isInboxKindEnabled(ConversationKind::DirectMessage), fn (Collection $scopes): Collection => $scopes->merge(self::inboxScopes($platform, InboxTab::Messages)))
             ->merge(self::inboxRemovalScopes($platform))
             ->all();
 

@@ -391,7 +391,7 @@ test('an inbox sync spends the same per-host counter as the analytics jobs', fun
 
 test('an inbox sync spends the per-host counter once for each request it sends to that host', function () {
     Queue::fake([SyncInboxAccount::class]);
-    $account = SocialAccount::factory()->mastodon()->withInboxScopes()->create();
+    $account = SocialAccount::factory()->mastodon()->withInboxCommentScopes()->create();
     $instance = $account->mastodon_instance;
     Http::fake();
     $this->mock(MastodonInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])

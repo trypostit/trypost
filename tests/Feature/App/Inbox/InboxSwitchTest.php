@@ -60,9 +60,9 @@ test('with the inbox off, nothing syncs', function (Closure $channel) {
 test('a threads channel connected before mentions were asked for keeps its comments and shows reconnect for mentions', function () {
     Queue::fake();
     switchInbox(true);
-    $account = SocialAccount::factory()->threads()->withInboxScopes()->create();
+    $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create();
 
-    expect($account->hasInboxAccess())->toBeTrue()
+    expect($account->hasInboxCommentAccess())->toBeTrue()
         ->and($account->hasInboxMentionAccess())->toBeFalse()
         ->and(app(InboxDrivers::class)->enabledKinds($account))->toBe([ConversationKind::Comment]);
 });
@@ -71,7 +71,7 @@ test('with one network on, another network of the workspace stays out of the inb
     Queue::fake();
     switchInboxOnlyOn(Platform::Bluesky);
     $bluesky = SocialAccount::factory()->bluesky()->create();
-    $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $bluesky->workspace_id]);
+    $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $bluesky->workspace_id]);
     $user = $bluesky->workspace->owner;
     $user->update(['current_workspace_id' => $bluesky->workspace_id]);
     [$shown, $hidden] = collect([$bluesky, $youtube])->map(function (SocialAccount $account): InboxConversation {

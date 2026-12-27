@@ -430,7 +430,7 @@ test('every header menu opens anchored inside the viewport', function (string $t
 
 test('the channel filter searches, selects every channel and clears them', function () {
     $this->conversation->socialAccount->update(['display_name' => 'Acme Launch']);
-    $second = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'display_name' => 'Zephyr Studio']);
+    $second = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'display_name' => 'Zephyr Studio']);
     $first = $this->conversation->social_account_id;
 
     $page = visit(route('app.inbox.index'));
@@ -461,7 +461,7 @@ test('the channel filter searches, selects every channel and clears them', funct
 
 test('picking two channels lists only their posts', function () {
     $makePost = function (string $subject): InboxConversation {
-        $account = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+        $account = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
         $conversation = InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $this->conversation->workspace_id, 'subject_text' => $subject]);
         InboxMessage::factory()->for($conversation, 'conversation')->create();
         RecountInboxConversation::execute($conversation);
@@ -580,7 +580,7 @@ test('resolving all mentions from the menu leaves comments open', function () {
 
 test('resolving all mentions from a channel inbox leaves the other channels open', function () {
     $mention = inboxMentionThread($this->conversation);
-    $otherChannel = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $otherChannel = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
     $otherMention = inboxMentionThread(InboxConversation::factory()->create(['social_account_id' => $otherChannel->id]));
 
     $page = visit(route('app.channels.inbox.list', ['account' => $this->conversation->social_account_id, 'tab' => 'mentions']));
@@ -598,7 +598,7 @@ test('resolving all mentions from a channel inbox leaves the other channels open
 
 test('on mentions a channel without mentions is shown but cannot be picked', function () {
     inboxMentionThread($this->conversation);
-    $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitFor($page, '@inbox-channel-filter');
@@ -679,7 +679,7 @@ test('resolving older mentions from the menu resolves only the old ones', functi
 
 test('a Threads channel without the mentions permission shows the mentions reconnect banner', function () {
     config()->set('trypost.platforms.threads.oauth_url', '');
-    $threads = SocialAccount::factory()->threads()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'username' => 'brand.threads']);
+    $threads = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'username' => 'brand.threads']);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitForState($page, "@inbox-reconnect-{$threads->id}", inViewport());
@@ -716,7 +716,7 @@ test('the mentions tab says when every mention is handled and when filters match
 
 test('on mobile the menu shows a channel without mentions as unavailable', function () {
     inboxMentionThread($this->conversation);
-    $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']))->resize(390, 844);
     waitForState($page, '@inbox-channel-filter', inViewport());
@@ -772,7 +772,7 @@ test('picking a channel on the mentions tab shows its mentions', function () {
 });
 
 test('switching to mentions drops a channel filter mentions do not cover', function () {
-    $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
 
     $page = visit(route('app.inbox.list.index', ['channels' => [$youtube->id]]));
     waitFor($page, '@inbox-tab-mentions');
@@ -837,7 +837,7 @@ test('resolving a comment on a later page keeps the page and the reply draft', f
 test('the sidebar opens the list view when every inbox channel has reviews only', function () {
     $workspaceId = $this->conversation->workspace_id;
     SocialAccount::query()->whereKey($this->conversation->social_account_id)->delete();
-    SocialAccount::factory()->googleBusiness()->withInboxScopes()->create(['workspace_id' => $workspaceId]);
+    SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create(['workspace_id' => $workspaceId]);
 
     $page = visit(route('app.calendar'));
     waitFor($page, '[data-testid="nav-/inbox"]');
@@ -889,7 +889,7 @@ test('a channel opens its own inbox from the sidebar, with its open count, and s
 test('the channel deletes its own Threads reply from the inbox after confirming', function () {
     $graph = config('trypost.platforms.threads.graph_api');
     Http::fake(["{$graph}/threads-reply-1*" => Http::response(['success' => true, 'deleted_id' => 'threads-reply-1'])]);
-    $threads = SocialAccount::factory()->threads()->withInboxScopes()->create([
+    $threads = SocialAccount::factory()->threads()->withInboxCommentScopes()->create([
         'workspace_id' => $this->conversation->workspace_id,
         'scopes' => ['threads_basic', 'threads_delete'],
         'token_expires_at' => now()->addDays(30),
@@ -929,7 +929,7 @@ test('resolving every or every older comment from the menu stays on the picked c
     RecountInboxConversation::execute($this->conversation);
     $mention = inboxMentionThread($this->conversation);
     $mention->update(['platform_created_at' => now()->subMonths(2)]);
-    $other = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $other = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
     $elsewhere = InboxConversation::factory()->create(['social_account_id' => $other->id, 'subject_text' => 'Other channel post']);
     $otherComment = InboxMessage::factory()->for($elsewhere, 'conversation')->create(['platform_created_at' => now()->subMonths(2)]);
     RecountInboxConversation::execute($elsewhere);
@@ -988,7 +988,7 @@ test('a member who cannot connect channels is told an admin will, without a conn
 });
 
 test('a reply delete the server refuses says why and keeps the reply and the confirmation open', function () {
-    $threads = SocialAccount::factory()->threads()->withInboxScopes()->create([
+    $threads = SocialAccount::factory()->threads()->withInboxCommentScopes()->create([
         'workspace_id' => $this->conversation->workspace_id,
         'scopes' => ['threads_basic', 'threads_delete'],
         'token_expires_at' => now()->addDays(30),

@@ -32,14 +32,14 @@ beforeEach(function () {
 
 function instagramFacebookChannel(): SocialAccount
 {
-    return SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create([
+    return SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create([
         'platform_user_id' => '17841405726653026', 'username' => 'me', 'token_expires_at' => null,
     ]);
 }
 
 function instagramLoginChannel(): SocialAccount
 {
-    return SocialAccount::factory()->instagram()->withInboxScopes()->create([
+    return SocialAccount::factory()->instagram()->withInboxCommentScopes()->create([
         'platform_user_id' => 'app-scoped-1', 'username' => 'me', 'token_expires_at' => now()->addDays(30),
         'meta' => ['ig_user_id' => '17841400000000000'],
     ]);

@@ -32,7 +32,7 @@ function spendInboxPollBudget(): void
 
 test('a facebook poll that spends its budget keeps what it read and resumes after the last post it finished', function () {
     $graph = config('trypost.platforms.facebook.graph_api');
-    $account = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake([
         "{$graph}/page-1/published_posts*" => Http::response(['data' => [
             ['id' => 'page-1_post-2', 'message' => 'Newer', 'created_time' => now()->subDay()->toIso8601String()],
@@ -55,7 +55,7 @@ test('a facebook poll that spends its budget keeps what it read and resumes afte
 
 test('a stopped facebook scan whose last post is no longer listed starts again from the newest', function () {
     $graph = config('trypost.platforms.facebook.graph_api');
-    $account = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake([
         "{$graph}/page-1/published_posts*" => Http::response(['data' => [
             ['id' => 'page-1_post-2', 'message' => 'Newer', 'created_time' => now()->subDay()->toIso8601String()],

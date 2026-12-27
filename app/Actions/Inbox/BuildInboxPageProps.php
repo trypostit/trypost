@@ -69,7 +69,7 @@ class BuildInboxPageProps
             'mentionsAvailability' => fn (): array => self::mentionsAvailability(),
             'inboxChannels' => fn (): array => self::channels($workspace, $filters->tab, $filters->range, $filters->scopedChannelId),
             'filterChannels' => fn (): array => self::filterChannels($workspace),
-            'hasInboxChannels' => fn (): bool => $workspace->socialAccounts()->whereIn('platform', Platform::inboxValues())->exists(),
+            'hasInboxChannels' => fn (): bool => $workspace->socialAccounts()->whereIn('platform', Platform::inboxNetworkValues())->exists(),
             'hasConversations' => fn (): bool => InboxConversation::query()
                 ->visibleInTab($workspace, $filters->tab)
                 ->when($filters->scopedChannelId, fn (Builder $query, string $channelId) => $query->where('social_account_id', $channelId))
@@ -290,7 +290,7 @@ class BuildInboxPageProps
      */
     public static function directMessagesOn(Workspace $workspace, ?InboxFilters $filters = null): bool
     {
-        $platforms = Platform::inboxValuesFor(ConversationKind::DirectMessage);
+        $platforms = Platform::inboxNetworkValuesFor(ConversationKind::DirectMessage);
 
         if (blank($platforms) || ! $workspace->socialAccounts()->whereIn('platform', $platforms)->exists()) {
             return false;
@@ -323,12 +323,12 @@ class BuildInboxPageProps
             return false;
         }
 
-        return $account->platform->inboxKindEnabled($kind);
+        return $account->platform->isInboxKindEnabled($kind);
     }
 
     private static function mentionsOn(): bool
     {
-        return collect(Platform::cases())->contains(fn (Platform $platform): bool => $platform->inboxKindEnabled(ConversationKind::Mention));
+        return collect(Platform::cases())->contains(fn (Platform $platform): bool => $platform->isInboxKindEnabled(ConversationKind::Mention));
     }
 
     /**
@@ -341,7 +341,7 @@ class BuildInboxPageProps
         }
 
         return collect(Platform::cases())
-            ->filter(fn (Platform $platform): bool => $platform->inboxKindEnabled(ConversationKind::Mention))
+            ->filter(fn (Platform $platform): bool => $platform->isInboxKindEnabled(ConversationKind::Mention))
             ->map(fn (Platform $platform): string => $platform->network())
             ->unique()
             ->map(fn (string $network): array => ['platform' => $network])
@@ -354,7 +354,7 @@ class BuildInboxPageProps
      */
     private static function messageLimit(InboxDriver $driver, SocialAccount $account): array
     {
-        if (! $driver instanceof DirectMessageDriver || ! $account->platform->inboxKindEnabled(ConversationKind::DirectMessage)) {
+        if (! $driver instanceof DirectMessageDriver || ! $account->platform->isInboxKindEnabled(ConversationKind::DirectMessage)) {
             return ['max_message_length' => 0, 'message_length_unit' => null];
         }
 
@@ -394,7 +394,7 @@ class BuildInboxPageProps
      */
     private static function filterChannels(Workspace $workspace): array
     {
-        $inboxPlatforms = Platform::inboxValues();
+        $inboxPlatforms = Platform::inboxNetworkValues();
 
         return $workspace->socialAccounts()
             ->get()
@@ -416,7 +416,7 @@ class BuildInboxPageProps
         $drivers = app(InboxDrivers::class);
 
         return $workspace->socialAccounts()
-            ->whereIn('platform', Platform::inboxValues())
+            ->whereIn('platform', Platform::inboxNetworkValues())
             ->when($scopedChannelId, fn (Builder $query, string $channelId) => $query->whereKey($channelId))
             ->with('inboxSyncStates')
             ->get()
@@ -434,8 +434,8 @@ class BuildInboxPageProps
 
         return [
             ...self::channelIdentity($account),
-            'has_inbox_access' => $account->hasInboxAccess(),
-            'supports_mentions' => $account->platform->inboxKindEnabled(ConversationKind::Mention),
+            'has_inbox_access' => $account->hasInboxCommentAccess(),
+            'supports_mentions' => $account->platform->isInboxKindEnabled(ConversationKind::Mention),
             'has_mention_access' => $account->hasInboxMentionAccess(),
             'is_connected' => $account->status === Status::Connected,
             'open_count' => $openCount,
@@ -443,7 +443,7 @@ class BuildInboxPageProps
             'prefills_mention' => $driver->prefillsMention(),
             'kinds' => collect($drivers->enabledKinds($account))->map(fn (ConversationKind $kind): string => $kind->value)->all(),
             'reply_length_unit' => $driver->replyLengthUnit()->value,
-            'supports_direct_messages' => $account->platform->inboxKindEnabled(ConversationKind::DirectMessage),
+            'supports_direct_messages' => $account->platform->isInboxKindEnabled(ConversationKind::DirectMessage),
             'has_direct_message_access' => $account->hasInboxAccessFor(ConversationKind::DirectMessage),
             'sync_states' => self::syncStates($drivers, $account),
             ...self::messageLimit($driver, $account),

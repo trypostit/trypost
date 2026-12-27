@@ -93,7 +93,7 @@ test('a reaction webhook lands on the message it is about and an unreact removes
 });
 
 test('a Messenger event reaches the Page', function () {
-    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     $page->update(['scopes' => [...$page->scopes, 'pages_messaging']]);
 
     HandleMetaWebhook::dispatchSync(['object' => 'page', 'entry' => [['id' => 'page-1', 'time' => 1760608800000, 'messaging' => [
@@ -141,7 +141,7 @@ test('the connect flow asks for DM scopes only while the inbox is on', function 
 
 test('the webhook subscription adds the message fields once DMs are granted', function () {
     $graph = config('trypost.platforms.facebook.graph_api');
-    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake([
         "{$graph}/page-1/subscribed_apps" => Http::response(['success' => true]),
         config('trypost.platforms.instagram.graph_api').'/me/subscribed_apps' => Http::response(['success' => true]),
@@ -163,7 +163,7 @@ test('a Page subscription keeps the fields the app already has there', function 
     $graph = config('trypost.platforms.facebook.graph_api');
     $account = $platform === Platform::Facebook
         ? SocialAccount::factory()->facebook()->withDirectMessageScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null])
-        : SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create(['meta' => ['page_id' => 'page-1'], 'token_expires_at' => null]);
+        : SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['meta' => ['page_id' => 'page-1'], 'token_expires_at' => null]);
     Http::swap(new HttpFactory);
     Http::fake(["{$graph}/page-1/subscribed_apps*" => Http::sequence()
         ->push(['data' => [
@@ -182,7 +182,7 @@ test('a Page subscription keeps the fields the app already has there', function 
 
 test('the webhook subscription leaves the message fields out while the Messages tab is off, even when DMs are granted', function () {
     $graph = config('trypost.platforms.facebook.graph_api');
-    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     $page->update(['scopes' => [...$page->scopes, 'pages_messaging']]);
     switchInboxOnlyOn(Platform::Facebook, InboxTab::Comments, InboxTab::Mentions);
     Http::fake(["{$graph}/page-1/subscribed_apps" => Http::response(['success' => true])]);

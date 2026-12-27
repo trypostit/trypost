@@ -146,7 +146,7 @@ class ResolveInboxMessagesTool extends Tool
             return new ResolveTarget;
         }
 
-        $channelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxValues())->whereKey($requested->all())->pluck('id');
+        $channelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxNetworkValues())->whereKey($requested->all())->pluck('id');
 
         if ($channelIds->count() !== $requested->count()) {
             return Response::error('Social account not found.');

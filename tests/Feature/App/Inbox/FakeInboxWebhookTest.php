@@ -45,7 +45,7 @@ function forwardFakeWebhooks(mixed $test, array $graph = []): void
 
 test('the command never runs in production', function () {
     $this->app['env'] = 'production';
-    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Post::factory()->forAccount($page)->published()->create(['platform_post_id' => 'page-1_post-1']);
     Http::fake();
 
@@ -97,7 +97,7 @@ test('every facebook event lands in the page inbox', function () {
 });
 
 test('a facebook mention lands once the network returns the mentioning post', function () {
-    SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     $graph = config('trypost.platforms.facebook.graph_api');
     forwardFakeWebhooks($this, ["{$graph}/*" => Http::response(['id' => 'x', 'message' => 'Shout out', 'from' => ['id' => '7', 'name' => 'Friend'], 'created_time' => now()->toIso8601String()])]);
 
@@ -127,7 +127,7 @@ test('every instagram event lands in the inbox of an instagram login channel', f
 });
 
 test('an instagram mention reaches a channel connected through facebook', function () {
-    SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create(['platform_user_id' => '1784', 'token_expires_at' => null]);
+    SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['platform_user_id' => '1784', 'token_expires_at' => null]);
     $graph = config('trypost.platforms.instagram-facebook.graph_api');
     forwardFakeWebhooks($this, ["{$graph}/1784*" => Http::response(['mentioned_comment' => ['id' => 'c', 'text' => 'Hey @brand', 'timestamp' => now()->toIso8601String(), 'media' => ['id' => 'm', 'caption' => 'Their post']]])]);
 
@@ -138,7 +138,7 @@ test('an instagram mention reaches a channel connected through facebook', functi
 });
 
 test('every threads event lands in the inbox', function () {
-    $channel = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30), 'scopes' => ['threads_basic', 'threads_read_replies', 'threads_manage_replies', 'threads_manage_mentions']]);
+    $channel = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30), 'scopes' => ['threads_basic', 'threads_read_replies', 'threads_manage_replies', 'threads_manage_mentions']]);
     Post::factory()->forAccount($channel)->published()->create(['platform_post_id' => 'root-1']);
     forwardFakeWebhooks($this);
 
@@ -156,7 +156,7 @@ test('every threads event lands in the inbox', function () {
 });
 
 test('a comment event needs a post', function () {
-    SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::preventStrayRequests();
 
     $this->artisan('inbox:fake-webhook', ['network' => 'facebook', 'event' => 'comment'])->assertFailed();

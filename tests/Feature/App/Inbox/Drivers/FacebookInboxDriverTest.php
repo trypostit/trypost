@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Queue;
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->graph = config('trypost.platforms.facebook.graph_api');
-    $this->account = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $this->account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     $this->driver = app(FacebookInboxDriver::class);
     $this->post = Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => 'page-1_post-1']);
 });

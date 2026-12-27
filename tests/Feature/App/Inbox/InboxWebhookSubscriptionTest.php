@@ -28,7 +28,7 @@ beforeEach(function () {
 
 function inboxReadyPage(): SocialAccount
 {
-    return SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    return SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
 }
 
 test('connecting an inbox-ready channel backfills by polling first and subscribes once the backfill completes', function () {
@@ -167,7 +167,7 @@ test('the sync dispatcher re-subscribes a channel that never subscribed', functi
 
 test('meta channels without recent webhooks poll comments every 15 minutes and direct messages every 5', function (string $state) {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
-    $account = SocialAccount::factory()->{$state}()->withInboxScopes()->create();
+    $account = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create();
     InboxSyncState::query()->where('social_account_id', $account->id)->delete();
 
     $this->artisan('inbox:dispatch-sync')->assertSuccessful();
@@ -181,8 +181,8 @@ test('meta channels without recent webhooks poll comments every 15 minutes and d
 
 test('a meta kind that received a webhook in the last day only reconciles every six hours', function (string $state) {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
-    $recent = SocialAccount::factory()->{$state}()->withInboxScopes()->create();
-    $stale = SocialAccount::factory()->{$state}()->withInboxScopes()->create();
+    $recent = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create();
+    $stale = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create();
     InboxSyncState::query()->delete();
     $recentState = InboxSyncState::query()->create(['social_account_id' => $recent->id, 'kind' => ConversationKind::Comment, 'backfilled_at' => now(), 'last_webhook_at' => now()->subHours(23)]);
     $staleState = InboxSyncState::query()->create(['social_account_id' => $stale->id, 'kind' => ConversationKind::Comment, 'backfilled_at' => now(), 'last_webhook_at' => now()->subHours(25)]);
@@ -223,7 +223,7 @@ test('a webhook delivery that brings messages marks their kind as receiving webh
 
 test('a reconnect backfills again, and the subscription follows that backfill', function () {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
-    $account = SocialAccount::factory()->facebook()->withInboxScopes()->create(['status' => Status::TokenExpired]);
+    $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['status' => Status::TokenExpired]);
 
     Queue::assertNotPushed(SyncInboxAccount::class);
 

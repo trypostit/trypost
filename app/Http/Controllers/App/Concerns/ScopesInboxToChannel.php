@@ -27,7 +27,7 @@ trait ScopesInboxToChannel
         }
 
         $this->ensureCurrentWorkspace($request, $account);
-        abort_unless($account->platform->inboxEnabled(), Response::HTTP_NOT_FOUND);
+        abort_unless($account->platform->isInboxEnabled(), Response::HTTP_NOT_FOUND);
 
         return $filters->forChannel($account->id);
     }

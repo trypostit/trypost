@@ -46,7 +46,7 @@ test('deleting the channel deletes its inbox rows', function () {
 });
 
 test('a bluesky channel always has inbox access', function () {
-    expect(SocialAccount::factory()->bluesky()->create()->hasInboxAccess())->toBeTrue();
+    expect(SocialAccount::factory()->bluesky()->create()->hasInboxCommentAccess())->toBeTrue();
 });
 
 test('a channel knows a comment conversation only with its post and any other only with its subject', function () {

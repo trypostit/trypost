@@ -20,7 +20,7 @@ test('an old mastodon channel shows the banner and is never synced', function ()
     $account = SocialAccount::factory()->mastodon()->create();
     $account->workspace->owner->update(['current_workspace_id' => $account->workspace_id]);
 
-    expect($account->hasInboxAccess())->toBeFalse();
+    expect($account->hasInboxCommentAccess())->toBeFalse();
 
     Artisan::call('inbox:dispatch-sync');
     Queue::assertNotPushed(SyncInboxAccount::class);
@@ -33,7 +33,7 @@ test('an old mastodon channel shows the banner and is never synced', function ()
 test('read or read:notifications grants mastodon inbox access', function (array $scopes) {
     $account = SocialAccount::factory()->mastodon()->create(['scopes' => $scopes]);
 
-    expect($account->hasInboxAccess())->toBeTrue();
+    expect($account->hasInboxCommentAccess())->toBeTrue();
 })->with([
     'granular' => [['read:accounts', 'read:statuses', 'write:statuses', 'write:media', 'read:notifications']],
     'umbrella' => [['read', 'write:statuses', 'write:media']],

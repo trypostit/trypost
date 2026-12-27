@@ -16,7 +16,7 @@ class EnsureInboxEnabled
      */
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless(Platform::inboxModuleEnabled(), Response::HTTP_NOT_FOUND);
+        abort_unless(Platform::hasInboxNetworks(), Response::HTTP_NOT_FOUND);
 
         return $next($request);
     }

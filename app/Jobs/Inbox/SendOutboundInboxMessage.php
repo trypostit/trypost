@@ -217,7 +217,7 @@ class SendOutboundInboxMessage implements ShouldQueue
         $account = $message->socialAccount;
 
         if (! $driver instanceof DirectMessageDriver
-            || ! $account->platform->inboxKindEnabled(ConversationKind::DirectMessage)
+            || ! $account->platform->isInboxKindEnabled(ConversationKind::DirectMessage)
             || ! $account->hasInboxAccessFor(ConversationKind::DirectMessage)) {
             throw new DirectMessagesUnavailableException;
         }

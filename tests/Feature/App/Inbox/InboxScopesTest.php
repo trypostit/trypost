@@ -91,7 +91,7 @@ test('the facebook grant check covers the inbox scopes, so a granted one is stor
     $account = SocialAccount::query()->where('platform_user_id', 'page_123')->firstOrFail();
 
     expect($account->scopes)->toContain('pages_manage_engagement')
-        ->and($account->hasInboxAccess())->toBeTrue();
+        ->and($account->hasInboxCommentAccess())->toBeTrue();
 });
 
 test('a declined inbox scope does not refuse the connection', function () {
@@ -132,17 +132,17 @@ test('a declined inbox scope does not refuse the connection', function () {
     $account = SocialAccount::query()->where('platform_user_id', 'page_123')->firstOrFail();
 
     expect($account->scopes)->not->toContain('pages_manage_engagement')
-        ->and($account->hasInboxAccess())->toBeFalse();
+        ->and($account->hasInboxCommentAccess())->toBeFalse();
 });
 
-test('a channel connected before the network was turned on shows the reconnect banner', function (bool $withInboxScopes) {
+test('a channel connected before the network was turned on shows the reconnect banner', function (bool $withInboxCommentScopes) {
     switchInbox(true);
     Queue::fake();
     $factory = SocialAccount::factory()->facebook();
-    ($withInboxScopes ? $factory->withInboxScopes() : $factory)->create(['workspace_id' => $this->workspace->id]);
+    ($withInboxCommentScopes ? $factory->withInboxCommentScopes() : $factory)->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->workspace->owner)->get(route('app.inbox.index'))
-        ->assertInertia(fn ($page) => $page->where('inboxChannels.0.has_inbox_access', $withInboxScopes));
+        ->assertInertia(fn ($page) => $page->where('inboxChannels.0.has_inbox_access', $withInboxCommentScopes));
 })->with([
     'publish scopes only' => [false],
     'inbox scopes granted' => [true],

@@ -49,7 +49,7 @@ class YouTubeQuota
             ->connected()
             ->where('platform', Platform::YouTube)
             ->get()
-            ->filter(fn (SocialAccount $account): bool => $account->hasInboxAccess())
+            ->filter(fn (SocialAccount $account): bool => $account->hasInboxCommentAccess())
             ->count());
 
         return max(1, intdiv($this->pollUnits(), max(1, (int) $channels)));

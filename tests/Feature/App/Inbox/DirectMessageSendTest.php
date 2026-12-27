@@ -199,7 +199,7 @@ test('a Meta conversation stops taking messages 24 hours after the person wrote'
 test('the job does not send once the channel loses its message scopes, and says so', function () {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
-    $this->account->forceFill(['scopes' => SocialAccount::factory()->instagram()->withInboxScopes()->make()->scopes])->save();
+    $this->account->forceFill(['scopes' => SocialAccount::factory()->instagram()->withInboxCommentScopes()->make()->scopes])->save();
     Http::fake();
 
     (new SendOutboundInboxMessage($message->id))->handle();

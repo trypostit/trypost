@@ -92,7 +92,7 @@ class StoreInboxResolutionRequest extends FormRequest
             return Response::allow();
         }
 
-        $this->targetChannelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxValues())->whereKey($channelIds->all())->pluck('id')->all();
+        $this->targetChannelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxNetworkValues())->whereKey($channelIds->all())->pluck('id')->all();
 
         if (collect($this->targetChannelIds)->count() !== $channelIds->count()) {
             return Response::denyAsNotFound();

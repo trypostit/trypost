@@ -28,7 +28,7 @@ beforeEach(function () {
     switchInbox(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->graph = config('trypost.platforms.facebook.graph_api');
-    $this->account = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $this->account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     $this->driver = app(FacebookInboxDriver::class);
 });
 
@@ -374,7 +374,7 @@ test('subscribing adds the mention field', function () {
 
 test('facebook is a mention network', function () {
     expect($this->driver->conversationKinds())->toContain(ConversationKind::Mention)
-        ->and($this->account->platform->inboxKindEnabled(ConversationKind::Mention))->toBeTrue();
+        ->and($this->account->platform->isInboxKindEnabled(ConversationKind::Mention))->toBeTrue();
 });
 
 test('a mention whose post read is rate limited or down retries the delivery and stores nothing', function (array $body, int $status) {

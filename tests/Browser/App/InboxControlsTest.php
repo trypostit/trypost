@@ -240,7 +240,7 @@ test('the status filter names what the tab shows', function () {
 });
 
 test('a facebook page that must be reconnected is named without an at sign', function () {
-    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create([
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create([
         'workspace_id' => $this->conversation->workspace_id,
         'display_name' => 'Acme Coffee',
         'username' => 'acmecoffee',
@@ -319,8 +319,8 @@ test('the copy link button of a reply copies that reply, shows it was copied and
 test('post something new opens the composer on the channels the inbox listens to', function () {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();
-    $listened = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
-    $expired = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'status' => Status::TokenExpired]);
+    $listened = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $expired = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'status' => Status::TokenExpired]);
 
     $page = visit(route('app.inbox.index'));
 

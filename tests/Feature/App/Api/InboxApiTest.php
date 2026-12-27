@@ -117,7 +117,7 @@ test('reply validates the text', function () {
 
 test('reply refuses a text over the network byte limit and names bytes', function () {
     Queue::fake([SendOutboundInboxMessage::class]);
-    $location = SocialAccount::factory()->googleBusiness()->withInboxScopes()->create(['workspace_id' => $this->api['workspace']->id]);
+    $location = SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create(['workspace_id' => $this->api['workspace']->id]);
     $review = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $location->id, 'kind' => ConversationKind::Review]), 'conversation')->create();
     $overLimit = str_repeat('😀', intdiv(GoogleBusinessInboxDriver::REPLY_MAX_BYTES, 4) + 1);
 

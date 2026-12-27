@@ -36,7 +36,7 @@ class SidebarChannelResource
                 'status' => $account->status?->value,
                 'timezone' => Timezone::normalize($account->timezone),
                 'scheduled_posts_count' => (int) $account->scheduled_posts_count,
-                'has_inbox' => $account->platform->inboxEnabled() && Inbox::isOn(),
+                'has_inbox' => $account->platform->isInboxEnabled() && Inbox::isOn(),
             ])
             ->values()
             ->all();

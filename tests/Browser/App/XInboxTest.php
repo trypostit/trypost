@@ -306,7 +306,7 @@ test('an unconfirmed reply offers no retry', function () {
 });
 
 test('a channel inbox shows its messages tab and asks to reconnect when the channel has not granted direct messages', function () {
-    $channel = SocialAccount::factory()->x()->withInboxScopes()->create([
+    $channel = SocialAccount::factory()->x()->withInboxCommentScopes()->create([
         'workspace_id' => $this->workspace->id,
         'username' => 'nodms',
         'token_expires_at' => null,

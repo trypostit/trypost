@@ -59,7 +59,7 @@ function metaPayload(string $name, array $overrides = []): array
 
 function facebookInboxPage(array $attributes = [], bool $withPost = true): SocialAccount
 {
-    $account = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null, ...$attributes]);
+    $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null, ...$attributes]);
 
     if ($withPost) {
         Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'page-1_post-1', 'content' => 'Our news']);
@@ -210,7 +210,7 @@ test('a delivery fans out to every workspace that connected the page', function 
 });
 
 test('an instagram login channel is matched by its professional account id', function () {
-    $account = SocialAccount::factory()->instagram()->withInboxScopes()->create([
+    $account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create([
         'platform_user_id' => 'app-scoped-1',
         'token_expires_at' => now()->addDays(30),
         'meta' => ['ig_user_id' => '17841400000000001'],
@@ -223,7 +223,7 @@ test('an instagram login channel is matched by its professional account id', fun
 });
 
 test('an instagram channel connected through facebook is matched by its platform id', function () {
-    $account = SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create([
+    $account = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create([
         'platform_user_id' => '17841400000000001',
         'token_expires_at' => null,
     ]);
@@ -236,7 +236,7 @@ test('an instagram channel connected through facebook is matched by its platform
 });
 
 test('a page feed comment never reaches an instagram channel of the same page', function () {
-    SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake();
 
     HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
@@ -245,7 +245,7 @@ test('a page feed comment never reaches an instagram channel of the same page', 
 });
 
 test('a threads reply lands in the post owner inbox', function () {
-    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root-1']);
     Http::fake();
 
@@ -255,9 +255,9 @@ test('a threads reply lands in the post owner inbox', function () {
 });
 
 test('a threads delete removes the reply from every channel that keeps a copy', function () {
-    $author = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-2', 'token_expires_at' => now()->addDays(30)]);
-    $answered = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]);
-    $bystander = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-3', 'token_expires_at' => now()->addDays(30)]);
+    $author = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-2', 'token_expires_at' => now()->addDays(30)]);
+    $answered = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]);
+    $bystander = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-3', 'token_expires_at' => now()->addDays(30)]);
     $copy = ['platform_message_id' => 'reply-1', 'platform_message_hash' => InboxConversation::hashPlatformId('reply-1')];
     $sent = InboxMessage::factory()->sentFromTryPost()->for(InboxConversation::factory()->for($author, 'socialAccount'), 'conversation')->create($copy);
     $received = InboxMessage::factory()->for(InboxConversation::factory()->for($answered, 'socialAccount'), 'conversation')->create($copy);
@@ -346,8 +346,8 @@ test('a repeated delivery stores one message', function () {
 
 test('one failing channel does not stop the others', function () {
     $attributes = ['token_expires_at' => now()->addDays(30), 'meta' => ['ig_user_id' => '17841400000000001']];
-    $failing = SocialAccount::factory()->instagram()->withInboxScopes()->create($attributes);
-    $working = SocialAccount::factory()->instagram()->withInboxScopes()->create($attributes);
+    $failing = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
+    $working = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
     Http::fake();
     $real = new InstagramInboxDriver;
 
@@ -464,8 +464,8 @@ test('a verification with array query values is refused, not a server error', fu
 test('a channel that fails for an unexpected reason is reported without its token and the others still store theirs', function () {
     Exceptions::fake();
     $attributes = ['token_expires_at' => now()->addDays(30), 'meta' => ['ig_user_id' => '17841400000000001']];
-    $failing = SocialAccount::factory()->instagram()->withInboxScopes()->create($attributes);
-    $working = SocialAccount::factory()->instagram()->withInboxScopes()->create($attributes);
+    $failing = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
+    $working = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
     Http::fake();
     $real = new InstagramInboxDriver;
 
@@ -488,7 +488,7 @@ test('a channel that fails for an unexpected reason is reported without its toke
 });
 
 test('a threads delete of a reply still waiting for its post drops it and keeps it from landing later', function () {
-    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
     InboxPendingMessage::factory()->create([
         'social_account_id' => $account->id,
         'platform_post_id' => 'root-1',
@@ -509,7 +509,7 @@ test('a threads delete of a reply still waiting for its post drops it and keeps 
 
 test('a threads delivery without a time is observed when it arrives', function () {
     $this->freezeSecond();
-    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root-1']);
     Http::fake();
     $payload = metaPayload('threads-reply');

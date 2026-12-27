@@ -31,7 +31,7 @@ class IndexInboxRequest extends FormRequest
     {
         return [
             'channels' => ['sometimes', 'nullable', 'array'],
-            'channels.*' => ['bail', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $this->user()->current_workspace_id)->whereIn('platform', Platform::inboxValues())],
+            'channels.*' => ['bail', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $this->user()->current_workspace_id)->whereIn('platform', Platform::inboxNetworkValues())],
             'status' => ['sometimes', Rule::enum(StatusFilter::class)],
             'sort' => ['sometimes', Rule::enum(Sort::class)],
             'range' => ['sometimes', Rule::enum(DateRange::class)],

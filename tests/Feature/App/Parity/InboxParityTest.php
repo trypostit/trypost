@@ -99,7 +99,7 @@ test('a reply to our own reply is refused on web, api and mcp', function () {
 });
 
 test('a reply to an Instagram photo tag is refused on web, api and mcp, and the message says so', function () {
-    $account = SocialAccount::factory()->instagram()->withInboxScopes()->create(['workspace_id' => $this->workspace->id]);
+    $account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create(['workspace_id' => $this->workspace->id]);
     $mentions = InboxConversation::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Mention]);
     $tag = InboxMessage::factory()->for($mentions, 'conversation')->create(['meta' => ['media_id' => 'media-1', 'tagged' => true]]);
 

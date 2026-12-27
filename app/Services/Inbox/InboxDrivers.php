@@ -68,7 +68,7 @@ class InboxDrivers
         }
 
         return collect($this->supportedKinds($account->platform))
-            ->filter(fn (ConversationKind $kind): bool => $account->platform->inboxKindEnabled($kind) && $account->hasInboxAccessFor($kind))
+            ->filter(fn (ConversationKind $kind): bool => $account->platform->isInboxKindEnabled($kind) && $account->hasInboxAccessFor($kind))
             ->values()
             ->all();
     }

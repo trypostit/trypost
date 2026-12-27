@@ -428,7 +428,7 @@ test('an image in a direct message opens in the media viewer', function () {
 });
 
 test('a Messenger message Meta cannot show reads as expired', function () {
-    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create(['workspace_id' => $this->account->workspace_id, 'username' => 'brand-page', 'token_expires_at' => null]);
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['workspace_id' => $this->account->workspace_id, 'username' => 'brand-page', 'token_expires_at' => null]);
     $page->update(['scopes' => [...$page->scopes, 'pages_messaging']]);
     storeDirectContent($page, 'm_fb', 0, null, meta: ['content' => ['type' => 'unsupported']], participant: 'psid-1');
     $conversation = InboxConversation::query()->where('social_account_id', $page->id)->sole();
@@ -728,8 +728,8 @@ test('a conversation on a channel that lost message access shows neither the com
 });
 
 test('opening Messages drops a picked channel without messages and says why each one cannot be picked', function () {
-    $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $this->account->workspace_id]);
-    $withoutMessages = SocialAccount::factory()->instagram()->withInboxScopes()->create(['workspace_id' => $this->account->workspace_id]);
+    $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->account->workspace_id]);
+    $withoutMessages = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create(['workspace_id' => $this->account->workspace_id]);
 
     $page = visit(route('app.inbox.index', ['channels' => [$this->account->id, $youtube->id]]));
 

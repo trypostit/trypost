@@ -208,7 +208,7 @@ test('connecting a channel of an account without the inbox flag queues no backfi
 test('a meta webhook for a page of an account without the inbox flag stores nothing', function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $graph = config('trypost.platforms.facebook.graph_api');
-    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Post::factory()->forAccount($page)->published()->create(['platform_post_id' => 'page-1_post-1', 'content' => 'Our news']);
     Http::fake(["{$graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Our news', 'permalink_url' => 'https://www.facebook.com/page-1/posts/1'])]);
     defineInboxFlag(false);
@@ -220,7 +220,7 @@ test('a meta webhook for a page of an account without the inbox flag stores noth
 
 test('an account without the inbox flag subscribes no channel to its webhooks', function () {
     Queue::fake([SyncInboxAccount::class]);
-    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake();
     defineInboxFlag(false);
 
@@ -258,7 +258,7 @@ test('a sync of a channel whose account lost the inbox flag reads nothing from t
 
 test('importing the post of waiting comments for an account without the inbox flag reads nothing and keeps them waiting', function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    $channel = SocialAccount::factory()->instagram()->withInboxScopes()->create(['meta' => ['ig_user_id' => '17841400000000001']]);
+    $channel = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create(['meta' => ['ig_user_id' => '17841400000000001']]);
     InboxPendingMessage::factory()->create(['social_account_id' => $channel->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => InboxConversation::hashPlatformId('18000000000000001')]);
     Http::fake();
     defineInboxFlag(false);

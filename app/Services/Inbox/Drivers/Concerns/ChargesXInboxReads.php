@@ -23,7 +23,7 @@ trait ChargesXInboxReads
      */
     protected function chargedInboxRead(SocialAccount $account, Operation $operation, XBilledResourceType $type, int $quantity, Closure $read): Response
     {
-        if (! $account->inboxSwitchUnchanged()) {
+        if (! $account->isXInboxStillOn()) {
             throw XInboxReadSkipped::inboxOff();
         }
 

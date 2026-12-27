@@ -89,14 +89,14 @@ class SendNotification implements ShouldQueue
 
     private function inboxActivityStillDue(string $conversationId): bool
     {
-        if (! Platform::inboxModuleEnabled()) {
+        if (! Platform::hasInboxNetworks()) {
             return false;
         }
 
         $conversation = InboxConversation::query()
             ->whereKey($conversationId)
             ->where('open_count', '>', 0)
-            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', Platform::inboxValues()))
+            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', Platform::inboxNetworkValues()))
             ->with('workspace.account')
             ->first();
 

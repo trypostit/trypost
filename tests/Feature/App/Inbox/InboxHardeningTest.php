@@ -130,7 +130,7 @@ test('a failure carrying a token never reaches the sync state or the error repor
 });
 
 test('a subscription failure carrying a token never reaches the sync state or the error report', function () {
-    $account = SocialAccount::factory()->facebook()->withInboxScopes()->create(['token_expires_at' => null]);
+    $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['token_expires_at' => null]);
     Exceptions::fake();
     $this->mock(FacebookInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('subscribeWebhooks')->andThrow(new RuntimeException('POST https://graph.example/x?access_token=SECRET failed'));

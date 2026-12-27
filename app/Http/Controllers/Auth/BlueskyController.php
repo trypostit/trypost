@@ -38,7 +38,7 @@ class BlueskyController extends SocialController
         return Inertia::render('app/accounts/BlueskyConnect', [
             'errors' => session('errors')?->getBag('default')?->toArray() ?? [],
             'backUrl' => PendingConnection::current()?->returnUrl() ?? PendingConnection::defaultReturnUrl(),
-            'asksForMessageAccess' => SocialPlatform::Bluesky->inboxKindEnabled(ConversationKind::DirectMessage) && Inbox::isOn(),
+            'asksForMessageAccess' => SocialPlatform::Bluesky->isInboxKindEnabled(ConversationKind::DirectMessage) && Inbox::isOn(),
         ]);
     }
 

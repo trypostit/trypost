@@ -401,7 +401,7 @@ test('a reply is refused for a parent that cannot be answered', function (string
 test('a reply from the inbox is sent through the network driver', function (string $state, array $attributes, string $subjectId, string $commentId, Closure $fakeReply, string $sentId, Closure $echo) {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    $account = SocialAccount::factory()->{$state}()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, ...$attributes]);
+    $account = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, ...$attributes]);
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => $subjectId]);
     $comment = UpsertInboxMessage::execute($account, new IncomingMessage(
         kind: ConversationKind::Comment,
@@ -549,7 +549,7 @@ test('a reply removed on the network answers nothing', function () {
 function instagramInboxReply(object $test): InboxMessage
 {
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    $account = SocialAccount::factory()->instagram()->withInboxScopes()->create([
+    $account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create([
         'workspace_id' => $test->conversation->workspace_id,
         'platform_user_id' => 'app-scoped-1',
         'username' => 'brand',
@@ -639,7 +639,7 @@ test('a reply the network took but TryPost could not store is unconfirmed', func
 test('a Threads reply whose publish gets no answer is unconfirmed', function () {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
     $graph = config('trypost.platforms.threads.graph_api');
     Http::fake([
         "{$graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000]]]]),
@@ -754,7 +754,7 @@ test('a duplicate id with no echo to merge leaves the reply failed', function ()
 test('a Threads reply that may have gone out is unconfirmed whatever stopped it', function (array $container, Closure $publish) {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
     $graph = config('trypost.platforms.threads.graph_api');
     Http::fake([
         "{$graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000]]]]),
@@ -778,7 +778,7 @@ test('a Threads reply that may have gone out is unconfirmed whatever stopped it'
 test('a Threads reply the network refuses can be sent again', function () {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
     $graph = config('trypost.platforms.threads.graph_api');
     Http::fake([
         "{$graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000]]]]),
@@ -798,7 +798,7 @@ test('a Threads reply the network refuses can be sent again', function () {
 test('a Threads reply whose container fails before it is published can be sent again', function (Closure $container) {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
     $graph = config('trypost.platforms.threads.graph_api');
     Http::fake([
         "{$graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000]]]]),
