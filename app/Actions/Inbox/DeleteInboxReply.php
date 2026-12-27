@@ -64,7 +64,7 @@ class DeleteInboxReply
 
     private static function driverFor(SocialAccount $account): ?DeletesOwnReplies
     {
-        $driver = app(InboxDrivers::class)->for($account->platform);
+        $driver = app(InboxDrivers::class)->forPlatform($account->platform);
 
         if (! $driver instanceof DeletesOwnReplies) {
             return null;

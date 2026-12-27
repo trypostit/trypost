@@ -178,11 +178,11 @@ class InboxConversationController extends Controller
         }
 
         return $channels->every(function (SocialAccount $account) use ($drivers): bool {
-            if (! $drivers->reads($account->platform, ConversationKind::Review)) {
+            if (! $drivers->readsKind($account->platform, ConversationKind::Review)) {
                 return false;
             }
 
-            return ! $drivers->reads($account->platform, ConversationKind::Comment);
+            return ! $drivers->readsKind($account->platform, ConversationKind::Comment);
         });
     }
 }

@@ -85,7 +85,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     private const array REPLY_VISIBILITIES = ['public', 'unlisted', 'private'];
 
     /** @return list<ConversationKind> */
-    public function kinds(): array
+    public function conversationKinds(): array
     {
         return [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage];
     }

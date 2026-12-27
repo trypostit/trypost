@@ -281,9 +281,9 @@ test('a connected channel without comments yet keeps the inbox layout', function
 test('a network without an inbox driver is not offered', function () {
     app()->instance(InboxDrivers::class, new class extends InboxDrivers
     {
-        public function for(Platform $platform): ?InboxDriver
+        public function forPlatform(Platform $platform): ?InboxDriver
         {
-            return $platform === Platform::Bluesky ? parent::for($platform) : null;
+            return $platform === Platform::Bluesky ? parent::forPlatform($platform) : null;
         }
     });
     $workspace = Workspace::factory()->create();
@@ -324,7 +324,7 @@ test('the reply limit comes from the inbox driver', function () {
         ->shouldReceive('replyLength')->andReturn(10)
         ->shouldReceive('replyLengthUnit')->andReturn(ReplyLengthUnit::Characters)
         ->shouldReceive('prefillsMention')->andReturn(true)
-        ->shouldReceive('kinds')->andReturn([ConversationKind::Comment]);
+        ->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment]);
 
     $this->actingAs($this->user)
         ->post(route('app.inbox.replies.store', $this->comment), ['text' => str_repeat('a', 11)])

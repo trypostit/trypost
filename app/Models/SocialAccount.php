@@ -668,7 +668,7 @@ class SocialAccount extends Model
 
     public function hasInboxAccess(): bool
     {
-        if (! app(InboxDrivers::class)->supports($this->platform)) {
+        if (! app(InboxDrivers::class)->supportsPlatform($this->platform)) {
             return false;
         }
 

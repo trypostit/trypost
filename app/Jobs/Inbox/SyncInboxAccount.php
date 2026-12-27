@@ -70,9 +70,9 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $driver = app(InboxDrivers::class)->for($account->platform);
+        $driver = app(InboxDrivers::class)->forPlatform($account->platform);
 
-        if (! collect(app(InboxDrivers::class)->kindsFor($account))->containsStrict($this->kind)) {
+        if (! collect(app(InboxDrivers::class)->enabledKinds($account))->containsStrict($this->kind)) {
             return;
         }
 
@@ -261,7 +261,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
      */
     public static function pollMinutes(SocialAccount $account, ConversationKind $kind = ConversationKind::Comment, ?InboxSyncState $state = null): int
     {
-        if ($state?->receivesWebhooks() && app(InboxDrivers::class)->for($account->platform) instanceof ReceivesInboxWebhooks) {
+        if ($state?->receivesWebhooks() && app(InboxDrivers::class)->forPlatform($account->platform) instanceof ReceivesInboxWebhooks) {
             return (int) config('trypost.inbox.webhook_reconcile_minutes');
         }
 

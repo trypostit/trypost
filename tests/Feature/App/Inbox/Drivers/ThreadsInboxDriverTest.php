@@ -71,7 +71,7 @@ function fakeThreadsQuota(string $graph, int $usage): void
 }
 
 test('threads uses the threads driver', function () {
-    expect(app(InboxDrivers::class)->for(Platform::Threads))->toBeInstanceOf(ThreadsInboxDriver::class);
+    expect(app(InboxDrivers::class)->forPlatform(Platform::Threads))->toBeInstanceOf(ThreadsInboxDriver::class);
 });
 
 test('a webhook reply to the post has no parent and only names the post', function () {

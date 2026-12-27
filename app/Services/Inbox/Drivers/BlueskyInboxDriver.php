@@ -51,7 +51,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
     private const int DIRECT_MESSAGE_LENGTH = 1000;
 
     /** @return list<ConversationKind> */
-    public function kinds(): array
+    public function conversationKinds(): array
     {
         return [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage];
     }

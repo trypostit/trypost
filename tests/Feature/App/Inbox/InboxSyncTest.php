@@ -55,7 +55,7 @@ test('the inbox off queues nothing', function () {
 test('a backfill that fails is reported and never stops the channel from being saved', function () {
     Exceptions::fake();
     Queue::fake([SyncInboxAccount::class]);
-    $this->partialMock(InboxDrivers::class)->shouldReceive('kindsFor')->andThrow(new RuntimeException('Drivers failed.'));
+    $this->partialMock(InboxDrivers::class)->shouldReceive('enabledKinds')->andThrow(new RuntimeException('Drivers failed.'));
 
     $account = SocialAccount::factory()->bluesky()->create();
 
@@ -76,7 +76,7 @@ test('a sync stores the messages and the cursor', function () {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead(
             [inboxIncoming('at://fan/c1')],
             inboxTime('12:00')->toIso8601ZuluString(),
@@ -94,7 +94,7 @@ test('a backfill of a network that does not bill its reads reads the backfill wi
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => 'c-old', 'backfilled_at' => now()->subDay()]);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->withArgs(fn (SocialAccount $polled, ConversationKind $kind, ?string $polledCursor): bool => $polledCursor === $cursor)
         ->andReturn(new InboxSyncRead([], 'c-new'));
 
@@ -111,7 +111,7 @@ test('a sync that stopped at the network limit keeps what it read and comes back
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $retryAt = now()->addMinutes(4)->startOfSecond();
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([inboxIncoming('at://fan/c1')], 'partial', $retryAt));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -126,7 +126,7 @@ test('a sync that stopped at the network limit keeps what it read and comes back
 test('an expired token marks the channel and stops', function () {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andThrow(new TokenExpiredException('expired'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -137,7 +137,7 @@ test('an expired token marks the channel and stops', function () {
 test('an unavailable platform backs the channel off', function () {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andThrow(new PlatformUnavailableException('down'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -281,7 +281,7 @@ test('a sync broadcasts once per touched conversation after the batch', function
     Event::fake([InboxUpdated::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->twice()->andReturn(new InboxSyncRead(
             [inboxIncoming('at://fan/c1'), inboxIncoming('at://fan/c2', 'at://fan/c1', at: inboxTime('11:00'))],
             inboxTime('12:00')->toIso8601ZuluString(),
@@ -299,7 +299,7 @@ test('a sync broadcasts once per touched conversation after the batch', function
 test('a sync polls the kind it was queued for', function () {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->withArgs(fn (SocialAccount $polled, ConversationKind $kind): bool => $kind === ConversationKind::Comment)
         ->andReturn(new InboxSyncRead([], null));
 
@@ -311,7 +311,7 @@ test('a sync polls the kind it was queued for', function () {
 test('a kind the driver does not read is skipped', function () {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->never();
 
     (new SyncInboxAccount($account->id, ConversationKind::Review))->handle();
@@ -324,7 +324,7 @@ test('one channel queues one sync per kind with its own state', function () {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     switchInbox(true);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment, ConversationKind::Mention]);
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment, ConversationKind::Mention]);
 
     $this->artisan(DispatchInboxSync::class)->assertSuccessful();
 
@@ -355,7 +355,7 @@ test('a cursor longer than 512 characters is stored and read back', function () 
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     $cursor = json_encode(['notifications' => '1', 'statuses' => '2', 'backlog' => array_map(fn (int $i): string => (string) (113000000000000000 + $i), range(1, 400))]);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], $cursor));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -381,7 +381,7 @@ test('rolling the cursor column back first clears the cursors that would no long
 test('an inbox sync spends the same per-host counter as the analytics jobs', function () {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], null));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -394,7 +394,7 @@ test('an inbox sync spends the per-host counter once for each request it sends t
     $account = SocialAccount::factory()->mastodon()->withInboxScopes()->create();
     $instance = $account->mastodon_instance;
     Http::fake();
-    $this->mock(MastodonInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(MastodonInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturnUsing(function () use ($instance): InboxSyncRead {
             Http::get("{$instance}/api/v1/notifications");
             Http::get("{$instance}/api/v1/statuses/1/context");
@@ -416,7 +416,7 @@ test('an inbox sync waits while the host is at its shared limit', function () {
     foreach (range(1, $guard['limit']->maxAttempts) as $attempt) {
         RateLimiter::hit($guard['key'], $guard['limit']->decaySeconds);
     }
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->never();
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -453,7 +453,7 @@ test('the dispatcher puts off a workspace without app access for an hour', funct
 test('a due state of a kind its driver does not read is not loaded and its wait clears on reconnect', function () {
     $account = SocialAccount::factory()->bluesky()->create();
     Queue::fake([SyncInboxAccount::class]);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment]);
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment]);
     InboxSyncState::query()->where('social_account_id', $account->id)->delete();
     InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'next_sync_at' => now()->addHour(), 'backfilled_at' => now()]);
     $mention = InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Mention, 'next_sync_at' => now()->subMinute(), 'backfilled_at' => now()]);
@@ -474,7 +474,7 @@ test('a poll refused at the network limit waits until the limit lifts and is not
     $account = SocialAccount::factory()->bluesky()->create();
     $limit = new BlueskyPublishException('Slow down.', ErrorCategory::RateLimit);
     $limit->retryAt = now()->addMinutes(30);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andThrow($limit);
     Exceptions::fake();
 
@@ -491,7 +491,7 @@ test('the wait after failures in a row stops growing at an hour', function () {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'consecutive_failures' => 9]);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andThrow(new PlatformUnavailableException('down'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -504,7 +504,7 @@ test('the wait after failures in a row stops growing at an hour', function () {
 test('a sync queued for a channel the inbox no longer reads polls nothing', function (Closure $change) {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])->shouldNotReceive('poll');
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])->shouldNotReceive('poll');
     $change($account);
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -541,7 +541,7 @@ test('a backfill that failed after reading some pages keeps them, counts the fai
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead(
             [inboxIncoming('at://fan/c1')],
             'page-2',

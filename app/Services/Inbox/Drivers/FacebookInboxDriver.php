@@ -76,7 +76,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
     private const array MENTION_REMOVAL_VERBS = ['remove', 'delete', 'hide'];
 
     /** @return list<ConversationKind> */
-    public function kinds(): array
+    public function conversationKinds(): array
     {
         return [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage];
     }
@@ -569,7 +569,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
 
     private static function readsMentions(SocialAccount $account): bool
     {
-        return collect(app(InboxDrivers::class)->kindsFor($account))->containsStrict(ConversationKind::Mention);
+        return collect(app(InboxDrivers::class)->enabledKinds($account))->containsStrict(ConversationKind::Mention);
     }
 
     /** @return list<string> */

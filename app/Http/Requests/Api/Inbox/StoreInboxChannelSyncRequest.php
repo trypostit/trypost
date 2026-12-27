@@ -32,7 +32,7 @@ class StoreInboxChannelSyncRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kind' => ['required', 'string', Rule::in(collect(app(InboxDrivers::class)->kindsFor($this->route('socialAccount')))
+            'kind' => ['required', 'string', Rule::in(collect(app(InboxDrivers::class)->enabledKinds($this->route('socialAccount')))
                 ->map(fn (ConversationKind $kind): string => $kind->value)
                 ->all())],
         ];

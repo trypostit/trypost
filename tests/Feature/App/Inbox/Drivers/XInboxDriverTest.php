@@ -436,7 +436,7 @@ test('replies to x are as long as the account may post', function (): void {
 
     expect($driver->replyLength($this->account))->toBe($this->account->maxContentLength())
         ->and($driver->prefillsMention())->toBeFalse()
-        ->and($driver->kinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
+        ->and($driver->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
 });
 
 test('a balance that runs out after the first page keeps the posts already paid for and the cursor where it was', function (): void {

@@ -306,7 +306,7 @@ test('a poll that stops at its page limit resumes the older notifications before
 test('the driver reads comments and mentions and replies within the account limit', function () {
     $driver = app(BlueskyInboxDriver::class);
 
-    expect($driver->kinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
+    expect($driver->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
         ->and($driver->replyLength($this->account))->toBe(300)
         ->and($driver->poll($this->account, ConversationKind::Review, 'c', CarbonImmutable::now())->messages)->toBe([]);
 });

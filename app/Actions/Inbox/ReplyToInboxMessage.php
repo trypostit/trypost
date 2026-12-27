@@ -21,7 +21,7 @@ class ReplyToInboxMessage
 
         $text = Str::trim($text);
         $account = $parent->socialAccount;
-        $driver = app(InboxDrivers::class)->for($account->platform);
+        $driver = app(InboxDrivers::class)->forPlatform($account->platform);
 
         if (blank($driver) || $parent->direction !== MessageDirection::Inbound || filled($parent->removed_at) || blank($parent->platform_message_id)) {
             throw ValidationException::withMessages(['message' => __('inbox.errors.not_replyable')]);

@@ -23,7 +23,7 @@ test('a reply is measured in the unit of its network', function () {
     $driver->shouldReceive('replyLength')->andReturn(8);
     $driver->shouldReceive('replyLengthUnit')->andReturn(ReplyLengthUnit::Bytes);
     $drivers = Mockery::mock(InboxDrivers::class);
-    $drivers->shouldReceive('for')->andReturn($driver);
+    $drivers->shouldReceive('forPlatform')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
     $user = $parent->conversation->workspace->owner;
 
@@ -32,7 +32,7 @@ test('a reply is measured in the unit of its network', function () {
 });
 
 test('every inbox driver measures its replies, in bytes only on Google Business Profile', function (Platform $platform, ReplyLengthUnit $unit) {
-    expect(app(InboxDrivers::class)->for($platform)->replyLengthUnit())->toBe($unit);
+    expect(app(InboxDrivers::class)->forPlatform($platform)->replyLengthUnit())->toBe($unit);
 })->with([
     [Platform::Bluesky, ReplyLengthUnit::Characters],
     [Platform::Instagram, ReplyLengthUnit::Characters],
@@ -51,7 +51,7 @@ test('a reply over a byte limit says bytes, one over a character limit says char
     $driver->shouldReceive('replyLength')->andReturn(2);
     $driver->shouldReceive('replyLengthUnit')->andReturn($unit);
     $drivers = Mockery::mock(InboxDrivers::class);
-    $drivers->shouldReceive('for')->andReturn($driver);
+    $drivers->shouldReceive('forPlatform')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
 
     try {

@@ -143,7 +143,7 @@ class HandleMetaWebhook implements ShouldQueue
     /** @param array<string, mixed> $event */
     private static function directMessageEvents(SocialAccount $account, array $event): InboxWebhookEvents
     {
-        if (! collect(app(InboxDrivers::class)->kindsFor($account))->containsStrict(ConversationKind::DirectMessage)) {
+        if (! collect(app(InboxDrivers::class)->enabledKinds($account))->containsStrict(ConversationKind::DirectMessage)) {
             return new InboxWebhookEvents;
         }
 
@@ -332,7 +332,7 @@ class HandleMetaWebhook implements ShouldQueue
                 $shown = [...$shown, ...$result->shownIds];
             }
 
-            $kinds = app(InboxDrivers::class)->kindsFor($account);
+            $kinds = app(InboxDrivers::class)->enabledKinds($account);
             $messages = collect($messages)->filter(fn (IncomingMessage $message): bool => collect($kinds)->containsStrict($message->kind))->values()->all();
 
             InboxSyncState::recordWebhook($account, collect($messages)->map(fn (IncomingMessage $message): ConversationKind => $message->kind)->all());

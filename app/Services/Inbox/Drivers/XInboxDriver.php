@@ -78,7 +78,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
     public function __construct(private XConversationRoots $roots) {}
 
     /** @return list<ConversationKind> */
-    public function kinds(): array
+    public function conversationKinds(): array
     {
         return [...self::MENTION_KINDS, ConversationKind::DirectMessage];
     }
@@ -110,7 +110,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
             return $this->firstPageOrStopped($account, $kind, $cursor, fn (): InboxSyncRead => $this->readDirectMessages($account, $cursor, $since));
         }
 
-        $kinds = collect(app(InboxDrivers::class)->kindsFor($account));
+        $kinds = collect(app(InboxDrivers::class)->enabledKinds($account));
 
         if (! $this->readsMentions($kinds, $kind)) {
             return new InboxSyncRead([], $cursor);

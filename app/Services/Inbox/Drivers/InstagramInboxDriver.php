@@ -67,7 +67,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
     private const string TAG_FIELDS = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,username';
 
     /** @return list<ConversationKind> */
-    public function kinds(): array
+    public function conversationKinds(): array
     {
         return [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage];
     }

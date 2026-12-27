@@ -23,7 +23,7 @@ beforeEach(function () {
 
     fakeInboxDriver(new class implements InboxDriver
     {
-        public function kinds(): array
+        public function conversationKinds(): array
         {
             return [ConversationKind::Comment, ConversationKind::DirectMessage];
         }
@@ -59,19 +59,19 @@ test('a Meta channel has DM access only with every DM scope granted', function (
     $account = SocialAccount::factory()->facebook()->withInboxScopes()->create();
 
     expect($account->hasInboxAccessFor(ConversationKind::DirectMessage))->toBeFalse()
-        ->and(app(InboxDrivers::class)->kindsFor($account))->not->toContain(ConversationKind::DirectMessage);
+        ->and(app(InboxDrivers::class)->enabledKinds($account))->not->toContain(ConversationKind::DirectMessage);
 
     $account->update(['scopes' => [...$account->scopes, 'pages_messaging']]);
 
     expect($account->fresh()->hasInboxAccessFor(ConversationKind::DirectMessage))->toBeTrue()
-        ->and(app(InboxDrivers::class)->kindsFor($account->fresh()))->toContain(ConversationKind::DirectMessage);
+        ->and(app(InboxDrivers::class)->enabledKinds($account->fresh()))->toContain(ConversationKind::DirectMessage);
 });
 
 test('a Bluesky app password without DM access', function (string $scope, bool $allowed) {
     $account = SocialAccount::factory()->bluesky()->create(['access_token' => inboxBlueskyJwt($scope)]);
 
     expect($account->hasInboxAccessFor(ConversationKind::DirectMessage))->toBe($allowed)
-        ->and(in_array(ConversationKind::DirectMessage, app(InboxDrivers::class)->kindsFor($account), true))->toBe($allowed);
+        ->and(in_array(ConversationKind::DirectMessage, app(InboxDrivers::class)->enabledKinds($account), true))->toBe($allowed);
 })->with([
     'app password' => ['com.atproto.appPass', false],
     'app password with DM access' => ['com.atproto.appPassPrivileged', true],

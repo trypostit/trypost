@@ -154,7 +154,7 @@ test('the comment poll is unchanged by mentions', function () {
     mastodonMentionsFake($this->instance, [mastodonMention('100')]);
 
     expect(app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since)->messages)->toBe([])
-        ->and(app(MastodonInboxDriver::class)->kinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
+        ->and(app(MastodonInboxDriver::class)->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
 });
 
 test('mentions over the call cap wait in the backlog and are read on the next poll', function () {

@@ -9,8 +9,8 @@ use App\Services\Inbox\InboxDrivers;
 test('bluesky has a driver and tiktok does not', function () {
     $drivers = app(InboxDrivers::class);
 
-    expect($drivers->for(Platform::Bluesky))->toBeInstanceOf(BlueskyInboxDriver::class)
-        ->and($drivers->supports(Platform::Bluesky))->toBeTrue()
-        ->and($drivers->supports(Platform::TikTok))->toBeFalse()
-        ->and($drivers->for(Platform::TikTok))->toBeNull();
+    expect($drivers->forPlatform(Platform::Bluesky))->toBeInstanceOf(BlueskyInboxDriver::class)
+        ->and($drivers->supportsPlatform(Platform::Bluesky))->toBeTrue()
+        ->and($drivers->supportsPlatform(Platform::TikTok))->toBeFalse()
+        ->and($drivers->forPlatform(Platform::TikTok))->toBeNull();
 });

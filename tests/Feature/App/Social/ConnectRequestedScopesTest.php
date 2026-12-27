@@ -108,7 +108,7 @@ test('connecting a network asks for the scopes of each inbox tab only while that
         expect(collect($scopes)->diff(ChannelPermissions::scopesForConsent($platform, $account))->values()->all())->toBe([]);
     }
 })->with(fn (): array => collect(Platform::cases())
-    ->filter(fn (Platform $platform): bool => app(InboxDrivers::class)->supports($platform))
+    ->filter(fn (Platform $platform): bool => app(InboxDrivers::class)->supportsPlatform($platform))
     ->mapWithKeys(fn (Platform $platform): array => [$platform->value => [$platform]])
     ->all());
 

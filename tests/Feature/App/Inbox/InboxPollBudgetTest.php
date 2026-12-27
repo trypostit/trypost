@@ -112,7 +112,7 @@ test('a youtube poll that spends its budget keeps the threads it read and the cu
 test('a partial sync stores what it read, comes back at once and finishes its backfill from the cursor', function () {
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->withArgs(fn ($account, $kind, ?string $cursor): bool => $cursor === null)
         ->andReturn(new InboxSyncRead([inboxIncoming('at://fan/c1')], 'resume-here', isPartial: true))
         ->shouldReceive('poll')->once()->withArgs(fn ($account, $kind, ?string $cursor): bool => $cursor === 'resume-here')

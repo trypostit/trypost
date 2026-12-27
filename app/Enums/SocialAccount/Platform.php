@@ -99,7 +99,7 @@ enum Platform: string
             return false;
         }
 
-        return app(InboxDrivers::class)->supports($this);
+        return app(InboxDrivers::class)->supportsPlatform($this);
     }
 
     public function inboxKindEnabled(ConversationKind $kind): bool
@@ -110,7 +110,7 @@ enum Platform: string
             return false;
         }
 
-        return app(InboxDrivers::class)->reads($this, $kind);
+        return app(InboxDrivers::class)->readsKind($this, $kind);
     }
 
     /** @return list<string> */

@@ -19,7 +19,7 @@ use App\Services\Inbox\Drivers\YouTubeInboxDriver;
 
 class InboxDrivers
 {
-    public function for(Platform $platform): ?InboxDriver
+    public function forPlatform(Platform $platform): ?InboxDriver
     {
         return match ($platform) {
             Platform::Bluesky => app(BlueskyInboxDriver::class),
@@ -40,41 +40,41 @@ class InboxDrivers
             return null;
         }
 
-        return $this->for($account->platform);
+        return $this->forPlatform($account->platform);
     }
 
     /** @return list<ConversationKind> */
-    public function kindsOf(Platform $platform): array
+    public function supportedKinds(Platform $platform): array
     {
-        $driver = $this->for($platform);
+        $driver = $this->forPlatform($platform);
 
         if (blank($driver)) {
             return [];
         }
 
-        return $driver->kinds();
+        return $driver->conversationKinds();
     }
 
-    public function reads(Platform $platform, ConversationKind $kind): bool
+    public function readsKind(Platform $platform, ConversationKind $kind): bool
     {
-        return collect($this->kindsOf($platform))->containsStrict($kind);
+        return collect($this->supportedKinds($platform))->containsStrict($kind);
     }
 
     /** @return list<ConversationKind> */
-    public function kindsFor(SocialAccount $account): array
+    public function enabledKinds(SocialAccount $account): array
     {
         if (! $account->isInboxEnabled()) {
             return [];
         }
 
-        return collect($this->kindsOf($account->platform))
+        return collect($this->supportedKinds($account->platform))
             ->filter(fn (ConversationKind $kind): bool => $account->platform->inboxKindEnabled($kind) && $account->hasInboxAccessFor($kind))
             ->values()
             ->all();
     }
 
-    public function supports(Platform $platform): bool
+    public function supportsPlatform(Platform $platform): bool
     {
-        return filled($this->for($platform));
+        return filled($this->forPlatform($platform));
     }
 }

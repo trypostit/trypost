@@ -135,7 +135,7 @@ test('replacing a review reply keeps one row with the new text', function () {
         reviewReplyState: ReviewReplyState::Pending,
     ));
     $drivers = Mockery::mock(InboxDrivers::class)->makePartial();
-    $drivers->shouldReceive('for')->andReturn($driver);
+    $drivers->shouldReceive('forPlatform')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
 
     (new SendOutboundInboxMessage($pending->id))->handle();
@@ -179,12 +179,12 @@ test('a refusal with a reset time defers the next sync until then', function () 
     $exception->retryAt = $resetAt;
 
     $driver = Mockery::mock(InboxDriver::class);
-    $driver->shouldReceive('kinds')->andReturn([ConversationKind::Review]);
+    $driver->shouldReceive('conversationKinds')->andReturn([ConversationKind::Review]);
     $driver->shouldReceive('poll')->andThrow($exception);
     $drivers = Mockery::mock(InboxDrivers::class)->makePartial();
-    $drivers->shouldReceive('for')->andReturn($driver);
-    $drivers->shouldReceive('kindsFor')->andReturn([ConversationKind::Review]);
-    $drivers->shouldReceive('supports')->andReturnTrue();
+    $drivers->shouldReceive('forPlatform')->andReturn($driver);
+    $drivers->shouldReceive('enabledKinds')->andReturn([ConversationKind::Review]);
+    $drivers->shouldReceive('supportsPlatform')->andReturnTrue();
     app()->instance(InboxDrivers::class, $drivers);
 
     (new SyncInboxAccount($this->account->id, ConversationKind::Review))->handle();
@@ -325,7 +325,7 @@ test('a reply sent again after the old one was removed is visible and answers th
         reviewReplyState: ReviewReplyState::Pending,
     ));
     $drivers = Mockery::mock(InboxDrivers::class)->makePartial();
-    $drivers->shouldReceive('for')->andReturn($driver);
+    $drivers->shouldReceive('forPlatform')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
 
     (new SendOutboundInboxMessage($pending->id))->handle();

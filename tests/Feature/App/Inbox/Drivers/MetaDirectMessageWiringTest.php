@@ -41,10 +41,10 @@ beforeEach(function () {
 });
 
 test('every Meta driver sends DMs', function (Platform $platform) {
-    $driver = app(InboxDrivers::class)->for($platform);
+    $driver = app(InboxDrivers::class)->forPlatform($platform);
 
     expect($driver)->toBeInstanceOf(DirectMessageDriver::class)
-        ->and($driver->kinds())->toContain(ConversationKind::DirectMessage);
+        ->and($driver->conversationKinds())->toContain(ConversationKind::DirectMessage);
 })->with([Platform::Instagram, Platform::InstagramFacebook, Platform::Facebook]);
 
 test('a messaging webhook event lands as a DM and its echo as outbound', function () {

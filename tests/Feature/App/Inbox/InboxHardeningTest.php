@@ -57,7 +57,7 @@ test('a sync whose upsert fails mid-batch keeps the cursor and records a redacte
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     InboxSyncState::query()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => 'old', 'backfilled_at' => now()->subDay()]);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andReturn(new InboxSyncRead([
             inboxIncoming('c1', at: inboxTime('09:00')),
             inboxIncoming('c2', at: inboxTime('10:00')),
@@ -107,7 +107,7 @@ test('a sync saves the cursor after the messages and then broadcasts', function 
     Event::fake([InboxUpdated::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andReturn(new InboxSyncRead([inboxIncoming('c1')], 'new'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -119,7 +119,7 @@ test('a sync saves the cursor after the messages and then broadcasts', function 
 test('a failure carrying a token never reaches the sync state or the error report', function () {
     $account = SocialAccount::factory()->bluesky()->create();
     Exceptions::fake();
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andThrow(new RuntimeException('GET https://graph.example/x?access_token=SECRET failed'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -132,7 +132,7 @@ test('a failure carrying a token never reaches the sync state or the error repor
 test('a subscription failure carrying a token never reaches the sync state or the error report', function () {
     $account = SocialAccount::factory()->facebook()->withInboxScopes()->create(['token_expires_at' => null]);
     Exceptions::fake();
-    $this->mock(FacebookInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(FacebookInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('subscribeWebhooks')->andThrow(new RuntimeException('POST https://graph.example/x?access_token=SECRET failed'));
 
     (new SubscribeInboxWebhooks($account->id))->handle();

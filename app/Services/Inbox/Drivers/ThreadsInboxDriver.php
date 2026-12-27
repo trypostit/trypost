@@ -58,7 +58,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
     private const int MAX_MENTION_PAGES = 10;
 
     /** @return list<ConversationKind> */
-    public function kinds(): array
+    public function conversationKinds(): array
     {
         return [ConversationKind::Comment, ConversationKind::Mention];
     }

@@ -28,7 +28,7 @@ class DispatchInboxBackfill
                 return;
             }
 
-            foreach (app(InboxDrivers::class)->kindsFor($channel) as $kind) {
+            foreach (app(InboxDrivers::class)->enabledKinds($channel) as $kind) {
                 SyncInboxAccount::dispatch($channel->id, $kind, true)->afterCommit();
             }
         } catch (Throwable $exception) {

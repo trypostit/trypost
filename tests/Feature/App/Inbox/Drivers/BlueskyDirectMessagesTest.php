@@ -102,7 +102,7 @@ test('no chat request without DM access', function () {
 
     (new SyncInboxAccount($this->account->id, ConversationKind::DirectMessage))->handle();
 
-    expect(app(InboxDrivers::class)->kindsFor($this->account->fresh()))->not->toContain(ConversationKind::DirectMessage);
+    expect(app(InboxDrivers::class)->enabledKinds($this->account->fresh()))->not->toContain(ConversationKind::DirectMessage);
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'chat.bsky'));
 });
 

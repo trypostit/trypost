@@ -33,8 +33,8 @@ function fakeXInboxDriver(): void
 {
     switchInboxOnlyOn(Platform::X);
     $driver = Mockery::mock(InboxDriver::class);
-    $driver->shouldReceive('kinds')->andReturn([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
-    test()->partialMock(InboxDrivers::class)->shouldReceive('for')->andReturn($driver);
+    $driver->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
+    test()->partialMock(InboxDrivers::class)->shouldReceive('forPlatform')->andReturn($driver);
 }
 
 test('the owner turns the X inbox on and off', function () {
@@ -103,14 +103,14 @@ test('the route is not found with the wallet off', function () {
         ->assertNotFound();
 });
 
-test('kindsFor is empty for an X channel with the switch off and full with it on', function () {
+test('enabledKinds is empty for an X channel with the switch off and full with it on', function () {
     fakeXInboxDriver();
 
-    expect(app(InboxDrivers::class)->kindsFor($this->channel))->toBe([]);
+    expect(app(InboxDrivers::class)->enabledKinds($this->channel))->toBe([]);
 
     $this->channel->forceFill(['x_inbox_enabled_at' => now()])->save();
 
-    expect(app(InboxDrivers::class)->kindsFor($this->channel))
+    expect(app(InboxDrivers::class)->enabledKinds($this->channel))
         ->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
 });
 
@@ -119,7 +119,7 @@ test('with the wallet off an X channel inbox is on without the switch', function
     fakeXInboxDriver();
 
     expect($this->channel->isInboxEnabled())->toBeTrue()
-        ->and(app(InboxDrivers::class)->kindsFor($this->channel))->toHaveCount(3);
+        ->and(app(InboxDrivers::class)->enabledKinds($this->channel))->toHaveCount(3);
 });
 
 test('turning it on twice keeps the first timestamp', function () {

@@ -15,7 +15,7 @@ enum InboxTab: string
     public const DEFAULT = self::Comments;
 
     /** @return list<ConversationKind> */
-    public function kinds(): array
+    public function conversationKinds(): array
     {
         return match ($this) {
             self::Comments => [ConversationKind::Comment, ConversationKind::Review],
@@ -38,12 +38,12 @@ enum InboxTab: string
      */
     public function enabledOn(Platform $platform): bool
     {
-        return collect($this->kinds())->contains(fn (ConversationKind $kind): bool => $platform->inboxKindEnabled($kind));
+        return collect($this->conversationKinds())->contains(fn (ConversationKind $kind): bool => $platform->inboxKindEnabled($kind));
     }
 
     /** @return list<string> */
     public function kindValues(): array
     {
-        return collect($this->kinds())->map(fn (ConversationKind $kind): string => $kind->value)->all();
+        return collect($this->conversationKinds())->map(fn (ConversationKind $kind): string => $kind->value)->all();
     }
 }

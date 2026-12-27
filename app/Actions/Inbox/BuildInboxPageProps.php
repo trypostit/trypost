@@ -376,7 +376,7 @@ class BuildInboxPageProps
     {
         $states = $account->inboxSyncStates->keyBy(fn (InboxSyncState $state): string => $state->kind->value);
 
-        return collect($drivers->kindsFor($account))
+        return collect($drivers->enabledKinds($account))
             ->map(fn (ConversationKind $kind): array => [
                 'kind' => $kind->value,
                 'sync_error' => $states->get($kind->value)?->syncError()?->value,
@@ -430,7 +430,7 @@ class BuildInboxPageProps
      */
     private static function inboxChannel(SocialAccount $account, InboxDrivers $drivers, int $openCount): array
     {
-        $driver = $drivers->for($account->platform);
+        $driver = $drivers->forPlatform($account->platform);
 
         return [
             ...self::channelIdentity($account),
@@ -441,7 +441,7 @@ class BuildInboxPageProps
             'open_count' => $openCount,
             'max_reply_length' => $driver->replyLength($account),
             'prefills_mention' => $driver->prefillsMention(),
-            'kinds' => collect($drivers->kindsFor($account))->map(fn (ConversationKind $kind): string => $kind->value)->all(),
+            'kinds' => collect($drivers->enabledKinds($account))->map(fn (ConversationKind $kind): string => $kind->value)->all(),
             'reply_length_unit' => $driver->replyLengthUnit()->value,
             'supports_direct_messages' => $account->platform->inboxKindEnabled(ConversationKind::DirectMessage),
             'has_direct_message_access' => $account->hasInboxAccessFor(ConversationKind::DirectMessage),

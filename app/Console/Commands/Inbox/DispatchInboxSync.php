@@ -55,7 +55,7 @@ class DispatchInboxSync extends Command
                 foreach ($platforms as $platform) {
                     $query->orWhere(fn (Builder $network) => $network
                         ->where('platform', $platform)
-                        ->whereHas('inboxSyncStates', fn (Builder $states) => $states->due()->whereIn('kind', $drivers->kindsOf(Platform::from($platform)))));
+                        ->whereHas('inboxSyncStates', fn (Builder $states) => $states->due()->whereIn('kind', $drivers->supportedKinds(Platform::from($platform)))));
                 }
             })
             ->with(['inboxSyncStates', 'workspace.account.subscriptions'])
@@ -91,28 +91,28 @@ class DispatchInboxSync extends Command
     private static function syncAccount(SocialAccount $account, InboxDrivers $drivers): void
     {
         if (! $account->hasInboxAccess()) {
-            self::postpone($account, $drivers->kindsOf($account->platform), now()->addHours(self::NO_ACCESS_RECHECK_HOURS));
+            self::postpone($account, $drivers->supportedKinds($account->platform), now()->addHours(self::NO_ACCESS_RECHECK_HOURS));
 
             return;
         }
 
         if (! $account->workspace?->account?->canUseInbox()) {
-            self::postpone($account, $drivers->kindsOf($account->platform), now()->addHour());
+            self::postpone($account, $drivers->supportedKinds($account->platform), now()->addHour());
 
             return;
         }
 
-        $kinds = collect($drivers->kindsFor($account));
+        $kinds = collect($drivers->enabledKinds($account));
 
         self::postpone(
             $account,
-            collect($drivers->kindsOf($account->platform))->reject(fn (ConversationKind $kind): bool => $kinds->containsStrict($kind))->values()->all(),
+            collect($drivers->supportedKinds($account->platform))->reject(fn (ConversationKind $kind): bool => $kinds->containsStrict($kind))->values()->all(),
             now()->addHours(self::NO_ACCESS_RECHECK_HOURS),
         );
 
         $backfilled = $account->inboxSyncStates->contains(fn (InboxSyncState $state): bool => $kinds->containsStrict($state->kind) && filled($state->backfilled_at));
 
-        if ($drivers->for($account->platform) instanceof ReceivesInboxWebhooks && $backfilled && blank(self::stateOf($account, ConversationKind::Comment)?->webhook_subscribed_at)) {
+        if ($drivers->forPlatform($account->platform) instanceof ReceivesInboxWebhooks && $backfilled && blank(self::stateOf($account, ConversationKind::Comment)?->webhook_subscribed_at)) {
             SubscribeInboxWebhooks::dispatch($account->id);
         }
 

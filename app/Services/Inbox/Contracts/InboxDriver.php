@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
 interface InboxDriver
 {
     /** @return list<ConversationKind> */
-    public function kinds(): array;
+    public function conversationKinds(): array;
 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead;
 

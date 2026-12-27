@@ -33,7 +33,7 @@ test('with the inbox on, a channel that granted the scopes syncs its mentions an
     Queue::fake();
     switchInbox(true);
 
-    expect(app(InboxDrivers::class)->kindsFor($channel()))->toBe($kinds);
+    expect(app(InboxDrivers::class)->enabledKinds($channel()))->toBe($kinds);
 })->with('inbox channels');
 
 test('with the inbox on, the dispatcher queues every kind the channel granted', function (Closure $channel, array $kinds) {
@@ -64,7 +64,7 @@ test('a threads channel connected before mentions were asked for keeps its comme
 
     expect($account->hasInboxAccess())->toBeTrue()
         ->and($account->hasInboxMentionAccess())->toBeFalse()
-        ->and(app(InboxDrivers::class)->kindsFor($account))->toBe([ConversationKind::Comment]);
+        ->and(app(InboxDrivers::class)->enabledKinds($account))->toBe([ConversationKind::Comment]);
 });
 
 test('with one network on, another network of the workspace stays out of the inbox', function () {
@@ -112,7 +112,7 @@ test('with comments on and messages off, a channel that granted messages syncs a
     $user->update(['current_workspace_id' => $account->workspace_id]);
     $message = InboxConversation::factory()->create(['workspace_id' => $account->workspace_id, 'social_account_id' => $account->id, 'kind' => ConversationKind::DirectMessage]);
 
-    expect(app(InboxDrivers::class)->kindsFor($account))->toBe([ConversationKind::Comment]);
+    expect(app(InboxDrivers::class)->enabledKinds($account))->toBe([ConversationKind::Comment]);
 
     Artisan::call('inbox:dispatch-sync');
 

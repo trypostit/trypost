@@ -18,8 +18,8 @@ test('every network is off while the inbox is off', function (Platform $platform
 
 test('every network with an inbox driver has one switch per tab its driver reads, and no other does', function () {
     $expected = collect(Platform::cases())
-        ->filter(fn (Platform $platform): bool => app(InboxDrivers::class)->supports($platform))
-        ->mapWithKeys(fn (Platform $platform): array => [$platform->value => collect(app(InboxDrivers::class)->for($platform)->kinds())
+        ->filter(fn (Platform $platform): bool => app(InboxDrivers::class)->supportsPlatform($platform))
+        ->mapWithKeys(fn (Platform $platform): array => [$platform->value => collect(app(InboxDrivers::class)->forPlatform($platform)->conversationKinds())
             ->map(fn (ConversationKind $kind): string => InboxTab::forKind($kind)->value)
             ->unique()
             ->sort()
@@ -93,9 +93,9 @@ test('a network without an inbox driver stays off', function () {
     switchInbox(true);
     app()->instance(InboxDrivers::class, new class extends InboxDrivers
     {
-        public function for(Platform $platform): ?InboxDriver
+        public function forPlatform(Platform $platform): ?InboxDriver
         {
-            return $platform === Platform::Bluesky ? parent::for($platform) : null;
+            return $platform === Platform::Bluesky ? parent::forPlatform($platform) : null;
         }
     });
 

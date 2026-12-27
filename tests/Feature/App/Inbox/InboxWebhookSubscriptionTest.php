@@ -39,7 +39,7 @@ test('connecting an inbox-ready channel backfills by polling first and subscribe
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->socialAccountId === $account->id && $job->backfill);
     Queue::assertNotPushed(SubscribeInboxWebhooks::class);
 
-    $this->mock(FacebookInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(FacebookInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], 'done'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment, true))->handle();
@@ -50,7 +50,7 @@ test('connecting an inbox-ready channel backfills by polling first and subscribe
 test('a backfill that stopped at its budget does not subscribe yet', function () {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
-    $this->mock(FacebookInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(FacebookInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], 'resume', isPartial: true));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment, true))->handle();

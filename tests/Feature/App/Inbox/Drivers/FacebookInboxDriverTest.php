@@ -60,7 +60,7 @@ function facebookComment(string $id, ?string $parent = null): IncomingMessage
 }
 
 test('facebook pages use the facebook driver', function () {
-    expect(app(InboxDrivers::class)->for(Platform::Facebook))->toBeInstanceOf(FacebookInboxDriver::class);
+    expect(app(InboxDrivers::class)->forPlatform(Platform::Facebook))->toBeInstanceOf(FacebookInboxDriver::class);
 });
 
 test('poll reads every level of comments on recent posts', function () {

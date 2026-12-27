@@ -93,8 +93,8 @@ function instagramComment(string $id, ?string $parent = null): IncomingMessage
 }
 
 test('both instagram connection methods use the instagram driver', function () {
-    expect(app(InboxDrivers::class)->for(Platform::Instagram))->toBeInstanceOf(InstagramInboxDriver::class)
-        ->and(app(InboxDrivers::class)->for(Platform::InstagramFacebook))->toBeInstanceOf(InstagramInboxDriver::class);
+    expect(app(InboxDrivers::class)->forPlatform(Platform::Instagram))->toBeInstanceOf(InstagramInboxDriver::class)
+        ->and(app(InboxDrivers::class)->forPlatform(Platform::InstagramFacebook))->toBeInstanceOf(InstagramInboxDriver::class);
 });
 
 test('poll reads every recent post with its replies under the top-level comment', function () {
@@ -338,7 +338,7 @@ test('a refused subscription throws', function (array $body, int $status) {
 test('the reply limit is the account limit and mentions are prefilled', function () {
     expect($this->driver->replyLength($this->account))->toBe($this->account->maxContentLength())
         ->and($this->driver->prefillsMention())->toBeTrue()
-        ->and($this->driver->kinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
+        ->and($this->driver->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
 });
 
 test('a channel connected through facebook shows a professional commenter picture, asked once per person', function () {

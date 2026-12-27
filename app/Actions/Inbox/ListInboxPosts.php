@@ -143,7 +143,7 @@ class ListInboxPosts
         $drivers = app(InboxDrivers::class);
 
         return collect(Platform::inboxValues())
-            ->filter(fn (string $value): bool => $drivers->reads(Platform::from($value), ConversationKind::Comment))
+            ->filter(fn (string $value): bool => $drivers->readsKind(Platform::from($value), ConversationKind::Comment))
             ->values()
             ->all();
     }

@@ -373,7 +373,7 @@ test('subscribing adds the mention field', function () {
 });
 
 test('facebook is a mention network', function () {
-    expect($this->driver->kinds())->toContain(ConversationKind::Mention)
+    expect($this->driver->conversationKinds())->toContain(ConversationKind::Mention)
         ->and($this->account->platform->inboxKindEnabled(ConversationKind::Mention))->toBeTrue();
 });
 

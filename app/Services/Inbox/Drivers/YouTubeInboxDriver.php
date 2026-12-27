@@ -52,7 +52,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
     public function __construct(private readonly YouTubeQuota $quota) {}
 
     /** @return list<ConversationKind> */
-    public function kinds(): array
+    public function conversationKinds(): array
     {
         return [ConversationKind::Comment];
     }

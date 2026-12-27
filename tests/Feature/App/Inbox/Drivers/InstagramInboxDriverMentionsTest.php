@@ -199,7 +199,7 @@ test('instagram mentions are never backfilled', function () {
     $account = instagramLoginChannel();
     Http::fake();
 
-    expect(app(InstagramInboxDriver::class)->kinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
+    expect(app(InstagramInboxDriver::class)->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
         ->and(app(InstagramInboxDriver::class)->poll($account, ConversationKind::Mention, 'c', inboxDay(-30))->messages)->toBe([]);
     Http::assertNothingSent();
 });

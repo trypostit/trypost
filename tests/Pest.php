@@ -1967,7 +1967,7 @@ function fakeInboxDriver(InboxDriver $driver): void
     {
         public function __construct(private InboxDriver $driver) {}
 
-        public function for(Platform $platform): ?InboxDriver
+        public function forPlatform(Platform $platform): ?InboxDriver
         {
             return $this->driver;
         }
@@ -1983,7 +1983,7 @@ function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyL
 
         public function __construct(private ?int $windowHours, private int $max, private ReplyLengthUnit $unit) {}
 
-        public function kinds(): array
+        public function conversationKinds(): array
         {
             return [ConversationKind::Comment, ConversationKind::DirectMessage];
         }

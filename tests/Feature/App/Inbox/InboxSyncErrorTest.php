@@ -112,7 +112,7 @@ test('an error whose text speaks of permissions is not a permission error withou
 
 test('a permission error on a network outside Meta is not read as one', function () {
     $account = SocialAccount::factory()->bluesky()->create();
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andThrow(new BlueskyPublishException(
             userMessage: 'no', category: ErrorCategory::Unknown, rawResponse: json_encode(['error' => ['code' => 10]]),
         ));
@@ -125,7 +125,7 @@ test('a permission error on a network outside Meta is not read as one', function
 test('three failures in a row read as failing and a good sync clears every error', function () {
     $account = SocialAccount::factory()->bluesky()->create();
     $driver = $this->mock(BlueskyInboxDriver::class);
-    $driver->shouldReceive('kinds')->andReturn([ConversationKind::Comment]);
+    $driver->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment]);
     $driver->shouldReceive('poll')->times(3)->andThrow(new PlatformUnavailableException('down'));
 
     foreach (range(1, 3) as $attempt) {
