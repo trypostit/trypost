@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Mcp\Servers\TryPostServer;
 use Illuminate\Testing\TestResponse;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
@@ -63,4 +64,32 @@ test('a client asking for a smaller page can still follow the cursor', function 
         ->and($second->json('result.tools'))->toHaveCount(5)
         ->and(collect($second->json('result.tools'))->pluck('name')->intersect(collect($first->json('result.tools'))->pluck('name')))
         ->toBeEmpty();
+});
+
+test('tools/list leaves out the inbox and saved reply tools for an account without the inbox flag', function () {
+    $withInbox = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
+    Feature::define('inbox', false);
+    Feature::purge('inbox');
+    $withoutInbox = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
+
+    expect($withInbox)->toContain('list-inbox-messages-tool', 'list-saved-replies-tool')
+        ->and($withoutInbox)->not->toContain('list-inbox-messages-tool')
+        ->and($withoutInbox)->not->toContain('list-saved-replies-tool')
+        ->and($withoutInbox)->toHaveCount($this->registeredTools - 13);
+});
+
+test('an account without the inbox flag cannot call an inbox tool it kept from an earlier list', function () {
+    Feature::define('inbox', false);
+
+    $this->withHeaders([
+        'Authorization' => "Bearer {$this->token}",
+        'Accept' => 'application/json, text/event-stream',
+    ])->postJson(route('mcp.trypost'), [
+        'jsonrpc' => '2.0',
+        'id' => 1,
+        'method' => 'tools/call',
+        'params' => ['name' => 'list-inbox-messages-tool', 'arguments' => (object) []],
+    ])->assertJsonPath('error.code', -32602)
+        ->assertJsonPath('error.message', 'Tool [list-inbox-messages-tool] not found.')
+        ->assertJsonMissingPath('result');
 });

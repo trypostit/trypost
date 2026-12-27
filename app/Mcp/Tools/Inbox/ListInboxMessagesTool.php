@@ -13,6 +13,7 @@ use App\Enums\Inbox\StatusFilter;
 use App\Enums\SocialAccount\Platform;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
+use App\Mcp\Concerns\RegistersWithInbox;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 class ListInboxMessagesTool extends Tool
 {
     use AuthorizesMcpTool;
+    use RegistersWithInbox;
 
     public function handle(Request $request): Response|ResponseFactory
     {

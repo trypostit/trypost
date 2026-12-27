@@ -7,6 +7,7 @@ namespace App\Mcp\Tools\SavedReply;
 use App\Actions\SavedReply\DeleteSavedReply;
 use App\Enums\SocialAccount\Platform;
 use App\Mcp\Concerns\AuthorizesMcpTool;
+use App\Mcp\Concerns\RegistersWithInbox;
 use App\Models\Workspace;
 use App\Models\WorkspaceSavedReply;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -26,6 +27,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 class DeleteSavedReplyTool extends Tool
 {
     use AuthorizesMcpTool;
+    use RegistersWithInbox;
 
     public function handle(Request $request): Response|ResponseFactory
     {

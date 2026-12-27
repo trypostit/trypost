@@ -10,6 +10,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Http\Resources\Api\InboxConversationResource;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
+use App\Mcp\Concerns\RegistersWithInbox;
 use App\Models\InboxConversation;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -29,6 +30,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 class GetInboxConversationTool extends Tool
 {
     use AuthorizesMcpTool;
+    use RegistersWithInbox;
 
     public function handle(Request $request): Response|ResponseFactory
     {

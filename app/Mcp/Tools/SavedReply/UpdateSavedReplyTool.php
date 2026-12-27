@@ -8,6 +8,7 @@ use App\Actions\SavedReply\UpdateSavedReply;
 use App\Enums\SocialAccount\Platform;
 use App\Http\Resources\Api\SavedReplyResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
+use App\Mcp\Concerns\RegistersWithInbox;
 use App\Models\Workspace;
 use App\Models\WorkspaceSavedReply;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -27,6 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 class UpdateSavedReplyTool extends Tool
 {
     use AuthorizesMcpTool;
+    use RegistersWithInbox;
 
     public function handle(Request $request): Response|ResponseFactory
     {

@@ -9,6 +9,7 @@ use App\Dto\Inbox\InboxFilters;
 use App\Enums\SocialAccount\Platform;
 use App\Http\Resources\Api\InboxScoreResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
+use App\Mcp\Concerns\RegistersWithInbox;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
@@ -28,6 +29,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 class GetInboxScoreTool extends Tool
 {
     use AuthorizesMcpTool;
+    use RegistersWithInbox;
 
     public function handle(Request $request): Response|ResponseFactory
     {
