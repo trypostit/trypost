@@ -91,7 +91,7 @@ test('switching to the list view shows the comment feed', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('on mobile the posts panel opens above the conversation and picks a post', function () {
+test('on mobile the posts panel takes the place of the conversation and picks a post', function () {
     $second = inboxSecondConversation($this->conversation);
 
     $page = visit(route('app.inbox.index'))->resize(390, 844);
@@ -102,12 +102,15 @@ test('on mobile the posts panel opens above the conversation and picks a post', 
     $page->click('@inbox-posts-toggle');
     waitForState($page, '@inbox-post-list', inViewport());
     waitForGone($page, '@inbox-post-navigator');
-    waitForLayout($page, '@inbox-post-list', '@inbox-conversation', 'a.bottom <= b.top');
+    waitForState($page, '@inbox-conversation-column', 'element.getBoundingClientRect().height === 0');
 
     $page->click("@inbox-post-card-{$second->id}");
-    waitForState($page, "@inbox-post-card-{$second->id}", "element.getAttribute('aria-current') === 'true'");
     waitForText($page, '@inbox-subject-card', 'Second post');
+    waitForState($page, '@inbox-post-navigator', inViewport());
+    waitForState($page, '@inbox-post-list', 'element.getBoundingClientRect().height === 0');
 
+    $page->click('@inbox-posts-toggle');
+    waitForState($page, "@inbox-post-card-{$second->id}", "element.getAttribute('aria-current') === 'true'");
     $page->click('@inbox-posts-collapse');
     waitForState($page, '@inbox-post-navigator', inViewport());
     $page->assertMissing('@inbox-post-list')->assertNoJavaScriptErrors();
@@ -999,4 +1002,12 @@ test('filters that match no comment say so on Comments', function () {
 
     waitForText($page, '@inbox-empty-filtered', __('inbox.empty.filtered_title'));
     $page->assertMissing('@inbox-comment-card')->assertNoJavaScriptErrors();
+});
+
+test('the conversation and messages panes scroll at the edge of the page, like Publish', function () {
+    $page = visit(route('app.inbox.index'))->resize(1440, 900);
+
+    waitFor($page, '@inbox-conversation-column');
+    waitForLayout($page, '@inbox-conversation-column', '@inbox-page', 'Math.abs(a.right - b.right) <= 1');
+    $page->assertNoJavaScriptErrors();
 });

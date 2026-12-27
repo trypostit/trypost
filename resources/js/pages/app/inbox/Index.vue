@@ -2,7 +2,7 @@
 import { Deferred, Head, router, usePage } from '@inertiajs/vue3';
 import { IconMessages } from '@tabler/icons-vue';
 import { useMediaQuery } from '@vueuse/core';
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 
 import InboxBulkResolveMenu from '@/components/app/inbox/InboxBulkResolveMenu.vue';
 import InboxConversation from '@/components/app/inbox/InboxConversation.vue';
@@ -254,11 +254,10 @@ watch(
 
 const isMobile = (): boolean => window.matchMedia('(max-width: 767px)').matches;
 
-const revealConversationOnMobile = async (): Promise<void> => {
-    await nextTick();
-
+/** On a phone the posts list and the conversation take turns on screen: picking a post shows its conversation. */
+const revealConversationOnMobile = (): void => {
     if (isMobile()) {
-        conversationColumn.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        isPostsPanelOpen.value = false;
     }
 };
 
@@ -536,14 +535,6 @@ const conversationKey = computed((): string => {
     return inboxItemKey(props.conversation);
 });
 
-const conversationColumnClass = computed((): string => {
-    if (isPostsPanelOpen.value) {
-        return 'max-md:pt-3';
-    }
-
-    return 'max-md:pt-[15px]';
-});
-
 const selectPreviousConversation = (): void => {
     selectSibling(-1);
 };
@@ -558,14 +549,16 @@ const selectNextConversation = (): void => {
 
     <AppLayout full-width>
         <template #header>
-            <div class="flex min-w-0 items-center gap-3">
-                <HeaderTitle :title="$t('inbox.title')" :icon="IconMessages" />
+            <HeaderTitle :icon="IconMessages">
+                <h1
+                    class="truncate font-heading text-xl leading-tight font-medium text-foreground"
+                    data-testid="header-title"
+                >
+                    {{ $t('inbox.title') }}
+                </h1>
                 <Deferred v-if="hasInboxChannels" data="inboxScore">
                     <template #fallback>
-                        <Skeleton
-                            class="size-9 shrink-0 rounded-full"
-                            data-testid="inbox-score-skeleton"
-                        />
+                        <Skeleton class="mt-1 h-4 w-28" data-testid="inbox-score-skeleton" />
                     </template>
                     <InboxScoreBadge
                         v-if="inboxScore"
@@ -574,7 +567,7 @@ const selectNextConversation = (): void => {
                         :channel-ids="scopedChannelIds"
                     />
                 </Deferred>
-            </div>
+            </HeaderTitle>
         </template>
         <template v-if="hasInboxChannels && showsViewToggle" #header-actions>
             <InboxHeader :view="view" :filters="filters" class="max-md:hidden" />
@@ -647,7 +640,7 @@ const selectNextConversation = (): void => {
 
             <div
                 v-if="showsMentionsAvailability"
-                class="min-h-0 flex-1 overflow-y-auto px-4"
+                class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-8"
                 data-testid="inbox-list"
             >
                 <InboxMentionsAvailability :networks="mentionNetworks" />
@@ -673,7 +666,7 @@ const selectNextConversation = (): void => {
                 />
                 <template v-else>
                     <InboxDirectList
-                        class="w-full shrink-0 px-4 pt-4 max-md:min-h-0 max-md:flex-1 md:w-[300px] md:border-e md:border-border md:ps-8 md:pe-4"
+                        class="w-full shrink-0 px-4 max-md:min-h-0 max-md:flex-1 md:w-[300px] md:border-e md:border-border md:ps-8 md:pe-4"
                         :class="{ 'max-md:hidden': showsThreadOnMobile }"
                         :conversations="directConversations"
                         :selected-id="selectedConversationId"
@@ -700,12 +693,12 @@ const selectNextConversation = (): void => {
 
             <div
                 v-else-if="isPostView"
-                class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 md:flex-row md:overflow-visible md:px-8"
+                class="flex min-h-0 flex-1 flex-col md:flex-row"
                 data-testid="inbox-by-post"
             >
                 <InboxPostList
                     ref="postList"
-                    class="w-full shrink-0 pt-4 max-md:max-h-[50dvh] max-md:pt-[15px] max-md:border-b max-md:border-border max-md:pb-4 md:w-[268px] md:border-e md:border-border md:pe-4"
+                    class="w-full shrink-0 px-4 max-md:min-h-0 max-md:flex-1 md:w-[300px] md:border-e md:border-border md:ps-8 md:pe-4"
                     :class="{ 'max-md:hidden': !isPostsPanelOpen }"
                     :conversations="conversationList"
                     :selected="conversation"
@@ -717,8 +710,8 @@ const selectNextConversation = (): void => {
                 <div
                     ref="conversationColumn"
                     data-testid="inbox-conversation-column"
-                    class="min-w-0 flex-1 scroll-mt-4 pt-4 max-md:flex max-md:flex-col max-md:gap-4 md:min-h-0 md:overflow-y-auto md:ps-4"
-                    :class="conversationColumnClass"
+                    class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 md:block md:px-8"
+                    :class="{ 'max-md:hidden': isPostsPanelOpen }"
                 >
                     <template v-if="conversation">
                         <InboxPostNavigator
@@ -752,7 +745,7 @@ const selectNextConversation = (): void => {
 
             <div
                 v-else
-                class="min-h-0 flex-1 overflow-y-auto"
+                class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
                 data-testid="inbox-list"
             >
                 <InboxListeningState

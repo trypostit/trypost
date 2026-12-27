@@ -21,13 +21,13 @@ const selectConversation = (conversation: InboxConversation): void => {
 
 <template>
     <div class="flex min-h-0 flex-col" data-testid="inbox-dm-list">
-        <div class="flex h-[33px] shrink-0 items-start">
-            <h2 class="pt-0.5 text-sm leading-[21px] font-medium text-foreground max-md:pt-0 max-md:text-base max-md:leading-6">
+        <div class="-mx-4 mb-4 flex h-16 shrink-0 items-center border-b border-border px-4 md:-ms-8 md:ps-8">
+            <h2 class="text-sm font-medium text-foreground max-md:text-base">
                 {{ $t('inbox.direct.title') }}
             </h2>
         </div>
 
-        <div class="relative -me-4 min-h-0 flex-1 overflow-y-auto pe-4 pb-4">
+        <div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 [scrollbar-width:thin]">
             <InfiniteScroll data="conversations" items-element="#inbox-dm-items" preserve-url>
                 <ul id="inbox-dm-items" class="flex flex-col gap-2">
                     <li v-for="conversation in conversations" :key="conversation.id" data-testid="inbox-dm-item">

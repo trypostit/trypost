@@ -83,8 +83,8 @@ defineExpose({ loadMore });
 
 <template>
     <div class="flex min-h-0 flex-col" data-testid="inbox-post-list">
-        <div class="flex h-[33px] shrink-0 items-start justify-between gap-2">
-            <h2 class="pt-0.5 text-sm leading-[21px] font-medium text-foreground max-md:pt-0 max-md:text-base max-md:leading-6">
+        <div class="flex h-12 shrink-0 items-center justify-between gap-2">
+            <h2 class="text-sm font-medium text-foreground max-md:text-base">
                 {{ $t('inbox.posts.title') }}
             </h2>
             <div class="flex items-center gap-1">
@@ -133,7 +133,7 @@ defineExpose({ loadMore });
 
         <div
             v-else
-            class="-me-4 min-h-0 flex-1 overflow-y-auto pe-4 pb-4"
+            class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 [scrollbar-width:thin]"
             data-testid="inbox-post-items-scroller"
         >
             <InfiniteScroll

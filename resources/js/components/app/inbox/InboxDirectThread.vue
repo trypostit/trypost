@@ -285,7 +285,7 @@ onMounted(scrollToBottom);
 <template>
     <div class="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col" data-testid="inbox-dm-thread">
         <div
-            class="flex h-16 min-w-0 shrink-0 items-center gap-3 border-b border-border bg-card px-4 max-md:ps-2 md:px-6"
+            class="flex h-16 min-w-0 shrink-0 items-center gap-3 border-b border-border bg-card px-4 max-md:ps-2 md:px-8"
             data-testid="inbox-dm-header"
         >
             <Button

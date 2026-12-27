@@ -10,7 +10,7 @@ import { computed, ref, watch } from 'vue';
 
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import PostChannelFilter from '@/components/app/posts/PostChannelFilter.vue';
-import BottomSheet from '@/components/BottomSheet.vue';
+import ResponsivePopover from '@/components/app/ResponsivePopover.vue';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -23,6 +23,7 @@ import {
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { DEFAULT_INBOX_FILTERS } from '@/lib/app/inbox/filters';
 import { blank, filled } from '@/lib/helpers';
+import { formatNumberCompact } from '@/lib/utils';
 import type {
     InboxChannel,
     InboxDateRange,
@@ -241,10 +242,6 @@ const selectTab = (tab: InboxTab): void => {
 
 const isTabSheetOpen = ref<boolean>(false);
 
-const openTabSheet = (): void => {
-    isTabSheetOpen.value = true;
-};
-
 const isActiveTab = (item: TabItem): boolean => item.tab === activeTab.value.tab;
 
 const tabAriaCurrent = (item: TabItem): 'page' | undefined => {
@@ -257,26 +254,10 @@ const tabAriaCurrent = (item: TabItem): 'page' | undefined => {
 
 const tabClass = (item: TabItem): string => {
     if (isActiveTab(item)) {
-        return 'text-foreground after:absolute after:inset-x-0.5 after:-bottom-px after:h-px after:bg-primary-text';
+        return 'text-foreground';
     }
 
     return 'text-muted-foreground hover:text-foreground';
-};
-
-const sheetTabClass = (item: TabItem): string => {
-    if (isActiveTab(item)) {
-        return 'bg-accent';
-    }
-
-    return 'hover:bg-accent';
-};
-
-const countClass = (count: number): string => {
-    if (count > 0) {
-        return 'bg-primary-subtle text-primary-text';
-    }
-
-    return 'bg-secondary text-foreground';
 };
 
 const tabCountTestId = (item: TabItem): string => {
@@ -301,81 +282,72 @@ const statusFilterLabel = (translate: Translate): string =>
 
 <template>
     <div
-        class="mt-[11px] flex min-w-0 items-center justify-between gap-4 border-b border-border px-4 max-md:pt-1.5 max-md:pb-4 md:px-8"
+        class="mx-4 mt-2 flex h-12 min-w-0 shrink-0 items-center justify-between gap-4 border-b border-border-strong md:mx-8"
         data-testid="inbox-filters"
     >
-        <nav class="flex shrink-0 gap-4 max-md:hidden" :aria-label="$t('inbox.title')">
+        <nav class="flex shrink-0 gap-4 self-end max-md:hidden" :aria-label="$t('inbox.title')">
             <button
                 v-for="item in tabs"
                 :key="item.tab"
                 type="button"
                 :aria-current="tabAriaCurrent(item)"
-                class="relative inline-flex h-[45px] shrink-0 items-center gap-2 px-2 py-3 text-sm leading-[21px] font-medium transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                class="group relative inline-flex h-[45px] shrink-0 items-center gap-2 px-2 text-sm font-medium transition-control after:absolute after:inset-x-0.5 after:-bottom-px after:h-px after:bg-primary-text after:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-[current=page]:after:opacity-100"
                 :class="tabClass(item)"
                 :data-testid="`inbox-tab-${item.tab}`"
                 @click="selectTab(item.tab)"
             >
                 {{ $t(`inbox.tabs.${item.tab}`) }}
                 <span
-                    class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums"
-                    :class="countClass(item.count)"
+                    class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-secondary px-1 text-xs font-medium text-foreground tabular-nums group-aria-[current=page]:bg-primary-selected group-aria-[current=page]:text-primary-text"
                     :aria-label="$tChoice(TAB_COUNT_KEYS[item.tab], item.count, { count: String(item.count) })"
                     :data-testid="tabCountTestId(item)"
-                    >{{ item.count }}</span
+                    >{{ formatNumberCompact(item.count) }}</span
                 >
             </button>
         </nav>
 
-        <button
-            type="button"
-            class="inline-flex h-8 min-w-0 items-center gap-1 rounded-lg px-1 text-base font-medium text-foreground transition-control hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring md:hidden"
-            :aria-expanded="isTabSheetOpen"
-            aria-haspopup="dialog"
-            data-testid="inbox-tab-menu"
-            @click="openTabSheet"
-        >
-            <span class="truncate">{{ $t(`inbox.tabs.${activeTab.tab}`) }}</span>
-            <span
-                class="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full px-1 text-sm font-medium tabular-nums"
-                :class="countClass(activeTab.count)"
-                data-testid="inbox-tab-menu-count"
-                >{{ activeTab.count }}</span
-            >
-            <IconChevronDown class="size-4 shrink-0 text-muted-foreground" />
-        </button>
-
-        <BottomSheet
+        <ResponsivePopover
             v-model:open="isTabSheetOpen"
             :title="$t('inbox.title')"
             test-id="inbox-tab-sheet"
-            :show-header="false"
-            content-class="rounded-t-lg border pt-7 pb-4 md:hidden"
+            align="start"
+            content-class="w-56 p-1"
+            sheet-class="px-4 pb-6"
         >
-            <span
-                class="absolute start-1/2 top-[13px] h-[5px] w-10 -translate-x-1/2 rounded-full bg-border-strong rtl:translate-x-1/2"
-                aria-hidden="true"
-            />
-            <nav class="flex flex-col px-4 py-2" :aria-label="$t('inbox.title')">
+            <template #trigger>
+                <button
+                    type="button"
+                    class="-ms-1 inline-flex h-8 min-w-0 items-center gap-1 rounded-lg px-1 text-base font-medium text-foreground transition-control hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring md:hidden"
+                    data-testid="inbox-tab-menu"
+                >
+                    <span class="truncate">{{ $t(`inbox.tabs.${activeTab.tab}`) }}</span>
+                    <span
+                        class="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-secondary px-1 text-xs font-medium text-foreground tabular-nums"
+                        data-testid="inbox-tab-menu-count"
+                        >{{ formatNumberCompact(activeTab.count) }}</span
+                    >
+                    <IconChevronDown class="size-4 shrink-0 text-muted-foreground" />
+                </button>
+            </template>
+            <nav class="flex flex-col gap-1" :aria-label="$t('inbox.title')">
                 <button
                     v-for="item in tabs"
                     :key="item.tab"
                     type="button"
                     :aria-current="tabAriaCurrent(item)"
-                    class="flex h-[42px] items-center gap-2 rounded-md px-3 text-start text-base leading-4 font-medium text-foreground transition-control"
-                    :class="sheetTabClass(item)"
+                    class="flex h-9 items-center gap-2 rounded-md px-2 text-start text-sm font-medium text-foreground transition-control hover:bg-accent focus-visible:bg-accent focus-visible:outline-none max-sm:h-11 max-sm:text-base"
                     :data-testid="`inbox-tab-sheet-${item.tab}`"
                     @click="selectTab(item.tab)"
                 >
                     {{ $t(`inbox.tabs.${item.tab}`) }}
                     <span
-                        class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-sm font-medium tabular-nums"
-                        :class="countClass(item.count)"
-                        >{{ item.count }}</span
+                        class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 text-xs font-medium text-foreground tabular-nums"
+                        >{{ formatNumberCompact(item.count) }}</span
                     >
-                    <IconCheck v-if="isActiveTab(item)" class="ms-auto size-4" />
+                    <IconCheck v-if="isActiveTab(item)" class="ms-auto size-4 text-foreground" />
                 </button>
             </nav>
-        </BottomSheet>
+        </ResponsivePopover>
 
         <div
             v-if="!tabsOnly"

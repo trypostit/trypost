@@ -100,7 +100,7 @@ const ratingOf = (message: InboxMessage): number | null => message.conversation?
 
 <template>
     <div
-        class="mx-auto flex w-full max-w-[757px] flex-col gap-3 px-4 pt-4 pb-10"
+        class="mx-auto flex w-full max-w-[757px] flex-col gap-3 px-4 pt-6 pb-12 md:px-0"
         data-testid="inbox-feed"
     >
         <EmptyState
