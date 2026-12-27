@@ -14,7 +14,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('social_account_id')->constrained()->cascadeOnDelete();
             $table->string('kind', 32);
-            $table->string('cursor', 512)->nullable();
+            $table->text('cursor')->nullable();
             $table->timestamp('backfilled_at')->nullable();
             $table->timestamp('last_synced_at')->nullable();
             $table->timestamp('next_sync_at')->nullable();

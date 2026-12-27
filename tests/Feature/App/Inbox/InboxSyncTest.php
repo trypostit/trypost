@@ -365,19 +365,6 @@ test('a cursor longer than 512 characters is stored and read back', function () 
         ->and(InboxSyncState::query()->sole()->last_error)->toBeNull();
 });
 
-test('rolling the cursor column back first clears the cursors that would no longer fit', function () {
-    Queue::fake([SyncInboxAccount::class]);
-    $account = SocialAccount::factory()->bluesky()->create();
-    $long = InboxSyncState::query()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => str_repeat('9', 600)]);
-    $short = InboxSyncState::query()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Mention, 'cursor' => 'n1']);
-    $migration = require database_path('migrations/2026_10_17_031107_widen_inbox_sync_states_cursor.php');
-
-    $migration->clearCursorsLongerThan(512);
-
-    expect($long->fresh()->cursor)->toBeNull()
-        ->and($short->fresh()->cursor)->toBe('n1');
-});
-
 test('an inbox sync spends the same per-host counter as the analytics jobs', function () {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
