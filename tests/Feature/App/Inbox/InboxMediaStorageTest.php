@@ -21,7 +21,6 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
-use Illuminate\Database\QueryException;
 use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
@@ -103,9 +102,9 @@ test('the job copies the media and the shared content of a DM and stores their p
     (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $message->id))->handle();
 
     $message->refresh();
-    $rows = Media::query()->where('inbox_message_id', $message->id)->get();
+    $rows = $message->media()->get();
     expect($rows)->toHaveCount(2)
-        ->and($rows->every(fn (Media $media): bool => $media->collection === Media::COLLECTION_MEDIA && $media->mediable_type === null && $media->upload_token === null && $media->workspace_id === $this->account->workspace_id))->toBeTrue()
+        ->and($rows->every(fn (Media $media): bool => $media->collection === Media::COLLECTION_MEDIA && $media->mediable_type === $message->getMorphClass() && $media->upload_token === null && $media->workspace_id === $this->account->workspace_id))->toBeTrue()
         ->and($rows->pluck('path')->all())->toEqualCanonicalizing([data_get($message->media, '0.path'), data_get($message->meta, 'content.thumbnail_path')])
         ->and($message->author_avatar_path)->toBeNull()
         ->and(data_get($message->meta, InboxMediaSlots::PENDING))->toBeNull()
@@ -129,7 +128,7 @@ test('a later read with freshly signed links keeps the copies and queues nothing
 
     expect($message->fresh()->media)->toEqual($stored->media)
         ->and(data_get($stored->media, '0.path'))->not->toBeNull()
-        ->and(Media::query()->where('inbox_message_id', $message->id)->count())->toBe(1);
+        ->and($message->media()->count())->toBe(1);
     Queue::assertNotPushed(StoreInboxMediaJob::class);
 });
 
@@ -289,7 +288,7 @@ test('the conversation owns its participant avatar and skips subject media shown
     storeInboxMediaNow($conversation);
 
     $conversation->refresh();
-    expect(Media::query()->where('inbox_conversation_id', $conversation->id)->sole()->path)->toBe($conversation->participant_avatar_path)
+    expect($conversation->media()->sole()->path)->toBe($conversation->participant_avatar_path)
         ->and($conversation->subject_media)->toEqual([['type' => 'image']]);
 });
 
@@ -345,12 +344,28 @@ test('purging the workspace deletes its inbox copies', function () {
         ->and(InboxMessage::query()->count())->toBe(0);
 });
 
-test('an inbox copy keeps its message from being deleted behind its back', function () {
+test('deleting a conversation deletes its own copies and its messages\' copies', function () {
+    Bus::fake();
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     $message = InboxMessage::factory()->for($conversation, 'conversation')->create();
+    $kept = Media::factory()->ownedByInboxMessage(InboxMessage::factory()->create())->create();
+    Media::factory()->ownedByInboxMessage($message)->create(['path' => 'medias/message.jpg']);
+    Media::factory()->ownedByInboxConversation($conversation)->create(['path' => 'medias/avatar.jpg']);
+
+    $conversation->delete();
+
+    expect(Media::query()->pluck('id')->all())->toBe([$kept->id]);
+    Bus::assertDispatched(fn (DeleteMediaFiles $job): bool => in_array('medias/message.jpg', $job->paths, true));
+    Bus::assertDispatched(fn (DeleteMediaFiles $job): bool => in_array('medias/avatar.jpg', $job->paths, true));
+});
+
+test('deleting a message deletes its copies', function () {
+    $message = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $this->account->id]), 'conversation')->create();
     Media::factory()->ownedByInboxMessage($message)->create();
 
-    expect(fn () => $conversation->delete())->toThrow(QueryException::class);
+    $message->delete();
+
+    expect(Media::query()->count())->toBe(0);
 });
 
 test('the backfill queues every row still linking a network file', function () {
@@ -464,7 +479,7 @@ test('an older delivery with fewer media deletes no copy', function () {
     UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'video', 'url' => $second]], null)->withObservedAt(inboxTime('11:00')));
 
     expect($message->fresh()->media)->toEqual($stored->media)
-        ->and(Media::query()->where('inbox_message_id', $message->id)->count())->toBe(2)
+        ->and($message->media()->count())->toBe(2)
         ->and(Storage::allFiles())->toHaveCount(2);
 });
 

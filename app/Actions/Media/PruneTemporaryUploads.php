@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Media;
 
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Services\Media\ChunkedAssetReceiver;
 use App\Services\Social\InstagramPublisher;
@@ -41,7 +43,10 @@ class PruneTemporaryUploads
     {
         $cutoff = $now->copy()->subHours((int) config('trypost.media.upload_retention_hours'));
         $expired = fn (Builder $query) => $query->temporaryUploads()
-            ->whereNull(['post_id', 'idea_id', 'rss_feed_item_id', 'inbox_message_id', 'inbox_conversation_id'])
+            ->whereNull(['post_id', 'idea_id', 'rss_feed_item_id'])
+            ->where(fn (Builder $owner) => $owner
+                ->whereNull('mediable_type')
+                ->orWhereNotIn('mediable_type', [(new InboxMessage)->getMorphClass(), (new InboxConversation)->getMorphClass()]))
             ->where('created_at', '<', $cutoff);
 
         if ($dryRun) {

@@ -7,7 +7,6 @@ use App\Http\Resources\Api\InboxMessageResource;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxMessage;
-use App\Models\Media;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use App\Services\Inbox\Meta\MetaMessageContent;
@@ -189,7 +188,7 @@ test('reading a stored empty message again fills what it carries', function () {
     $resource = InboxMessageResource::make($message)->toArray(HttpRequest::create('/'));
 
     expect($resource['media'])->toEqual([['type' => 'image', 'url' => Storage::url(data_get($message->media, '0.path')), 'thumbnail_url' => null]])
-        ->and(Media::query()->where('inbox_message_id', $message->id)->sole()->path)->toBe(data_get($message->media, '0.path'));
+        ->and($message->media()->sole()->path)->toBe(data_get($message->media, '0.path'));
 });
 
 test('a share keeps the webhook preview and gains the link a later poll reads', function () {

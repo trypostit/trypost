@@ -138,9 +138,8 @@ class StoreInboxMedia
 
                     if ($stored instanceof Media) {
                         $stored->update([
-                            $locked->inboxMediaOwnerColumn() => $locked->getKey(),
-                            'mediable_type' => null,
-                            'mediable_id' => null,
+                            'mediable_type' => $locked->getMorphClass(),
+                            'mediable_id' => $locked->getKey(),
                             'collection' => Media::COLLECTION_MEDIA,
                             'upload_token' => null,
                         ]);

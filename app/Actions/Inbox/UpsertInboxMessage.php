@@ -88,7 +88,7 @@ class UpsertInboxMessage
                 $known = self::keepingKnownValues($message, $incoming, $values);
                 $released = InboxMediaSlots::releasedCopies($message, $known);
                 $message->fill($known)->save();
-                DeleteOwnedMedia::forRows($released, fn (Builder $query) => $query->where('inbox_message_id', $message->id));
+                DeleteOwnedMedia::forRows($released, fn (Builder $query) => $query->whereMorphedTo('mediable', $message));
             }
 
             if ($removed && blank($message->removed_at)) {

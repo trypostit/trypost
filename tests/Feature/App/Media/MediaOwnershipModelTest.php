@@ -185,9 +185,9 @@ test('issuing an upload token sets it once', function () {
         ->and($media->fresh()->upload_token)->toBe($token);
 });
 
-test('an inbox media row owned by its message and its conversation at once cannot be saved', function () {
-    $message = InboxMessage::factory()->create();
+test('moving an inbox media row to another workspace\'s message is rejected', function () {
+    $media = Media::factory()->ownedByInboxMessage(InboxMessage::factory()->create())->create();
 
-    expect(fn () => Media::factory()->ownedByInboxMessage($message)->create(['inbox_conversation_id' => $message->inbox_conversation_id]))
+    expect(fn () => $media->mediable()->associate(InboxMessage::factory()->create())->save())
         ->toThrow(MediaOwnershipViolation::class);
 });

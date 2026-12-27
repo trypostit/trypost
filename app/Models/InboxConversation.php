@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Actions\Media\DeleteOwnedMedia;
 use App\Dto\Inbox\InboxSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Arr;
 
 class InboxConversation extends Model implements HoldsInboxMedia
@@ -55,6 +57,18 @@ class InboxConversation extends Model implements HoldsInboxMedia
         ];
     }
 
+    /**
+     * Its messages go by the database cascade, which fires no model event, so
+     * their copies are deleted here with the conversation's own.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (InboxConversation $conversation): void {
+            DeleteOwnedMedia::forInboxMessages($conversation->messages()->pluck('id')->all());
+            DeleteOwnedMedia::forInboxConversations([$conversation->id]);
+        });
+    }
+
     protected function platformConversationId(): Attribute
     {
         return Attribute::make(set: fn (string $platformId): array => [
@@ -82,6 +96,11 @@ class InboxConversation extends Model implements HoldsInboxMedia
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);
+    }
+
+    public function media(): MorphMany
+    {
+        return $this->morphMany(Media::class, 'mediable');
     }
 
     public function messages(): HasMany
@@ -262,11 +281,6 @@ class InboxConversation extends Model implements HoldsInboxMedia
         }
 
         return ['participant_avatar_path', ...InboxMediaSlots::itemSlots($source, 'subject_media')];
-    }
-
-    public function inboxMediaOwnerColumn(): string
-    {
-        return 'inbox_conversation_id';
     }
 
     public function inboxConversationKey(): string

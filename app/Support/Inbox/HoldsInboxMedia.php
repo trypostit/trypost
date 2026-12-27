@@ -17,8 +17,6 @@ interface HoldsInboxMedia
      */
     public function inboxMediaSlots(array $source): array;
 
-    public function inboxMediaOwnerColumn(): string;
-
     public function inboxConversationKey(): string;
 
     public function inboxWorkspaceId(): ?string;

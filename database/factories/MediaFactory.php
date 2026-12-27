@@ -13,6 +13,7 @@ use App\Models\Post;
 use App\Models\RssFeedItem;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -79,12 +80,12 @@ class MediaFactory extends Factory
 
     public function ownedByInboxMessage(InboxMessage $message): static
     {
-        return $this->ownedBy('inbox_message_id', $message->id, $message->conversation->workspace_id);
+        return $this->ownedByMorph($message, $message->conversation->workspace_id);
     }
 
     public function ownedByInboxConversation(InboxConversation $conversation): static
     {
-        return $this->ownedBy('inbox_conversation_id', $conversation->id, $conversation->workspace_id);
+        return $this->ownedByMorph($conversation, $conversation->workspace_id);
     }
 
     /**
@@ -139,6 +140,16 @@ class MediaFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'mediable_type' => $workspace->getMorphClass(),
             'mediable_id' => $workspace->id,
+        ]);
+    }
+
+    private function ownedByMorph(Model $owner, string $workspaceId): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'mediable_type' => $owner->getMorphClass(),
+            'mediable_id' => $owner->getKey(),
+            'workspace_id' => $workspaceId,
+            'collection' => Media::COLLECTION_MEDIA,
         ]);
     }
 

@@ -61,7 +61,7 @@ class DeleteOwnedMedia
             return;
         }
 
-        self::purge(Media::query()->whereIn('inbox_message_id', $messageIds));
+        self::purge(Media::query()->where('mediable_type', (new InboxMessage)->getMorphClass())->whereIn('mediable_id', $messageIds));
     }
 
     /** @param list<string> $conversationIds */
@@ -71,7 +71,7 @@ class DeleteOwnedMedia
             return;
         }
 
-        self::purge(Media::query()->whereIn('inbox_conversation_id', $conversationIds));
+        self::purge(Media::query()->where('mediable_type', (new InboxConversation)->getMorphClass())->whereIn('mediable_id', $conversationIds));
     }
 
     /**
@@ -79,9 +79,11 @@ class DeleteOwnedMedia
      */
     public static function forInboxChannel(SocialAccount $account): void
     {
-        self::purge(Media::query()->where(fn (Builder $query) => $query
-            ->whereIn('inbox_message_id', InboxMessage::query()->where('social_account_id', $account->id)->select('id'))
-            ->orWhereIn('inbox_conversation_id', InboxConversation::query()->where('social_account_id', $account->id)->select('id'))));
+        self::purge(Media::query()->whereHasMorph(
+            'mediable',
+            [InboxMessage::class, InboxConversation::class],
+            fn (Builder $owners) => $owners->where('social_account_id', $account->id),
+        ));
     }
 
     public static function forWorkspace(Workspace $workspace): void

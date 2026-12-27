@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Actions\Media\DeleteOwnedMedia;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 class InboxMessage extends Model implements HoldsInboxMedia
@@ -70,6 +72,16 @@ class InboxMessage extends Model implements HoldsInboxMedia
             'removed_at' => 'datetime',
             'hidden_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(fn (InboxMessage $message) => DeleteOwnedMedia::forInboxMessages([$message->id]));
+    }
+
+    public function media(): MorphMany
+    {
+        return $this->morphMany(Media::class, 'mediable');
     }
 
     public function conversation(): BelongsTo
@@ -275,11 +287,6 @@ class InboxMessage extends Model implements HoldsInboxMedia
     public function inboxMediaSlots(array $source): array
     {
         return ['author_avatar_path', ...InboxMediaSlots::itemSlots($source, 'media'), 'meta.content.path', 'meta.content.thumbnail_path'];
-    }
-
-    public function inboxMediaOwnerColumn(): string
-    {
-        return 'inbox_message_id';
     }
 
     public function inboxConversationKey(): string
