@@ -7,6 +7,7 @@ namespace App\Jobs\Inbox;
 use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Inbox\PollResult;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\SyncError;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
@@ -16,7 +17,6 @@ use App\Exceptions\Inbox\DirectMessagesUnavailableException;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\TokenExpiredException;
-use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Contracts\InboxDriver;
@@ -322,7 +322,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
     private function recordMessagesUnavailable(SocialAccount $account, InboxSyncState $state): void
     {
         $state->forceFill([
-            'last_error' => InboxMessage::MESSAGES_UNAVAILABLE,
+            'last_error' => DeliveryError::MessagesUnavailable->value,
             'error_category' => SyncError::MessagesUnavailable,
             'next_sync_at' => now()->addMinutes(self::pollMinutes($account, $this->kind, $state)),
         ])->save();

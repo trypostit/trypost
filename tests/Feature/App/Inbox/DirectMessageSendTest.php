@@ -6,6 +6,7 @@ use App\Actions\Inbox\ReplyToInboxMessage;
 use App\Actions\Inbox\RetryInboxReply;
 use App\Actions\Inbox\SendInboxDirectMessage;
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -97,13 +98,13 @@ test('the job does not send once the window has closed', function () {
 
     expect($this->driver->sent)->toBe([])
         ->and($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and($message->fresh()->delivery_error)->toBe(InboxMessage::WINDOW_CLOSED);
+        ->and($message->fresh()->delivery_error)->toBe(DeliveryError::WindowClosed);
 });
 
 test('a failed DM cannot be retried after the window', function () {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
-    $message->forceFill(['delivery_status' => DeliveryStatus::Failed, 'delivery_error' => InboxMessage::REPLY_FAILED])->save();
+    $message->forceFill(['delivery_status' => DeliveryStatus::Failed, 'delivery_error' => DeliveryError::ReplyFailed])->save();
     $this->travelTo('2026-10-17 10:00:01');
 
     expect(fn () => RetryInboxReply::execute($message))->toThrow(ValidationException::class);
@@ -148,7 +149,7 @@ test('a conversation the person never wrote in cannot be messaged on a network w
     (new SendInboxReply($queued->id))->handle();
 
     expect($this->driver->sent)->toBe([])
-        ->and($queued->fresh()->delivery_error)->toBe(InboxMessage::WINDOW_CLOSED);
+        ->and($queued->fresh()->delivery_error)->toBe(DeliveryError::WindowClosed);
 });
 
 test('the job does not send once the inbox is turned off, and says so', function () {
@@ -162,7 +163,7 @@ test('the job does not send once the inbox is turned off, and says so', function
     Http::assertNothingSent();
     expect($this->driver->sent)->toBe([])
         ->and($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and($message->fresh()->delivery_error)->toBe(InboxMessage::MESSAGES_UNAVAILABLE);
+        ->and($message->fresh()->delivery_error)->toBe(DeliveryError::MessagesUnavailable);
 });
 
 test('a Meta conversation stops taking messages 24 hours after the person wrote', function () {

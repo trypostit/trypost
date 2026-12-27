@@ -30,6 +30,7 @@ use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\PaysPerRequest;
+use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\Drivers\Concerns\ChargesXInboxReads;
 use App\Services\Inbox\Drivers\Concerns\ChargesXInboxWrites;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
@@ -49,7 +50,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Throwable;
 
-class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
+class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, SendsWithSocialTimeout
 {
     use ChargesXInboxReads, ChargesXInboxWrites, InboxHttpClient;
 

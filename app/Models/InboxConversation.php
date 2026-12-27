@@ -184,8 +184,7 @@ class InboxConversation extends Model
             return null;
         }
 
-        $platform = $this->loadMissing('socialAccount')->socialAccount?->platform;
-        $driver = $platform ? app(InboxDrivers::class)->for($platform) : null;
+        $driver = app(InboxDrivers::class)->forAccount($this->loadMissing('socialAccount')->socialAccount);
 
         return $driver instanceof DirectMessageDriver ? $driver : null;
     }

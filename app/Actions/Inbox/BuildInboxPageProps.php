@@ -154,11 +154,17 @@ class BuildInboxPageProps
      */
     public static function directMessagesOn(Workspace $workspace, ?InboxFilters $filters = null): bool
     {
-        $platforms = array_values(array_filter(Platform::inboxValues(), fn (string $value): bool => Platform::from($value)->inboxKindEnabled(ConversationKind::DirectMessage)));
+        $platforms = Platform::inboxValuesFor(ConversationKind::DirectMessage);
 
-        return $platforms !== []
-            && $workspace->socialAccounts()->whereIn('platform', $platforms)->exists()
-            && ($filters === null || self::scopeHas($filters, ConversationKind::DirectMessage));
+        if (blank($platforms) || ! $workspace->socialAccounts()->whereIn('platform', $platforms)->exists()) {
+            return false;
+        }
+
+        if (blank($filters)) {
+            return true;
+        }
+
+        return self::scopeHas($filters, ConversationKind::DirectMessage);
     }
 
     /**

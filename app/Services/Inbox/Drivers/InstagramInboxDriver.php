@@ -29,6 +29,7 @@ use App\Services\Inbox\Concerns\SendsMetaDirectMessages;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
+use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use App\Services\Inbox\PollBudget;
 use App\Services\Social\Meta\GraphError;
@@ -45,7 +46,7 @@ use Throwable;
  * @see https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-comment/replies
  * @see https://developers.facebook.com/docs/instagram-platform/webhooks
  */
-class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks
+class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks, SendsWithSocialTimeout
 {
     use MetaGraphRequests, ScansRecentPublications, SendsMetaDirectMessages;
 

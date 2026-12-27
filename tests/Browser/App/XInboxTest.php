@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Models\InboxConversation;
@@ -289,7 +290,7 @@ test('an unconfirmed reply offers no retry', function () {
         'parent_id' => $comment->id,
         'root_id' => $comment->id,
         'delivery_status' => DeliveryStatus::Failed,
-        'delivery_error' => InboxMessage::UNCONFIRMED,
+        'delivery_error' => DeliveryError::Unconfirmed,
     ]);
     $this->actingAs($this->owner->fresh());
     setSignedInWalletBalance(1_000_000);
@@ -362,7 +363,7 @@ test('an unconfirmed direct message offers no retry', function () {
     $conversation = xInboxDirectConversation($this->channel);
     InboxMessage::factory()->outbound()->for($conversation, 'conversation')->create([
         'delivery_status' => DeliveryStatus::Failed,
-        'delivery_error' => InboxMessage::UNCONFIRMED,
+        'delivery_error' => DeliveryError::Unconfirmed,
     ]);
     $this->actingAs($this->owner->fresh());
     setSignedInWalletBalance(1_000_000);

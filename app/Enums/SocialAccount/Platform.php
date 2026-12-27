@@ -95,25 +95,41 @@ enum Platform: string
 
     public function inboxEnabled(): bool
     {
-        return in_array(true, config()->array("trypost.inbox.networks.{$this->value}", []), true)
-            && app(InboxDrivers::class)->supports($this);
+        if (! collect(config()->array("trypost.inbox.networks.{$this->value}", []))->containsStrict(true)) {
+            return false;
+        }
+
+        return app(InboxDrivers::class)->supports($this);
     }
 
     public function inboxKindEnabled(ConversationKind $kind): bool
     {
         $tab = InboxTab::forKind($kind);
 
-        return config()->boolean("trypost.inbox.networks.{$this->value}.{$tab->value}", false)
-            && in_array($kind, app(InboxDrivers::class)->for($this)?->kinds() ?? [], true);
+        if (! config()->boolean("trypost.inbox.networks.{$this->value}.{$tab->value}", false)) {
+            return false;
+        }
+
+        return app(InboxDrivers::class)->reads($this, $kind);
     }
 
     /** @return list<string> */
     public static function inboxValues(): array
     {
-        return array_values(array_map(
-            fn (self $platform): string => $platform->value,
-            array_filter(self::cases(), fn (self $platform): bool => $platform->inboxEnabled()),
-        ));
+        return collect(self::cases())
+            ->filter(fn (self $platform): bool => $platform->inboxEnabled())
+            ->map(fn (self $platform): string => $platform->value)
+            ->values()
+            ->all();
+    }
+
+    /** @return list<string> */
+    public static function inboxValuesFor(ConversationKind $kind): array
+    {
+        return collect(self::inboxValues())
+            ->filter(fn (string $value): bool => self::from($value)->inboxKindEnabled($kind))
+            ->values()
+            ->all();
     }
 
     /** @return list<string> */

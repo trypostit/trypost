@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
+use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxMessage;
@@ -43,7 +44,7 @@ class RetryInboxReply
 
     private static function refusal(InboxMessage $message): string
     {
-        if ($message->delivery_error === InboxMessage::UNCONFIRMED) {
+        if ($message->delivery_error === DeliveryError::Unconfirmed) {
             return __('inbox.errors.unconfirmed_retry', ['network' => $message->socialAccount?->platform->label()]);
         }
 

@@ -134,7 +134,7 @@ test('replacing a review reply keeps one row with the new text', function () {
         platformCreatedAt: CarbonImmutable::parse('2026-10-16 09:00:00'),
         reviewReplyState: ReviewReplyState::Pending,
     ));
-    $drivers = Mockery::mock(InboxDrivers::class);
+    $drivers = Mockery::mock(InboxDrivers::class)->makePartial();
     $drivers->shouldReceive('for')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
 
@@ -181,7 +181,7 @@ test('a refusal with a reset time defers the next sync until then', function () 
     $driver = Mockery::mock(InboxDriver::class);
     $driver->shouldReceive('kinds')->andReturn([ConversationKind::Review]);
     $driver->shouldReceive('poll')->andThrow($exception);
-    $drivers = Mockery::mock(InboxDrivers::class);
+    $drivers = Mockery::mock(InboxDrivers::class)->makePartial();
     $drivers->shouldReceive('for')->andReturn($driver);
     $drivers->shouldReceive('kindsFor')->andReturn([ConversationKind::Review]);
     $drivers->shouldReceive('supports')->andReturnTrue();
@@ -324,7 +324,7 @@ test('a reply sent again after the old one was removed is visible and answers th
         platformCreatedAt: CarbonImmutable::parse('2026-10-16 09:00:00'),
         reviewReplyState: ReviewReplyState::Pending,
     ));
-    $drivers = Mockery::mock(InboxDrivers::class);
+    $drivers = Mockery::mock(InboxDrivers::class)->makePartial();
     $drivers->shouldReceive('for')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
 

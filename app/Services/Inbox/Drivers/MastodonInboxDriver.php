@@ -19,6 +19,7 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\RedactedError;
 use Carbon\CarbonImmutable;
@@ -34,7 +35,7 @@ use Throwable;
  * @see https://docs.joinmastodon.org/methods/statuses/
  * @see https://docs.joinmastodon.org/methods/conversations/
  */
-class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
+class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithSocialTimeout
 {
     use InboxHttpClient;
 

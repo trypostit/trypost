@@ -45,7 +45,7 @@ class SubscribeInboxWebhooks implements ShouldBeUnique, ShouldQueue
     public function handle(): void
     {
         $account = SocialAccount::query()->with('workspace.account')->find($this->socialAccountId);
-        $driver = $account ? app(InboxDrivers::class)->for($account->platform) : null;
+        $driver = app(InboxDrivers::class)->forAccount($account);
 
         if (! $account
             || ! $driver instanceof ReceivesInboxWebhooks

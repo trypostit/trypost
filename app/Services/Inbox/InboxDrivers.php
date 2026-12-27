@@ -30,8 +30,34 @@ class InboxDrivers
             Platform::Mastodon => app(MastodonInboxDriver::class),
             Platform::GoogleBusiness => app(GoogleBusinessInboxDriver::class),
             Platform::X => app(XInboxDriver::class),
-            default => null,
+            Platform::LinkedIn, Platform::LinkedInPage, Platform::TikTok, Platform::Pinterest, Platform::Telegram, Platform::Discord => null,
         };
+    }
+
+    public function forAccount(?SocialAccount $account): ?InboxDriver
+    {
+        if (blank($account)) {
+            return null;
+        }
+
+        return $this->for($account->platform);
+    }
+
+    /** @return list<ConversationKind> */
+    public function kindsOf(Platform $platform): array
+    {
+        $driver = $this->for($platform);
+
+        if (blank($driver)) {
+            return [];
+        }
+
+        return $driver->kinds();
+    }
+
+    public function reads(Platform $platform, ConversationKind $kind): bool
+    {
+        return collect($this->kindsOf($platform))->containsStrict($kind);
     }
 
     /** @return list<ConversationKind> */
@@ -41,7 +67,7 @@ class InboxDrivers
             return [];
         }
 
-        return collect($this->for($account->platform)?->kinds())
+        return collect($this->kindsOf($account->platform))
             ->filter(fn (ConversationKind $kind): bool => $account->platform->inboxKindEnabled($kind) && $account->hasInboxAccessFor($kind))
             ->values()
             ->all();

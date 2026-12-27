@@ -74,6 +74,15 @@ class InboxMessageResource extends JsonResource
         return InboxMediaSlots::url($this->author_avatar_path);
     }
 
+    private function rejectionReason(): ?string
+    {
+        if ($this->review_reply_state !== ReviewReplyState::Rejected) {
+            return null;
+        }
+
+        return ReviewRejectionReason::fromGoogle(data_get($this->meta, 'policy_violation'))->message();
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -101,16 +110,12 @@ class InboxMessageResource extends JsonResource
             'platform_url' => $this->platform_url,
             'platform_created_at' => $this->platform_created_at?->toIso8601String(),
             'delivery_status' => $this->delivery_status?->value,
-            'delivery_error' => filled($this->delivery_error)
-                ? __("inbox.errors.{$this->delivery_error}", ['network' => $this->resource->loadMissing('socialAccount')->socialAccount?->platform->label()])
-                : null,
+            'delivery_error' => $this->delivery_error?->message($this->channel($request)?->platform),
             'can_retry' => $this->canRetry(),
             'can_delete' => DeleteInboxReply::allows($this->resource, $this->channel($request)),
             'review_reply_state' => $this->review_reply_state?->value,
             'policy_violation' => data_get($this->meta, 'policy_violation'),
-            'rejection_reason' => $this->review_reply_state === ReviewReplyState::Rejected
-                ? ReviewRejectionReason::fromGoogle(data_get($this->meta, 'policy_violation'))->message()
-                : null,
+            'rejection_reason' => $this->rejectionReason(),
             'sent_by' => $sentBy ? ['id' => $sentBy->id, 'name' => $sentBy->name] : null,
             'answered_at' => $this->answered_at?->toIso8601String(),
             'resolved_at' => $this->resolved_at?->toIso8601String(),

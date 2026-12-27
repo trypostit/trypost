@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
@@ -10,7 +11,6 @@ use App\Exceptions\TokenExpiredException;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
-use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Meta\MetaDirectMessages;
@@ -287,7 +287,7 @@ test('messages the account owner turned off are a known unavailable state', func
     (new SyncInboxAccount($account->id, ConversationKind::DirectMessage))->handle();
 
     $state = InboxSyncState::query()->where('social_account_id', $account->id)->sole();
-    expect($state->last_error)->toBe(InboxMessage::MESSAGES_UNAVAILABLE)
+    expect($state->last_error)->toBe(DeliveryError::MessagesUnavailable->value)
         ->and($state->consecutive_failures)->toBe(0)
         ->and($state->next_sync_at->toDateTimeString())->toBe(now()->addMinutes(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage))->toDateTimeString());
     Exceptions::assertNothingReported();

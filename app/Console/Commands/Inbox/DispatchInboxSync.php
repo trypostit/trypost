@@ -53,7 +53,7 @@ class DispatchInboxSync extends Command
                 foreach ($platforms as $platform) {
                     $query->orWhere(fn (Builder $network) => $network
                         ->where('platform', $platform)
-                        ->whereHas('inboxSyncStates', fn (Builder $states) => $states->due()->whereIn('kind', $drivers->for(Platform::from($platform))?->kinds() ?? [])));
+                        ->whereHas('inboxSyncStates', fn (Builder $states) => $states->due()->whereIn('kind', $drivers->kindsOf(Platform::from($platform)))));
                 }
             })
             ->with(['inboxSyncStates', 'workspace.account.subscriptions'])
@@ -63,13 +63,13 @@ class DispatchInboxSync extends Command
 
                 foreach ($accounts as $account) {
                     if (! $account->hasInboxAccess()) {
-                        self::postpone($account, $drivers->for($account->platform)?->kinds() ?? [], now()->addHours(self::NO_ACCESS_RECHECK_HOURS));
+                        self::postpone($account, $drivers->kindsOf($account->platform), now()->addHours(self::NO_ACCESS_RECHECK_HOURS));
 
                         continue;
                     }
 
                     if (! $account->workspace?->account?->canUseInbox()) {
-                        self::postpone($account, $drivers->for($account->platform)?->kinds() ?? [], now()->addHour());
+                        self::postpone($account, $drivers->kindsOf($account->platform), now()->addHour());
 
                         continue;
                     }
@@ -78,7 +78,7 @@ class DispatchInboxSync extends Command
 
                     self::postpone(
                         $account,
-                        array_filter($drivers->for($account->platform)?->kinds() ?? [], fn (ConversationKind $kind): bool => ! in_array($kind, $kinds, true)),
+                        collect($drivers->kindsOf($account->platform))->reject(fn (ConversationKind $kind): bool => collect($kinds)->containsStrict($kind))->values()->all(),
                         now()->addHours(self::NO_ACCESS_RECHECK_HOURS),
                     );
 

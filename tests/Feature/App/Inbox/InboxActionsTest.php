@@ -14,6 +14,7 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentReply;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ResolveScope;
@@ -178,7 +179,7 @@ test('a failed reply is marked failed with a readable error', function () {
     (new SendInboxReply($reply->id))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and($reply->fresh()->delivery_error)->toBe('reply_failed')
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
         ->and($this->comment->fresh()->answered_at)->toBeNull();
 });
 
@@ -232,7 +233,7 @@ test('retrying a failed reply sends the same row again', function () {
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
         'delivery_status' => DeliveryStatus::Failed,
-        'delivery_error' => 'Network said no.',
+        'delivery_error' => DeliveryError::ReplyFailed,
     ]);
 
     $retried = RetryInboxReply::execute($failed);
@@ -267,7 +268,7 @@ test('a reply job that dies while sending marks the reply failed', function () {
     (new SendInboxReply($reply->id))->failed(new RuntimeException('timed out'));
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and($reply->fresh()->delivery_error)->toBe(InboxMessage::REPLY_FAILED);
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed);
     Event::assertDispatched(InboxUpdated::class);
 });
 
@@ -289,7 +290,7 @@ test('a failed reply error is shown in the viewer locale', function () {
     $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->comment->id,
         'delivery_status' => DeliveryStatus::Failed,
-        'delivery_error' => InboxMessage::REPLY_FAILED,
+        'delivery_error' => DeliveryError::ReplyFailed,
     ]);
 
     app()->setLocale('pt-BR');
@@ -572,7 +573,7 @@ test('a reply the network may have received is unconfirmed and never offered aga
     $reply->refresh();
 
     expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and($reply->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+        ->and($reply->delivery_error)->toBe(DeliveryError::Unconfirmed)
         ->and($reply->delivery_attempted_at)->not->toBeNull()
         ->and($reply->canRetry())->toBeFalse();
 })->with([
@@ -591,7 +592,7 @@ test('a reply the network refused or never received can be tried again', functio
     $reply->refresh();
 
     expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and($reply->delivery_error)->not->toBe(InboxMessage::UNCONFIRMED)
+        ->and($reply->delivery_error)->not->toBe(DeliveryError::Unconfirmed)
         ->and($reply->canRetry())->toBeTrue();
 })->with([
     'a refusal' => [fn () => fn () => Http::response(['error' => ['code' => 100, 'message' => 'Invalid parameter']], 400)],
@@ -612,7 +613,7 @@ test('a reply the network took but TryPost could not store is unconfirmed', func
 
     (new SendInboxReply($reply->id))->handle();
 
-    expect($reply->fresh()->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+    expect($reply->fresh()->delivery_error)->toBe(DeliveryError::Unconfirmed)
         ->and($reply->fresh()->canRetry())->toBeFalse();
 });
 
@@ -632,7 +633,7 @@ test('a Threads reply whose publish gets no answer is unconfirmed', function () 
 
     (new SendInboxReply($reply->id))->handle();
 
-    expect($reply->fresh()->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+    expect($reply->fresh()->delivery_error)->toBe(DeliveryError::Unconfirmed)
         ->and($reply->fresh()->canRetry())->toBeFalse();
 });
 
@@ -645,5 +646,5 @@ test('a queued reply is not sent once its account loses the inbox', function () 
     (new SendInboxReply($reply->id))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and($reply->fresh()->delivery_error)->toBe(InboxMessage::REPLY_FAILED);
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed);
 });

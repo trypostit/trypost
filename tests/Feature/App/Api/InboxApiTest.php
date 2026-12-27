@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxConversation;
@@ -148,7 +149,7 @@ test('invalid resolution ids fail validation instead of erroring', function (arr
 
 test('retry sends a failed reply again', function () {
     Queue::fake([SendInboxReply::class]);
-    $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'delivery_status' => DeliveryStatus::Failed, 'delivery_error' => 'nope']);
+    $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'delivery_status' => DeliveryStatus::Failed, 'delivery_error' => DeliveryError::ReplyFailed]);
 
     $this->withHeaders($this->headers)->postJson(route('api.inbox.replies.retry', $failed), [], $this->server)
         ->assertOk()

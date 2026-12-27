@@ -163,9 +163,11 @@ class InboxConversationController extends Controller
             ->get(['id', 'platform']);
 
         return $channels->isNotEmpty() && $channels->every(function (SocialAccount $account) use ($drivers): bool {
-            $kinds = $drivers->for($account->platform)?->kinds() ?? [];
+            if (! $drivers->reads($account->platform, ConversationKind::Review)) {
+                return false;
+            }
 
-            return in_array(ConversationKind::Review, $kinds, true) && ! in_array(ConversationKind::Comment, $kinds, true);
+            return ! $drivers->reads($account->platform, ConversationKind::Comment);
         });
     }
 }

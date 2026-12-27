@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReviewReplyState;
@@ -22,20 +23,6 @@ class InboxMessage extends Model
 {
     /** @use HasFactory<InboxMessageFactory> */
     use HasFactory, HasUuids;
-
-    public const string REPLY_FAILED = 'reply_failed';
-
-    public const string WINDOW_CLOSED = 'delivery_window_closed';
-
-    public const string MESSAGES_UNAVAILABLE = 'delivery_messages_unavailable';
-
-    public const string UNCONFIRMED = 'delivery_unconfirmed';
-
-    public const string REPLY_NOT_ALLOWED = 'delivery_reply_not_allowed';
-
-    public const string INSUFFICIENT_BALANCE = 'delivery_insufficient_balance';
-
-    public const string INBOX_OFF = 'delivery_inbox_off';
 
     /**
      * The conversations this message's tree left on its last upsert, so they
@@ -67,6 +54,7 @@ class InboxMessage extends Model
             'direction' => MessageDirection::class,
             'origin' => Origin::class,
             'delivery_status' => DeliveryStatus::class,
+            'delivery_error' => DeliveryError::class,
             'review_reply_state' => ReviewReplyState::class,
             'media' => 'array',
             'meta' => 'array',
@@ -116,7 +104,7 @@ class InboxMessage extends Model
             return false;
         }
 
-        return $this->delivery_error !== self::UNCONFIRMED;
+        return $this->delivery_error !== DeliveryError::Unconfirmed;
     }
 
     /**

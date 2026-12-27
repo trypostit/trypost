@@ -10,6 +10,7 @@ use App\Actions\Inbox\SendInboxDirectMessage;
 use App\Actions\Media\DeleteOwnedMedia;
 use App\Dto\Inbox\SentReply;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Post\Origin;
 use App\Events\InboxUpdated;
@@ -27,6 +28,7 @@ use App\Models\InboxMessage;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\PaysPerRequest;
+use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\RedactedError;
@@ -60,9 +62,9 @@ class SendInboxReply implements ShouldQueue
         }
 
         $account = $message->socialAccount;
-        $driver = $account ? app(InboxDrivers::class)->for($account->platform) : null;
+        $driver = app(InboxDrivers::class)->forAccount($account);
 
-        if ($driver && method_exists($driver, 'forSending')) {
+        if ($driver instanceof SendsWithSocialTimeout) {
             $driver = $driver->forSending();
         }
 
@@ -85,7 +87,7 @@ class SendInboxReply implements ShouldQueue
         }
 
         if (blank($sent->platformMessageId)) {
-            $this->markFailed($message, null, InboxMessage::UNCONFIRMED);
+            $this->markFailed($message, null, DeliveryError::Unconfirmed);
 
             return;
         }
@@ -142,13 +144,13 @@ class SendInboxReply implements ShouldQueue
      * A send that may have gone out is never offered again, so a failure
      * after it (storing it, or the worker dying) leaves it unconfirmed.
      */
-    private function failureAfterSending(InboxMessage $message): string
+    private function failureAfterSending(InboxMessage $message): DeliveryError
     {
         if (filled($message->delivery_attempted_at)) {
-            return InboxMessage::UNCONFIRMED;
+            return DeliveryError::Unconfirmed;
         }
 
-        return InboxMessage::REPLY_FAILED;
+        return DeliveryError::ReplyFailed;
     }
 
     /**
@@ -166,7 +168,7 @@ class SendInboxReply implements ShouldQueue
         }
 
         if ($attempt->mayHaveDelivered()) {
-            $this->markFailed($message, $exception, InboxMessage::UNCONFIRMED);
+            $this->markFailed($message, $exception, DeliveryError::Unconfirmed);
 
             return;
         }
@@ -174,30 +176,30 @@ class SendInboxReply implements ShouldQueue
         $this->markFailed($message, $exception);
     }
 
-    private static function knownDeliveryError(Throwable $exception): ?string
+    private static function knownDeliveryError(Throwable $exception): ?DeliveryError
     {
         if ($exception instanceof ReplyWindowClosedException) {
-            return InboxMessage::WINDOW_CLOSED;
+            return DeliveryError::WindowClosed;
         }
 
         if ($exception instanceof DirectMessagesUnavailableException) {
-            return InboxMessage::MESSAGES_UNAVAILABLE;
+            return DeliveryError::MessagesUnavailable;
         }
 
         if ($exception instanceof DeliveryUnconfirmedException) {
-            return InboxMessage::UNCONFIRMED;
+            return DeliveryError::Unconfirmed;
         }
 
         if ($exception instanceof ReplyNotAllowedException) {
-            return InboxMessage::REPLY_NOT_ALLOWED;
+            return DeliveryError::ReplyNotAllowed;
         }
 
         if ($exception instanceof InsufficientBalanceException) {
-            return InboxMessage::INSUFFICIENT_BALANCE;
+            return DeliveryError::InsufficientBalance;
         }
 
         if ($exception instanceof InboxOffException) {
-            return InboxMessage::INBOX_OFF;
+            return DeliveryError::InboxOff;
         }
 
         return null;
@@ -221,7 +223,7 @@ class SendInboxReply implements ShouldQueue
     private function sendReply(InboxDriver $driver, InboxMessage $message): SentReply
     {
         if (! $message->parent) {
-            throw new PlatformUnavailableException('No inbox driver available for this reply.');
+            throw new PlatformUnavailableException('The message this reply answers is gone.');
         }
 
         return $driver->reply($message->socialAccount, $message->parent, $message->body);
@@ -305,14 +307,10 @@ class SendInboxReply implements ShouldQueue
             'delivery_error' => $this->failureAfterSending($message),
         ])->save();
 
-        $conversation = InboxConversation::query()->find($message->inbox_conversation_id);
-
-        if ($conversation) {
-            InboxUpdated::dispatch($conversation->workspace_id, $conversation->id);
-        }
+        self::broadcastChange($message);
     }
 
-    private function markFailed(InboxMessage $message, ?Throwable $exception, string $error = InboxMessage::REPLY_FAILED): void
+    private function markFailed(InboxMessage $message, ?Throwable $exception, DeliveryError $error = DeliveryError::ReplyFailed): void
     {
         $account = $message->socialAccount;
 
@@ -328,6 +326,11 @@ class SendInboxReply implements ShouldQueue
             RedactedError::report($exception);
         }
 
+        self::broadcastChange($message);
+    }
+
+    private static function broadcastChange(InboxMessage $message): void
+    {
         $conversation = InboxConversation::query()->find($message->inbox_conversation_id);
 
         if ($conversation) {

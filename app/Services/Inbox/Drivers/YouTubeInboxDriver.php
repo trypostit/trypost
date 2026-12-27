@@ -17,6 +17,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\PollBudget;
 use App\Services\Inbox\YouTubeQuota;
 use App\Services\Social\ConnectionVerifier;
@@ -28,7 +29,7 @@ use Illuminate\Support\Collection;
  * @see https://developers.google.com/youtube/v3/docs/commentThreads/list
  * @see https://developers.google.com/youtube/v3/docs/comments/insert
  */
-class YouTubeInboxDriver implements InboxDriver
+class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
 {
     use InboxHttpClient;
 
