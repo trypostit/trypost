@@ -309,10 +309,6 @@ function storeDirectContent(SocialAccount $account, string $id, int $minutesAgo,
     return $message;
 }
 
-/**
- * Puts a 1x1 GIF on a disk the test server serves and returns its path,
- * so a stored inbox image loads in the page like it does from the bucket.
- */
 function storeServedInboxImage(string $path): string
 {
     config()->set('filesystems.disks.inbox_served_test', [

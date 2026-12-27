@@ -25,8 +25,6 @@ beforeEach(function () {
 });
 
 /**
- * Hands every delivery the command sends to this app, as Meta would.
- *
  * @param  array<string, mixed>  $graph
  */
 function forwardFakeWebhooks(mixed $test, array $graph = []): void

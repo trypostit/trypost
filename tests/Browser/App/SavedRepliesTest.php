@@ -32,8 +32,6 @@ function savedRepliesOwner(): array
 }
 
 /**
- * A Bluesky comment from "Maria Silva" (@maria.bsky.social) in the owner's inbox.
- *
  * @return array{0: User, 1: InboxConversation, 2: InboxMessage}
  */
 function savedRepliesCommentInbox(): array

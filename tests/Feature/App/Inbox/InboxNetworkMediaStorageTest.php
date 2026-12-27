@@ -10,10 +10,10 @@ use App\Enums\Inbox\MessageDirection;
 use App\Events\InboxUpdated;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Jobs\Inbox\StoreInboxMediaJob;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\SocialAccount;
+use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\Request;
@@ -81,26 +81,31 @@ function runQueuedInboxMediaJobs(): void
 }
 
 /**
- * Every slot the row fills, with the path it stores.
- *
  * @return array<string, mixed>
  */
-function inboxMediaSlotValues(InboxMessage|InboxConversation $row): array
+function inboxMediaSlotValues(HoldsInboxMedia $row): array
 {
     $source = InboxMediaSlots::source($row);
-    $slots = $row instanceof InboxMessage
-        ? ['author_avatar_path', 'meta.content.path', 'meta.content.thumbnail_path', ...collect($row->media ?? [])->keys()->flatMap(fn (int $index): array => ["media.{$index}.path", "media.{$index}.thumbnail_path"])->all()]
-        : ['participant_avatar_path', ...collect($row->subject_media ?? [])->keys()->flatMap(fn (int $index): array => ["subject_media.{$index}.path", "subject_media.{$index}.thumbnail_path"])->all()];
 
-    return collect($slots)
+    return collect(inboxMediaSlotNames($row))
         ->mapWithKeys(fn (string $slot): array => [$slot => data_get($source, $slot)])
         ->filter(fn (mixed $path): bool => filled($path))
         ->all();
 }
 
 /**
- * Every file URL the client is sent for the message and its conversation.
- *
+ * @return list<string>
+ */
+function inboxMediaSlotNames(HoldsInboxMedia $row): array
+{
+    if ($row instanceof InboxMessage) {
+        return ['author_avatar_path', 'meta.content.path', 'meta.content.thumbnail_path', ...collect($row->media ?? [])->keys()->flatMap(fn (int $index): array => ["media.{$index}.path", "media.{$index}.thumbnail_path"])->all()];
+    }
+
+    return ['participant_avatar_path', ...collect($row->subject_media ?? [])->keys()->flatMap(fn (int $index): array => ["subject_media.{$index}.path", "subject_media.{$index}.thumbnail_path"])->all()];
+}
+
+/**
  * @return list<string>
  */
 function inboxResourceFileUrls(InboxMessage $message): array

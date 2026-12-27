@@ -354,6 +354,9 @@ test('the balance check prices a reply with a link', function (): void {
     ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!');
 
     Queue::assertPushed(SendInboxReply::class, 1);
+    expect(walletCharges())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(100_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
 test('without balance the direct message is refused before it is queued', function (): void {
@@ -365,7 +368,9 @@ test('without balance the direct message is refused before it is queued', functi
         ->toThrow(ValidationException::class, __('inbox.errors.insufficient_balance'));
 
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound)->exists())->toBeFalse()
-        ->and(walletCharges())->toBeEmpty();
+        ->and(walletCharges())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(0)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Queue::assertNotPushed(SendInboxReply::class);
 });
 
@@ -393,7 +398,8 @@ test('with the wallet off a reply is sent and nothing is charged', function (): 
 
     expect($reply->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and(walletCharges())->toBeEmpty()
-        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
 test('with the inbox off a reply and a direct message are refused before they are queued', function (): void {
@@ -407,7 +413,9 @@ test('with the inbox off a reply and a direct message are refused before they ar
         ->toThrow(ValidationException::class, __('inbox.errors.inbox_off'));
 
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound)->exists())->toBeFalse()
-        ->and(walletCharges())->toBeEmpty();
+        ->and(walletCharges())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Queue::assertNotPushed(SendInboxReply::class);
 });
 

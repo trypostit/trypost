@@ -25,8 +25,6 @@ beforeEach(function () {
 });
 
 /**
- * Polls the kind five times, each from the cursor the poll before returned.
- *
  * @return list<string|null>
  */
 function pollMastodonFiveTimes(MastodonInboxDriver $driver, SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): array

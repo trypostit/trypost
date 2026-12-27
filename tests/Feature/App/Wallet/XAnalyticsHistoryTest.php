@@ -370,7 +370,9 @@ test('the same X account in two workspaces of one account imports once in each a
     app(UpdateChannelXAnalytics::class)->execute($otherChannel, true, $this->owner);
 
     expect(AnalyticsPublication::query()->where('social_account_id', $otherChannel->id)->count())->toBe(10)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(10));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(10))
+        ->and($this->account->wallet->fresh()->balance_micros)->toBe(Micros::fromDollars(10) - Operation::XPostRead->costMicros(10))
+        ->and(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
 });
 
 test('an account with fewer posts than the limit pays only for those it has, once', function (int $count) {

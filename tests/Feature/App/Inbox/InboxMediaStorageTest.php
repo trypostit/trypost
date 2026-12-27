@@ -19,6 +19,7 @@ use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Bus;
@@ -61,7 +62,7 @@ function inboxDirectWithMedia(string $id, array $media, ?string $avatar, array $
     );
 }
 
-function storeInboxMediaNow(InboxMessage|InboxConversation $target, bool $lastAttempt = true): bool
+function storeInboxMediaNow(HoldsInboxMedia $target, bool $lastAttempt = true): bool
 {
     return StoreInboxMedia::execute($target->fresh(), $lastAttempt, ImportRemoteMedia::timeoutSeconds());
 }

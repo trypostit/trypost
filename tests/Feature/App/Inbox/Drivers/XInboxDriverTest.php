@@ -224,7 +224,9 @@ test('the first poll reads from the backfill window when the inbox was turned on
 
     app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
 
-    expect(recordedRequests('/users/1/mentions')->sole()['start_time'])->toBe($this->since->toIso8601ZuluString());
+    expect(recordedRequests('/users/1/mentions')->sole()['start_time'])->toBe($this->since->toIso8601ZuluString())
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
 test('a stored cursor after a long gap still reads no further back than the backfill window', function (): void {
