@@ -63,13 +63,26 @@ class AnalyticsRateLimits
      * analytics jobs' RateLimited middleware stores it, so other jobs can
      * spend from the same counter.
      *
-     * @return array{key: string, limit: Limit}|null
+     * @return array{key: string, limit: Limit, host: string}|null
      */
     public static function sharedHostGuard(SocialAccount $account): ?array
     {
         $limit = in_array($account->platform, [Platform::Bluesky, Platform::Mastodon], true) ? self::shared($account) : null;
 
-        return $limit ? ['key' => md5(self::LIMITER.$limit->key), 'limit' => $limit] : null;
+        if (! $limit) {
+            return null;
+        }
+
+        return ['key' => md5(self::LIMITER.$limit->key), 'limit' => $limit, 'host' => self::guardedHost($account)];
+    }
+
+    private static function guardedHost(SocialAccount $account): string
+    {
+        if ($account->platform === Platform::Bluesky) {
+            return (string) Uri::of($account->bluesky_service)->host();
+        }
+
+        return (string) Uri::of($account->mastodon_instance)->host();
     }
 
     private static function shared(SocialAccount $account): ?Limit

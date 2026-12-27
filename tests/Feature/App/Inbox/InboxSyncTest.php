@@ -16,8 +16,10 @@ use App\Models\InboxSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
+use App\Services\Inbox\Drivers\MastodonInboxDriver;
 use App\Support\Analytics\AnalyticsRateLimits;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -316,6 +318,26 @@ test('an inbox sync spends the same per-host counter as the analytics jobs', fun
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
 
     expect(RateLimiter::attempts(AnalyticsRateLimits::sharedHostGuard($account)['key']))->toBe(1);
+});
+
+test('an inbox sync spends the per-host counter once for each request it sends to that host', function () {
+    Queue::fake([SyncInboxAccount::class]);
+    $account = SocialAccount::factory()->mastodon()->withInboxScopes()->create();
+    $instance = $account->mastodon_instance;
+    Http::fake();
+    $this->mock(MastodonInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+        ->shouldReceive('poll')->once()->andReturnUsing(function () use ($instance): PollResult {
+            Http::get("{$instance}/api/v1/notifications");
+            Http::get("{$instance}/api/v1/statuses/1/context");
+            Http::get("{$instance}/api/v1/statuses/2/context");
+            Http::get('https://elsewhere.example/api');
+
+            return new PollResult([], null);
+        });
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
+
+    expect(RateLimiter::attempts(AnalyticsRateLimits::sharedHostGuard($account)['key']))->toBe(3);
 });
 
 test('an inbox sync waits while the host is at its shared limit', function () {

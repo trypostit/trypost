@@ -58,12 +58,14 @@ use App\Socialite\TikTokProvider;
 use App\Support\Analytics\AnalyticsRateLimits;
 use App\Support\Auth\PasswordRequirements;
 use App\Support\Inbox\DeliveryAttempt;
+use App\Support\Inbox\HostRequests;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -104,6 +106,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->scoped(PollBudget::class, fn (): PollBudget => PollBudget::start());
         $this->app->scoped(DeliveryAttempt::class);
+        $this->app->scoped(HostRequests::class);
     }
 
     /**
@@ -146,6 +149,7 @@ class AppServiceProvider extends ServiceProvider
     protected function configureHttp(): void
     {
         Http::globalMiddleware(DeliveryAttempt::middleware());
+        Event::listen(RequestSending::class, fn (RequestSending $event) => app(HostRequests::class)->record($event));
     }
 
     protected function configureFeatureFlags(): void

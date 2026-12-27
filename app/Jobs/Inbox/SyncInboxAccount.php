@@ -26,6 +26,7 @@ use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\PollBudget;
 use App\Services\Social\Meta\GraphError;
 use App\Support\Analytics\AnalyticsRateLimits;
+use App\Support\Inbox\HostRequests;
 use App\Support\Inbox\RedactedError;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
@@ -79,14 +80,18 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         }
 
         app(PollBudget::class);
+        $this->countHostRequests($account);
 
         try {
             $result = $driver->poll($account, $this->kind, $this->pollCursor($driver, $state, $resumesBackfill), $since);
         } catch (Throwable $exception) {
+            $this->spendHostRequests($account);
             $this->recordPollFailure($account, $state, $exception, ! $account->inboxSwitchUnchanged());
 
             return;
         }
+
+        $this->spendHostRequests($account);
 
         try {
             $touched = UpsertInboxMessages::execute($account, $result->messages, broadcast: false);
@@ -285,6 +290,29 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         RateLimiter::hit($guard['key'], $guard['limit']->decaySeconds);
 
         return false;
+    }
+
+    private function countHostRequests(SocialAccount $account): void
+    {
+        $guard = AnalyticsRateLimits::sharedHostGuard($account);
+
+        if ($guard) {
+            app(HostRequests::class)->count($guard['host']);
+        }
+    }
+
+    /**
+     * The poll already spent one hit to start, so each further request it
+     * sent to the host spends one more.
+     */
+    private function spendHostRequests(SocialAccount $account): void
+    {
+        $guard = AnalyticsRateLimits::sharedHostGuard($account);
+        $sent = app(HostRequests::class)->stop();
+
+        if ($guard && $sent > 1) {
+            RateLimiter::increment($guard['key'], $guard['limit']->decaySeconds, $sent - 1);
+        }
     }
 
     /**
