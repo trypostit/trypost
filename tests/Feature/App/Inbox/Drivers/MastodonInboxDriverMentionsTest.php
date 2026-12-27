@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\IncomingMedia;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Media\Type as MediaType;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\MastodonInboxDriver;
@@ -63,7 +65,7 @@ test('a top-level mention becomes a mention whose subject is the status itself',
         ->and($message->kind)->toBe(ConversationKind::Mention)
         ->and($message->subject->platformId)->toBe('100')
         ->and($message->subject->text)->toBe('Hi @me')
-        ->and($message->subject->media)->toEqual([['type' => 'image', 'url' => 'https://cdn/a.png', 'thumbnail_url' => 'https://cdn/a-small.png']])
+        ->and($message->subject->media)->toEqual([new IncomingMedia(MediaType::Image, 'https://cdn/a.png', 'https://cdn/a-small.png')])
         ->and($message->subject->participant?->username)->toBe('fan@other.social')
         ->and($message->subject->participant?->name)->toBe('Fan')
         ->and($message->platformParentId)->toBeNull()

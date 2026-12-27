@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\Inbox\IncomingMedia;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
@@ -577,11 +578,11 @@ test('photos show their url, videos and gifs their preview, and media with neith
 
     $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since)->messages[0];
 
-    expect($message->media)->toBe([
-        ['type' => 'image', 'url' => 'https://pbs.example/photo.jpg'],
-        ['type' => 'image', 'url' => 'https://pbs.example/video.jpg'],
-        ['type' => 'image', 'url' => 'https://pbs.example/gif.jpg'],
-    ])->and($message->subject->media)->toBe($message->media)
+    expect($message->media)->toEqual([
+        IncomingMedia::image('https://pbs.example/photo.jpg'),
+        IncomingMedia::image('https://pbs.example/video.jpg'),
+        IncomingMedia::image('https://pbs.example/gif.jpg'),
+    ])->and($message->subject->media)->toEqual($message->media)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
@@ -600,7 +601,7 @@ test('a comment shows its root post\'s first media as the thumbnail', function (
     $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since)->messages[0];
 
     expect($message->kind)->toBe(ConversationKind::Comment)
-        ->and($message->subject->media)->toBe([['type' => 'image', 'url' => 'https://pbs.example/launch.jpg']])
+        ->and($message->subject->media)->toEqual([IncomingMedia::image('https://pbs.example/launch.jpg')])
         ->and($message->subject->publication?->previewMetadata)->toBe(['thumbnail_url' => 'https://pbs.example/launch.jpg'])
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

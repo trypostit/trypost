@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
@@ -53,7 +54,7 @@ function networkInboxMessage(array $shape, string $signature = 'first'): Incomin
         subject: IncomingSubject::post(
             platformId: 'subject-1',
             text: 'The post',
-            media: $signAll(data_get($shape, 'subject_media', [])),
+            media: IncomingMedia::listFromArray($signAll(data_get($shape, 'subject_media', []))),
             url: null,
             publishedAt: null,
             author: new IncomingParticipant('Ana Fan', 'ana.fan', $sign(data_get($shape, 'participant_avatar'))),
@@ -66,7 +67,7 @@ function networkInboxMessage(array $shape, string $signature = 'first'): Incomin
         authorUsername: 'ana.fan',
         authorAvatarUrl: $sign(data_get($shape, 'avatar')),
         body: 'Look',
-        media: $signAll(data_get($shape, 'media', [])),
+        media: IncomingMedia::listFromArray($signAll(data_get($shape, 'media', []))),
         platformUrl: null,
         platformCreatedAt: inboxTime('10:00'),
         meta: $signAll(data_get($shape, 'meta', [])),

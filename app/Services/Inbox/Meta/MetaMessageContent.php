@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Meta;
 
 use App\Dto\Inbox\InboxReaction;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\MetaMessageParts;
 use App\Dto\Inbox\MetaMessagingEndpoint;
 use App\Enums\Inbox\DirectMessageContent;
+use App\Enums\Media\Type as MediaType;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
@@ -49,7 +51,7 @@ class MetaMessageContent
     public static function fromNode(array $detail): MetaMessageParts
     {
         $attachments = collect((array) data_get($detail, 'attachments.data', []));
-        $media = $attachments->map(fn (mixed $attachment): ?array => self::nodeMedia($attachment))->filter()->values();
+        $media = $attachments->map(fn (mixed $attachment): ?IncomingMedia => self::nodeMedia($attachment))->filter()->values();
         $file = $attachments->first(fn (mixed $attachment): bool => filled(data_get($attachment, 'file_url')) && blank(self::nodeMedia($attachment)));
         $unmapped = $attachments->contains(fn (mixed $attachment): bool => blank(self::nodeMedia($attachment)) && blank(data_get($attachment, 'file_url')));
         $share = data_get($detail, 'shares.data.0');
@@ -78,7 +80,7 @@ class MetaMessageContent
         $attachments = collect((array) data_get($message, 'attachments', []));
         $media = $attachments
             ->filter(fn (mixed $attachment): bool => Arr::exists(self::WEBHOOK_MEDIA_TYPES, (string) data_get($attachment, 'type')) && filled(data_get($attachment, 'payload.url')))
-            ->map(fn (array $attachment): array => ['type' => self::WEBHOOK_MEDIA_TYPES[data_get($attachment, 'type')], 'url' => (string) data_get($attachment, 'payload.url')])
+            ->map(fn (array $attachment): IncomingMedia => new IncomingMedia(MediaType::from(self::WEBHOOK_MEDIA_TYPES[data_get($attachment, 'type')]), (string) data_get($attachment, 'payload.url'), null))
             ->values();
         $mention = self::ofTypes($attachments, ['story_mention']);
         $post = self::ofTypes($attachments, collect(self::WEBHOOK_POST_TYPES)->keys()->all());
@@ -124,17 +126,20 @@ class MetaMessageContent
         );
     }
 
-    /** @return array{type: string, url: string}|null */
-    private static function nodeMedia(mixed $attachment): ?array
+    private static function nodeMedia(mixed $attachment): ?IncomingMedia
     {
         $image = data_get($attachment, 'image_data.animated_gif_url') ?: data_get($attachment, 'image_data.url');
         $video = data_get($attachment, 'video_data.url');
 
-        return match (true) {
-            filled($image) => ['type' => 'image', 'url' => (string) $image],
-            filled($video) => ['type' => 'video', 'url' => (string) $video],
-            default => null,
-        };
+        if (filled($image)) {
+            return IncomingMedia::image((string) $image);
+        }
+
+        if (filled($video)) {
+            return new IncomingMedia(MediaType::Video, (string) $video, null);
+        }
+
+        return null;
     }
 
     /**

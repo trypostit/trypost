@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Dto\Inbox;
 
 use App\Dto\Analytics\DiscoveredPublication;
-use App\Support\Inbox\InboxMediaSlots;
 use Carbon\CarbonImmutable;
 
 final readonly class IncomingSubject
 {
     /**
-     * @param  list<array{type: string, url: string, thumbnail_url?: string|null}>  $media
+     * @param  list<IncomingMedia>  $media
      * @param  array<string, mixed>  $meta
      */
     private function __construct(
@@ -40,7 +39,7 @@ final readonly class IncomingSubject
         return new self($postId, null, [], null, null, $postId, [], null, null);
     }
 
-    /** @param list<array{type: string, url: string, thumbnail_url?: string|null}> $media */
+    /** @param list<IncomingMedia> $media */
     public static function channelPost(string $platformId, ?string $text, array $media, ?string $url, ?CarbonImmutable $publishedAt, string $remoteId): self
     {
         return new self($platformId, $text, $media, $url, $publishedAt, $remoteId, [], null, null);
@@ -51,7 +50,7 @@ final readonly class IncomingSubject
         return new self(
             platformId: $publication->providerPostId,
             text: $publication->excerpt,
-            media: InboxMediaSlots::image((string) data_get($publication->previewMetadata, 'thumbnail_url')),
+            media: IncomingMedia::imageIfFilled(data_get($publication->previewMetadata, 'thumbnail_url')),
             url: $publication->permalink,
             publishedAt: $publication->publishedAt,
             remoteId: $publication->providerPostId,
@@ -61,7 +60,7 @@ final readonly class IncomingSubject
         );
     }
 
-    /** @param list<array{type: string, url: string, thumbnail_url?: string|null}> $media */
+    /** @param list<IncomingMedia> $media */
     public static function post(string $platformId, ?string $text, array $media, ?string $url, ?CarbonImmutable $publishedAt, IncomingParticipant $author): self
     {
         return new self($platformId, $text, $media, $url, $publishedAt, null, [], $author, null);
@@ -93,7 +92,7 @@ final readonly class IncomingSubject
         return [
             'platform_id' => $this->platformId,
             'text' => $this->text,
-            'media' => $this->media,
+            'media' => IncomingMedia::listToArray($this->media),
             'url' => $this->url,
             'published_at' => $this->publishedAt?->toIso8601String(),
             'remote_id' => $this->remoteId,
@@ -109,7 +108,7 @@ final readonly class IncomingSubject
         return new self(
             platformId: (string) data_get($data, 'platform_id'),
             text: data_get($data, 'text'),
-            media: collect((array) data_get($data, 'media', []))->values()->all(),
+            media: IncomingMedia::listFromArray((array) data_get($data, 'media', [])),
             url: data_get($data, 'url'),
             publishedAt: transform(data_get($data, 'published_at'), fn (string $at): CarbonImmutable => CarbonImmutable::parse($at)),
             remoteId: data_get($data, 'remote_id'),

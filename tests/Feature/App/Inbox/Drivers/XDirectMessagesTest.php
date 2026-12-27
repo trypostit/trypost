@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\Inbox\IncomingMedia;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -420,9 +421,9 @@ test('direct message media shows the photo url or the video preview, and media w
 
     $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since)->messages[0];
 
-    expect($message->media)->toBe([
-        ['type' => 'image', 'url' => 'https://pbs.example/photo.jpg'],
-        ['type' => 'image', 'url' => 'https://pbs.example/video.jpg'],
+    expect($message->media)->toEqual([
+        IncomingMedia::image('https://pbs.example/photo.jpg'),
+        IncomingMedia::image('https://pbs.example/video.jpg'),
     ])->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 

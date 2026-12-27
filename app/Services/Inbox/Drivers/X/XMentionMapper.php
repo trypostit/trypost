@@ -128,7 +128,7 @@ final readonly class XMentionMapper
             contentType: PublicationContentType::Unknown,
             permalink: self::statusUrl((string) $this->account->username, $id),
             excerpt: data_get($tweet, 'text'),
-            previewMetadata: self::previewMetadata(data_get(Arr::first(XMedia::items($tweet, $media)), 'url')),
+            previewMetadata: self::previewMetadata(Arr::first(XMedia::items($tweet, $media))?->url),
             contentTypeReported: false,
         );
     }

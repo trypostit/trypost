@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
@@ -388,7 +389,7 @@ test('poll never reads the comments of a story or of a post older than the windo
     $messages = app(InboxDrivers::class)->forAccount($this->account)->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
 
     expect(collect($messages)->pluck('platformMessageId')->all())->toBe(['c1'])
-        ->and($messages[0]->subject->media)->toBe([['type' => 'image', 'url' => 'https://cdn.example/reel.jpg']]);
+        ->and($messages[0]->subject->media)->toEqual([IncomingMedia::image('https://cdn.example/reel.jpg')]);
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/old/comments') || str_contains($request->url(), '/story/comments'));
 });
 

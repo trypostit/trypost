@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Inbox\InboxSyncRead;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentMessage;
@@ -274,7 +275,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         return IncomingSubject::channelPost(
             platformId: $videoId,
             text: data_get($video, 'snippet.title'),
-            media: filled($thumbnail) ? [['type' => 'image', 'url' => (string) $thumbnail]] : [],
+            media: IncomingMedia::imageIfFilled($thumbnail),
             url: config('trypost.platforms.youtube.web')."/watch?v={$videoId}",
             publishedAt: NetworkTime::parse($publishedAt),
             remoteId: $videoId,

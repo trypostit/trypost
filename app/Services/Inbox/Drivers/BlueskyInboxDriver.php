@@ -11,6 +11,7 @@ use App\Dto\Inbox\BlueskyNotificationsRead;
 use App\Dto\Inbox\BlueskyRecordsCursor;
 use App\Dto\Inbox\BlueskyRecordsRead;
 use App\Dto\Inbox\InboxSyncRead;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
@@ -293,7 +294,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             subject: IncomingSubject::post(
                 platformId: $rootUri,
                 text: self::mentionSubjectText($root, $item, $rootUri === $uri),
-                media: collect((array) data_get($root, 'embed.images', []))->map(fn (array $image): array => ['type' => 'image', 'url' => (string) data_get($image, 'thumb')])->all(),
+                media: self::embedImages($root),
                 url: "{$webApp}/profile/{$rootHandle}/post/".basename($rootUri),
                 publishedAt: CarbonImmutable::parse((string) (data_get($root, 'indexedAt') ?: data_get($item, 'indexedAt'))),
                 author: new IncomingParticipant(
@@ -644,6 +645,15 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         );
     }
 
+    /**
+     * @param  array<string, mixed>  $post
+     * @return list<IncomingMedia>
+     */
+    private static function embedImages(array $post): array
+    {
+        return collect((array) data_get($post, 'embed.images', []))->map(fn (array $image): IncomingMedia => IncomingMedia::image((string) data_get($image, 'thumb')))->values()->all();
+    }
+
     /** @param array<string, array<string, mixed>> $subjects */
     private function subject(SocialAccount $account, string $rootUri, string $rootCid, array $subjects): IncomingSubject
     {
@@ -653,7 +663,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         return IncomingSubject::channelPost(
             platformId: $rootUri,
             text: data_get($root, 'record.text'),
-            media: collect((array) data_get($root, 'embed.images', []))->map(fn (array $image): array => ['type' => 'image', 'url' => (string) data_get($image, 'thumb')])->all(),
+            media: self::embedImages($root),
             url: "{$webApp}/profile/{$account->username}/post/".basename($rootUri),
             publishedAt: NetworkTime::parse(data_get($root, 'indexedAt')),
             remoteId: basename($rootUri),

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\IncomingMedia;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
@@ -55,7 +56,7 @@ test('the poll maps what a message carries', function (array $detail, array $med
     $messages = ($this->pollWith)($detail);
 
     expect($messages)->toHaveCount(1)
-        ->and($messages[0]->media)->toEqual($media)
+        ->and($messages[0]->media)->toEqual(IncomingMedia::listFromArray($media))
         ->and(data_get($messages[0]->meta, 'content'))->toEqual($content);
 })->with([
     'a shared reel' => [
@@ -136,7 +137,7 @@ test('webhook messages map what they carry', function (array $message, array $me
 
     $incoming = $this->service->parseEvent($this->instagram, ($this->event)($message));
 
-    expect($incoming->media)->toEqual($media)
+    expect($incoming->media)->toEqual(IncomingMedia::listFromArray($media))
         ->and(data_get($incoming->meta, 'content'))->toEqual($content);
 })->with([
     'an Instagram post' => [['attachments' => [['type' => 'ig_post', 'payload' => ['url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1', 'title' => 'Autumn drop', 'ig_post_media_id' => '1']]]], [], ['type' => 'shared_post', 'title' => 'Autumn drop', 'thumbnail_url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1', 'thumbnail_type' => 'image']],

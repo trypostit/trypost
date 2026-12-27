@@ -18,6 +18,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\FindsPublication;
 use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFactory;
+use Illuminate\Support\Arr;
 
 /**
  * Puts the post a comment is under into TryPost: the channel's post when it
@@ -115,7 +116,7 @@ class ImportInboxConversationPost
             return null;
         }
 
-        $thumbnail = data_get($subject->media, '0.thumbnail_url') ?? data_get($subject->media, '0.url');
+        $thumbnail = Arr::first($subject->media)?->previewUrl();
 
         return new DiscoveredPublication(
             providerPostId: $remoteId,

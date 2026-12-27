@@ -8,6 +8,7 @@ use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\FacebookTaggedPostsCursor;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
@@ -33,7 +34,6 @@ use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use App\Support\Inbox\GraphPage;
-use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -419,7 +419,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         return IncomingSubject::post(
             platformId: $postId,
             text: data_get($post, 'message'),
-            media: InboxMediaSlots::image((string) $picture),
+            media: IncomingMedia::imageIfFilled($picture),
             url: data_get($post, 'permalink_url'),
             publishedAt: filled(data_get($post, 'created_time')) ? self::time(data_get($post, 'created_time')) : null,
             author: new IncomingParticipant(data_get($post, 'from.name'), null, null),

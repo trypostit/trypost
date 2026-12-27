@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -441,7 +442,7 @@ test('subjects are read 25 roots at a time and a failed read only leaves its roo
 
     expect($result->messages)->toHaveCount(26)
         ->and($subjects['at://did:plc:me/app.bsky.feed.post/root1']->text)->toBe('First root')
-        ->and($subjects['at://did:plc:me/app.bsky.feed.post/root1']->media)->toBe([['type' => 'image', 'url' => 'https://cdn.example/thumb.jpg']])
+        ->and($subjects['at://did:plc:me/app.bsky.feed.post/root1']->media)->toEqual([IncomingMedia::image('https://cdn.example/thumb.jpg')])
         ->and($subjects['at://did:plc:me/app.bsky.feed.post/root26']->text)->toBeNull();
     Http::assertSentCount(4);
 });

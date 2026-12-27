@@ -6,6 +6,7 @@ use App\Actions\Inbox\DeleteChannelInbox;
 use App\Actions\Inbox\StoreInboxMedia;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Actions\Workspace\PurgeWorkspace;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
@@ -57,7 +58,7 @@ function inboxDirectWithMedia(string $id, array $media, ?string $avatar, array $
         authorUsername: 'ana.fan',
         authorAvatarUrl: $avatar,
         body: 'Look',
-        media: $media,
+        media: IncomingMedia::listFromArray($media),
         platformUrl: null,
         platformCreatedAt: inboxTime('10:00'),
         meta: $meta,
@@ -507,7 +508,7 @@ function inboxMentionWithSubjectMedia(array $media): IncomingMessage
 {
     return new IncomingMessage(
         kind: ConversationKind::Mention,
-        subject: IncomingSubject::post('post-9', 'Look at this', $media, null, null, new IncomingParticipant('Ana Fan', 'ana.fan', null)),
+        subject: IncomingSubject::post('post-9', 'Look at this', IncomingMedia::listFromArray($media), null, null, new IncomingParticipant('Ana Fan', 'ana.fan', null)),
         platformMessageId: 'm1',
         platformParentId: null,
         direction: MessageDirection::Inbound,

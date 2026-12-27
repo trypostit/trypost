@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\SendInboxDirectMessage;
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\IncomingMedia;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
@@ -164,7 +165,7 @@ test('images and videos become media and events without a message are ignored', 
     ]);
     $read = $this->service->parseEvent($this->instagram, ['sender' => ['id' => 'igsid-9'], 'recipient' => ['id' => 'ig-me'], 'read' => ['mid' => 'mid-1']]);
 
-    expect($withImage->media)->toEqual([['type' => 'image', 'url' => 'https://cdn.example/a.jpg']])
+    expect($withImage->media)->toEqual([IncomingMedia::image('https://cdn.example/a.jpg')])
         ->and($withImage->subject->participant?->name)->toBeNull()
         ->and($read)->toBeNull();
 });

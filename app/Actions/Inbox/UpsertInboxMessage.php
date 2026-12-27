@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Inbox;
 
 use App\Actions\Media\DeleteOwnedMedia;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\UpsertedInboxMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -79,7 +80,7 @@ class UpsertInboxMessage
                 'author_username' => $incoming->authorUsername,
                 'author_avatar_url' => self::authorAvatarUrl($incoming, $isOwn),
                 'body' => $incoming->body,
-                'media' => $incoming->media,
+                'media' => IncomingMedia::listToArray($incoming->media),
                 'meta' => $incoming->meta,
                 'platform_url' => $incoming->platformUrl,
                 'platform_created_at' => $incoming->platformCreatedAt,
@@ -417,7 +418,7 @@ class UpsertInboxMessage
 
         return [
             'subject_text' => $incoming->subject->text,
-            'subject_media' => $incoming->subject->media,
+            'subject_media' => IncomingMedia::listToArray($incoming->subject->media),
             'subject_url' => $incoming->subject->url,
             'subject_published_at' => $incoming->subject->publishedAt,
         ];

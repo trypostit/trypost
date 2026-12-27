@@ -7,6 +7,7 @@ namespace App\Services\Inbox\Drivers;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
@@ -31,7 +32,6 @@ use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use App\Support\Inbox\GraphPage;
-use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
@@ -310,7 +310,7 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
         return IncomingSubject::post(
             platformId: $mediaId,
             text: data_get($media, 'caption'),
-            media: InboxMediaSlots::image((string) $thumbnail),
+            media: IncomingMedia::imageIfFilled($thumbnail),
             url: data_get($media, 'permalink'),
             publishedAt: NetworkTime::parse(data_get($media, 'timestamp')),
             author: new IncomingParticipant($username, $username, null),

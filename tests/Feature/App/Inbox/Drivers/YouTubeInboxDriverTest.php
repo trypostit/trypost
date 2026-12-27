@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\ReplyToInboxMessage;
+use App\Dto\Inbox\IncomingMedia;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
@@ -92,7 +93,7 @@ test('poll maps threads, inline replies and the channel own reply', function () 
         ->and($result->messages[0]->subject->platformId)->toBe('vid1')
         ->and($result->messages[0]->subject->text)->toBe('My video')
         ->and($result->messages[0]->subject->remoteId)->toBe('vid1')
-        ->and($result->messages[0]->subject->media)->toEqual([['type' => 'image', 'url' => 'https://i.ytimg.com/vi/vid1/mqdefault.jpg']])
+        ->and($result->messages[0]->subject->media)->toEqual([IncomingMedia::image('https://i.ytimg.com/vi/vid1/mqdefault.jpg')])
         ->and($result->messages[1]->platformParentId)->toBe('c1')
         ->and($result->messages[1]->direction)->toBe(MessageDirection::Outbound)
         ->and($result->messages[1]->platformUrl)->toBe(config('trypost.platforms.youtube.web').'/watch?v=vid1&lc=c1.r1')

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Inbox\InboxSyncRead;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
@@ -13,6 +14,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Inbox\ReviewReplyState;
+use App\Enums\Media\Type as MediaType;
 use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\GoogleBusinessPublishException;
@@ -307,17 +309,25 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
 
     /**
      * @param  array<int, mixed>  $items
-     * @return list<array{type: string, url: string, thumbnail_url?: string|null}>
+     * @return list<IncomingMedia>
      */
     private function media(array $items): array
     {
         return collect($items)
             ->filter(fn (mixed $item): bool => filled(data_get($item, 'thumbnailUrl')))
-            ->map(fn (array $item): array => filled(data_get($item, 'videoUrl'))
-                ? ['type' => 'video', 'url' => (string) data_get($item, 'videoUrl'), 'thumbnail_url' => (string) data_get($item, 'thumbnailUrl')]
-                : ['type' => 'image', 'url' => (string) data_get($item, 'thumbnailUrl')])
+            ->map(fn (array $item): IncomingMedia => self::mediaItem($item))
             ->values()
             ->all();
+    }
+
+    /** @param array<string, mixed> $item */
+    private static function mediaItem(array $item): IncomingMedia
+    {
+        if (filled(data_get($item, 'videoUrl'))) {
+            return new IncomingMedia(MediaType::Video, (string) data_get($item, 'videoUrl'), (string) data_get($item, 'thumbnailUrl'));
+        }
+
+        return IncomingMedia::image((string) data_get($item, 'thumbnailUrl'));
     }
 
     /**

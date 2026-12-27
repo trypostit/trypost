@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Dto\Analytics\DiscoveredPublication;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
@@ -49,7 +50,7 @@ function fullyPopulatedIncomingMessage(bool $hidden, int $rating, bool $contentT
         authorUsername: 'ana.fan',
         authorAvatarUrl: 'https://cdn.example/ana.jpg',
         body: 'Thanks!',
-        media: [['type' => 'image', 'url' => 'https://cdn.example/1.jpg']],
+        media: [IncomingMedia::image('https://cdn.example/1.jpg')],
         platformUrl: 'https://example.com/c/1',
         platformCreatedAt: inboxTime('10:00', -1),
         meta: ['reactions' => [['emoji' => '❤️']]],

@@ -14,7 +14,7 @@ use Illuminate\Support\Arr;
 final readonly class MetaMessageParts
 {
     /**
-     * @param  list<array{type: string, url: string, thumbnail_url?: string}>  $media
+     * @param  list<IncomingMedia>  $media
      * @param  array<string, string>|null  $content
      * @param  list<array{emoji: string, user_id: string}>  $reactions
      */

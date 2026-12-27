@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\ReplyToInboxMessage;
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\IncomingMedia;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\OutboundMessageKind;
 use App\Enums\Inbox\ReviewReplyState;
+use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\GoogleBusinessPublishException;
@@ -420,9 +422,9 @@ test('review media keeps a video with its thumbnail, an image by its thumbnail, 
 
     $result = app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, null, $this->since);
 
-    expect($result->messages[0]->subject->media)->toBe([
-        ['type' => 'video', 'url' => 'https://video.example/clip.mp4', 'thumbnail_url' => 'https://lh3.example/video-thumb.jpg'],
-        ['type' => 'image', 'url' => 'https://lh3.example/photo.jpg'],
+    expect($result->messages[0]->subject->media)->toEqual([
+        new IncomingMedia(MediaType::Video, 'https://video.example/clip.mp4', 'https://lh3.example/video-thumb.jpg'),
+        IncomingMedia::image('https://lh3.example/photo.jpg'),
     ]);
 });
 

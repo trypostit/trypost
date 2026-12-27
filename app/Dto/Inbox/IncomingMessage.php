@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 final readonly class IncomingMessage
 {
     /**
-     * @param  list<array{type: string, url: string, thumbnail_url?: string|null}>  $media
+     * @param  list<IncomingMedia>  $media
      * @param  array<string, mixed>  $meta
      * @param  CarbonImmutable|null  $observedAt  when the network reported this state (a webhook's event time); null is a read made now
      * @param  bool|null  $hidden  whether the channel hid the comment on the network; null when the read does not say
@@ -58,7 +58,7 @@ final readonly class IncomingMessage
             'author_username' => $this->authorUsername,
             'author_avatar_url' => $this->authorAvatarUrl,
             'body' => $this->body,
-            'media' => $this->media,
+            'media' => IncomingMedia::listToArray($this->media),
             'platform_url' => $this->platformUrl,
             'platform_created_at' => $this->platformCreatedAt->toIso8601String(),
             'meta' => $this->meta,
@@ -84,7 +84,7 @@ final readonly class IncomingMessage
             authorUsername: data_get($data, 'author_username'),
             authorAvatarUrl: data_get($data, 'author_avatar_url'),
             body: data_get($data, 'body'),
-            media: collect((array) data_get($data, 'media', []))->values()->all(),
+            media: IncomingMedia::listFromArray((array) data_get($data, 'media', [])),
             platformUrl: data_get($data, 'platform_url'),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($data, 'platform_created_at')),
             meta: (array) data_get($data, 'meta', []),

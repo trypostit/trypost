@@ -51,18 +51,6 @@ final class InboxMediaSlots
     }
 
     /**
-     * @return list<array{type: string, url: string}>
-     */
-    public static function image(string $url): array
-    {
-        if (blank($url)) {
-            return [];
-        }
-
-        return [['type' => MediaType::Image->value, 'url' => $url]];
-    }
-
-    /**
      * A path read back from a media item's JSON may hold anything.
      */
     public static function url(mixed $path): ?string

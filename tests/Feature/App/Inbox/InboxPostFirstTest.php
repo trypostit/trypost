@@ -8,6 +8,7 @@ use App\Actions\Inbox\ImportInboxConversationPost;
 use App\Actions\Inbox\RemoveInboxMessages;
 use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Analytics\DiscoveredPublication;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Analytics\PublicationAvailability;
@@ -384,7 +385,7 @@ test('a comment on a network without a single post read imports the post from wh
     Http::preventStrayRequests();
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->account->workspace_id]);
     $publishedAt = inboxTime('10:00', -2);
-    $subject = IncomingSubject::channelPost('at://did:plc:brand/app.bsky.feed.post/3kpost', 'Launch day', $media, 'https://bsky.app/profile/brand/post/3kpost', $publishedAt, '3kpost');
+    $subject = IncomingSubject::channelPost('at://did:plc:brand/app.bsky.feed.post/3kpost', 'Launch day', IncomingMedia::listFromArray($media), 'https://bsky.app/profile/brand/post/3kpost', $publishedAt, '3kpost');
 
     $postId = ImportInboxConversationPost::execute($bluesky, $subject);
 

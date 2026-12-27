@@ -7,6 +7,7 @@ namespace App\Services\Inbox\Drivers;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
@@ -32,7 +33,6 @@ use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Social\ThreadsPublisher;
 use App\Support\Inbox\GraphPage;
-use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
@@ -250,7 +250,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         return $this->mentionMessage($account, $media, IncomingSubject::post(
             platformId: (string) data_get($media, 'id'),
             text: data_get($media, 'text'),
-            media: InboxMediaSlots::image((string) (data_get($media, 'thumbnail_url') ?: data_get($media, 'media_url'))),
+            media: IncomingMedia::imageIfFilled(data_get($media, 'thumbnail_url') ?: data_get($media, 'media_url')),
             url: data_get($media, 'permalink'),
             publishedAt: NetworkTime::parseOrNow(data_get($media, 'timestamp')),
             author: new IncomingParticipant($username, $username, data_get($media, 'profile_picture_url')),

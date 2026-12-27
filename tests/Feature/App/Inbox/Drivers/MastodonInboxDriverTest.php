@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Dto\Inbox\IncomingMedia;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Media\Type as MediaType;
 use App\Exceptions\Social\MastodonPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Models\InboxConversation;
@@ -341,9 +343,9 @@ test('a status keeps its images and videos, a GIF as a video, and drops other at
 
     $result = app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
 
-    expect($result->messages[0]->media)->toBe([
-        ['type' => 'image', 'url' => 'https://files.example/a.png', 'thumbnail_url' => 'https://files.example/a-small.png'],
-        ['type' => 'video', 'url' => 'https://files.example/b.mp4', 'thumbnail_url' => 'https://files.example/b.png'],
+    expect($result->messages[0]->media)->toEqual([
+        new IncomingMedia(MediaType::Image, 'https://files.example/a.png', 'https://files.example/a-small.png'),
+        new IncomingMedia(MediaType::Video, 'https://files.example/b.mp4', 'https://files.example/b.png'),
     ])->and($result->messages[0]->body)->toBe("First line\nsecond\n\nNext \"paragraph\"");
 });
 

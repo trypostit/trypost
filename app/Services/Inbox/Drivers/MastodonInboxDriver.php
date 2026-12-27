@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Inbox\InboxSyncRead;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
@@ -960,17 +961,17 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
     /**
      * @param  array<int, mixed>  $attachments
-     * @return list<array{type: string, url: string, thumbnail_url?: string|null}>
+     * @return list<IncomingMedia>
      */
     private function media(array $attachments): array
     {
         return collect($attachments)
             ->filter(fn (mixed $attachment): bool => collect(self::MEDIA_ATTACHMENT_TYPES)->containsStrict(data_get($attachment, 'type')))
-            ->map(fn (array $attachment): array => [
-                'type' => self::mediaType((string) data_get($attachment, 'type'))->value,
-                'url' => (string) data_get($attachment, 'url'),
-                'thumbnail_url' => data_get($attachment, 'preview_url'),
-            ])
+            ->map(fn (array $attachment): IncomingMedia => new IncomingMedia(
+                type: self::mediaType((string) data_get($attachment, 'type')),
+                url: (string) data_get($attachment, 'url'),
+                thumbnailUrl: data_get($attachment, 'preview_url'),
+            ))
             ->values()
             ->all();
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Actions\Inbox\UpsertInboxMessages;
+use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
@@ -169,7 +170,7 @@ test('the inbound count leaves out our replies', function () {
 
 test('a later mention fills in the post snapshot the first one lacked', function () {
     UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['kind' => ConversationKind::Mention], IncomingSubject::named('at://did:plc:fan/app.bsky.feed.post/m1')));
-    UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c2', ['kind' => ConversationKind::Mention], IncomingSubject::post('at://did:plc:fan/app.bsky.feed.post/m1', 'My post, edited', [['type' => 'image', 'url' => 'https://cdn/a.jpg']], 'https://bsky.app/profile/me/post/root1', inboxDay(-1), new IncomingParticipant(null, null, null))));
+    UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c2', ['kind' => ConversationKind::Mention], IncomingSubject::post('at://did:plc:fan/app.bsky.feed.post/m1', 'My post, edited', [IncomingMedia::image('https://cdn/a.jpg')], 'https://bsky.app/profile/me/post/root1', inboxDay(-1), new IncomingParticipant(null, null, null))));
 
     $conversation = InboxConversation::query()->sole();
     expect($conversation->subject_text)->toBe('My post, edited')
@@ -194,8 +195,8 @@ test('an upsert without broadcast stays quiet', function () {
 
 test('a message read again with its json in another key order is not saved or broadcast again', function () {
     $meta = ['zeta' => '1', 'alpha' => ['type' => 'image', 'url' => 'https://cdn.example/a.jpg']];
-    $media = [['url' => 'https://cdn.example/a.jpg', 'type' => 'image']];
-    $subjectMedia = [['url' => 'https://cdn.example/s.jpg', 'type' => 'image']];
+    $media = [IncomingMedia::image('https://cdn.example/a.jpg')];
+    $subjectMedia = [IncomingMedia::image('https://cdn.example/s.jpg')];
     $message = UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['meta' => $meta, 'media' => $media], IncomingSubject::channelPost('at://did:plc:me/app.bsky.feed.post/root1', 'My post', $subjectMedia, 'https://bsky.app/profile/me/post/root1', inboxDay(-1), 'root1')));
     DB::table('inbox_messages')->where('id', $message->id)->update([
         'meta' => '{"pending_media": {"media:0:path": "https://cdn.example/a.jpg"}, "alpha": {"url": "https://cdn.example/a.jpg", "type": "image"}, "zeta": "1"}',
