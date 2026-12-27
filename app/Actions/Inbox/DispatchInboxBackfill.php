@@ -28,7 +28,7 @@ class DispatchInboxBackfill
             if (! $channel
                 || ! $channel->platform->inboxEnabled()
                 || ! $channel->hasInboxAccess()
-                || ! $channel->workspace->account->hasAppAccess()) {
+                || ! $channel->workspace->account->canUseInbox()) {
                 return;
             }
 

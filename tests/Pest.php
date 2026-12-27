@@ -1040,6 +1040,17 @@ function switchInbox(bool $on): void
     ));
 }
 
+/**
+ * Pennant stores the value it resolves and reads the stored one before a new
+ * definition, and creating a channel already reads the flag, so the stored
+ * values are purged with the definition.
+ */
+function defineInboxFlag(bool $active): void
+{
+    Feature::define('inbox', $active);
+    Feature::purge('inbox');
+}
+
 function switchInboxOnlyOn(Platform $platform, InboxTab ...$tabs): void
 {
     switchInbox(false);

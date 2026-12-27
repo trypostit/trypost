@@ -49,7 +49,7 @@ class NotifyInboxActivity
             ->with('workspace.account')
             ->chunkById(100, function (Collection $conversations) use ($since, &$notified, &$approvers): void {
                 foreach ($conversations as $conversation) {
-                    if (! $conversation->workspace?->account?->hasAppAccess()) {
+                    if (! $conversation->workspace?->account?->canUseInbox()) {
                         continue;
                     }
 

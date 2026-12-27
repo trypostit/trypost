@@ -52,7 +52,7 @@ class SubscribeInboxWebhooks implements ShouldBeUnique, ShouldQueue
             || $account->status !== Status::Connected
             || ! $account->platform->inboxEnabled()
             || ! $account->hasInboxAccess()
-            || ! $account->workspace?->account?->hasAppAccess()) {
+            || ! $account->workspace?->account?->canUseInbox()) {
             return;
         }
 

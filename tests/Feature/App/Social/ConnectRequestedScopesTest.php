@@ -13,7 +13,6 @@ use App\Support\Social\PendingConnection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
-use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -123,7 +122,7 @@ test('connecting x asks for direct messages only while the inbox messages tab is
 
 test('an account without the inbox flag is asked for no inbox scope when it connects', function () {
     switchInbox(true);
-    Feature::define('inbox', false);
+    defineInboxFlag(false);
 
     $redirect = $this->actingAs($this->user)->get(route('app.social.instagram.connect'));
     $scopes = connectRedirectScopes($redirect->headers->get('Location'));
@@ -143,7 +142,7 @@ test('an account with the inbox flag is asked for the inbox scopes when it conne
 
 test('without the inbox flag the consent keeps every scope the network asks for', function (Platform $platform) {
     switchInbox(true);
-    Feature::define('inbox', false);
+    defineInboxFlag(false);
 
     expect(ChannelPermissions::scopesForConsent($platform, $this->user->account))->toBe(ChannelPermissions::requestedScopes($platform));
 })->with([Platform::Instagram, Platform::InstagramFacebook, Platform::Facebook, Platform::Threads, Platform::X]);

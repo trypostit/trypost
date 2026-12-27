@@ -14,7 +14,6 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
-use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class]);
@@ -101,7 +100,7 @@ test('no chat request without DM access', function () {
 });
 
 test('the connect page does not ask an account without the inbox flag for DM access', function () {
-    Feature::define('inbox', false);
+    defineInboxFlag(false);
     $owner = $this->account->workspace->owner;
     $owner->update(['current_workspace_id' => $this->account->workspace_id]);
 

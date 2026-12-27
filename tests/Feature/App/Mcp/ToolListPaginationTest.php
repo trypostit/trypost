@@ -69,8 +69,7 @@ test('a client asking for a smaller page can still follow the cursor', function 
 
 test('tools/list leaves out the inbox and saved reply tools for an account without the inbox flag', function () {
     $withInbox = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
-    Feature::define('inbox', false);
-    Feature::purge('inbox');
+    defineInboxFlag(false);
     $withoutInbox = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
 
     expect($withInbox)->toContain('list-inbox-messages-tool', 'list-saved-replies-tool')
@@ -80,7 +79,7 @@ test('tools/list leaves out the inbox and saved reply tools for an account witho
 });
 
 test('an account without the inbox flag cannot call an inbox tool it kept from an earlier list', function () {
-    Feature::define('inbox', false);
+    defineInboxFlag(false);
 
     $this->withHeaders([
         'Authorization' => "Bearer {$this->token}",

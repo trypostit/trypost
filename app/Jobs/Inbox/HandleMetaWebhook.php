@@ -292,7 +292,7 @@ class HandleMetaWebhook implements ShouldQueue
 
         return $query->get()->filter(fn (SocialAccount $account): bool => $account->platform->inboxEnabled()
             && $account->hasInboxAccess()
-            && (bool) $account->workspace?->account?->hasAppAccess())->values();
+            && (bool) $account->workspace?->account?->canUseInbox())->values();
     }
 
     /**

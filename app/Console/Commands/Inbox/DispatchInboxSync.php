@@ -6,9 +6,11 @@ namespace App\Console\Commands\Inbox;
 
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Platform;
+use App\Features\Inbox;
 use App\Jobs\Inbox\ImportInboxPost;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
+use App\Models\Account;
 use App\Models\InboxPendingMessage;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
@@ -18,6 +20,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Laravel\Pennant\Feature;
 
 class DispatchInboxSync extends Command
 {
@@ -29,7 +32,7 @@ class DispatchInboxSync extends Command
      * A channel without the inbox permissions (or a kind it lacks the scope
      * for) is looked at again only after this long; connecting it again or a
      * scope change clears the wait (DispatchInboxBackfill, SocialAccountObserver).
-     * A workspace without app access is looked at every hour.
+     * An account without app access or the inbox flag is looked at every hour.
      */
     public const int NO_ACCESS_RECHECK_HOURS = 24;
 
@@ -53,8 +56,11 @@ class DispatchInboxSync extends Command
                         ->whereHas('inboxSyncStates', fn (Builder $states) => $states->due()->whereIn('kind', $drivers->for(Platform::from($platform))?->kinds() ?? [])));
                 }
             })
-            ->with(['inboxSyncStates', 'workspace.account'])
+            ->with(['inboxSyncStates', 'workspace.account.subscriptions'])
             ->chunkById(200, function (Collection $accounts) use ($drivers): void {
+                Feature::for($accounts->map(fn (SocialAccount $account): ?Account => $account->workspace?->account)->filter()->unique('id')->values()->all())
+                    ->loadMissing([Inbox::class]);
+
                 foreach ($accounts as $account) {
                     if (! $account->hasInboxAccess()) {
                         self::postpone($account, $drivers->for($account->platform)?->kinds() ?? [], now()->addHours(self::NO_ACCESS_RECHECK_HOURS));
@@ -62,7 +68,7 @@ class DispatchInboxSync extends Command
                         continue;
                     }
 
-                    if (! $account->workspace?->account?->hasAppAccess()) {
+                    if (! $account->workspace?->account?->canUseInbox()) {
                         self::postpone($account, $drivers->for($account->platform)?->kinds() ?? [], now()->addHour());
 
                         continue;
