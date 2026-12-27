@@ -599,6 +599,28 @@ test('a review without a rating has no stars', function () {
         ->assertDontSeeInHtml('★');
 });
 
+test('a review without a rating, text or reviewer says so and names no one', function () {
+    $recipient = User::factory()->create();
+    $conversation = inboxActivityConversation(
+        ['kind' => ConversationKind::Review, 'rating' => null, 'participant_name' => null, 'subject_text' => null],
+        ['platform' => Platform::GoogleBusiness, 'display_name' => 'Acme Bakery'],
+    );
+    InboxMessage::factory()->for($conversation, 'conversation')->create(['author_name' => null, 'body' => null]);
+
+    (new InboxActivity($conversation->id, 1, $recipient))
+        ->assertSeeInHtml(__('mail.inbox_activity.review_heading'))
+        ->assertSeeInHtml(__('mail.inbox_activity.review_without_text'))
+        ->assertDontSeeInHtml(__('mail.inbox_activity.post_without_text'))
+        ->assertDontSeeInHtml('margin: 20px 0 0;', false);
+});
+
+test('a channel named like its network shows the network once', function () {
+    $recipient = User::factory()->create();
+    $conversation = inboxActivityConversation(account: ['display_name' => null, 'username' => null]);
+
+    expect(substr_count((new InboxActivity($conversation->id, 1, $recipient))->render(), '>Bluesky</p>'))->toBe(1);
+});
+
 test('stars are clamped to one to five', function (?int $rating, string $stars) {
     expect(InboxActivity::stars($rating))->toBe($stars);
 })->with([
