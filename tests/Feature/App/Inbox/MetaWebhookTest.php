@@ -140,6 +140,15 @@ test('a bad signature is 401 and queues nothing', function () {
     Queue::assertNothingPushed();
 });
 
+test('a delivery signed with an empty key is 401 while an app secret is unset', function () {
+    Queue::fake();
+    config()->set('services.threads.client_secret', '');
+
+    postMetaWebhook($this, metaFixture('facebook-feed-comment'), '')->assertUnauthorized();
+
+    Queue::assertNothingPushed();
+});
+
 test('a missing signature is 401', function () {
     Queue::fake();
 
