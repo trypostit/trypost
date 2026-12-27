@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Api;
 
-use App\Enums\Inbox\ConversationKind;
 use App\Enums\Post\Origin;
-use App\Enums\SocialAccount\Status;
+use App\Models\Post;
 use App\Support\Inbox\InboxMediaSlots;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -36,6 +35,39 @@ class InboxConversationResource extends JsonResource
     }
 
     /**
+     * @return array{id: string, origin: ?string, created_by: ?string, created_at: ?string, media: list<array<string, mixed>>}|null
+     */
+    private static function postPayload(?Post $post): ?array
+    {
+        if (blank($post)) {
+            return null;
+        }
+
+        return [
+            'id' => $post->id,
+            'origin' => $post->origin?->value,
+            'created_by' => self::createdBy($post),
+            'created_at' => $post->created_at?->toIso8601String(),
+            'media' => collect($post->media ?? [])->map(fn (array $item): array => [
+                'id' => data_get($item, 'id'),
+                'url' => data_get($item, 'url'),
+                'type' => data_get($item, 'type'),
+                'mime_type' => data_get($item, 'mime_type'),
+                'meta' => ['cover_offset_ms' => data_get($item, 'meta.cover_offset_ms')],
+            ])->values()->all(),
+        ];
+    }
+
+    private static function createdBy(Post $post): ?string
+    {
+        if ($post->origin !== Origin::TryPost) {
+            return null;
+        }
+
+        return $post->user?->name;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -61,19 +93,7 @@ class InboxConversationResource extends JsonResource
                 'published_at' => $subject['published_at']?->toIso8601String(),
             ],
             'post_id' => $this->post_id,
-            'post' => $post ? [
-                'id' => $post->id,
-                'origin' => $post->origin?->value,
-                'created_by' => $post->origin === Origin::TryPost ? $post->user?->name : null,
-                'created_at' => $post->created_at?->toIso8601String(),
-                'media' => collect($post->media ?? [])->map(fn (array $item): array => [
-                    'id' => data_get($item, 'id'),
-                    'url' => data_get($item, 'url'),
-                    'type' => data_get($item, 'type'),
-                    'mime_type' => data_get($item, 'mime_type'),
-                    'meta' => ['cover_offset_ms' => data_get($item, 'meta.cover_offset_ms')],
-                ])->values()->all(),
-            ] : null,
+            'post' => self::postPayload($post),
             'participant' => [
                 'name' => $this->participant_name,
                 'username' => $this->participant_username,
@@ -88,12 +108,7 @@ class InboxConversationResource extends JsonResource
             'last_message_at' => $this->last_message_at?->toIso8601String(),
             'last_inbound_at' => $this->last_inbound_at?->toIso8601String(),
             'reply_window_ends_at' => $this->resource->liveReplyWindowEndsAt()?->toIso8601String(),
-            'can_send_message' => $this->resource->isFlat()
-                && $this->resource->isReplyWindowOpen()
-                && $account?->status === Status::Connected
-                && $account->platform->inboxKindEnabled(ConversationKind::DirectMessage)
-                && (bool) $account?->hasInboxAccessFor(ConversationKind::DirectMessage)
-                && $this->callerPublishesDirectly($request),
+            'can_send_message' => $this->resource->acceptsMessage() && $this->callerPublishesDirectly($request),
             'last_message' => InboxMessageResource::make($this->whenLoaded('latestMessage')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

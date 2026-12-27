@@ -10,6 +10,7 @@ use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\SocialAccount\Status;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Social\ContentSanitizer;
@@ -235,6 +236,25 @@ class InboxConversation extends Model implements HoldsInboxMedia
         }
 
         return $driver;
+    }
+
+    /**
+     * A direct message can go out now on this conversation: its channel is
+     * connected with the messages permission and the network's window is open.
+     */
+    public function acceptsMessage(): bool
+    {
+        $account = $this->socialAccount;
+
+        if (! $this->isFlat() || blank($account) || $account->status !== Status::Connected) {
+            return false;
+        }
+
+        if (! $account->platform->inboxKindEnabled(ConversationKind::DirectMessage) || ! $account->hasInboxAccessFor(ConversationKind::DirectMessage)) {
+            return false;
+        }
+
+        return $this->isReplyWindowOpen();
     }
 
     /**
