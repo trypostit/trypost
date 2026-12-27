@@ -50,7 +50,7 @@ class LinkInboxConversationPost
             return;
         }
 
-        $account = $post->socialAccount;
+        $account = $post->relationLoaded('socialAccount') ? $post->socialAccount : $post->socialAccount()->first();
 
         if (! $account) {
             return;

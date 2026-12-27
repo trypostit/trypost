@@ -26,7 +26,11 @@ enum InboxTab: string
 
     public static function forKind(ConversationKind $kind): self
     {
-        return collect(self::cases())->first(fn (self $tab): bool => in_array($kind, $tab->kinds(), true)) ?? self::DEFAULT;
+        return match ($kind) {
+            ConversationKind::Comment, ConversationKind::Review => self::Comments,
+            ConversationKind::Mention => self::Mentions,
+            ConversationKind::DirectMessage => self::Messages,
+        };
     }
 
     /**

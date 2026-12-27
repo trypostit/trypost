@@ -14,6 +14,17 @@ enum ResolveScope: string
 
     public function needsMessage(): bool
     {
-        return $this === self::Message || $this === self::Thread;
+        return match ($this) {
+            self::Message, self::Thread => true,
+            self::Conversation, self::All, self::Older => false,
+        };
+    }
+
+    public function coversTab(): bool
+    {
+        return match ($this) {
+            self::All, self::Older => true,
+            self::Message, self::Thread, self::Conversation => false,
+        };
     }
 }

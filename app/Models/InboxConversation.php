@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Arr;
 
 class InboxConversation extends Model
 {
@@ -61,14 +62,14 @@ class InboxConversation extends Model
     private const string POST_COLUMNS = 'id,origin,user_id,created_at,media,content,platform_url,published_at';
 
     /**
-     * The exists check `isResolved()` reads, for `withExists()` / `loadExists()`.
-     *
      * @return array<string, Closure(Builder<InboxMessage>): void>
      */
     public static function unresolvedInboundCheck(): array
     {
+        $alias = self::HAS_UNRESOLVED_INBOUND;
+
         return [
-            'messages as '.self::HAS_UNRESOLVED_INBOUND => fn (Builder $messages) => $messages
+            "messages as {$alias}" => fn (Builder $messages) => $messages
                 ->where('direction', MessageDirection::Inbound->value)
                 ->whereNull('resolved_at')
                 ->whereNull('removed_at'),
@@ -81,7 +82,7 @@ class InboxConversation extends Model
      */
     public function isResolved(): ?bool
     {
-        if (! array_key_exists(self::HAS_UNRESOLVED_INBOUND, $this->getAttributes())) {
+        if (! Arr::has($this->getAttributes(), self::HAS_UNRESOLVED_INBOUND)) {
             return null;
         }
 
@@ -125,8 +126,17 @@ class InboxConversation extends Model
             ->where('social_account_id', $account->id)
             ->where('kind', $kind)
             ->where('platform_conversation_hash', self::hashOf($platformId))
-            ->whereNotNull($kind === ConversationKind::Comment ? 'post_id' : 'subject_url')
+            ->whereNotNull(self::subjectColumn($kind))
             ->exists();
+    }
+
+    private static function subjectColumn(ConversationKind $kind): string
+    {
+        if ($kind === ConversationKind::Comment) {
+            return 'post_id';
+        }
+
+        return 'subject_url';
     }
 
     public function workspace(): BelongsTo
@@ -164,11 +174,9 @@ class InboxConversation extends Model
      */
     public function subject(): array
     {
-        $post = $this->kind === ConversationKind::Comment && filled($this->post_id)
-            ? ($this->relationLoaded('post') ? $this->post : $this->post()->first())
-            : null;
+        $post = $this->subjectPost();
 
-        if ($post) {
+        if (filled($post)) {
             return [
                 'text' => app(ContentSanitizer::class)->plainText((string) $post->content),
                 'media' => $post->media_items
@@ -189,6 +197,19 @@ class InboxConversation extends Model
         ];
     }
 
+    private function subjectPost(): ?Post
+    {
+        if ($this->kind !== ConversationKind::Comment || blank($this->post_id)) {
+            return null;
+        }
+
+        if ($this->relationLoaded('post')) {
+            return $this->post;
+        }
+
+        return $this->post()->first();
+    }
+
     public function messages(): HasMany
     {
         return $this->hasMany(InboxMessage::class);
@@ -199,9 +220,6 @@ class InboxConversation extends Model
         return $this->hasOne(InboxMessage::class)->orderByDesc('platform_created_at')->orderByDesc('id')->limit(1);
     }
 
-    /**
-     * The direct message driver of this conversation's network, if any.
-     */
     public function directMessageDriver(): ?DirectMessageDriver
     {
         if (! $this->isFlat()) {
@@ -210,7 +228,11 @@ class InboxConversation extends Model
 
         $driver = app(InboxDrivers::class)->forAccount($this->loadMissing('socialAccount')->socialAccount);
 
-        return $driver instanceof DirectMessageDriver ? $driver : null;
+        if (! $driver instanceof DirectMessageDriver) {
+            return null;
+        }
+
+        return $driver;
     }
 
     /**
@@ -234,7 +256,11 @@ class InboxConversation extends Model
             return false;
         }
 
-        return ! $driver->hasReplyWindow() || (bool) $this->liveReplyWindowEndsAt()?->isFuture();
+        if (! $driver->hasReplyWindow()) {
+            return true;
+        }
+
+        return (bool) $this->liveReplyWindowEndsAt()?->isFuture();
     }
 
     /**

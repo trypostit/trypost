@@ -7,6 +7,7 @@ namespace App\Policies;
 use App\Models\InboxMessage;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Facades\Gate;
 
 class InboxMessagePolicy
 {
@@ -28,9 +29,9 @@ class InboxMessagePolicy
     private function act(User $user, InboxMessage $message): Response|bool
     {
         $conversation = $message->conversation;
-        $view = (new InboxConversationPolicy)->view($user, $conversation);
+        $view = Gate::forUser($user)->inspect('view', $conversation);
 
-        if ($view !== true) {
+        if ($view->denied()) {
             return $view;
         }
 

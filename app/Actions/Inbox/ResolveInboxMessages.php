@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\DB;
 
 class ResolveInboxMessages
 {
+    private const int UPDATE_CHUNK = 1000;
+
     /**
      * @param  list<string>  $channelIds  with all or older, only these channels; empty means every channel
      */
@@ -38,7 +40,7 @@ class ResolveInboxMessages
             ->whereHas('conversation', fn (Builder $conversations) => $conversations->where('workspace_id', $workspace->id))
             ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', Platform::inboxValues()));
 
-        $rootId = $message ? ($message->root_id ?? $message->id) : null;
+        $rootId = $message?->treeRootId();
 
         match ($scope) {
             ResolveScope::Message => $query->where('id', $message?->id),
@@ -48,7 +50,7 @@ class ResolveInboxMessages
             ResolveScope::Older => $query->open()->where('platform_created_at', '<', now()->subMonth()),
         };
 
-        if (in_array($scope, [ResolveScope::All, ResolveScope::Older], true)) {
+        if ($scope->coversTab()) {
             $query->whereHas('conversation', fn (Builder $conversations) => $conversations->visibleInTab($workspace, $tab));
 
             if (filled($channelIds)) {
@@ -64,7 +66,7 @@ class ResolveInboxMessages
                 return [0, $conversationIds];
             }
 
-            $resolved = $messages->pluck('id')->chunk(1000)->sum(fn (Collection $ids): int => InboxMessage::query()
+            $resolved = $messages->pluck('id')->chunk(self::UPDATE_CHUNK)->sum(fn (Collection $ids): int => InboxMessage::query()
                 ->whereKey($ids->all())
                 ->whereNull('resolved_at')
                 ->update(['resolved_at' => now(), 'resolved_by_user_id' => $user->id]));

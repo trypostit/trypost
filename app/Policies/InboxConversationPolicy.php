@@ -11,12 +11,13 @@ use Illuminate\Auth\Access\Response;
 
 class InboxConversationPolicy
 {
-    public function view(User $user, InboxConversation $conversation): Response|bool
+    public function view(User $user, InboxConversation $conversation): Response
     {
-        $allowed = $conversation->workspace->hasMember($user)
-            && $conversation->isVisible();
+        if (! $conversation->workspace->hasMember($user) || ! $conversation->isVisible()) {
+            return Response::denyAsNotFound();
+        }
 
-        return $allowed ? true : Response::denyAsNotFound();
+        return Response::allow();
     }
 
     /**
@@ -27,7 +28,7 @@ class InboxConversationPolicy
     {
         $view = $this->view($user, $conversation);
 
-        if ($view !== true) {
+        if ($view->denied()) {
             return $view;
         }
 
