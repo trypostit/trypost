@@ -30,7 +30,7 @@ trait MetaGraphRequests
     {
         $parameters = $this->withToken($account, $query);
 
-        return $this->graphResult($account, $this->reach(fn (): Response => $this->socialHttp()->get($url, $parameters)));
+        return $this->graphResult($account, $this->reach(fn (): Response => $this->readingHttp()->get($url, $parameters)));
     }
 
     /**
@@ -41,7 +41,18 @@ trait MetaGraphRequests
     {
         $parameters = $this->withToken($account, $form);
 
-        return $this->graphResult($account, $this->reach(fn (): Response => $this->socialHttp()->asForm()->post($url, $parameters)));
+        return $this->graphResult($account, $this->reach(fn (): Response => $this->readingHttp()->asForm()->post($url, $parameters)));
+    }
+
+    /**
+     * @param  array<string, mixed>  $form
+     * @return array<string, mixed>
+     */
+    protected function graphSend(SocialAccount $account, string $url, array $form): array
+    {
+        $parameters = $this->withToken($account, $form);
+
+        return $this->graphResult($account, $this->reach(fn (): Response => $this->sendingHttp()->asForm()->post($url, $parameters)));
     }
 
     /** @return array<string, mixed> */
@@ -49,7 +60,7 @@ trait MetaGraphRequests
     {
         $parameters = $this->withToken($account, []);
 
-        return $this->graphResult($account, $this->reach(fn (): Response => $this->socialHttp()->withQueryParameters($parameters)->delete($url)));
+        return $this->graphResult($account, $this->reach(fn (): Response => $this->readingHttp()->withQueryParameters($parameters)->delete($url)));
     }
 
     /**

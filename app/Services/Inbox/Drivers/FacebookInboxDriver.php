@@ -29,7 +29,6 @@ use App\Services\Inbox\Concerns\SendsMetaDirectMessages;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
-use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\Meta\MetaDirectMessages;
@@ -51,7 +50,7 @@ use Illuminate\Support\Str;
  * @see https://developers.facebook.com/docs/graph-api/reference/object/comments/
  * @see https://developers.facebook.com/docs/graph-api/reference/page/subscribed_apps/
  */
-class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks, SendsWithSocialTimeout
+class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks
 {
     use MetaGraphRequests, ScansRecentPublications, SendsMetaDirectMessages;
 
@@ -311,7 +310,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         $root = filled($parent->root_id) ? InboxMessage::query()->findOrFail($parent->root_id) : $parent;
         $target = data_get($root->meta, 'top_level_comment_id') ?: $root->platform_message_id;
         $graph = config('trypost.platforms.facebook.graph_api');
-        $body = $this->graphPost($account, "{$graph}/{$target}/comments", ['message' => $text]);
+        $body = $this->graphSend($account, "{$graph}/{$target}/comments", ['message' => $text]);
 
         return new SentMessage(
             platformMessageId: (string) data_get($body, 'id'),

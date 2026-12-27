@@ -23,7 +23,6 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\InboxDriver;
-use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Social\ConnectionVerifier;
 use App\Support\GoogleBusinessResourceName;
 use App\Support\Inbox\NetworkTime;
@@ -38,7 +37,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 /**
  * @see https://developers.google.com/my-business/reference/rest/v4/accounts.locations.reviews
  */
-class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
+class GoogleBusinessInboxDriver implements InboxDriver
 {
     use InboxHttpClient;
 
@@ -93,7 +92,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
         $name = (string) $review->platform_message_id;
 
         $reply = $this->withFreshToken($account, fn (): array => $this->json(
-            $this->socialHttp()->withToken($account->access_token)->put("{$this->api()}/{$name}/reply", ['comment' => $text]),
+            $this->sendingHttp()->withToken($account->access_token)->put("{$this->api()}/{$name}/reply", ['comment' => $text]),
         ));
 
         $updatedAt = data_get($reply, 'updateTime');
@@ -130,7 +129,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
         $page = null;
 
         for ($i = 0; $i < self::MAX_PAGES; $i++) {
-            $body = $this->json($this->socialHttp()->withToken($account->access_token)->get("{$this->api()}/{$location}/reviews", Arr::whereNotNull([
+            $body = $this->json($this->readingHttp()->withToken($account->access_token)->get("{$this->api()}/{$location}/reviews", Arr::whereNotNull([
                 'pageSize' => self::PAGE_SIZE,
                 'orderBy' => 'updateTime desc',
                 'pageToken' => $page,
@@ -192,7 +191,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
     {
         $name = $this->reviewName($reply);
 
-        $response = $this->socialHttp()->withToken($account->access_token)->get("{$this->api()}/{$name}");
+        $response = $this->readingHttp()->withToken($account->access_token)->get("{$this->api()}/{$name}");
 
         if ($response->status() === HttpResponse::HTTP_NOT_FOUND) {
             return null;

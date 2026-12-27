@@ -27,7 +27,6 @@ use App\Models\InboxMessage;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\PaysPerRequest;
-use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\PlatformIdHash;
@@ -63,10 +62,6 @@ class SendOutboundInboxMessage implements ShouldQueue
 
         $account = $message->socialAccount;
         $driver = app(InboxDrivers::class)->forAccount($account);
-
-        if ($driver instanceof SendsWithSocialTimeout) {
-            $driver = $driver->forSending();
-        }
 
         $attempt = app(DeliveryAttempt::class);
 

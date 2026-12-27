@@ -28,7 +28,6 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
-use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Social\BlueskyLexicon;
 use App\Services\Social\BlueskyPdsResolver;
 use App\Services\Social\BlueskyPublisher;
@@ -44,7 +43,7 @@ use Illuminate\Support\Collection;
  *
  * @see https://github.com/bluesky-social/atproto/tree/main/packages/api/lexicons/chat/bsky/convo
  */
-class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithSocialTimeout
+class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
 {
     use InboxHttpClient;
 
@@ -133,7 +132,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         $page = $place->after;
 
         for ($i = 0; $i < self::MAX_PAGES; $i++) {
-            $response = $this->socialHttp()->withToken($account->access_token)
+            $response = $this->readingHttp()->withToken($account->access_token)
                 ->get("{$service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'?'.self::xrpcQuery([
                     'reasons' => $reasons,
                     'limit' => self::PAGE_SIZE,
@@ -171,7 +170,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         $page = $place->after;
 
         for ($i = 0; $i < self::MAX_PAGES; $i++) {
-            $response = $this->socialHttp()->withToken($account->access_token)
+            $response = $this->readingHttp()->withToken($account->access_token)
                 ->get("{$service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'?'.self::xrpcQuery([
                     'repo' => $account->platform_user_id,
                     'collection' => BlueskyLexicon::FEED_POST,
@@ -403,7 +402,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         $this->refreshSession($account);
 
         $service = $this->chatService($account);
-        $response = $this->chat($account)->post("{$service}/xrpc/".BlueskyLexicon::CHAT_SEND_MESSAGE, [
+        $response = $this->chat($account, $this->sendingHttp())->post("{$service}/xrpc/".BlueskyLexicon::CHAT_SEND_MESSAGE, [
             'convoId' => $conversation->platform_conversation_id,
             'message' => ['text' => $text],
         ]);
@@ -442,9 +441,9 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         return null;
     }
 
-    private function chat(SocialAccount $account): PendingRequest
+    private function chat(SocialAccount $account, PendingRequest $http): PendingRequest
     {
-        return $this->socialHttp()
+        return $http
             ->withToken($account->access_token)
             ->withHeaders(['atproto-proxy' => (string) config('trypost.platforms.bluesky.chat_proxy')]);
     }
@@ -457,7 +456,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
     {
         $service = $account->bluesky_service;
 
-        return app(BlueskyPdsResolver::class)->cached($account, (string) $service, $this->socialHttp());
+        return app(BlueskyPdsResolver::class)->cached($account, (string) $service, $this->readingHttp());
     }
 
     /**
@@ -475,7 +474,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         $page = $place->after;
 
         for ($i = 0; $i < self::CHAT_PAGES; $i++) {
-            $response = $this->chat($account)->get("{$service}/xrpc/".BlueskyLexicon::CHAT_LIST_CONVOS.'?'.self::xrpcQuery(['kind' => 'direct', 'limit' => self::PAGE_SIZE, 'cursor' => $page]));
+            $response = $this->chat($account, $this->readingHttp())->get("{$service}/xrpc/".BlueskyLexicon::CHAT_LIST_CONVOS.'?'.self::xrpcQuery(['kind' => 'direct', 'limit' => self::PAGE_SIZE, 'cursor' => $page]));
 
             if ($response->failed()) {
                 throw BlueskyPublishException::fromApiResponse($response);
@@ -514,7 +513,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         $page = null;
 
         for ($i = 0; $i < self::CHAT_PAGES; $i++) {
-            $response = $this->chat($account)->get("{$service}/xrpc/".BlueskyLexicon::CHAT_GET_MESSAGES.'?'.self::xrpcQuery(['convoId' => $convoId, 'limit' => self::PAGE_SIZE, 'cursor' => $page]));
+            $response = $this->chat($account, $this->readingHttp())->get("{$service}/xrpc/".BlueskyLexicon::CHAT_GET_MESSAGES.'?'.self::xrpcQuery(['convoId' => $convoId, 'limit' => self::PAGE_SIZE, 'cursor' => $page]));
 
             if ($response->failed()) {
                 throw BlueskyPublishException::fromApiResponse($response);
@@ -583,7 +582,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         $appview = rtrim((string) config('trypost.platforms.bluesky.public_appview'), '/');
 
         return $uris->chunk(25)->flatMap(function (Collection $chunk) use ($appview): array {
-            $response = $this->socialHttp()->get("{$appview}/xrpc/".BlueskyLexicon::GET_POSTS.'?'.self::xrpcQuery(['uris' => $chunk->values()->all()]));
+            $response = $this->readingHttp()->get("{$appview}/xrpc/".BlueskyLexicon::GET_POSTS.'?'.self::xrpcQuery(['uris' => $chunk->values()->all()]));
 
             return collect($response->successful() ? (array) data_get($response->json(), 'posts', []) : [])
                 ->keyBy(fn (array $post): string => (string) data_get($post, 'uri'))

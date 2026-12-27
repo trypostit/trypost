@@ -128,7 +128,7 @@ test('an empty or too long reply is refused', function (string $text) {
 test('a sent reply gets its id and answers the comment', function () {
     Queue::fake([SendOutboundInboxMessage::class]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->once()
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->once()
         ->andReturn(new SentMessage('at://me/r1', 'https://bsky.app/r1', CarbonImmutable::now(), ['cid' => 'c']));
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
@@ -146,7 +146,7 @@ test('an echo that lands first is merged into one message', function () {
         'platform_message_id' => 'at://me/r1',
         'platform_message_hash' => PlatformIdHash::of('at://me/r1'),
     ]);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andReturn(new SentMessage('at://me/r1', null, CarbonImmutable::now()));
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->andReturn(new SentMessage('at://me/r1', null, CarbonImmutable::now()));
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
@@ -157,7 +157,7 @@ test('an echo that lands first is merged into one message', function () {
 test('an echo inserted while the reply is being saved is merged', function () {
     Queue::fake([SendOutboundInboxMessage::class]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andReturn(new SentMessage('at://me/r2', null, CarbonImmutable::now()));
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->andReturn(new SentMessage('at://me/r2', null, CarbonImmutable::now()));
     $conversation = $this->conversation;
     $inserted = false;
     DB::listen(function (QueryExecuted $query) use ($conversation, &$inserted): void {
@@ -189,7 +189,7 @@ test('an echo inserted while the reply is being saved is merged', function () {
 test('a failed reply is marked failed with a readable error', function () {
     Queue::fake([SendOutboundInboxMessage::class]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andThrow(new RuntimeException('boom'));
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->andThrow(new RuntimeException('boom'));
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
@@ -500,7 +500,7 @@ test('a failed reply is reported with its access token redacted', function () {
     Queue::fake([SendOutboundInboxMessage::class]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andThrow(new RuntimeException('GET https://x.test/?access_token=secret-token failed'));
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->andThrow(new RuntimeException('GET https://x.test/?access_token=secret-token failed'));
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
@@ -669,7 +669,7 @@ test('a queued reply is not sent once its account loses the inbox', function () 
     Queue::fake([SendOutboundInboxMessage::class]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     defineInboxFlag(false);
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldNotReceive('reply');
+    $this->mock(BlueskyInboxDriver::class)->shouldNotReceive('reply');
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
@@ -681,7 +681,7 @@ test('a reply the network cannot take for now fails without being reported', fun
     Queue::fake([SendOutboundInboxMessage::class]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andThrow($exception());
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->andThrow($exception());
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
@@ -698,7 +698,7 @@ test('a reply refused for an expired token marks the channel and is not reported
     Queue::fake([SendOutboundInboxMessage::class]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andThrow(new TokenExpiredException('Session expired.'));
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->andThrow(new TokenExpiredException('Session expired.'));
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
@@ -728,7 +728,7 @@ test('a reply whose channel or comment is gone fails quietly', function (string 
     Queue::fake([SendOutboundInboxMessage::class]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldNotReceive('reply');
+    $this->mock(BlueskyInboxDriver::class)->shouldNotReceive('reply');
     match ($gone) {
         'channel' => $this->comment->socialAccount->forceFill(['platform' => Platform::Pinterest])->save(),
         'comment' => $this->comment->delete(),
@@ -745,7 +745,7 @@ test('a duplicate id with no echo to merge leaves the reply failed', function ()
     Queue::fake([SendOutboundInboxMessage::class]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
-    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andReturn(new SentMessage('at://me/r3', null, CarbonImmutable::now()));
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->andReturn(new SentMessage('at://me/r3', null, CarbonImmutable::now()));
     InboxMessage::updating(function (InboxMessage $message): void {
         if ($message->delivery_status === DeliveryStatus::Sent) {
             throw new UniqueConstraintViolationException('pgsql', 'update', [], new RuntimeException('duplicate key'));

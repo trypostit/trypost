@@ -331,7 +331,7 @@ test('reads use the inbox timeout while a reply keeps the social timeout', funct
     $parent = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $this->account->id]), 'conversation')->create();
 
     $driver->poll($this->account, ConversationKind::Comment, null, now()->subDay()->toImmutable());
-    $driver->forSending()->reply($this->account, $parent, 'thanks!');
+    $driver->reply($this->account, $parent, 'thanks!');
 
     expect($timeouts->get('read'))->toBe(7)
         ->and($timeouts->get('reply'))->toBe(120);

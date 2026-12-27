@@ -18,7 +18,6 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\InboxDriver;
-use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\YouTubeQuota;
 use App\Services\Social\ConnectionVerifier;
@@ -33,7 +32,7 @@ use Illuminate\Support\Collection;
  * @see https://developers.google.com/youtube/v3/docs/commentThreads/list
  * @see https://developers.google.com/youtube/v3/docs/comments/insert
  */
-class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
+class YouTubeInboxDriver implements InboxDriver
 {
     use InboxHttpClient;
 
@@ -105,7 +104,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
 
         $this->quota->spendOnReply(self::REPLY_UNITS);
 
-        $response = $this->socialHttp()->withToken($account->access_token)
+        $response = $this->sendingHttp()->withToken($account->access_token)
             ->post(config('trypost.platforms.youtube.data_api').'/comments?part=snippet', [
                 'snippet' => ['parentId' => $root->platform_message_id, 'textOriginal' => $text],
             ]);
@@ -323,7 +322,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
     {
         $this->quota->spendOnPoll(1, $account);
 
-        $response = $this->socialHttp()->withToken($account->access_token)
+        $response = $this->readingHttp()->withToken($account->access_token)
             ->get(config('trypost.platforms.youtube.data_api')."/{$resource}", Arr::where($query, fn (mixed $value): bool => filled($value)));
 
         $this->guard($response);

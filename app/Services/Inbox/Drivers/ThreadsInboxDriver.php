@@ -29,7 +29,6 @@ use App\Services\Inbox\Concerns\ScansRecentPublications;
 use App\Services\Inbox\Contracts\DeletesOwnReplies;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
-use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Social\ThreadsPublisher;
 use App\Support\Inbox\GraphPage;
@@ -45,7 +44,7 @@ use Illuminate\Http\Client\Response;
  * @see https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/replies-and-conversations.md
  * @see https://developers.facebook.com/docs/threads/retrieve-and-manage-replies
  */
-class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInboxWebhooks, SendsWithSocialTimeout
+class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInboxWebhooks
 {
     use MetaGraphRequests, ScansRecentPublications;
 

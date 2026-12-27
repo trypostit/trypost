@@ -35,7 +35,6 @@ use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\PaysPerRequest;
-use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\Drivers\Concerns\ChargesXInboxReads;
 use App\Services\Inbox\Drivers\Concerns\ChargesXInboxWrites;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
@@ -55,7 +54,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Throwable;
 
-class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, SendsWithSocialTimeout
+class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
 {
     use ChargesXInboxReads, ChargesXInboxWrites, InboxHttpClient;
 
@@ -724,7 +723,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      */
     private function get(SocialAccount $account, string $path, array $query): Response
     {
-        $response = $this->socialHttp()
+        $response = $this->readingHttp()
             ->withToken($account->access_token)
             ->get(config('trypost.platforms.x.api').$path, Arr::where($query, fn (mixed $value): bool => filled($value)));
 
@@ -738,7 +737,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
     /** @param array<string, mixed> $body */
     private function post(SocialAccount $account, string $path, array $body): Response
     {
-        return $this->socialHttp()
+        return $this->sendingHttp()
             ->withToken($account->access_token)
             ->post(config('trypost.platforms.x.api').$path, $body);
     }

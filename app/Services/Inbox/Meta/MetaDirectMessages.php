@@ -301,7 +301,7 @@ class MetaDirectMessages
     {
         $endpoint = MetaMessagingEndpoint::for($account);
 
-        $body = $this->graphPost($account, "{$endpoint->graphApi}/{$endpoint->node}/messages", [
+        $body = $this->graphSend($account, "{$endpoint->graphApi}/{$endpoint->node}/messages", [
             'recipient' => json_encode(['id' => $conversation->platform_conversation_id]),
             'message' => json_encode(['text' => $text]),
             ...$this->messagingType($endpoint),

@@ -29,7 +29,6 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
-use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\FailedReads;
 use App\Support\Inbox\MastodonContextBudget;
@@ -49,7 +48,7 @@ use Throwable;
  * @see https://docs.joinmastodon.org/methods/statuses/
  * @see https://docs.joinmastodon.org/methods/conversations/
  */
-class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithSocialTimeout
+class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
 {
     use InboxHttpClient;
 
@@ -511,7 +510,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             ? (string) data_get($parent->meta, 'visibility')
             : 'public';
 
-        $response = $this->socialHttp()->withToken($account->access_token)
+        $response = $this->sendingHttp()->withToken($account->access_token)
             ->withHeaders(['Idempotency-Key' => self::idempotencyKey("{$parent->id}:{$text}")])
             ->post("{$account->mastodon_instance}/api/v1/statuses", Arr::where([
                 'status' => $text,
@@ -746,7 +745,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     {
         $latest = $conversation->messages()->whereNotNull('platform_message_id')->whereNull('removed_at')->orderByDesc('platform_created_at')->first();
 
-        $response = $this->socialHttp()->withToken($account->access_token)
+        $response = $this->sendingHttp()->withToken($account->access_token)
             ->withHeaders(['Idempotency-Key' => self::idempotencyKey("{$conversation->id}:{$text}")])
             ->post("{$account->mastodon_instance}/api/v1/statuses", Arr::where([
                 'status' => $text,
@@ -909,7 +908,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      */
     private function get(SocialAccount $account, string $url, array $query): array
     {
-        $response = $this->socialHttp()->withToken($account->access_token)
+        $response = $this->readingHttp()->withToken($account->access_token)
             ->get($url, Arr::where($query, fn (mixed $value): bool => filled($value)));
 
         if ($response->failed()) {

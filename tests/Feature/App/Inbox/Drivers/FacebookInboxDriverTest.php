@@ -258,7 +258,7 @@ test('mentions are not prefilled on facebook', function () {
         ->and($this->driver->maxReplyLength($this->account))->toBe($this->account->maxContentLength());
 });
 
-test('a reply sent through the sending copy keeps the social timeout while the driver itself uses the inbox one', function () {
+test('a reply keeps the publishing timeout rather than the inbox one', function () {
     config()->set('trypost.inbox.http_timeout_seconds', 7);
     $timeouts = collect();
     Http::fake(function (Request $request, array $options) use ($timeouts) {
@@ -268,10 +268,9 @@ test('a reply sent through the sending copy keeps the social timeout while the d
     });
     $parent = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'workspace_id' => $this->account->workspace_id]), 'conversation')->create(['platform_message_id' => 'comment-1']);
 
-    $this->driver->forSending()->reply($this->account, $parent, 'Thanks!');
     $this->driver->reply($this->account, $parent, 'Thanks!');
 
-    expect($timeouts->all())->toBe([120, 7]);
+    expect($timeouts->all())->toBe([120]);
 });
 
 test('poll follows the publications pages and reads at most the 100 newest posts', function () {

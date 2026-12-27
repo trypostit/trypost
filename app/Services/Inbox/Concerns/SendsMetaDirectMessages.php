@@ -19,7 +19,7 @@ trait SendsMetaDirectMessages
 {
     public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
     {
-        return app(MetaDirectMessages::class)->forSending()->send($account, $conversation, $text);
+        return app(MetaDirectMessages::class)->send($account, $conversation, $text);
     }
 
     public function directMessageText(InboxConversation $conversation, string $text): string

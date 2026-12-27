@@ -29,7 +29,6 @@ use App\Services\Inbox\Concerns\SendsMetaDirectMessages;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
-use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use App\Support\Inbox\GraphPage;
 use App\Support\Inbox\NetworkTime;
@@ -45,7 +44,7 @@ use Illuminate\Support\Arr;
  * @see https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-comment/replies
  * @see https://developers.facebook.com/docs/instagram-platform/webhooks
  */
-abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks, SendsWithSocialTimeout
+abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks
 {
     use MetaGraphRequests, ScansRecentPublications, SendsMetaDirectMessages;
 
@@ -249,7 +248,7 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
         $root = filled($parent->root_id) ? InboxMessage::query()->findOrFail($parent->root_id) : $parent;
 
         if ($parent->conversation?->kind === ConversationKind::Mention) {
-            $body = $this->graphPost($account, "{$account->platform->graphApiUrl()}/{$account->instagramAccountId()}/mentions", [
+            $body = $this->graphSend($account, "{$account->platform->graphApiUrl()}/{$account->instagramAccountId()}/mentions", [
                 'media_id' => (string) (data_get($root->meta, 'media_id') ?: $parent->conversation->platform_conversation_id),
                 'comment_id' => data_get($root->meta, 'comment_id'),
                 'message' => $text,
@@ -262,7 +261,7 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
             );
         }
 
-        $body = $this->graphPost($account, "{$account->platform->graphApiUrl()}/{$root->platform_message_id}/replies", ['message' => $text]);
+        $body = $this->graphSend($account, "{$account->platform->graphApiUrl()}/{$root->platform_message_id}/replies", ['message' => $text]);
 
         return new SentMessage(
             platformMessageId: (string) data_get($body, 'id'),

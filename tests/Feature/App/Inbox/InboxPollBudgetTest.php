@@ -12,6 +12,11 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
+use App\Services\Inbox\Drivers\GoogleBusinessInboxDriver;
+use App\Services\Inbox\Drivers\InstagramLoginInboxDriver;
+use App\Services\Inbox\Drivers\MastodonInboxDriver;
+use App\Services\Inbox\Drivers\ThreadsInboxDriver;
+use App\Services\Inbox\Drivers\XInboxDriver;
 use App\Services\Inbox\Drivers\YouTubeInboxDriver;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\Meta\MetaDirectMessages;
@@ -147,20 +152,20 @@ test('the sync job outlives its poll budget and the inbox supervisor outlives th
         ->and(config('horizon.defaults.inbox.timeout'))->toBeGreaterThan((new SyncInboxAccount('id', ConversationKind::Comment))->timeout);
 });
 
-test('inbox requests give up sooner than publishing requests', function () {
-    $timeout = (fn (): mixed => $this->socialHttp()->getOptions()['timeout'])->call(app(BlueskyInboxDriver::class));
+test('every inbox driver sends with the publishing timeout and reads with the short one', function (string $driverClass) {
+    $timeouts = (fn (): array => [$this->sendingHttp()->getOptions()['timeout'], $this->readingHttp()->getOptions()['timeout']])->call(app($driverClass));
 
-    expect($timeout)->toBe((int) config('trypost.inbox.http_timeout_seconds'))
-        ->and($timeout)->toBeLessThan(120);
-});
-
-test('a send keeps the publishing timeout while polls keep the short one', function () {
-    $driver = app(BlueskyInboxDriver::class);
-    $timeout = fn ($instance): mixed => (fn (): mixed => $this->socialHttp()->getOptions()['timeout'])->call($instance);
-
-    expect($timeout($driver->forSending()))->toBe(120)
-        ->and($timeout($driver))->toBe((int) config('trypost.inbox.http_timeout_seconds'));
-});
+    expect($timeouts)->toBe([120, (int) config('trypost.inbox.http_timeout_seconds')]);
+})->with([
+    BlueskyInboxDriver::class,
+    FacebookInboxDriver::class,
+    GoogleBusinessInboxDriver::class,
+    InstagramLoginInboxDriver::class,
+    MastodonInboxDriver::class,
+    ThreadsInboxDriver::class,
+    XInboxDriver::class,
+    YouTubeInboxDriver::class,
+]);
 
 test('a poll budget lasts the configured seconds and is spent at its deadline', function () {
     $this->freezeSecond();
