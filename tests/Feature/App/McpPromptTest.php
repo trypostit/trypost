@@ -7,7 +7,11 @@ use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Models\Account;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\URL;
 
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
@@ -178,3 +182,81 @@ test('an unknown answer, or connecting without a known app, is refused and track
     'connect without an app' => [['answer' => 'connect'], 'client'],
     'connect with an unknown app' => [['answer' => 'connect', 'client' => 'gemini'], 'client'],
 ]);
+
+test('polling the MCP prompt does not consume its store rate limit', function () {
+    $this->actingAs($this->user->fresh());
+
+    for ($i = 0; $i < 6; $i++) {
+        $this->getJson(route('app.mcp.prompt.show'))
+            ->assertOk();
+    }
+
+    $this->post(route('app.mcp.prompt.store'), [
+        'answer' => 'connect',
+        'client' => 'claude',
+    ])
+        ->assertNoContent()
+        ->assertHeader('X-RateLimit-Remaining', '29');
+});
+
+test('polling the MCP prompt does not prevent password updates', function () {
+    $this->actingAs($this->user->fresh());
+
+    for ($i = 0; $i < 6; $i++) {
+        $this->getJson(route('app.mcp.prompt.show'))
+            ->assertOk();
+    }
+
+    $this->from(route('app.profile.edit', ['tab' => 'login']))
+        ->put(route('app.profile.password.update'), [
+            'current_password' => 'password',
+            'password' => strongPassword(),
+            'password_confirmation' => strongPassword(),
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('app.profile.edit', ['tab' => 'login']));
+
+    expect(Hash::check(strongPassword(), $this->user->fresh()->password))
+        ->toBeTrue();
+});
+
+test('polling the MCP prompt does not prevent email verification', function () {
+    Notification::fake();
+
+    $this->actingAs($this->user->fresh());
+
+    for ($i = 0; $i < 6; $i++) {
+        $this->getJson(route('app.mcp.prompt.show'))
+            ->assertOk();
+    }
+
+    $this->user->forceFill(['email_verified_at' => null])->save();
+
+    $this->actingAs($this->user->fresh());
+
+    for ($i = 0; $i < 6; $i++) {
+        $this->from(route('verification.notice'))
+            ->post(route('verification.send'))
+            ->assertRedirect(route('verification.notice'))
+            ->assertSessionHas('status', 'verification-link-sent');
+    }
+
+    Notification::assertSentTo($this->user, VerifyEmail::class);
+
+    $this->post(route('verification.send'))
+        ->assertStatus(429);
+
+    $verificationUrl = URL::temporarySignedRoute(
+        'verification.verify',
+        now()->addMinutes(60),
+        [
+            'id' => $this->user->id,
+            'hash' => sha1($this->user->email),
+        ]
+    );
+
+    $this->get($verificationUrl)
+        ->assertRedirect(route('app.calendar', absolute: false).'?verified=1');
+
+    expect($this->user->fresh()->hasVerifiedEmail())->toBeTrue();
+});
