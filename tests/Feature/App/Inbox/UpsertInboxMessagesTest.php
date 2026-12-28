@@ -11,8 +11,11 @@ use App\Models\InboxMessage;
 use App\Models\InboxPendingMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me']);
@@ -31,6 +34,24 @@ test('a batch broadcasts once per touched conversation, in time order', function
     expect(InboxMessage::query()->where('platform_message_id', 'c2')->value('parent_id'))
         ->toBe(InboxMessage::query()->where('platform_message_id', 'c1')->value('id'));
     Event::assertDispatchedTimes(InboxUpdated::class, 1);
+});
+
+test('a batch recounts each conversation it touched once, not once per message', function () {
+    $comments = collect(range(1, 5))->map(fn (int $minute): IncomingMessage => incomingComment("c{$minute}", at: inboxTime('10:00')->addMinutes($minute)))->all();
+    $recounts = collect();
+    DB::listen(function (QueryExecuted $query) use ($recounts): void {
+        if (Str::contains(Str::lower($query->sql), 'max(') && Str::contains($query->sql, 'platform_created_at')) {
+            $recounts->push($query->sql);
+        }
+    });
+
+    UpsertInboxMessages::execute($this->account, $comments);
+
+    $conversation = InboxMessage::query()->where('platform_message_id', 'c1')->sole()->conversation;
+    expect($recounts)->toHaveCount(2)
+        ->and($conversation->open_count)->toBe(5)
+        ->and($conversation->message_count)->toBe(5)
+        ->and($conversation->last_message_at->equalTo(inboxTime('10:05')))->toBeTrue();
 });
 
 test('replaying the same batch broadcasts nothing', function () {

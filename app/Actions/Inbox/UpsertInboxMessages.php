@@ -8,7 +8,6 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\UpsertedInboxMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Events\InboxUpdated;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use Illuminate\Database\Eloquent\Builder;
@@ -55,15 +54,21 @@ class UpsertInboxMessages
             StorePendingInboxMessages::execute($account, $pending->values()->all());
         }
 
-        $changedConversationIds = $ready
-            ->sortBy(fn (IncomingMessage $message): int => $message->platformCreatedAt->getTimestamp())
-            ->map(fn (IncomingMessage $message): UpsertedInboxMessage => UpsertInboxMessage::upsert($account, $message))
-            ->filter(fn (UpsertedInboxMessage $upserted): bool => $upserted->changedAnything())
-            ->flatMap(fn (UpsertedInboxMessage $upserted): array => $upserted->touchedConversationIds())
+        $upserted = collect();
+
+        try {
+            $ready
+                ->sortBy(fn (IncomingMessage $message): int => $message->platformCreatedAt->getTimestamp())
+                ->each(fn (IncomingMessage $message) => $upserted->push(UpsertInboxMessage::upsert($account, $message)));
+        } finally {
+            UpsertInboxMessage::recount($upserted->flatMap(fn (UpsertedInboxMessage $stored): array => $stored->touchedConversationIds()));
+        }
+
+        return $upserted
+            ->filter(fn (UpsertedInboxMessage $stored): bool => $stored->changedAnything())
+            ->flatMap(fn (UpsertedInboxMessage $stored): array => $stored->touchedConversationIds())
             ->unique()
             ->values();
-
-        return $changedConversationIds;
     }
 
     /**
@@ -90,11 +95,9 @@ class UpsertInboxMessages
 
     private static function postIsStored(SocialAccount $account, IncomingMessage $message): bool
     {
-        $linked = InboxConversation::query()
-            ->where('social_account_id', $account->id)
-            ->where('kind', ConversationKind::Comment->value)
+        $linked = $account->inboxConversations()
+            ->storedWithSubject(ConversationKind::Comment)
             ->wherePlatformId($message->subject->platformId)
-            ->whereNotNull('post_id')
             ->exists();
 
         if ($linked) {

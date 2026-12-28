@@ -25,6 +25,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class UpsertInboxMessage
@@ -36,6 +37,8 @@ class UpsertInboxMessage
     public static function execute(SocialAccount $account, IncomingMessage $incoming): InboxMessage
     {
         $upserted = self::upsert($account, $incoming);
+        self::recount(collect($upserted->touchedConversationIds()));
+        $upserted->message->conversation->refresh();
 
         InboxUpdated::dispatchForConversations(collect($upserted->touchedConversationIds()));
 
@@ -46,6 +49,8 @@ class UpsertInboxMessage
      * A webhook and a poll may insert the same first message at once. On
      * MySQL the losing transaction cannot see the winner's row from its
      * snapshot, so the whole upsert runs again once, in a new transaction.
+     * The caller recounts the conversations it touched (recount()), once per
+     * batch rather than once per message.
      */
     public static function upsert(SocialAccount $account, IncomingMessage $incoming): UpsertedInboxMessage
     {
@@ -116,22 +121,35 @@ class UpsertInboxMessage
 
             self::syncThreadAnswered($message, $conversation);
 
-            RecountInboxConversation::execute($conversation);
-
-            $leftConversationIds = InboxConversation::query()
-                ->whereIn('id', collect([$previousConversationId, ...$adoptedFromConversationIds])
-                    ->filter()
-                    ->reject(fn (string $id): bool => $id === $message->inbox_conversation_id)
-                    ->values()
-                    ->all())
-                ->orderBy('id')
-                ->get()
-                ->each(fn (InboxConversation $previous) => RecountInboxConversation::execute($previous))
-                ->pluck('id')
+            $leftConversationIds = collect([$previousConversationId, ...$adoptedFromConversationIds])
+                ->filter()
+                ->reject(fn (string $id): bool => $id === $message->inbox_conversation_id)
+                ->unique()
+                ->values()
                 ->all();
 
             return new UpsertedInboxMessage($message->setRelation('conversation', $conversation), $leftConversationIds);
         });
+    }
+
+    /**
+     * Every count is worked out again from the stored messages under the
+     * conversation's lock, so recounting after the writes keeps it right
+     * whatever else wrote meanwhile; conversations lock in id order.
+     *
+     * @param  Collection<int, string>  $conversationIds
+     */
+    public static function recount(Collection $conversationIds): void
+    {
+        if ($conversationIds->isEmpty()) {
+            return;
+        }
+
+        InboxConversation::query()
+            ->whereIn('id', $conversationIds->unique()->values()->all())
+            ->orderBy('id')
+            ->get()
+            ->each(fn (InboxConversation $conversation) => RecountInboxConversation::execute($conversation));
     }
 
     /**
@@ -446,7 +464,7 @@ class UpsertInboxMessage
             return null;
         }
 
-        return AnalyticsPublication::query()->where('social_account_id', $account->id)->where('remote_id', $remoteId)->value('id');
+        return AnalyticsPublication::query()->ofChannelPost($account, $remoteId)->value('id');
     }
 
     /**
@@ -510,7 +528,7 @@ class UpsertInboxMessage
     private static function syncThreadAnswered(InboxMessage $message, InboxConversation $conversation): void
     {
         $rootId = $message->threadRootId();
-        $thread = fn (Builder $query) => $query->when(! $conversation->isDirectMessage(), fn (Builder $inThread) => $inThread->where('id', $rootId)->orWhere('root_id', $rootId));
+        $thread = fn (Builder $query) => $query->when(! $conversation->isDirectMessage(), fn (Builder $inThread) => $inThread->inThread($rootId));
 
         $latestOutbound = InboxMessage::query()
             ->where('inbox_conversation_id', $message->inbox_conversation_id)
@@ -528,7 +546,7 @@ class UpsertInboxMessage
         if ($message->review_reply_state === ReviewReplyState::Rejected) {
             InboxMessage::query()
                 ->where('inbox_conversation_id', $message->inbox_conversation_id)
-                ->where('direction', MessageDirection::Inbound->value)
+                ->inbound()
                 ->where($thread)
                 ->update(['answered_at' => null]);
         }
