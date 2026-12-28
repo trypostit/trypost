@@ -249,13 +249,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
 
     public function isVisible(): bool
     {
-        $platform = $this->socialAccount?->platform;
-
-        if (blank($platform)) {
-            return false;
-        }
-
-        return app(InboxDrivers::class)->readsKind($platform, $this->kind);
+        return app(InboxDrivers::class)->readsKind($this->socialAccount->platform, $this->kind);
     }
 
     /**

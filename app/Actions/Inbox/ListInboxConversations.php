@@ -40,7 +40,7 @@ class ListInboxConversations
             StatusFilter::All => null,
             StatusFilter::Unanswered => $query->open(),
             StatusFilter::Answered => $query->whereHas('messages', fn (Builder $messages) => $messages->inbound()->answered()),
-            StatusFilter::Resolved => $query->whereHas('messages', fn (Builder $messages) => $messages->inbound()->whereNotNull('resolved_at')),
+            StatusFilter::Resolved => $query->whereHas('messages', fn (Builder $messages) => $messages->inbound()->resolved()),
         };
 
         match ($filters->sort) {

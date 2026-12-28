@@ -82,13 +82,4 @@ class InboxPendingMessage extends Model
     {
         return $query->where('platform_message_hash', PlatformIdHash::of($platformMessageId));
     }
-
-    /**
-     * @param  Builder<self>  $query
-     * @param  list<string>  $platformMessageIds
-     */
-    public function scopeWherePlatformMessageIds(Builder $query, array $platformMessageIds): Builder
-    {
-        return $query->whereIn('platform_message_hash', PlatformIdHash::ofEach($platformMessageIds));
-    }
 }

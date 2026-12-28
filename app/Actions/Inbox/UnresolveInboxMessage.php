@@ -24,7 +24,7 @@ class UnresolveInboxMessage
             InboxMessage::query()
                 ->where('inbox_conversation_id', $message->inbox_conversation_id)
                 ->inbound()
-                ->whereNotNull('resolved_at')
+                ->resolved()
                 ->when(! $conversation->isDirectMessage(), fn (Builder $query) => $query->inThread($rootId))
                 ->update(['resolved_at' => null, 'resolved_by_user_id' => null]);
 

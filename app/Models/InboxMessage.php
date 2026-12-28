@@ -268,6 +268,12 @@ class InboxMessage extends Model implements HoldsInboxMedia
     }
 
     /** @param Builder<self> $query */
+    public function scopeResolved(Builder $query): Builder
+    {
+        return $query->whereNotNull('resolved_at');
+    }
+
+    /** @param Builder<self> $query */
     public function scopeOpen(Builder $query): Builder
     {
         return $query

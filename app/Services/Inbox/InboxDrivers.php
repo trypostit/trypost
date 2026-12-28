@@ -65,11 +65,6 @@ class InboxDrivers
         return collect($this->supportedKinds($platform))->containsStrict($kind);
     }
 
-    public function readsTab(Platform $platform, InboxTab $tab): bool
-    {
-        return collect($tab->conversationKinds())->contains(fn (ConversationKind $kind): bool => $this->readsKind($platform, $kind));
-    }
-
     public function isEnabled(Platform $platform): bool
     {
         if (! collect(config()->array("trypost.inbox.networks.{$platform->value}", []))->containsStrict(true)) {
@@ -128,5 +123,10 @@ class InboxDrivers
     public function supportsPlatform(Platform $platform): bool
     {
         return filled($this->forPlatform($platform));
+    }
+
+    private function readsTab(Platform $platform, InboxTab $tab): bool
+    {
+        return collect($tab->conversationKinds())->contains(fn (ConversationKind $kind): bool => $this->readsKind($platform, $kind));
     }
 }
