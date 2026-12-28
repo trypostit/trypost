@@ -12,7 +12,6 @@ use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\StatusFilter;
-use App\Enums\SocialAccount\Platform;
 use App\Http\Requests\App\Inbox\IndexInboxRequest;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
