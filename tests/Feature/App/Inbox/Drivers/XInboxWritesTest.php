@@ -479,6 +479,29 @@ test('a reply failed for balance is retried only once the balance covers it', fu
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
+test('a reply with a link failed for balance is retried only once the balance covers the link price', function (): void {
+    Http::fake([$this->tweetsUrl => Http::response(['data' => ['id' => '781', 'text' => 'See https://trypost.it']], 201)]);
+    $reply = xInboxSending($this->parent, 'See https://trypost.it');
+    setWalletBalanceThroughLedger($this->wallet, 0);
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
+    fundWalletThroughLedger($this->wallet, 15_000);
+
+    expect(fn () => RetryOutboundInboxMessage::execute($reply->fresh(), $this->user))
+        ->toThrow(ValidationException::class, __('inbox.errors.insufficient_balance'));
+    expect($reply->fresh()->delivery_error)->toBe(DeliveryError::InsufficientBalance);
+
+    fundWalletThroughLedger($this->wallet, 185_000);
+    RetryOutboundInboxMessage::execute($reply->fresh(), $this->user);
+
+    $charge = walletCharges()->sole();
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
+        ->and($charge->operation)->toBe(Operation::XPostCreateWithLink)
+        ->and($charge->amount_micros)->toBe(-200_000)
+        ->and(walletRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(0)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
 function xInboxDirectMessageSending(InboxConversation $conversation, string $text): InboxMessage
 {
     return InboxMessage::query()->create([
