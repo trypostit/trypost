@@ -9,7 +9,6 @@ use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Platform;
 use App\Models\AnalyticsPublication;
-use App\Models\InboxConversation;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use Illuminate\Support\Str;
@@ -45,22 +44,14 @@ class LinkInboxConversationPost
      */
     public static function postOf(SocialAccount $account, string $remoteId): ?string
     {
-        $postId = Post::query()
-            ->where('social_account_id', $account->id)
-            ->where('platform_post_id', $remoteId)
-            ->value('id');
+        $postId = $account->posts()->where('platform_post_id', $remoteId)->value('id');
 
         if (filled($postId)) {
             return $postId;
         }
 
-        return Post::query()
-            ->where('social_account_id', $account->id)
-            ->whereIn('id', AnalyticsPublication::query()
-                ->where('social_account_id', $account->id)
-                ->where('remote_id', $remoteId)
-                ->whereNotNull('post_id')
-                ->select('post_id'))
+        return $account->posts()
+            ->whereIn('id', AnalyticsPublication::query()->ofChannelPost($account, $remoteId)->whereNotNull('post_id')->select('post_id'))
             ->value('id');
     }
 
@@ -80,8 +71,7 @@ class LinkInboxConversationPost
             return;
         }
 
-        InboxConversation::query()
-            ->where('social_account_id', $account->id)
+        $account->inboxConversations()
             ->whereIn('kind', self::KINDS)
             ->whereNull('post_id')
             ->wherePlatformIds(self::conversationIds($account, (string) $post->platform_post_id))

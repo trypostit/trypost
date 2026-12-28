@@ -12,11 +12,9 @@ use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Exceptions\Social\InstagramPublishException;
-use App\Models\AnalyticsPublication;
-use App\Models\InboxConversation;
-use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Social\Meta\GraphError;
+use App\Support\Inbox\ChannelOwnPosts;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 
@@ -55,9 +53,7 @@ class InstagramLoginInboxDriver extends InstagramInboxDriver
      */
     private function ownsMedia(SocialAccount $account, string $mediaId): bool
     {
-        if (InboxConversation::query()->where('social_account_id', $account->id)->wherePlatformId($mediaId)->storedWithSubject(ConversationKind::Comment)->exists()
-            || AnalyticsPublication::query()->where('social_account_id', $account->id)->where('remote_id', $mediaId)->exists()
-            || Post::query()->where('social_account_id', $account->id)->where('platform_post_id', $mediaId)->exists()) {
+        if (ChannelOwnPosts::owns($account, $mediaId)) {
             return true;
         }
 

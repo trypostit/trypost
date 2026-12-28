@@ -20,8 +20,6 @@ use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\Social\ThreadsPublishException;
-use App\Models\AnalyticsPublication;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\MetaGraphRequests;
@@ -32,6 +30,7 @@ use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
 use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Social\ThreadsPublisher;
+use App\Support\Inbox\ChannelOwnPosts;
 use App\Support\Inbox\GraphPage;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
@@ -241,12 +240,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             return (string) data_get($media, 'root_post.owner_id') === (string) $account->platform_user_id;
         }
 
-        return InboxConversation::query()
-            ->where('social_account_id', $account->id)
-            ->where('kind', ConversationKind::Comment)
-            ->wherePlatformId($rootId)
-            ->exists()
-            || AnalyticsPublication::query()->where('social_account_id', $account->id)->where('remote_id', $rootId)->exists();
+        return ChannelOwnPosts::owns($account, $rootId);
     }
 
     /** @param array<string, mixed> $media */

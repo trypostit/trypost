@@ -94,6 +94,22 @@ test('the conversation links the known publication', function () {
     expect($message->conversation->analytics_publication_id)->toBe($publication->id);
 });
 
+test('the conversation links a publication a disconnect of the same identity left unlinked', function () {
+    $unlinked = analyticsPublicationFor($this->account, ['social_account_id' => null, 'social_account_key' => fake()->uuid(), 'remote_id' => 'root1']);
+
+    $message = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
+
+    expect($message->conversation->analytics_publication_id)->toBe($unlinked->id);
+});
+
+test('the conversation never links an unlinked publication of another identity', function () {
+    analyticsPublicationFor($this->account, ['social_account_id' => null, 'platform_user_id' => 'someone-else', 'remote_id' => 'root1']);
+
+    $message = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
+
+    expect($message->conversation->analytics_publication_id)->toBeNull();
+});
+
 test('an out-of-order chain is re-rooted all the way down', function () {
     $c3 = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c3', 'at://fan/c2', at: inboxTime('10:06')));
     $c2 = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c2', 'at://fan/c1', at: inboxTime('10:05')));

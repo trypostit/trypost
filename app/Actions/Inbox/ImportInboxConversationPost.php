@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
-use App\Actions\Analytics\ResolveAnalyticsAccountKey;
 use App\Actions\Analytics\UpsertAnalyticsPublication;
 use App\Actions\Post\ImportExternalPosts;
 use App\Dto\Analytics\DiscoveredPublication;
@@ -78,10 +77,7 @@ class ImportInboxConversationPost
 
     private static function publication(SocialAccount $account, string $remoteId, IncomingSubject $subject): AnalyticsPublication
     {
-        $existing = AnalyticsPublication::query()
-            ->where('social_account_key', app(ResolveAnalyticsAccountKey::class)->for($account))
-            ->where('remote_id', $remoteId)
-            ->first();
+        $existing = AnalyticsPublication::query()->ofChannelPost($account, $remoteId)->first();
 
         if ($existing) {
             return $existing;

@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Inbox\Drivers\X;
 
-use App\Enums\Inbox\ConversationKind;
-use App\Models\AnalyticsPublication;
-use App\Models\InboxConversation;
-use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Support\Inbox\ChannelOwnPosts;
 use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -29,21 +26,7 @@ class XConversationRoots
             return [];
         }
 
-        $channelRoots = Post::query()
-            ->where('social_account_id', $account->id)
-            ->whereIn('platform_post_id', $ids->all())
-            ->pluck('platform_post_id')
-            ->concat(AnalyticsPublication::query()
-                ->where('social_account_id', $account->id)
-                ->whereIn('remote_id', $ids->all())
-                ->pluck('remote_id'))
-            ->concat(InboxConversation::query()
-                ->where('social_account_id', $account->id)
-                ->where('kind', ConversationKind::Comment)
-                ->wherePlatformIds($ids->all())
-                ->pluck('platform_conversation_id'))
-            ->mapWithKeys(fn (mixed $id): array => [(string) $id => true])
-            ->all();
+        $channelRoots = ChannelOwnPosts::among($account, $ids->all())->mapWithKeys(fn (string $id): array => [$id => true])->all();
 
         return $ids
             ->reject(fn (string $id): bool => Arr::exists($channelRoots, $id))
