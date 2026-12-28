@@ -14,6 +14,7 @@ import { videoFrameUrl } from '@/lib/app/videoFrame';
 import { blank, clamp, filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import type { InboxPostConversation } from '@/types/app/inbox';
+import { Platform } from '@/types/platform';
 
 const props = defineProps<{
     conversation: InboxPostConversation;
@@ -77,6 +78,31 @@ const hasNoComments = computed((): boolean => {
 });
 
 const isAnswered = computed(() => props.conversation.open_count === 0);
+
+const NETWORK_LOGO_SIZE = 20;
+
+const YOUTUBE_LOGO_SIZE = 24;
+
+const isYouTube = computed(
+    () => props.conversation.channel.platform === Platform.YouTube,
+);
+
+const logoSize = computed((): number => {
+    if (isYouTube.value) {
+        return YOUTUBE_LOGO_SIZE;
+    }
+
+    return NETWORK_LOGO_SIZE;
+});
+
+/** YouTube's branding forbids changing its logo's colors, so only the other networks fade once answered. */
+const logoClass = computed((): string => {
+    if (isYouTube.value || !isAnswered.value) {
+        return '';
+    }
+
+    return 'opacity-60 grayscale';
+});
 
 const testId = computed(
     () => `inbox-post-card-${postCardKey(props.conversation)}`,
@@ -158,13 +184,13 @@ const selectCard = (): void => {
     >
         <span class="flex w-full min-w-0 gap-3">
             <span class="flex min-w-0 flex-1 flex-col gap-1">
-                <span class="flex h-4 min-w-0 items-center gap-1">
+                <span class="flex h-5 min-w-0 items-center gap-1.5">
                     <PlatformLogo
                         v-if="conversation.channel.platform"
                         :platform="conversation.channel.platform"
-                        :size="16"
-                        class="rounded-md"
-                        :class="{ 'opacity-60 grayscale': isAnswered }"
+                        :size="logoSize"
+                        :class="logoClass"
+                        data-testid="inbox-post-card-logo"
                     />
                     <span
                         class="truncate text-xs leading-3 font-medium max-md:text-sm max-md:leading-3.5"

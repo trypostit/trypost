@@ -445,3 +445,24 @@ test('resolving the last open comment of the open post turns its card in the lis
     waitFor($page, "{$card} @inbox-post-card-answered");
     $page->assertNoJavaScriptErrors();
 });
+
+test('the post list draws the youtube logo whole and larger, and never fades it once every comment is answered', function () {
+    $youtube = InboxConversation::factory()->create([
+        'social_account_id' => SocialAccount::factory()->youtube()->create(['workspace_id' => $this->conversation->workspace_id])->id,
+        'subject_text' => 'My video',
+    ]);
+    InboxMessage::factory()->for($youtube, 'conversation')->create(['resolved_at' => now()]);
+    RecountInboxConversation::execute($youtube);
+    $this->comment->update(['resolved_at' => now()]);
+    RecountInboxConversation::execute($this->conversation);
+
+    $page = visit(route('app.inbox.index', ['status' => 'all']));
+
+    waitForCount($page, '@inbox-post-card-logo', 2);
+    $logos = collect(elementsMap($page, '@inbox-post-card-logo', "({ platform: element.querySelector('img').alt, width: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height, faded: element.classList.contains('grayscale') })"))->keyBy('platform');
+
+    expect($logos['YouTube'])->toMatchArray(['width' => 24, 'faded' => false])
+        ->and($logos['YouTube']['width'] / $logos['YouTube']['height'])->toEqualWithDelta(256 / 180, 0.001)
+        ->and($logos['Bluesky'])->toMatchArray(['width' => 20, 'height' => 20, 'faded' => true]);
+    $page->assertNoJavaScriptErrors();
+});

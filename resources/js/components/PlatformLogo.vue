@@ -57,7 +57,7 @@ const pixels = computed((): number => {
 
 const boxStyle = computed(() => ({
     width: `${pixels.value}px`,
-    height: `${Math.round(pixels.value / getPlatformLogoAspect(props.platform))}px`,
+    height: `${pixels.value / getPlatformLogoAspect(props.platform)}px`,
 }));
 
 const ringClass = computed((): string => {
@@ -87,7 +87,7 @@ const nativeTitle = computed((): string | undefined => {
             :src="getPlatformLogo(platform)"
             :alt="getPlatformLabel(platform)"
             data-testid="platform-logo"
-            class="size-full"
+            class="size-full object-contain"
             loading="lazy"
         />
     </span>
