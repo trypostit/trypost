@@ -109,7 +109,7 @@ services:
       # MAIL_PORT: "587"
       # MAIL_USERNAME: ""
       # MAIL_PASSWORD: ""
-      # MAIL_SCHEME: tls
+      # MAIL_SCHEME: smtp              # smtp (STARTTLS on 587) or smtps (implicit TLS on 465)
 
       # ===== Social platforms (fill in when you connect each network) =====
       # Redirect URI in each portal: ${APP_URL}/accounts/<platform>/callback
