@@ -12,7 +12,7 @@ use App\Http\Requests\App\SavedReply\DestroySavedReplyRequest;
 use App\Http\Requests\App\SavedReply\ListSavedRepliesRequest;
 use App\Http\Requests\App\SavedReply\StoreSavedReplyRequest;
 use App\Http\Requests\App\SavedReply\UpdateSavedReplyRequest;
-use App\Http\Resources\Api\SavedReplyResource;
+use App\Http\Resources\App\SavedReplyResource;
 use App\Models\SavedReply;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
