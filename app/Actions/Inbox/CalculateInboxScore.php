@@ -145,7 +145,7 @@ class CalculateInboxScore
         }
 
         $total = self::inbound($workspace, $channels, $startsAt)
-            ->whereNotNull('answered_at')
+            ->answered()
             ->toBase()
             ->get(['platform_created_at', 'answered_at'])
             ->sum(fn (object $message): float => self::speedOf(max(0, (int) CarbonImmutable::parse($message->platform_created_at, 'UTC')->diffInSeconds(CarbonImmutable::parse($message->answered_at, 'UTC')))));

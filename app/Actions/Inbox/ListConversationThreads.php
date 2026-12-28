@@ -22,7 +22,7 @@ class ListConversationThreads
     {
         return $conversation->messages()
             ->getQuery()
-            ->whereNull('parent_id')
+            ->roots()
             ->notRemoved()
             ->withThread()
             ->with('sentBy')
@@ -39,12 +39,12 @@ class ListConversationThreads
         $message = $conversation->messages()->find($messageId);
         $root = self::rootOf($message);
 
-        if (! $root) {
+        if (blank($root)) {
             return null;
         }
 
         $newer = $conversation->messages()
-            ->whereNull('parent_id')
+            ->roots()
             ->notRemoved()
             ->where(fn (Builder $query) => $query
                 ->where('platform_created_at', '>', $root->platform_created_at)
@@ -58,7 +58,7 @@ class ListConversationThreads
     {
         return $conversation->messages()
             ->inbound()
-            ->whereNotNull('answered_at')
+            ->answered()
             ->notRemoved()
             ->count();
     }

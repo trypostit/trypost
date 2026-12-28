@@ -8,6 +8,7 @@ use App\Dto\Inbox\InboxReaction;
 use App\Events\InboxUpdated;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class ReactToInboxMessages
@@ -27,7 +28,7 @@ class ReactToInboxMessages
         foreach ($reactions as $reaction) {
             $message = DB::transaction(fn (): ?InboxMessage => self::react($account, $reaction));
 
-            if ($message) {
+            if (filled($message)) {
                 InboxUpdated::dispatch($message->conversation);
             }
         }
@@ -46,7 +47,7 @@ class ReactToInboxMessages
 
         $message = InboxMessage::query()->whereKey($id)->lockForUpdate()->first();
 
-        if (! $message || self::isStale($message, $reaction)) {
+        if (blank($message) || self::isStale($message, $reaction)) {
             return null;
         }
 
@@ -57,7 +58,7 @@ class ReactToInboxMessages
             $messageReactions->push(['emoji' => $reaction->emoji, 'user_id' => $reaction->userId]);
         }
 
-        $message->forceFill(['reactions' => $messageReactions->isEmpty() ? null : $messageReactions->values()->all()]);
+        $message->forceFill(['reactions' => self::storedReactions($messageReactions)]);
         $changed = $message->isDirty('reactions');
 
         if (filled($reaction->observedAt)) {
@@ -71,6 +72,19 @@ class ReactToInboxMessages
         }
 
         return $message;
+    }
+
+    /**
+     * @param  Collection<int, mixed>  $reactions
+     * @return list<mixed>|null
+     */
+    private static function storedReactions(Collection $reactions): ?array
+    {
+        if ($reactions->isEmpty()) {
+            return null;
+        }
+
+        return $reactions->values()->all();
     }
 
     private static function isStale(InboxMessage $message, InboxReaction $reaction): bool

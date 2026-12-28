@@ -77,12 +77,18 @@ class InboxPendingMessage extends Model
         return $query->where('social_account_id', $socialAccountId)->where('platform_post_hash', PlatformIdHash::of($platformPostId));
     }
 
+    /** @param Builder<self> $query */
+    public function scopeWherePlatformMessageId(Builder $query, string $platformMessageId): Builder
+    {
+        return $query->where('platform_message_hash', PlatformIdHash::of($platformMessageId));
+    }
+
     /**
      * @param  Builder<self>  $query
      * @param  list<string>  $platformMessageIds
      */
-    public function scopeWherePlatformMessageIds(Builder $query, array $platformMessageIds): void
+    public function scopeWherePlatformMessageIds(Builder $query, array $platformMessageIds): Builder
     {
-        $query->whereIn('platform_message_hash', PlatformIdHash::ofEach($platformMessageIds));
+        return $query->whereIn('platform_message_hash', PlatformIdHash::ofEach($platformMessageIds));
     }
 }

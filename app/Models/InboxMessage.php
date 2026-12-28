@@ -159,18 +159,18 @@ class InboxMessage extends Model implements HoldsInboxMedia
     /**
      * @param  Builder<self>  $query
      */
-    public function scopeWherePlatformId(Builder $query, string $platformId): void
+    public function scopeWherePlatformId(Builder $query, string $platformId): Builder
     {
-        $query->where('platform_message_hash', PlatformIdHash::of($platformId));
+        return $query->where('platform_message_hash', PlatformIdHash::of($platformId));
     }
 
     /**
      * @param  Builder<self>  $query
      * @param  list<string>  $platformIds
      */
-    public function scopeWherePlatformIds(Builder $query, array $platformIds): void
+    public function scopeWherePlatformIds(Builder $query, array $platformIds): Builder
     {
-        $query->whereIn('platform_message_hash', PlatformIdHash::ofEach($platformIds));
+        return $query->whereIn('platform_message_hash', PlatformIdHash::ofEach($platformIds));
     }
 
     /**
@@ -253,6 +253,18 @@ class InboxMessage extends Model implements HoldsInboxMedia
             'threadMessages' => fn (HasMany $thread) => $thread->notRemoved()->orderBy('platform_created_at')->orderBy('id'),
             'threadMessages.sentBy',
         ]);
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeRoots(Builder $query): Builder
+    {
+        return $query->whereNull('parent_id');
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeAnswered(Builder $query): Builder
+    {
+        return $query->whereNotNull('answered_at');
     }
 
     /** @param Builder<self> $query */

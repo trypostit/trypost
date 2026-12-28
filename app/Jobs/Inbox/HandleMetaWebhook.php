@@ -494,7 +494,7 @@ class HandleMetaWebhook implements ShouldQueue
             ->where('platform', $platform)
             ->where(fn (Builder $stored) => $stored
                 ->whereIn('id', InboxMessage::query()->wherePlatformId($platformMessageId)->select('social_account_id'))
-                ->orWhereIn('id', InboxPendingMessage::query()->wherePlatformMessageIds([$platformMessageId])->select('social_account_id'))));
+                ->orWhereIn('id', InboxPendingMessage::query()->wherePlatformMessageId($platformMessageId)->select('social_account_id'))));
     }
 
     /**

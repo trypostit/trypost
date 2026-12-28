@@ -128,7 +128,7 @@ class RemoveInboxMessages
         InboxMessage::query()
             ->where($within)
             ->inbound()
-            ->whereNotNull('answered_at')
+            ->answered()
             ->when(filled($lastReplyAt), fn (Builder $query) => $query->where('platform_created_at', '>', $lastReplyAt))
             ->update(['answered_at' => null]);
     }

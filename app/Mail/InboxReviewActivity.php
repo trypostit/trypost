@@ -64,7 +64,7 @@ class InboxReviewActivity extends InboxActivityEmail
     {
         return $this->conversation->messages()
             ->inbound()
-            ->whereNull('parent_id')
+            ->roots()
             ->oldest('platform_created_at')
             ->first();
     }

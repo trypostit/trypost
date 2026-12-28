@@ -537,7 +537,7 @@ class UpsertInboxMessage
         $frontier = InboxMessage::query()
             ->where('social_account_id', $message->social_account_id)
             ->where('platform_parent_hash', $message->platform_message_hash)
-            ->whereNull('parent_id')
+            ->roots()
             ->pluck('id');
 
         InboxMessage::query()->whereIn('id', $frontier)->update(['parent_id' => $message->id]);
