@@ -7,13 +7,14 @@ import {
     filterVisitUrl,
     isSamePostCard,
 } from '@/lib/app/inbox/filters';
-import { blank, filled } from '@/lib/helpers';
+import { blank, filled, transform } from '@/lib/helpers';
+import type { SharedData } from '@/types';
 import {
     type InboxFilters,
     type InboxListedConversation,
     type InboxMessage,
     type InboxPageProp,
-    type InboxScrollProp,
+    type InboxPageProps,
     InboxSort,
     InboxStatusFilter,
     type InboxView,
@@ -100,8 +101,24 @@ export const cancelsPreviousReload = (key: string) => ({
     },
 });
 
+const inboxPage = () => usePage<SharedData & InboxPageProps>();
+
+const conversationIdOf = (
+    conversation: InboxPageProps['conversation'],
+): string | null => transform(conversation, (open) => open.id, null);
+
 const openConversationId = (): string | null =>
-    (usePage().props.conversation as { id: string } | null)?.id ?? null;
+    conversationIdOf(inboxPage().props.conversation);
+
+const openConversationQuery = (
+    conversationId: string | null,
+): Record<string, string> => {
+    if (filled(conversationId)) {
+        return { open_conversation: conversationId };
+    }
+
+    return {};
+};
 
 const listReloadOptions = () => ({
     only: INBOX_RELOAD_KEYS,
@@ -134,9 +151,9 @@ export const reloadInboxCounts = (): void => {
 
 const loadedListMessage = (messageId: string): InboxMessage | null =>
     toRaw(
-        (
-            usePage().props.messages as InboxScrollProp<InboxMessage> | null
-        )?.data.find((message) => message.id === messageId) ?? null,
+        inboxPage().props.messages?.data.find(
+            (message) => message.id === messageId,
+        ) ?? null,
     );
 
 /**
@@ -153,10 +170,9 @@ export const reloadListMessage = (messageId: string): void => {
         data: { list_around: messageId },
         preserveUrl: true,
         ...cancelsPreviousReload('messages'),
-        onSuccess: (page) => {
+        onSuccess: () => {
             const isFiltered =
-                (page.props.filters as InboxFilters | undefined)?.status !==
-                InboxStatusFilter.All;
+                inboxPage().props.filters.status !== InboxStatusFilter.All;
 
             if (
                 before &&
@@ -219,7 +235,7 @@ const writeOptions = (
                 return;
             }
 
-            if (messageId && usePage().props.messages) {
+            if (filled(messageId) && filled(inboxPage().props.messages)) {
                 reloadListMessage(messageId);
             }
         },
@@ -243,22 +259,23 @@ export const inboxWriteOptions = (callbacks: InboxWriteCallbacks = {}) =>
  * holding `aroundMessageId` so its card updates in place wherever the user
  * scrolled to (the comments merge by id). Direct messages merge their newest
  * page by id, so older pages the user loaded stay. If the conversation is gone
- * and another comes back, its comments replace the old ones.
+ * and another comes back, its comments replace the old ones. A post nobody had
+ * commented on has no conversation yet, so the page's own ?post= reads it.
  */
 export const reloadOpenConversation = (
-    conversationId: string,
+    conversationId: string | null,
     aroundMessageId: string | null = null,
+    onSameConversation: () => void = () => {},
 ): void => {
     router.reload({
-        only: ['conversation', 'conversationMessages', 'directMessages'],
-        data: { open_conversation: conversationId },
+        only: OPEN_CONVERSATION_KEYS,
+        data: openConversationQuery(conversationId),
         preserveUrl: true,
         ...cancelsPreviousReload('conversation'),
-        onSuccess: (page) => {
-            const returned =
-                (page.props.conversation as { id: string } | null)?.id ?? null;
+        onSuccess: () => {
+            const returned = conversationIdOf(inboxPage().props.conversation);
 
-            if (returned && returned !== conversationId) {
+            if (filled(returned) && returned !== conversationId) {
                 router.reload({
                     only: ['conversationMessages', 'directMessages'],
                     reset: ['conversationMessages', 'directMessages'],
@@ -270,11 +287,16 @@ export const reloadOpenConversation = (
                 return;
             }
 
-            if (aroundMessageId && page.props.conversationMessages) {
+            onSameConversation();
+
+            if (
+                filled(aroundMessageId) &&
+                filled(inboxPage().props.conversationMessages)
+            ) {
                 router.reload({
                     only: ['conversationMessages'],
                     data: {
-                        open_conversation: conversationId,
+                        ...openConversationQuery(conversationId),
                         conversation_around: aroundMessageId,
                     },
                     preserveUrl: true,
@@ -377,11 +399,7 @@ const conversationRow = (
     conversationId: string,
     postId: string | null,
 ): InboxListedConversation | null => {
-    const rows =
-        (
-            usePage().props
-                .conversations as InboxScrollProp<InboxListedConversation> | null
-        )?.data ?? [];
+    const rows = inboxPage().props.conversations?.data ?? [];
 
     return toRaw(
         rows.find((row) =>
@@ -398,7 +416,7 @@ const filtersOf = (page: Page): string => JSON.stringify(page.props.filters);
  * one, so its result is dropped; the filter visit already read that list.
  */
 const placedUnlessFiltersChanged = (
-    place: (page: Page) => void,
+    place: () => void,
 ): ((page: Page) => void) => {
     const startedWith = filtersOf(usePage());
 
@@ -407,7 +425,7 @@ const placedUnlessFiltersChanged = (
             return;
         }
 
-        place(page);
+        place();
     };
 };
 
@@ -424,12 +442,9 @@ export const reloadConversationRow = (
         data: { live_conversation: conversationId },
         preserveUrl: true,
         ...cancelsPreviousReload(`row-${conversationId}`),
-        onSuccess: placedUnlessFiltersChanged((page) => {
-            const filters = page.props.filters as InboxFilters;
-            const row =
-                (page.props
-                    .liveConversation as InboxListedConversation | null) ??
-                null;
+        onSuccess: placedUnlessFiltersChanged(() => {
+            const filters = inboxPage().props.filters;
+            const row = inboxPage().props.liveConversation ?? null;
             const before = conversationRow(conversationId, postId);
             const hasMore = hasMorePages('conversations');
 
@@ -500,10 +515,9 @@ export const reloadListConversation = (conversationId: string): void => {
         data: { live_conversation: conversationId },
         preserveUrl: true,
         ...cancelsPreviousReload(`cards-${conversationId}`),
-        onSuccess: placedUnlessFiltersChanged((page) => {
-            const filters = page.props.filters as InboxFilters;
-            const cards =
-                (page.props.liveMessages as InboxMessage[] | undefined) ?? [];
+        onSuccess: placedUnlessFiltersChanged(() => {
+            const filters = inboxPage().props.filters;
+            const cards = inboxPage().props.liveMessages ?? [];
             const hasMore = hasMorePages('messages');
 
             router.replaceProp('messages.data', (messages: InboxMessage[]) =>

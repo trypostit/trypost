@@ -1,4 +1,3 @@
-import { router } from '@inertiajs/vue3';
 import { useTimeoutFn } from '@vueuse/core';
 import { onBeforeUnmount, ref } from 'vue';
 
@@ -12,7 +11,7 @@ import {
     reloadOpenConversation,
 } from '@/lib/app/inbox/reload';
 import { isInbound } from '@/lib/app/inbox/threads';
-import { blank, filled } from '@/lib/helpers';
+import { blank, filled, transform } from '@/lib/helpers';
 import {
     InboxConversationKind,
     type InboxFilters,
@@ -57,7 +56,10 @@ const isOnScreen = (
     payload: InboxUpdatedEvent,
     filters: InboxFilters,
 ): boolean => {
-    if (payload.kind && !TAB_KINDS[filters.tab].includes(payload.kind)) {
+    if (
+        filled(payload.kind) &&
+        !TAB_KINDS[filters.tab].includes(payload.kind)
+    ) {
         return false;
     }
 
@@ -101,48 +103,17 @@ export const useInboxRealtime = (options: {
     let needsFullReload = false;
     const pendingRows = new Map<string, string | null>();
 
-    const openConversationQuery = (
-        openId: string | null,
-    ): Record<string, string> => {
-        if (filled(openId)) {
-            return { open_conversation: openId };
-        }
-
-        return {};
-    };
-
-    /** A post nobody had commented on has no conversation yet: the page's own ?post= reads it again. */
     const reloadSelectedPost = (openId: string | null): void => {
         const known = inboundIds(options.messages());
 
-        router.reload({
-            only: ['conversation', 'conversationMessages'],
-            data: openConversationQuery(openId),
-            preserveUrl: true,
-            onSuccess: (page) => {
-                const returned =
-                    (page.props.conversation as { id: string } | null)?.id ??
-                    null;
+        reloadOpenConversation(openId, null, () => {
+            const arrived = [...inboundIds(options.messages())].filter(
+                (id) => !known.has(id),
+            );
 
-                if (returned && returned !== openId) {
-                    router.reload({
-                        only: ['conversationMessages', 'directMessages'],
-                        reset: ['conversationMessages', 'directMessages'],
-                        data: { open_conversation: returned },
-                        preserveUrl: true,
-                    });
-
-                    return;
-                }
-
-                const arrived = [...inboundIds(options.messages())].filter(
-                    (id) => !known.has(id),
-                );
-
-                if (filled(arrived)) {
-                    newMessageIds.value = [...newMessageIds.value, ...arrived];
-                }
-            },
+            if (filled(arrived)) {
+                newMessageIds.value = [...newMessageIds.value, ...arrived];
+            }
         });
     };
 
@@ -174,7 +145,11 @@ export const useInboxRealtime = (options: {
             return;
         }
 
-        if (view === InboxView.Messages && openId) {
+        if (view !== InboxView.Messages) {
+            return;
+        }
+
+        if (filled(openId)) {
             reloadOpenConversation(openId);
         }
     };
@@ -205,7 +180,11 @@ export const useInboxRealtime = (options: {
         needsOpenConversationReload = false;
         pendingRows.clear();
 
-        const openId = options.conversation()?.id ?? null;
+        const openId = transform(
+            options.conversation(),
+            (conversation) => conversation.id,
+            null,
+        );
 
         if (full) {
             reloadInbox();
