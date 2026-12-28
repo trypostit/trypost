@@ -43,7 +43,6 @@ test('a read whose settlement fails at once still returns its answer and is sett
 
     $response = app(ChargeXRead::class)->send(
         $this->channel,
-        Operation::XPostRead,
         3,
         $this->channel,
         fn (): Response => Http::get('https://api.x.test/tweets'),

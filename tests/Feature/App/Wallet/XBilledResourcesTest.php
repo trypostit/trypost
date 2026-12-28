@@ -40,7 +40,6 @@ function readXPosts(SocialAccount $channel, array $ids, XBilledResourceType $typ
 
     app(ChargeXRead::class)->send(
         $channel,
-        $type->readOperation(),
         3,
         $channel,
         fn (): Response => Http::get($url),

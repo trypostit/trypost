@@ -29,7 +29,7 @@ trait ChargesXInboxReads
         }
 
         try {
-            return app(ChargeXRead::class)->send($account, $type->readOperation(), $quantity, $account, $read, XReadSettlement::onResources($type));
+            return app(ChargeXRead::class)->send($account, $quantity, $account, $read, XReadSettlement::onResources($type));
         } catch (InsufficientBalanceException) {
             throw new XInboxReadUnfundedException;
         }

@@ -37,9 +37,9 @@ class ChargeXRead
      *
      * @throws InsufficientBalanceException
      */
-    public function send(SocialAccount $account, Operation $operation, int $quantity, Model $chargeable, Closure $read, XReadSettlement $settlement): Response
+    public function send(SocialAccount $account, int $quantity, Model $chargeable, Closure $read, XReadSettlement $settlement): Response
     {
-        $charge = $this->hold($account, $operation, $quantity, $chargeable);
+        $charge = $this->hold($account, $settlement->operation, $quantity, $chargeable);
         $readAt = now('UTC');
 
         try {
