@@ -152,7 +152,15 @@ class InboxConversation extends Model implements HoldsInboxMedia
      */
     public function scopeStoredWithSubject(Builder $query, ConversationKind $kind): void
     {
-        $query->where('kind', $kind)->whereNotNull($kind->subjectColumn());
+        $query->where('kind', $kind)->whereNotNull(self::subjectColumn($kind));
+    }
+
+    private static function subjectColumn(ConversationKind $kind): string
+    {
+        return match ($kind) {
+            ConversationKind::Comment => 'post_id',
+            ConversationKind::Review, ConversationKind::Mention, ConversationKind::DirectMessage => 'subject_url',
+        };
     }
 
     /** @param Builder<self> $query */
