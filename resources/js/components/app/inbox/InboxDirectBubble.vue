@@ -79,7 +79,7 @@ const sharedPost = computed((): InboxSharedPostContent | null => {
 });
 const sharedPostUrl = computed(() => safeHref(sharedPost.value?.url));
 const isReel = computed((): boolean => {
-    if (!sharedPost.value) {
+    if (!filled(sharedPost.value)) {
         return false;
     }
 

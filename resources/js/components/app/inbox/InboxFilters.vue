@@ -129,7 +129,11 @@ const unavailableReasonFor = (
 ): MultiSelectDisabledReason | null => {
     const inboxChannel = props.channels.find((item) => item.id === channel.id);
 
-    if (!channel.has_inbox || !inboxChannel) {
+    if (!channel.has_inbox) {
+        return NO_INBOX_REASON;
+    }
+
+    if (!filled(inboxChannel)) {
         return NO_INBOX_REASON;
     }
 
@@ -189,12 +193,11 @@ watch(
     { deep: true },
 );
 
-/** The picked channels that can still be used on a tab. */
 const channelsUsableOn = (tab: InboxTab): string[] =>
     props.filters.channels.filter((id) => {
         const channel = props.channels.find((item) => item.id === id);
 
-        if (!channel) {
+        if (!filled(channel)) {
             return false;
         }
 

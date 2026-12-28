@@ -1,8 +1,9 @@
-import { filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import type {
     InboxChannel,
     InboxConversationKind,
     InboxSyncError,
+    InboxSyncState,
     InboxTab,
 } from '@/types/app/inbox';
 import { Platform } from '@/types/platform';
@@ -44,6 +45,14 @@ const KIND_TABS: Record<InboxConversationKind, InboxTab> = {
     direct_message: 'messages',
 };
 
+const isSyncErrorOfTab = (state: InboxSyncState, tab: InboxTab): boolean => {
+    if (blank(state.sync_error)) {
+        return false;
+    }
+
+    return KIND_TABS[state.kind] === tab;
+};
+
 export const syncErrorInTab = (
     channel: InboxChannel,
     tab: InboxTab,
@@ -52,10 +61,19 @@ export const syncErrorInTab = (
         return null;
     }
 
-    return (
-        (channel.sync_states ?? []).find(
-            (state): state is InboxSyncError =>
-                filled(state.sync_error) && KIND_TABS[state.kind] === tab,
-        ) ?? null
+    const states = channel.sync_states;
+
+    if (!filled(states)) {
+        return null;
+    }
+
+    const state = states.find((candidate): candidate is InboxSyncError =>
+        isSyncErrorOfTab(candidate, tab),
     );
+
+    if (!filled(state)) {
+        return null;
+    }
+
+    return state;
 };

@@ -57,20 +57,32 @@ export const isSharedReel = (content: InboxDirectMessageContent): boolean => {
     return REEL_URL.test(content.url ?? '');
 };
 
+const isEmptyMessage = (message: InboxDirectMessage): boolean => {
+    if (filled(message.body)) {
+        return false;
+    }
+
+    return blank(message.media);
+};
+
 /**
- * A DM that shows nothing Meta delivered: unsupported content, a share
+ * A direct message that shows nothing Meta delivered: unsupported content, a share
  * with neither a preview nor a link, or no text, media or content at all.
  * Media still being copied to our storage is on its way, not missing.
  */
 export const isUnavailableMessage = (message: InboxDirectMessage): boolean => {
-    if (message.removed_at || message.has_pending_media) {
+    if (filled(message.removed_at)) {
+        return false;
+    }
+
+    if (message.has_pending_media) {
         return false;
     }
 
     const content = message.content;
 
-    if (!content) {
-        return blank(message.body) && blank(message.media);
+    if (!filled(content)) {
+        return isEmptyMessage(message);
     }
 
     if (content.type === InboxDirectMessageContentType.Unsupported) {
@@ -81,7 +93,11 @@ export const isUnavailableMessage = (message: InboxDirectMessage): boolean => {
         return false;
     }
 
-    return !hasSharedPostPreview(content) && blank(content.url);
+    if (hasSharedPostPreview(content)) {
+        return false;
+    }
+
+    return blank(content.url);
 };
 
 export const isOnlyLink = (body: string | null | undefined): boolean =>

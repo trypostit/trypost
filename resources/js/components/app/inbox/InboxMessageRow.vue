@@ -105,9 +105,11 @@ const isAnonymousReviewer = computed((): boolean => {
         return false;
     }
 
-    return (
-        blank(props.message.author.name) && blank(props.message.author.username)
-    );
+    if (filled(props.message.author.name)) {
+        return false;
+    }
+
+    return blank(props.message.author.username);
 });
 
 const authorName = computed(() =>

@@ -62,7 +62,11 @@ const props = defineProps<{
 
 /** The channel to reconnect before a reply can go out: its token is gone, so a reply could only fail. */
 const disconnectedChannel = computed((): InboxChannel | null => {
-    if (!props.canReply || !props.channel) {
+    if (!props.canReply) {
+        return null;
+    }
+
+    if (!filled(props.channel)) {
         return null;
     }
 

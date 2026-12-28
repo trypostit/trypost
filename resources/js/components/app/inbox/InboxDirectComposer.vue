@@ -62,7 +62,7 @@ const directMessages = computed((): InboxChannelDirectMessages | null => {
 });
 
 const maxLength = computed((): number => {
-    if (!directMessages.value) {
+    if (!filled(directMessages.value)) {
         return 0;
     }
 
@@ -70,7 +70,7 @@ const maxLength = computed((): number => {
 });
 
 const lengthUnit = computed((): InboxTextLengthUnit | null => {
-    if (!directMessages.value) {
+    if (!filled(directMessages.value)) {
         return null;
     }
 

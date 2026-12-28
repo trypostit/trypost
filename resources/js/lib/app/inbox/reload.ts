@@ -468,7 +468,6 @@ export const placeListCards = (
     return kept;
 };
 
-/** Reads the List view cards of a conversation that changed and puts them in the list. */
 export const reloadListConversation = (conversationId: string): void => {
     router.reload({
         only: ['liveMessages'],

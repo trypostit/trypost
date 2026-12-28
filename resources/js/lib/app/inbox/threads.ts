@@ -25,15 +25,20 @@ const replyRootId = (reply: InboxMessage, rootIds: Set<string>): string => {
     return reply.parent_id ?? '';
 };
 
+const isThreadRoot = (message: InboxMessage, ids: Set<string>): boolean => {
+    if (!filled(message.parent_id)) {
+        return true;
+    }
+
+    return !ids.has(message.parent_id);
+};
+
 /** Top-level comments newest first, each with its replies oldest first, as a thread reads. */
 export const buildThreads = (
     messages: InboxMessage[],
 ): InboxCommentThread[] => {
     const ids = new Set(messages.map((message) => message.id));
-    const roots = messages.filter(
-        (message) =>
-            !filled(message.parent_id) || !ids.has(message.parent_id),
-    );
+    const roots = messages.filter((message) => isThreadRoot(message, ids));
     const rootIds = new Set(roots.map((root) => root.id));
     const repliesByRoot = new Map<string, InboxMessage[]>();
 

@@ -177,11 +177,15 @@ const bordersTriggerOnMobile = computed((): boolean => {
     return !props.bareOnMobile;
 });
 
-const hintedOptions = computed(() =>
-    visibleOptions.value.filter(
-        (option) => option.disabled && !hasDisabledReason(option),
-    ),
-);
+const isHintedOption = (option: MultiSelectOption): boolean => {
+    if (!option.disabled) {
+        return false;
+    }
+
+    return !hasDisabledReason(option);
+};
+
+const hintedOptions = computed(() => visibleOptions.value.filter(isHintedOption));
 
 const listedOptions = computed(() =>
     visibleOptions.value.filter((option) => !hintedOptions.value.includes(option)),

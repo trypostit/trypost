@@ -70,7 +70,7 @@ const participantName = computed((): string => {
 });
 
 const channelHandle = computed((): string | null => {
-    if (!props.channel) {
+    if (!filled(props.channel)) {
         return '';
     }
 
@@ -301,7 +301,7 @@ const NEAR_BOTTOM_PX = 80;
 const isNearBottom = (): boolean => {
     const element = scroller.value;
 
-    if (!element) {
+    if (!filled(element)) {
         return true;
     }
 

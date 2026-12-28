@@ -10,6 +10,7 @@ import { TableLoadMore } from '@/components/ui/table';
 import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { threadFromTree } from '@/lib/app/inbox/threads';
+import { filled } from '@/lib/helpers';
 import type {
     InboxChannel,
     InboxFeedMode,
@@ -45,7 +46,11 @@ const conversationOf = (
 ): InboxThreadConversation | null => {
     const conversation = message.conversation;
 
-    if (!conversation || conversation.kind === 'direct_message') {
+    if (!filled(conversation)) {
+        return null;
+    }
+
+    if (conversation.kind === 'direct_message') {
         return null;
     }
 
@@ -57,7 +62,7 @@ const cards = computed(() =>
     threads.value.flatMap((thread) => {
         const conversation = conversationOf(thread.root);
 
-        if (!conversation) {
+        if (!filled(conversation)) {
             return [];
         }
 

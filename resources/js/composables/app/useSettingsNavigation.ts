@@ -57,6 +57,17 @@ export const useSettingsNavigation = () => {
     );
     const selfHosted = computed(() => Boolean(page.props.selfHosted));
     const inboxEnabled = useFeatureFlag('inbox');
+    const showsSavedReplies = computed((): boolean => {
+        if (!hasWorkspace.value) {
+            return false;
+        }
+
+        if (!inboxEnabled.value) {
+            return false;
+        }
+
+        return canPublishDirectly.value;
+    });
     const channelCount = computed(
         () => ((page.props.channels as unknown[] | undefined) ?? []).length,
     );
@@ -159,7 +170,7 @@ export const useSettingsNavigation = () => {
                         'saved_replies',
                         savedReplies.url(),
                         IconClipboardText,
-                        workspace && inboxEnabled.value && canPublishDirectly.value,
+                        showsSavedReplies.value,
                     ),
                 ],
             },

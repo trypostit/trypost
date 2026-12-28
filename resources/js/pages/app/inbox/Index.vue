@@ -128,7 +128,6 @@ const channelsWithoutInboxAccess = computed(() =>
 
 const syncErrors = useInboxSyncErrors();
 
-/** Channels that can sync but whose sync for this tab stopped, with why. */
 const channelsWithSyncError = computed(() =>
     props.inboxChannels.flatMap((channel) => {
         if (!canSync(channel)) {
@@ -357,7 +356,6 @@ onMounted(() => {
     }
 });
 
-/** Whether every channel the filters keep has reviews and no comments. */
 const hasOnlyReviews = (channel: InboxChannel): boolean => {
     if (!channel.kinds.includes('review')) {
         return false;
@@ -384,7 +382,6 @@ const scopedChannelIds = computed((): string[] => {
     return props.filters.channels;
 });
 
-/** The network of the picked channels, when they all share one. */
 const selectedPlatform = computed((): PlatformValue | null => {
     const platforms = new Set(
         props.inboxChannels
@@ -541,7 +538,11 @@ const isConversationVisible = computed((): boolean => {
         return false;
     }
 
-    return isDesktop.value || showsConversationOnMobile.value;
+    if (isDesktop.value) {
+        return true;
+    }
+
+    return showsConversationOnMobile.value;
 });
 
 const bulkResolveConversationId = computed((): string | null => {
