@@ -86,3 +86,24 @@ test('an account has the inbox only with the flag on and app access', function (
 
     expect($this->account->fresh()->features()->active(Inbox::class))->toBeFalse();
 });
+
+test('losing app access hides the inbox without touching its stored value, and subscribing again brings it back', function () {
+    $this->account->features()->activate(Inbox::class);
+    $this->account->subscriptions()->delete();
+    Feature::flushCache();
+
+    expect($this->account->fresh()->features()->active(Inbox::class))->toBeFalse()
+        ->and(DB::table('feature_flags')->where('name', 'inbox')->where('scope', "account|{$this->account->id}")->value('value'))->toBe('true');
+
+    subscribeAccount($this->account);
+    Feature::flushCache();
+
+    expect($this->account->fresh()->features()->active(Inbox::class))->toBeTrue();
+});
+
+test('an account without app access stores nothing when the inbox is read', function () {
+    $this->account->subscriptions()->delete();
+
+    expect($this->account->fresh()->features()->active(Inbox::class))->toBeFalse()
+        ->and(DB::table('feature_flags')->count())->toBe(0);
+});
