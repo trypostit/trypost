@@ -90,7 +90,7 @@ beforeEach(function (): void {
     ]);
 
     $this->tweetsUrl = config('trypost.platforms.x.api').'/tweets';
-    $this->dmUrl = config('trypost.platforms.x.api').'/dm_conversations/with/9/messages';
+    $this->directMessageUrl = config('trypost.platforms.x.api').'/dm_conversations/with/9/messages';
 });
 
 function xInboxNeverSent(int $errno): ConnectionException
@@ -276,7 +276,7 @@ test('an unanswered reply keeps its charge and cannot be retried for free', func
 ]);
 
 test('a direct message is charged 0.015', function (): void {
-    Http::fake([$this->dmUrl => Http::response(['data' => ['dm_conversation_id' => '1-9', 'dm_event_id' => '801']], 201)]);
+    Http::fake([$this->directMessageUrl => Http::response(['data' => ['dm_conversation_id' => '1-9', 'dm_event_id' => '801']], 201)]);
 
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
 
@@ -289,12 +289,12 @@ test('a direct message is charged 0.015', function (): void {
         ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-    Http::assertSent(fn (Request $request): bool => $request->url() === $this->dmUrl && $request['text'] === 'Hello there');
+    Http::assertSent(fn (Request $request): bool => $request->url() === $this->directMessageUrl && $request['text'] === 'Hello there');
 });
 
 test('a direct message with a link is checked and charged as a direct message', function (): void {
     setWalletBalanceThroughLedger($this->wallet, 100_000);
-    Http::fake([$this->dmUrl => Http::response(['data' => ['dm_conversation_id' => '1-9', 'dm_event_id' => '802']], 201)]);
+    Http::fake([$this->directMessageUrl => Http::response(['data' => ['dm_conversation_id' => '1-9', 'dm_event_id' => '802']], 201)]);
 
     SendInboxDirectMessage::execute($this->directMessages, $this->user, 'See https://trypost.it');
 
@@ -307,7 +307,7 @@ test('a direct message with a link is checked and charged as a direct message', 
 });
 
 test('an unanswered direct message keeps its charge', function (): void {
-    Http::fake([$this->dmUrl => Http::response(['data' => ['dm_conversation_id' => '1-9']], 201)]);
+    Http::fake([$this->directMessageUrl => Http::response(['data' => ['dm_conversation_id' => '1-9']], 201)]);
 
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
 
@@ -321,7 +321,7 @@ test('an unanswered direct message keeps its charge', function (): void {
 });
 
 test('a direct message X answers with a server error or a timeout status keeps its charge and cannot be retried', function (int $status): void {
-    Http::fake([$this->dmUrl => Http::response(['title' => 'Service Unavailable'], $status)]);
+    Http::fake([$this->directMessageUrl => Http::response(['title' => 'Service Unavailable'], $status)]);
 
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
 
@@ -337,7 +337,7 @@ test('a direct message X answers with a server error or a timeout status keeps i
 })->with([503, 408]);
 
 test('a direct message that times out keeps its charge and cannot be retried for free', function (): void {
-    Http::fake([$this->dmUrl => fn () => throw xInboxNeverSent(CURLE_OPERATION_TIMEDOUT)]);
+    Http::fake([$this->directMessageUrl => fn () => throw xInboxNeverSent(CURLE_OPERATION_TIMEDOUT)]);
 
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
 
@@ -517,7 +517,7 @@ function xInboxDirectMessageSending(InboxConversation $conversation, string $tex
 }
 
 test('a refused direct message is refunded and can be retried', function (): void {
-    Http::fake([$this->dmUrl => Http::response(['title' => 'Invalid Request', 'type' => 'https://api.x.com/2/problems/invalid-request'], 400)]);
+    Http::fake([$this->directMessageUrl => Http::response(['title' => 'Invalid Request', 'type' => 'https://api.x.com/2/problems/invalid-request'], 400)]);
 
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
 
@@ -535,7 +535,7 @@ test('a refused direct message is refunded and can be retried', function (): voi
 
 test('a direct message that never reached X is refunded and its retry pays a second attempt', function (): void {
     $reachesX = false;
-    Http::fake([$this->dmUrl => function () use (&$reachesX) {
+    Http::fake([$this->directMessageUrl => function () use (&$reachesX) {
         if (! $reachesX) {
             throw xInboxNeverSent(CURLE_COULDNT_CONNECT);
         }
@@ -628,7 +628,7 @@ test('a failed reply is not retried once the inbox is disabled', function (): vo
 });
 
 test('a failed direct message with a link is retried at the direct message price', function (): void {
-    Http::fake([$this->dmUrl => Http::sequence()
+    Http::fake([$this->directMessageUrl => Http::sequence()
         ->push(['title' => 'Invalid Request', 'type' => 'https://api.x.com/2/problems/invalid-request'], 400)
         ->push(['data' => ['dm_conversation_id' => '1-9', 'dm_event_id' => '804']], 201)]);
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'See https://trypost.it')->fresh();
@@ -887,7 +887,7 @@ test('an x send whose echo a poll stored first merges into it and stays paid onc
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 })->with([
     'direct message' => [
-        'dmUrl',
+        'directMessageUrl',
         ['data' => ['dm_conversation_id' => '1-9', 'dm_event_id' => '801']],
         fn (): IncomingMessage => xInboxOwnEcho(ConversationKind::DirectMessage, IncomingSubject::directConversation('1-9', new IncomingParticipant('Fan', 'fan', null), null), null),
         fn ($test): InboxMessage => SendInboxDirectMessage::execute($test->directMessages, $test->user, 'Hello there'),

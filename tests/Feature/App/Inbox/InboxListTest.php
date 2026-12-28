@@ -52,12 +52,12 @@ test('a direct message conversation says whether every message the person wrote 
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
     UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
     UpsertInboxMessage::execute($account, incomingDirectMessage('m2', at: now()->subMinutes(30)));
-    $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
+    $conversation = InboxConversation::query()->where('social_account_id', $account->id)->sole();
     $filters = inboxFilters(['tab' => InboxTab::Messages->value, 'status' => 'all']);
 
-    expect(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['is_resolved'])->toBeFalse();
+    expect(InboxConversationResource::make(ShowInboxConversation::execute($conversation->fresh()))->resolve()['is_resolved'])->toBeFalse();
 
-    InboxMessage::query()->where('inbox_conversation_id', $dm->id)->update(['resolved_at' => now()]);
+    InboxMessage::query()->where('inbox_conversation_id', $conversation->id)->update(['resolved_at' => now()]);
 
     DB::enableQueryLog();
     $listed = ListInboxConversations::execute($account->workspace, $filters, $filters->tab->conversationKinds())->get();
@@ -66,7 +66,7 @@ test('a direct message conversation says whether every message the person wrote 
 
     expect(data_get($resolved, '0.is_resolved'))->toBeTrue()
         ->and(count(DB::getQueryLog()))->toBe($queries)
-        ->and(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['is_resolved'])->toBeTrue()
+        ->and(InboxConversationResource::make(ShowInboxConversation::execute($conversation->fresh()))->resolve()['is_resolved'])->toBeTrue()
         ->and(InboxConversationResource::make($this->conversation)->resolve())->not->toHaveKey('is_resolved');
 });
 
@@ -91,25 +91,25 @@ test('a direct message conversation the person never wrote in is not resolved', 
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
     UpsertInboxMessage::execute($account, incomingDirectMessage('m1', direction: MessageDirection::Outbound, at: now()->subHour()));
-    $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
+    $conversation = InboxConversation::query()->where('social_account_id', $account->id)->sole();
 
-    expect($dm->inbound_count)->toBe(0)
-        ->and(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['is_resolved'])->toBeFalse();
+    expect($conversation->inbound_count)->toBe(0)
+        ->and(InboxConversationResource::make(ShowInboxConversation::execute($conversation->fresh()))->resolve()['is_resolved'])->toBeFalse();
 });
 
 test('a direct message conversation is not shown once its network turns messages off', function () {
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
     UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
-    $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
+    $conversation = InboxConversation::query()->where('social_account_id', $account->id)->sole();
     $owner = $account->workspace->owner;
     $owner->update(['current_workspace_id' => $account->workspace_id]);
 
-    $this->actingAs($owner)->get(route('app.inbox.conversations.show', $dm))->assertOk();
+    $this->actingAs($owner)->get(route('app.inbox.conversations.show', $conversation))->assertOk();
 
     config()->set('trypost.inbox.networks.instagram.messages', false);
 
-    $this->actingAs($owner)->get(route('app.inbox.conversations.show', $dm))->assertNotFound();
+    $this->actingAs($owner)->get(route('app.inbox.conversations.show', $conversation))->assertNotFound();
 });
 
 test('live_conversation reads the row of a conversation the list keeps', function () {

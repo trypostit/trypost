@@ -35,7 +35,7 @@ beforeEach(function () {
         'mentions' => array_map(fn (string $mentioned) => ['id' => $mentioned], $mentions ?? [$accountId === '100' ? '200' : '100']),
         'account' => ['id' => $accountId, 'acct' => $acct, 'display_name' => ucfirst($acct), 'avatar' => "https://cdn.example/{$acct}.png"],
     ];
-    $this->dm = fn (array $attributes = []) => InboxConversation::factory()->for($this->account, 'socialAccount')->create([
+    $this->conversation = fn (array $attributes = []) => InboxConversation::factory()->for($this->account, 'socialAccount')->create([
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => 'c-1',
         'platform_conversation_hash' => PlatformIdHash::of('c-1'),
@@ -97,7 +97,7 @@ test('a rate limit keeps what was read and resumes after it', function () {
 
 test('a direct message is sent as a direct status that mentions the participant', function () {
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'url' => "{$this->instance}/@brand/s-9", 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond')])]);
-    $conversation = ($this->dm)();
+    $conversation = ($this->conversation)();
     InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => PlatformIdHash::of('s-2'), 'platform_created_at' => now()->subHour()]);
 
     $text = $this->driver->directMessageText($conversation, 'Thanks!');
@@ -144,7 +144,7 @@ test('a status of the thread that also reaches someone else is left out', functi
 });
 
 test('a direct message gets the participant\'s handle prepended unless the text mentions it whole', function () {
-    $conversation = ($this->dm)(['participant_username' => 'ana']);
+    $conversation = ($this->conversation)(['participant_username' => 'ana']);
 
     expect($this->driver->directMessageText($conversation, 'Hi @anastasia'))->toBe('@ana Hi @anastasia')
         ->and($this->driver->directMessageText($conversation, 'Hi @ana!'))->toBe('Hi @ana!')
@@ -154,7 +154,7 @@ test('a direct message gets the participant\'s handle prepended unless the text 
 
 test('a direct message goes in reply to the latest status that was not deleted', function () {
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond')])]);
-    $conversation = ($this->dm)();
+    $conversation = ($this->conversation)();
     InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-1', 'platform_message_hash' => PlatformIdHash::of('s-1'), 'platform_created_at' => now()->subHours(2)]);
     InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => PlatformIdHash::of('s-2'), 'platform_created_at' => now()->subHour(), 'removed_at' => now()]);
 
@@ -194,7 +194,7 @@ test('the conversations are paged by the last status, as Mastodon pages them', f
 test('a direct message and a reply are keyed by the message sent, so two identical ones stay two', function () {
     subscribeAccount($this->account->workspace->account);
     $this->account->update(['scopes' => SocialAccount::factory()->mastodon()->withDirectMessageScopes()->make()->scopes]);
-    $conversation = ($this->dm)();
+    $conversation = ($this->conversation)();
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => PlatformIdHash::of('s-2'), 'platform_created_at' => now()->subHour()]);
     $sending = fn (?InboxMessage $replyTo): InboxMessage => InboxMessage::query()->create([
         'inbox_conversation_id' => $conversation->id,
@@ -246,13 +246,13 @@ test('a poll reads at most sixty conversations, the oldest first, and the next o
 test('a direct message Mastodon refuses fails', function () {
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['error' => 'Validation failed'], 422)]);
 
-    expect(fn () => $this->driver->sendDirectMessage($this->account, ($this->dm)(), '@ana@example.social Hi'))->toThrow(MastodonPublishException::class);
+    expect(fn () => $this->driver->sendDirectMessage($this->account, ($this->conversation)(), '@ana@example.social Hi'))->toThrow(MastodonPublishException::class);
 });
 
 test('a direct message Mastodon answers without a time is dated now', function () {
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'url' => "{$this->instance}/@brand/s-9"])]);
 
-    $sent = $this->driver->sendDirectMessage($this->account, ($this->dm)(), '@ana@example.social Hi');
+    $sent = $this->driver->sendDirectMessage($this->account, ($this->conversation)(), '@ana@example.social Hi');
 
     expect($sent->platformCreatedAt->equalTo(now()))->toBeTrue();
     Http::assertSent(fn (Request $request) => blank(data_get($request->data(), 'in_reply_to_id')));

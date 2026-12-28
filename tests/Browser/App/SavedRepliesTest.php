@@ -336,11 +336,11 @@ test('the direct message composer inserts a saved reply with the participant fil
     connectAiTo($user->fresh());
     $this->actingAs($user->fresh());
 
-    $dm = InboxConversation::query()->sole();
+    $conversation = InboxConversation::query()->sole();
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize($width, $height);
 
-    waitForState($page, "@inbox-direct-message-card-{$dm->id}", inViewport());
-    $page->click("@inbox-direct-message-card-{$dm->id}");
+    waitForState($page, "@inbox-direct-message-card-{$conversation->id}", inViewport());
+    $page->click("@inbox-direct-message-card-{$conversation->id}");
     waitForState($page, '@inbox-direct-message-window', "element.dataset.state === 'open'");
     waitForState($page, '@inbox-direct-message-input', inViewport());
     $page->fill('@inbox-direct-message-input', 'See you');

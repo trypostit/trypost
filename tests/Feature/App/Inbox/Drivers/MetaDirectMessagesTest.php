@@ -44,7 +44,7 @@ beforeEach(function () {
     $this->service = app(MetaDirectMessages::class);
     $this->igGraph = config('trypost.platforms.instagram.graph_api');
     $this->fbGraph = config('trypost.platforms.facebook.graph_api');
-    $this->dm = fn (SocialAccount $account, string $participant, array $attributes = []) => InboxConversation::factory()->for($account, 'socialAccount')->create([
+    $this->conversation = fn (SocialAccount $account, string $participant, array $attributes = []) => InboxConversation::factory()->for($account, 'socialAccount')->create([
         'workspace_id' => $account->workspace_id,
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => $participant,
@@ -98,7 +98,7 @@ test('the poll stops at the cursor', function () {
 
 test('a Messenger send answers inside the window', function () {
     Http::fake(["{$this->fbGraph}/page-1/messages*" => Http::response(['recipient_id' => 'psid-1', 'message_id' => 'm_abc'])]);
-    $conversation = ($this->dm)($this->facebook, 'psid-1', ['last_inbound_at' => now()->subHour()]);
+    $conversation = ($this->conversation)($this->facebook, 'psid-1', ['last_inbound_at' => now()->subHour()]);
 
     $sent = $this->service->send($this->facebook, $conversation, 'Hello');
 
@@ -116,7 +116,7 @@ test('the window is 24 hours', function () {
 
 test('an Instagram Login send posts the documented body without a messaging type', function () {
     Http::fake(["{$this->igGraph}/me/messages*" => Http::response(['recipient_id' => 'igsid-9', 'message_id' => 'mid-9'])]);
-    $conversation = ($this->dm)($this->instagram, 'igsid-9', ['last_inbound_at' => now()->subHour()]);
+    $conversation = ($this->conversation)($this->instagram, 'igsid-9', ['last_inbound_at' => now()->subHour()]);
 
     expect($this->service->send($this->instagram, $conversation, 'Hello')->platformMessageId)->toBe('mid-9');
     Http::assertSent(fn (Request $request) => json_decode($request['recipient'], true) === ['id' => 'igsid-9'] && ! isset($request['messaging_type']));
@@ -124,7 +124,7 @@ test('an Instagram Login send posts the documented body without a messaging type
 
 test('an invalid token is reported as expired', function () {
     Http::fake(["{$this->fbGraph}/page-1/messages*" => Http::response(['error' => ['code' => 190, 'message' => 'Invalid OAuth access token']], 400)]);
-    $conversation = ($this->dm)($this->facebook, 'psid-1', ['last_inbound_at' => now()]);
+    $conversation = ($this->conversation)($this->facebook, 'psid-1', ['last_inbound_at' => now()]);
 
     expect(fn () => $this->service->send($this->facebook, $conversation, 'Hello'))->toThrow(TokenExpiredException::class);
 });
@@ -412,7 +412,7 @@ test('a direct message is sent with the publishing timeout, not the short poll o
 
         return Http::response(['message_id' => 'm_abc']);
     }]);
-    $conversation = ($this->dm)($this->facebook, 'psid-1', ['last_inbound_at' => now()]);
+    $conversation = ($this->conversation)($this->facebook, 'psid-1', ['last_inbound_at' => now()]);
 
     app(FacebookInboxDriver::class)->sendDirectMessage($this->facebook, $conversation, 'Hello');
 

@@ -27,12 +27,12 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: inboxTime('10:00')));
-    $this->dm = InboxConversation::query()->sole();
+    $this->conversation = InboxConversation::query()->sole();
 });
 
 test('the tool sends a direct message', function () {
     TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, [
-        'conversation_id' => $this->dm->id,
+        'conversation_id' => $this->conversation->id,
         'text' => 'Thanks!',
     ])->assertOk()->assertStructuredContent(fn (AssertableJson $json) => $json
         ->where('delivery_status', 'sending')
@@ -43,16 +43,16 @@ test('the tool sends a direct message', function () {
 
 test('the tool refuses after the window, outside the workspace and for members who need approval', function () {
     $this->travelTo(inboxTime('10:00:01', 1));
-    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => 'Late'])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->conversation->id, 'text' => 'Late'])->assertHasErrors();
 
     $outsider = User::factory()->create();
     $other = Workspace::factory()->create(['user_id' => $outsider->id]);
     $other->members()->attach($outsider->id, membershipPivot('member'));
     $outsider->update(['current_workspace_id' => $other->id]);
-    TryPostServer::actingAs($outsider)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => 'Hi'])->assertHasErrors(['Inbox conversation not found.']);
+    TryPostServer::actingAs($outsider)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->conversation->id, 'text' => 'Hi'])->assertHasErrors(['Inbox conversation not found.']);
 
     $this->travelTo(inboxTime('12:00'));
-    TryPostServer::actingAs(workspaceMember($this->workspace, 'approval'))->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => 'Hi'])->assertHasErrors();
+    TryPostServer::actingAs(workspaceMember($this->workspace, 'approval'))->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->conversation->id, 'text' => 'Hi'])->assertHasErrors();
 
     expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
 });
@@ -62,7 +62,7 @@ test('the list tool reads the Messages tab', function () {
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json) => $json
             ->has('conversations', 1, fn (AssertableJson $conversation) => $conversation
-                ->where('id', $this->dm->id)
+                ->where('id', $this->conversation->id)
                 ->where('can_send_message', true)
                 ->where('last_message.body', 'Hi there')
                 ->etc())
@@ -70,19 +70,19 @@ test('the list tool reads the Messages tab', function () {
 });
 
 test('the conversation tool returns a direct message with its resolved state, whether a message can be sent and its messages', function () {
-    TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->dm->id])
+    TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->conversation->id])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json) => $json
-            ->where('id', $this->dm->id)
+            ->where('id', $this->conversation->id)
             ->where('is_resolved', false)
             ->where('can_send_message', true)
             ->where('total', 1)
-            ->where('messages.0.id', $this->dm->messages()->sole()->id)
+            ->where('messages.0.id', $this->conversation->messages()->sole()->id)
             ->etc());
 
     InboxMessage::query()->update(['resolved_at' => now()]);
 
-    TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->dm->id])
+    TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->conversation->id])
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('is_resolved', true)->etc());
 });
 test('the tool refuses an x direct message while the channel inbox is off or the wallet cannot pay for it', function (bool $isInboxEnabled, int $balanceMicros, string $error) {

@@ -178,14 +178,14 @@ test('an unsent direct message never shows its text in the conversation list', f
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments', 'instagram_business_manage_messages'],
     ]);
     UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
-    $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
-    InboxMessage::query()->where('inbox_conversation_id', $dm->id)->update(['body' => 'Secret text', 'removed_at' => now()]);
+    $conversation = InboxConversation::query()->where('social_account_id', $account->id)->sole();
+    InboxMessage::query()->where('inbox_conversation_id', $conversation->id)->update(['body' => 'Secret text', 'removed_at' => now()]);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForText($page, "@inbox-direct-message-card-{$dm->id} @inbox-direct-message-card-preview", __('inbox.direct_messages.removed'));
-    $page->assertSeeIn("@inbox-direct-message-card-{$dm->id}", __('inbox.direct_messages.removed'))
-        ->assertDontSeeIn("@inbox-direct-message-card-{$dm->id}", 'Secret text')
+    waitForText($page, "@inbox-direct-message-card-{$conversation->id} @inbox-direct-message-card-preview", __('inbox.direct_messages.removed'));
+    $page->assertSeeIn("@inbox-direct-message-card-{$conversation->id}", __('inbox.direct_messages.removed'))
+        ->assertDontSeeIn("@inbox-direct-message-card-{$conversation->id}", 'Secret text')
         ->assertNoJavaScriptErrors();
 });
 

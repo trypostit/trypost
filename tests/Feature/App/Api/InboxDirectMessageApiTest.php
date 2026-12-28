@@ -21,11 +21,11 @@ beforeEach(function () {
     $this->workspace = $this->api['workspace'];
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: inboxTime('10:00')));
-    $this->dm = InboxConversation::query()->sole();
+    $this->conversation = InboxConversation::query()->sole();
     $this->owner = $this->api['user'];
     $this->owner->update(['current_workspace_id' => $this->workspace->id]);
     $this->send = fn (array $payload, ?InboxConversation $conversation = null) => $this->withHeaders($this->headers)
-        ->postJson(route('api.inbox.conversations.messages.store', $conversation ?? $this->dm), $payload, $this->server);
+        ->postJson(route('api.inbox.conversations.messages.store', $conversation ?? $this->conversation), $payload, $this->server);
 });
 
 test('the API sends a direct message', function () {
@@ -53,7 +53,7 @@ test('the API shows the reply window on the conversation', function () {
     $this->withHeaders($this->headers)
         ->getJson(route('api.inbox.conversations.index', ['tab' => 'messages']), $this->server)
         ->assertOk()
-        ->assertJsonPath('data.0.id', $this->dm->id)
+        ->assertJsonPath('data.0.id', $this->conversation->id)
         ->assertJsonPath('data.0.reply_window_ends_at', inboxTime('10:00', 1)->toIso8601String())
         ->assertJsonPath('data.0.can_send_message', true)
         ->assertJsonPath('data.0.last_message.body', 'Hi there');
@@ -71,29 +71,29 @@ test('a member who needs approval cannot send through the API', function () {
     $headers = ['Authorization' => 'Bearer '.passportToken($member, $this->workspace), 'Accept' => 'application/json'];
 
     $this->withHeaders($headers)
-        ->postJson(route('api.inbox.conversations.messages.store', $this->dm), ['text' => 'Hi'], $this->server)
+        ->postJson(route('api.inbox.conversations.messages.store', $this->conversation), ['text' => 'Hi'], $this->server)
         ->assertForbidden();
 });
 
 describe('web', function () {
     test('the web endpoint sends a direct message and goes back', function () {
         $this->actingAs($this->owner)
-            ->from(route('app.inbox.conversations.show', $this->dm))
-            ->post(route('app.inbox.conversations.messages.store', $this->dm), ['text' => 'Thanks!'])
-            ->assertRedirect(route('app.inbox.conversations.show', $this->dm));
+            ->from(route('app.inbox.conversations.show', $this->conversation))
+            ->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => 'Thanks!'])
+            ->assertRedirect(route('app.inbox.conversations.show', $this->conversation));
 
         expect(InboxMessage::query()->where('direction', 'outbound')->value('body'))->toBe('Thanks!');
     });
 
     test('a member who needs approval cannot send', function () {
         $this->actingAs(workspaceMember($this->workspace, 'approval'))
-            ->post(route('app.inbox.conversations.messages.store', $this->dm), ['text' => 'Hi'])
+            ->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => 'Hi'])
             ->assertForbidden();
     });
 
     test('a message past the limit goes back with the error', function () {
         $this->actingAs($this->owner)
-            ->post(route('app.inbox.conversations.messages.store', $this->dm), ['text' => str_repeat('😀', 300)])
+            ->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => str_repeat('😀', 300)])
             ->assertSessionHasErrors('text');
     });
 
@@ -107,7 +107,7 @@ describe('web', function () {
 });
 
 test('showing a direct message conversation over the API carries its last message', function () {
-    $this->withHeaders($this->headers)->getJson(route('api.inbox.conversations.show', $this->dm), $this->server)
+    $this->withHeaders($this->headers)->getJson(route('api.inbox.conversations.show', $this->conversation), $this->server)
         ->assertOk()
         ->assertJsonPath('last_message.id', InboxMessage::query()->sole()->id);
 });

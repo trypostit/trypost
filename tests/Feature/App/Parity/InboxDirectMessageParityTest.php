@@ -28,7 +28,7 @@ beforeEach(function () {
     UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: inboxTime('10:00')));
     UpsertInboxMessage::execute($account, incomingDirectMessage('m2', at: inboxTime('09:00'), participant: 'igsid-2'));
     UpsertInboxMessage::execute($account, incomingComment('c1'));
-    $this->dm = InboxConversation::query()->where('platform_conversation_id', 'igsid-1')->sole();
+    $this->conversation = InboxConversation::query()->where('platform_conversation_id', 'igsid-1')->sole();
 });
 
 test('the three surfaces list the same direct message conversations', function () {
@@ -55,11 +55,11 @@ test('the three surfaces refuse the same message', function (string $text, ?Carb
         $this->travelTo($at);
     }
 
-    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->dm), ['text' => $text])->assertSessionHasErrors('text');
+    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => $text])->assertSessionHasErrors('text');
     auth()->forgetGuards();
-    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.conversations.messages.store', $this->dm), ['text' => $text])->assertUnprocessable()->assertJsonValidationErrors('text');
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.conversations.messages.store', $this->conversation), ['text' => $text])->assertUnprocessable()->assertJsonValidationErrors('text');
     auth()->forgetGuards();
-    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => $text])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->conversation->id, 'text' => $text])->assertHasErrors();
 
     expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
 })->with([
@@ -69,7 +69,7 @@ test('the three surfaces refuse the same message', function (string $text, ?Carb
 ]);
 
 test('the three surfaces refuse a conversation the person never wrote in', function () {
-    UpsertInboxMessage::execute($this->dm->socialAccount, incomingDirectMessage('echo-1', MessageDirection::Outbound, inboxTime('11:00'), participant: 'igsid-echo'));
+    UpsertInboxMessage::execute($this->conversation->socialAccount, incomingDirectMessage('echo-1', MessageDirection::Outbound, inboxTime('11:00'), participant: 'igsid-echo'));
     $echoOnly = InboxConversation::query()->where('platform_conversation_id', 'igsid-echo')->sole();
 
     $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $echoOnly), ['text' => 'Hi'])->assertSessionHasErrors('text');
@@ -83,27 +83,27 @@ test('the three surfaces refuse a conversation the person never wrote in', funct
 });
 
 test('the three surfaces refuse a message on a channel that lost its direct message scopes', function () {
-    $account = $this->dm->socialAccount;
+    $account = $this->conversation->socialAccount;
     $account->update(['scopes' => ChannelPermissions::firstAlternatives(ChannelPermissions::inboxScopes($account->platform, InboxTab::Comments))]);
 
-    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->dm), ['text' => 'Hi'])->assertForbidden();
+    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => 'Hi'])->assertForbidden();
     auth()->forgetGuards();
-    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.conversations.messages.store', $this->dm), ['text' => 'Hi'])->assertForbidden();
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.conversations.messages.store', $this->conversation), ['text' => 'Hi'])->assertForbidden();
     auth()->forgetGuards();
-    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => 'Hi'])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->conversation->id, 'text' => 'Hi'])->assertHasErrors();
 
     expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
 });
 
 test('the three surfaces refuse a message on a channel whose connection expired, and the message says to reconnect', function (Status $status) {
-    $this->dm->socialAccount->update(['status' => $status]);
+    $this->conversation->socialAccount->update(['status' => $status]);
     $refusal = __('inbox.errors.channel_disconnected', ['network' => 'Instagram']);
 
-    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->dm), ['text' => 'Hi'])->assertSessionHasErrors(['text' => $refusal]);
+    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => 'Hi'])->assertSessionHasErrors(['text' => $refusal]);
     auth()->forgetGuards();
-    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.conversations.messages.store', $this->dm), ['text' => 'Hi'])->assertUnprocessable()->assertJsonValidationErrors(['text' => $refusal]);
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.conversations.messages.store', $this->conversation), ['text' => 'Hi'])->assertUnprocessable()->assertJsonValidationErrors(['text' => $refusal]);
     auth()->forgetGuards();
-    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => 'Hi'])->assertHasErrors([$refusal]);
+    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->conversation->id, 'text' => 'Hi'])->assertHasErrors([$refusal]);
 
     expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
     Queue::assertNotPushed(SendOutboundInboxMessage::class);
