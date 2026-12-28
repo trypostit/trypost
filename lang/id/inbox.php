@@ -302,7 +302,7 @@ return [
         'title_selected' => 'Channel terpilih',
         'percent' => ':value%',
         'empty' => 'Belum ada komentar di sini dalam :days hari terakhir. Skor Anda muncul saat komentar pertama masuk.',
-        'basis' => '{1} :answered dari 1 komentar dibalas dalam :days hari terakhir.|[0,*] :answered dari :count komentar dibalas dalam :days hari terakhir.',
+        'window' => ':days hari terakhir',
         'you' => 'Anda',
         'quality' => [
             'great' => 'Sangat baik',
@@ -310,9 +310,9 @@ return [
             'low' => 'Perlu ditingkatkan',
         ],
         'tips' => [
-            'response_rate' => 'Balas lebih banyak komentar: setiap komentar tanpa balasan menurunkan skor.',
-            'response_speed' => 'Balas lebih cepat: balasan dalam 2 jam mendapat poin penuh.',
-            'consistency' => 'Balas setiap hari ada komentar, bukan hanya beberapa hari.',
+            'response_rate' => 'Balas lebih banyak komentar untuk menaikkan skor Anda.',
+            'response_speed' => 'Balas dalam 2 jam untuk mendapat lebih banyak poin.',
+            'consistency' => 'Balas setiap hari ada komentar masuk.',
             'keep_going' => 'Anda membalas dengan cepat dan setiap hari. Pertahankan.',
         ],
         'metrics' => [

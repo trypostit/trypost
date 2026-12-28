@@ -27,12 +27,6 @@ const QUALITY_DOT_CLASSES: Record<Quality, string> = {
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
 
-type TranslateChoice = (
-    key: string,
-    count: number,
-    replacements?: Record<string, string>,
-) => string;
-
 const metricValue = (metric: Metric, translate: Translate): string =>
     translate('inbox.score.percent', { value: String(props.score[metric]) });
 
@@ -73,13 +67,6 @@ const tipKey = computed((): string => {
 
     return `inbox.score.tips.${weakestMetric.value}`;
 });
-
-const basis = (translateChoice: TranslateChoice): string =>
-    translateChoice('inbox.score.basis', props.score.comments_count, {
-        answered: String(props.score.answered_count),
-        count: String(props.score.comments_count),
-        days: String(props.score.window_days),
-    });
 
 const MARKER_EDGE = 1;
 
@@ -142,20 +129,9 @@ const markerPosition = computed(
 
         <div class="flex items-start gap-2 border-t border-border px-4 py-3">
             <IconBulb class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <div class="flex min-w-0 flex-col gap-1">
-                <p
-                    class="text-sm text-foreground"
-                    data-testid="inbox-score-tip"
-                >
-                    {{ $t(tipKey) }}
-                </p>
-                <p
-                    class="text-xs text-muted-foreground"
-                    data-testid="inbox-score-basis"
-                >
-                    {{ basis($tChoice) }}
-                </p>
-            </div>
+            <p class="text-sm text-foreground" data-testid="inbox-score-tip">
+                {{ $t(tipKey) }}
+            </p>
         </div>
     </div>
 </template>

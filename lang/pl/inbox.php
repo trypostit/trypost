@@ -302,7 +302,7 @@ return [
         'title_selected' => 'Wybrane kanały',
         'percent' => ':value%',
         'empty' => 'Brak komentarzy w ciągu ostatnich :days dni. Wynik pojawi się po pierwszym komentarzu.',
-        'basis' => '{1} Odpowiedziano na :answered z 1 komentarza w ciągu ostatnich :days dni.|[0,*] Odpowiedziano na :answered z :count komentarzy w ciągu ostatnich :days dni.',
+        'window' => 'ostatnie :days dni',
         'you' => 'Ty',
         'quality' => [
             'great' => 'Świetnie',
@@ -310,9 +310,9 @@ return [
             'low' => 'Do poprawy',
         ],
         'tips' => [
-            'response_rate' => 'Odpowiadaj na więcej komentarzy: każdy bez odpowiedzi obniża wynik.',
-            'response_speed' => 'Odpowiadaj szybciej: odpowiedź w ciągu 2 godzin daje pełną liczbę punktów.',
-            'consistency' => 'Odpowiadaj każdego dnia, gdy są komentarze, nie tylko w niektóre.',
+            'response_rate' => 'Odpowiadaj na więcej komentarzy, aby podnieść wynik.',
+            'response_speed' => 'Odpowiadaj w ciągu 2 godzin, aby zdobyć więcej punktów.',
+            'consistency' => 'Odpowiadaj każdego dnia, gdy pojawiają się komentarze.',
             'keep_going' => 'Odpowiedzi są szybkie i codzienne. Tak trzymaj.',
         ],
         'metrics' => [

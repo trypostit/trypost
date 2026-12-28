@@ -302,7 +302,7 @@ return [
         'title_selected' => '선택한 채널',
         'percent' => ':value%',
         'empty' => '최근 :days일간 댓글이 없습니다. 첫 댓글이 오면 점수가 표시됩니다.',
-        'basis' => '{1} 최근 :days일간 댓글 1개 중 :answered개에 답했습니다.|[0,*] 최근 :days일간 댓글 :count개 중 :answered개에 답했습니다.',
+        'window' => '최근 :days일',
         'you' => '나',
         'quality' => [
             'great' => '아주 좋음',
@@ -310,9 +310,9 @@ return [
             'low' => '개선 필요',
         ],
         'tips' => [
-            'response_rate' => '더 많은 댓글에 답하세요. 답하지 않은 댓글은 점수를 낮춥니다.',
-            'response_speed' => '더 빨리 답하세요. 2시간 이내 답변은 만점입니다.',
-            'consistency' => '일부 날만이 아니라 댓글이 있는 날마다 답하세요.',
+            'response_rate' => '더 많은 댓글에 답해 점수를 올리세요.',
+            'response_speed' => '2시간 이내에 답하면 더 많은 점수를 받습니다.',
+            'consistency' => '댓글이 오는 날마다 답하세요.',
             'keep_going' => '매일 빠르게 답하고 있어요. 계속 이렇게 하세요.',
         ],
         'metrics' => [

@@ -302,7 +302,7 @@ return [
         'title_selected' => '所选频道',
         'percent' => ':value%',
         'empty' => '过去 :days 天这里没有评论。收到第一条评论后会显示你的分数。',
-        'basis' => '{1} 过去 :days 天内 1 条评论中已回复 :answered 条。|[0,*] 过去 :days 天内 :count 条评论中已回复 :answered 条。',
+        'window' => '过去 :days 天',
         'you' => '你',
         'quality' => [
             'great' => '很好',
@@ -310,9 +310,9 @@ return [
             'low' => '待提升',
         ],
         'tips' => [
-            'response_rate' => '回复更多评论：每条未回复的评论都会拉低分数。',
-            'response_speed' => '更早回复：2 小时内的回复可得满分。',
-            'consistency' => '在每个有评论的日子都回复，而不只是其中几天。',
+            'response_rate' => '回复更多评论来提高分数。',
+            'response_speed' => '在 2 小时内回复可获得更多分数。',
+            'consistency' => '每个收到评论的日子都回复。',
             'keep_going' => '你每天都回复得很快，继续保持。',
         ],
         'metrics' => [

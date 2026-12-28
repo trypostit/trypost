@@ -302,7 +302,7 @@ return [
         'title_selected' => 'Selected channels',
         'percent' => ':value%',
         'empty' => 'No comments here in the last :days days. Your score shows up once the first one arrives.',
-        'basis' => '{1} :answered of 1 comment answered in the last :days days.|[0,*] :answered of :count comments answered in the last :days days.',
+        'window' => 'last :days days',
         'you' => 'You',
         'quality' => [
             'great' => 'Great',
@@ -310,9 +310,9 @@ return [
             'low' => 'Needs work',
         ],
         'tips' => [
-            'response_rate' => 'Reply to more comments: each one left unanswered pulls your score down.',
-            'response_speed' => 'Reply sooner: replies within 2 hours earn full points.',
-            'consistency' => 'Reply on every day you get comments, not just some days.',
+            'response_rate' => 'Reply to more comments to raise your score.',
+            'response_speed' => 'Reply within 2 hours to earn more points.',
+            'consistency' => 'Reply on every day you get comments.',
             'keep_going' => 'You reply fast and every day. Keep it up.',
         ],
         'metrics' => [

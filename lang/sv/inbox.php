@@ -302,7 +302,7 @@ return [
         'title_selected' => 'Valda kanaler',
         'percent' => ':value %',
         'empty' => 'Inga kommentarer här de senaste :days dagarna. Ditt betyg visas när den första kommer.',
-        'basis' => '{1} :answered av 1 kommentar besvarad de senaste :days dagarna.|[0,*] :answered av :count kommentarer besvarade de senaste :days dagarna.',
+        'window' => 'senaste :days dagarna',
         'you' => 'Du',
         'quality' => [
             'great' => 'Utmärkt',
@@ -310,9 +310,9 @@ return [
             'low' => 'Kan bli bättre',
         ],
         'tips' => [
-            'response_rate' => 'Svara på fler kommentarer: varje obesvarad sänker ditt betyg.',
-            'response_speed' => 'Svara tidigare: svar inom 2 timmar ger full poäng.',
-            'consistency' => 'Svara varje dag du får kommentarer, inte bara vissa dagar.',
+            'response_rate' => 'Svara på fler kommentarer för att höja ditt betyg.',
+            'response_speed' => 'Svara inom 2 timmar för att få fler poäng.',
+            'consistency' => 'Svara varje dag det kommer kommentarer.',
             'keep_going' => 'Du svarar snabbt och varje dag. Fortsätt så.',
         ],
         'metrics' => [

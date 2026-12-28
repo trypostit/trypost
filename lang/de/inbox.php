@@ -302,7 +302,7 @@ return [
         'title_selected' => 'Ausgewählte Kanäle',
         'percent' => ':value %',
         'empty' => 'Keine Kommentare hier in den letzten :days Tagen. Dein Score erscheint mit dem ersten Kommentar.',
-        'basis' => '{1} :answered von 1 Kommentar in den letzten :days Tagen beantwortet.|[0,*] :answered von :count Kommentaren in den letzten :days Tagen beantwortet.',
+        'window' => 'letzte :days Tage',
         'you' => 'Du',
         'quality' => [
             'great' => 'Sehr gut',
@@ -310,9 +310,9 @@ return [
             'low' => 'Ausbaufähig',
         ],
         'tips' => [
-            'response_rate' => 'Beantworte mehr Kommentare: Jeder unbeantwortete senkt deinen Score.',
-            'response_speed' => 'Antworte früher: Antworten innerhalb von 2 Stunden bringen die volle Punktzahl.',
-            'consistency' => 'Antworte an jedem Tag mit Kommentaren, nicht nur an manchen.',
+            'response_rate' => 'Beantworte mehr Kommentare, um deinen Score zu steigern.',
+            'response_speed' => 'Antworte innerhalb von 2 Stunden, um mehr Punkte zu holen.',
+            'consistency' => 'Antworte an jedem Tag, an dem Kommentare kommen.',
             'keep_going' => 'Du antwortest schnell und jeden Tag. Weiter so.',
         ],
         'metrics' => [

@@ -302,7 +302,7 @@ return [
         'title_selected' => 'Geselecteerde kanalen',
         'percent' => ':value%',
         'empty' => 'Geen reacties hier in de afgelopen :days dagen. Je score verschijnt zodra de eerste binnenkomt.',
-        'basis' => '{1} :answered van 1 reactie beantwoord in de afgelopen :days dagen.|[0,*] :answered van :count reacties beantwoord in de afgelopen :days dagen.',
+        'window' => 'afgelopen :days dagen',
         'you' => 'Jij',
         'quality' => [
             'great' => 'Uitstekend',
@@ -310,9 +310,9 @@ return [
             'low' => 'Kan beter',
         ],
         'tips' => [
-            'response_rate' => 'Reageer op meer reacties: elke onbeantwoorde reactie verlaagt je score.',
-            'response_speed' => 'Reageer sneller: antwoorden binnen 2 uur leveren de volle punten op.',
-            'consistency' => 'Reageer elke dag dat je reacties krijgt, niet alleen op sommige.',
+            'response_rate' => 'Reageer op meer reacties om je score te verhogen.',
+            'response_speed' => 'Reageer binnen 2 uur voor meer punten.',
+            'consistency' => 'Reageer elke dag dat er reacties binnenkomen.',
             'keep_going' => 'Je reageert snel en elke dag. Ga zo door.',
         ],
         'metrics' => [

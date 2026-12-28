@@ -93,6 +93,9 @@ const piePercent = computed((): number => {
 const scoreLabel = (translate: Translate): string =>
     translate('inbox.score.badge', { score: `${displayedValue.value}/100` });
 
+const windowLabel = (translate: Translate): string =>
+    translate('inbox.score.window', { days: String(props.score.window_days) });
+
 const emptyMessage = (translate: Translate): string =>
     translate('inbox.score.empty', { days: String(props.score.window_days) });
 
@@ -135,11 +138,17 @@ const pieStrokeClass = computed((): string => {
         >
             <div class="flex flex-col px-4 pt-3 pb-2">
                 <div class="flex items-center justify-between gap-3">
-                    <p
-                        class="truncate text-sm text-muted-foreground"
-                        data-testid="inbox-score-title"
-                    >
-                        {{ scopeTitle($t) }}
+                    <p class="flex min-w-0 items-baseline gap-1.5 text-sm">
+                        <span
+                            class="truncate text-foreground"
+                            data-testid="inbox-score-title"
+                            >{{ scopeTitle($t) }}</span
+                        >
+                        <span
+                            class="shrink-0 text-xs text-muted-foreground"
+                            data-testid="inbox-score-window"
+                            >{{ windowLabel($t) }}</span
+                        >
                     </p>
                     <span
                         class="shrink-0 font-heading text-2xl leading-8 font-semibold text-foreground tabular-nums"

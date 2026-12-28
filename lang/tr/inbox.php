@@ -302,7 +302,7 @@ return [
         'title_selected' => 'Seçili kanallar',
         'percent' => '%:value',
         'empty' => 'Son :days günde burada yorum yok. Puanınız ilk yorum geldiğinde görünür.',
-        'basis' => '{1} Son :days günde 1 yorumun :answered tanesine yanıt verildi.|[0,*] Son :days günde :count yorumun :answered tanesine yanıt verildi.',
+        'window' => 'son :days gün',
         'you' => 'Siz',
         'quality' => [
             'great' => 'Harika',
@@ -310,9 +310,9 @@ return [
             'low' => 'Geliştirilmeli',
         ],
         'tips' => [
-            'response_rate' => 'Daha fazla yoruma yanıt verin: yanıtsız her yorum puanınızı düşürür.',
-            'response_speed' => 'Daha erken yanıt verin: 2 saat içindeki yanıtlar tam puan kazandırır.',
-            'consistency' => 'Yorum aldığınız her gün yanıt verin, yalnızca bazı günler değil.',
+            'response_rate' => 'Puanınızı yükseltmek için daha fazla yoruma yanıt verin.',
+            'response_speed' => 'Daha fazla puan için 2 saat içinde yanıt verin.',
+            'consistency' => 'Yorum gelen her gün yanıt verin.',
             'keep_going' => 'Hızlı ve her gün yanıt veriyorsunuz. Böyle devam edin.',
         ],
         'metrics' => [

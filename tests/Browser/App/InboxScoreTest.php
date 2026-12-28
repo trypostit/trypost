@@ -55,9 +55,9 @@ test('the comment score sits next to the title, colored by its level, and opens 
         ->assertSeeIn('@inbox-score-quality-response_rate', __('inbox.score.quality.good'))
         ->assertSeeIn('@inbox-score-quality-response_speed', __('inbox.score.quality.great'))
         ->assertAttribute('@inbox-score-marker', 'data-score', '85')
-        ->assertSeeIn('@inbox-score-basis', trans_choice('inbox.score.basis', 10, ['answered' => 7, 'count' => 10, 'days' => 7]))
+        ->assertSeeIn('@inbox-score-window', __('inbox.score.window', ['days' => 7]))
         ->assertMissing('@inbox-score-empty');
-    waitForState($page, '@inbox-score-basis', inViewport());
+    waitForState($page, '@inbox-score-tip', inViewport());
 
     $page->assertSeeIn('@inbox-score-tip', __('inbox.score.tips.response_rate'))
         ->assertNoJavaScriptErrors();

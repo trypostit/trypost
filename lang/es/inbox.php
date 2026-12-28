@@ -302,7 +302,7 @@ return [
         'title_selected' => 'Canales seleccionados',
         'percent' => ':value %',
         'empty' => 'No hay comentarios aquí en los últimos :days días. Tu puntuación aparece cuando llegue el primero.',
-        'basis' => '{1} :answered de 1 comentario respondido en los últimos :days días.|[0,*] :answered de :count comentarios respondidos en los últimos :days días.',
+        'window' => 'últimos :days días',
         'you' => 'Tú',
         'quality' => [
             'great' => 'Excelente',
@@ -310,9 +310,9 @@ return [
             'low' => 'A mejorar',
         ],
         'tips' => [
-            'response_rate' => 'Responde a más comentarios: cada uno sin respuesta baja tu nota.',
-            'response_speed' => 'Responde antes: las respuestas en menos de 2 horas valen la nota máxima.',
-            'consistency' => 'Responde cada día que recibas comentarios, no solo algunos.',
+            'response_rate' => 'Responde más comentarios para subir tu nota.',
+            'response_speed' => 'Responde en menos de 2 horas para ganar más puntos.',
+            'consistency' => 'Responde todos los días que recibas comentarios.',
             'keep_going' => 'Respondes rápido y todos los días. Sigue así.',
         ],
         'metrics' => [
