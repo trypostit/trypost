@@ -341,8 +341,8 @@ class BuildInboxPageProps
     }
 
     /**
-     * The Messages tab shows once a channel of the workspace can have direct
-     * messages: its driver reads them.
+     * A workspace with no inbox channel yet still shows the Messages tab, so its
+     * empty state can invite the user to connect one.
      */
     public static function areDirectMessagesEnabled(Workspace $workspace, InboxFilters $filters): bool
     {

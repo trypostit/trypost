@@ -557,6 +557,21 @@ test('the Messages tab without a channel that reads direct messages goes back to
         ->assertRedirect(route('app.inbox.index', ['status' => 'all']));
 });
 
+test('a workspace whose inbox channels cannot have direct messages hides the Messages tab and sends it back to the comments', function () {
+    $workspace = Workspace::factory()->create();
+    $owner = $workspace->owner;
+    $owner->update(['current_workspace_id' => $workspace->id]);
+    SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $workspace->id]);
+
+    $this->actingAs($owner)->get(route('app.inbox.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('hasInboxChannels', true)
+            ->where('visibleTabs', fn ($tabs): bool => ! collect($tabs)->pluck('tab')->contains('messages')));
+
+    $this->actingAs($owner)->get(route('app.inbox.index', ['tab' => 'messages']))
+        ->assertRedirect(route('app.inbox.index'));
+});
+
 test('a conversation whose kind is disabled for its network is a 404', function () {
     enableInboxOnlyFor(Platform::Bluesky, InboxTab::Comments);
     $mention = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::Mention]);
