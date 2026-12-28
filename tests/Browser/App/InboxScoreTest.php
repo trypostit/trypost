@@ -103,15 +103,19 @@ test('the popover names the selected channels when several are filtered', functi
     $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_selected'))->assertNoJavaScriptErrors();
 });
 
-test('without comments this week the header shows no score at all', function () {
+test('without comments this week the chip stays and says the score shows up with the first comment', function () {
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subDays(10)]);
     RecountInboxConversation::execute($this->conversation);
 
-    $page = visit(route('app.inbox.index'))->resize(390, 844);
+    $page = visit(route('app.inbox.index'));
 
-    waitFor($page, '@header-title');
-    waitForGone($page, '@inbox-score-skeleton');
-    $page->assertMissing('@inbox-score-badge')
-        ->assertMissing('@inbox-score-pie')
+    waitFor($page, '@inbox-score-badge');
+    $page->assertSeeIn('@inbox-score-summary', '—/100');
+    $page->click('@inbox-score-badge');
+    waitForState($page, '@inbox-score-popover', inViewport());
+    $page->assertSeeIn('@inbox-score-value', '—')
+        ->assertSeeIn('@inbox-score-empty', __('inbox.score.empty', ['days' => 7]))
+        ->assertMissing('@inbox-score-scale')
+        ->assertMissing('@inbox-score-tip')
         ->assertNoJavaScriptErrors();
 });

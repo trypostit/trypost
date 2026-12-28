@@ -301,6 +301,7 @@ return [
         'title_all' => 'Semua channel',
         'title_selected' => 'Channel terpilih',
         'percent' => ':value%',
+        'empty' => 'Belum ada komentar di sini dalam :days hari terakhir. Skor Anda muncul saat komentar pertama masuk.',
         'basis' => '{1} :answered dari 1 komentar dibalas dalam :days hari terakhir.|[0,*] :answered dari :count komentar dibalas dalam :days hari terakhir.',
         'you' => 'Anda',
         'quality' => [

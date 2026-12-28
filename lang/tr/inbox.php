@@ -301,6 +301,7 @@ return [
         'title_all' => 'Tüm kanallar',
         'title_selected' => 'Seçili kanallar',
         'percent' => '%:value',
+        'empty' => 'Son :days günde burada yorum yok. Puanınız ilk yorum geldiğinde görünür.',
         'basis' => '{1} Son :days günde 1 yorumun :answered tanesine yanıt verildi.|[0,*] Son :days günde :count yorumun :answered tanesine yanıt verildi.',
         'you' => 'Siz',
         'quality' => [

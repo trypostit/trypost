@@ -301,6 +301,7 @@ return [
         'title_all' => 'All channels',
         'title_selected' => 'Selected channels',
         'percent' => ':value%',
+        'empty' => 'No comments here in the last :days days. Your score shows up once the first one arrives.',
         'basis' => '{1} :answered of 1 comment answered in the last :days days.|[0,*] :answered of :count comments answered in the last :days days.',
         'you' => 'You',
         'quality' => [

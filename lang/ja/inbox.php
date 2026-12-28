@@ -301,6 +301,7 @@ return [
         'title_all' => 'すべてのチャンネル',
         'title_selected' => '選択したチャンネル',
         'percent' => ':value%',
+        'empty' => '過去:days日間、ここにコメントはありません。最初のコメントが届くとスコアが表示されます。',
         'basis' => '{1} 過去:days日間で1件中:answered件のコメントに返信済み。|[0,*] 過去:days日間で:count件中:answered件のコメントに返信済み。',
         'you' => 'あなた',
         'quality' => [

@@ -301,6 +301,7 @@ return [
         'title_all' => 'Alle Kanäle',
         'title_selected' => 'Ausgewählte Kanäle',
         'percent' => ':value %',
+        'empty' => 'Keine Kommentare hier in den letzten :days Tagen. Dein Score erscheint mit dem ersten Kommentar.',
         'basis' => '{1} :answered von 1 Kommentar in den letzten :days Tagen beantwortet.|[0,*] :answered von :count Kommentaren in den letzten :days Tagen beantwortet.',
         'you' => 'Du',
         'quality' => [

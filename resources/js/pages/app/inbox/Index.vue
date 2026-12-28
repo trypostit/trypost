@@ -54,8 +54,6 @@ import type {
     InboxDirectMessage,
     InboxFeedMode,
     InboxPostsFilter,
-    InboxScore,
-    InboxScored,
     InboxView,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
@@ -93,20 +91,6 @@ const showsMentionsAvailability = computed((): boolean => {
 
 const isFiltered = computed(() => isInboxFiltered(props.filters));
 
-const isScored = (score: InboxScore): score is InboxScored =>
-    filled(score.score);
-
-const scoredInboxScore = computed((): InboxScored | null => {
-    if (!filled(props.inboxScore)) {
-        return null;
-    }
-
-    if (!isScored(props.inboxScore)) {
-        return null;
-    }
-
-    return props.inboxScore;
-});
 
 /** The channels the filters keep: the picked ones, or every channel when none is picked. */
 const channelsInScope = (channelIds: string[]): InboxChannel[] => {
@@ -753,8 +737,8 @@ const selectNextConversation = (): void => {
                             />
                         </template>
                         <InboxScoreBadge
-                            v-if="scoredInboxScore"
-                            :score="scoredInboxScore"
+                            v-if="inboxScore"
+                            :score="inboxScore"
                             :channels="inboxChannels"
                             :channel-ids="scopedChannelIds"
                         />

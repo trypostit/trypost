@@ -301,6 +301,7 @@ return [
         'title_all' => 'Alla kanaler',
         'title_selected' => 'Valda kanaler',
         'percent' => ':value %',
+        'empty' => 'Inga kommentarer här de senaste :days dagarna. Ditt betyg visas när den första kommer.',
         'basis' => '{1} :answered av 1 kommentar besvarad de senaste :days dagarna.|[0,*] :answered av :count kommentarer besvarade de senaste :days dagarna.',
         'you' => 'Du',
         'quality' => [

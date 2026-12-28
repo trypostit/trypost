@@ -301,6 +301,7 @@ return [
         'title_all' => '所有频道',
         'title_selected' => '所选频道',
         'percent' => ':value%',
+        'empty' => '过去 :days 天这里没有评论。收到第一条评论后会显示你的分数。',
         'basis' => '{1} 过去 :days 天内 1 条评论中已回复 :answered 条。|[0,*] 过去 :days 天内 :count 条评论中已回复 :answered 条。',
         'you' => '你',
         'quality' => [

@@ -301,6 +301,7 @@ return [
         'title_all' => 'Alle kanalen',
         'title_selected' => 'Geselecteerde kanalen',
         'percent' => ':value%',
+        'empty' => 'Geen reacties hier in de afgelopen :days dagen. Je score verschijnt zodra de eerste binnenkomt.',
         'basis' => '{1} :answered van 1 reactie beantwoord in de afgelopen :days dagen.|[0,*] :answered van :count reacties beantwoord in de afgelopen :days dagen.',
         'you' => 'Jij',
         'quality' => [

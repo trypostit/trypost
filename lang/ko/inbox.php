@@ -301,6 +301,7 @@ return [
         'title_all' => '모든 채널',
         'title_selected' => '선택한 채널',
         'percent' => ':value%',
+        'empty' => '최근 :days일간 댓글이 없습니다. 첫 댓글이 오면 점수가 표시됩니다.',
         'basis' => '{1} 최근 :days일간 댓글 1개 중 :answered개에 답했습니다.|[0,*] 최근 :days일간 댓글 :count개 중 :answered개에 답했습니다.',
         'you' => '나',
         'quality' => [

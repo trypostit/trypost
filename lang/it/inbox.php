@@ -301,6 +301,7 @@ return [
         'title_all' => 'Tutti i canali',
         'title_selected' => 'Canali selezionati',
         'percent' => ':value%',
+        'empty' => 'Nessun commento qui negli ultimi :days giorni. Il tuo punteggio appare con il primo.',
         'basis' => '{1} :answered commento su 1 con risposta negli ultimi :days giorni.|[0,*] :answered commenti su :count con risposta negli ultimi :days giorni.',
         'you' => 'Tu',
         'quality' => [

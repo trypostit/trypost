@@ -301,6 +301,7 @@ return [
         'title_all' => 'Tous les canaux',
         'title_selected' => 'Canaux sélectionnés',
         'percent' => ':value %',
+        'empty' => 'Aucun commentaire ici ces :days derniers jours. Votre score s\'affiche dès le premier.',
         'basis' => '{1} :answered commentaire sur 1 a reçu une réponse ces :days derniers jours.|[0,*] :answered commentaires sur :count ont reçu une réponse ces :days derniers jours.',
         'you' => 'Vous',
         'quality' => [

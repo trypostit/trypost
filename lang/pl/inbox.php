@@ -301,6 +301,7 @@ return [
         'title_all' => 'Wszystkie kanały',
         'title_selected' => 'Wybrane kanały',
         'percent' => ':value%',
+        'empty' => 'Brak komentarzy w ciągu ostatnich :days dni. Wynik pojawi się po pierwszym komentarzu.',
         'basis' => '{1} Odpowiedziano na :answered z 1 komentarza w ciągu ostatnich :days dni.|[0,*] Odpowiedziano na :answered z :count komentarzy w ciągu ostatnich :days dni.',
         'you' => 'Ty',
         'quality' => [
