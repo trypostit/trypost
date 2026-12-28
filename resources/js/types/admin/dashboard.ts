@@ -1,4 +1,4 @@
-import type { AdminPublishOutcomes, AdminPublishingDay } from '@/types/admin/posts';
+import type { AdminPublishOutcomes, AdminPublishingChart } from '@/types/admin/posts';
 import type { QuotaSource } from '@/types/admin/quotas';
 import type { PlatformValue } from '@/types/platform';
 
@@ -23,5 +23,5 @@ export interface AdminDashboard {
         quotas: { source: QuotaSource; label: string; detail: string }[];
     };
     last_24h: AdminPublishOutcomes;
-    publishing_days: AdminPublishingDay[];
+    publishing_chart: AdminPublishingChart;
 }

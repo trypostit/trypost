@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Enums\Plan\Slug;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Plan;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 
 test('an admin can open a user profile from the list', function () {
     $admin = admin(['name' => 'Admin']);
@@ -104,6 +106,22 @@ test('the publishing page follows the period picked', function () {
     waitFor($page, '@admin-publishing');
     $page->assertNoJavaScriptErrors();
 });
+
+test('the publishing chart groups a long period by week or month', function (int $days, string $title, string $firstTickFormat) {
+    $this->actingAs(admin(['timezone' => 'UTC']));
+    $today = CarbonImmutable::now('UTC');
+    Post::factory()->forAccount(SocialAccount::factory()->create(['platform' => Platform::X]))->published()->create(['published_at' => $today->subDays(3), 'publication_updated_at' => $today->subDays(3)]);
+
+    $page = visit(route('admin.posts.index', ['range' => 'custom', 'start' => $today->subDays($days - 1)->toDateString(), 'end' => $today->toDateString()]));
+
+    waitFor($page, '@admin-publishing-chart');
+    waitForText($page, '@admin-publishing', $title);
+    waitForText($page, '@admin-publishing-chart', $today->subDays($days - 1)->format($firstTickFormat));
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'weekly' => [120, 'Posts per week', 'j M'],
+    'monthly' => [300, 'Posts per month', 'M Y'],
+]);
 
 test('the networks table sorts by the column clicked and flips on a second click', function () {
     $this->actingAs(admin());

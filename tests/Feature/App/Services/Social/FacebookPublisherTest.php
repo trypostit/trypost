@@ -18,10 +18,12 @@ use App\Services\Social\FacebookPublisher;
 use App\Support\Social\FacebookCover;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 
@@ -255,6 +257,7 @@ test('facebook publisher fits an image story to 9:16 and publishes it through ph
         'mime_type' => 'image/jpeg',
         'original_filename' => 'story.jpg',
     ]]]);
+    $this->post->update(['meta' => ['is_ai_generated' => true]]);
 
     $optimizer = Mockery::mock(MediaOptimizer::class);
     $optimizer->shouldReceive('fitToCanvas')->once()->with(Mockery::type('string'), 1080, 1920)->andReturnUsing(function (string $tempFile): string {
@@ -285,6 +288,7 @@ test('facebook publisher fits an image story to 9:16 and publishes it through ph
     Http::assertSent(fn ($request) => str_contains($request->url(), '/page_123/photo_stories')
         && $request['photo_id'] === 'photo_story_1');
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'video_stories'));
+    Http::assertNotSent(fn (Request $request): bool => Arr::has($request->data(), 'is_ai_generated'));
 });
 
 test('facebook publisher fails an image story when the photo upload is refused', function () {
@@ -401,6 +405,43 @@ test('facebook publisher can publish video story', function () {
         && $request['video_id'] === 'video_123'
         && ! array_key_exists('video_state', $request->data()));
 });
+
+test('a video marked as AI-generated discloses it when it is published', function (ContentType $contentType, string $edge) {
+    $this->post->update(['content_type' => $contentType, 'media' => facebookVideoMedia(), 'meta' => ['is_ai_generated' => true]]);
+    Http::fake(facebookVideoUploadFakes($edge));
+
+    $this->publisher->publish($this->post);
+
+    Http::assertSent(fn (Request $request): bool => Str::contains($request->url(), "/page_123/{$edge}")
+        && data_get($request->data(), 'upload_phase') === 'finish'
+        && data_get($request->data(), 'is_ai_generated') === true);
+})->with('facebook resumable video formats');
+
+test('a page post marked as AI-generated is published without the label, which facebook takes only on a live post', function (array $media, string $edge) {
+    $this->post->update(['content_type' => ContentType::FacebookPost, 'media' => $media, 'meta' => ['is_ai_generated' => true]]);
+    Http::fake(['*/page_123/feed' => Http::response(['id' => 'page_123_1']), ...facebookVideoUploadFakes('videos')]);
+
+    $this->publisher->publish($this->post);
+
+    Http::assertSent(fn (Request $request): bool => Str::contains($request->url(), "/page_123/{$edge}"));
+    Http::assertNotSent(fn (Request $request): bool => Arr::has($request->data(), 'is_ai_generated'));
+})->with([
+    'text' => [[], 'feed'],
+    'video' => [fn (): array => facebookVideoMedia(), 'videos'],
+]);
+
+test('a video not marked as AI-generated says nothing about it', function (ContentType $contentType, string $edge, array $meta) {
+    $this->post->update(['content_type' => $contentType, 'media' => facebookVideoMedia(), 'meta' => $meta]);
+    Http::fake(facebookVideoUploadFakes($edge));
+
+    $this->publisher->publish($this->post);
+
+    Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'upload_phase') === 'finish');
+    Http::assertNotSent(fn (Request $request): bool => Arr::has($request->data(), 'is_ai_generated'));
+})->with('facebook resumable video formats')->with([
+    'switched off' => [['is_ai_generated' => false]],
+    'never set' => [[]],
+]);
 
 test('facebook publisher hands meta the hosted url and never downloads the video', function (ContentType $contentType, string $edge) {
     $this->post->update(['content_type' => $contentType]);
@@ -917,7 +958,7 @@ test('facebook publisher can publish single image with null content', function (
     ]);
 
     Http::fake([
-        'https://graph.facebook.com/v25.0/page_123/photos' => Http::response([
+        config('trypost.platforms.facebook.graph_api').'/page_123/photos' => Http::response([
             'id' => 'photo-123',
             'post_id' => 'post-123',
         ], 200),

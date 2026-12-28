@@ -52,7 +52,6 @@ import {
     isGrowthRate,
     menuMetrics,
     metricInsight,
-    monthLabel,
     POST_TOTAL_METRICS,
     type MetricDelta,
     type MetricInsight,
@@ -69,6 +68,7 @@ import {
     withoutChanges,
 } from '@/lib/app/insightsShare';
 import type { ShareMetricOption } from '@/lib/app/shareCard';
+import { monthLabel } from '@/lib/bucketLabels';
 import { filled } from '@/lib/helpers';
 import type {
     ChannelMetricSeries,

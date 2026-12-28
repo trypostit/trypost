@@ -23,7 +23,6 @@ import {
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import {
     AXIS_STEPS,
-    axisBucketLabel,
     axisDomain,
     axisTickLabels,
     bucketLabel,
@@ -33,6 +32,7 @@ import {
     type ChartMode,
     type SeriesSpec,
 } from '@/lib/app/channelMetrics';
+import { axisBucketLabel } from '@/lib/bucketLabels';
 import type {
     ChannelMetricSeries,
     MetricSeriesPoint,

@@ -251,7 +251,7 @@ A function that decides between several outcomes is a list of early returns, one
 
 ## Frontend (Vue/TypeScript)
 
-- **TypeScript only, never JavaScript** (owner decision November 2026). Every script, config and test harness is a `.ts` file: `eslint.config.ts`, `vite.config.ts`, the Node harnesses in `tests/fixtures/*-harness.ts` (Node strips the types when it runs them, so they need no build step). Never add a `.js` or `.mjs` file. The one exception is the Maizzle email project (`maizzle/*.js`), which keeps its own JavaScript config.
+- **TypeScript only, never JavaScript** (owner decision November 2026). Every script, config and test harness is a `.ts` file: `eslint.config.ts`, `vite.config.ts`, the Node harnesses in `tests/fixtures/*-harness.ts` (Node strips the types when it runs them, so they need no build step). Never add a `.js` or `.mjs` file.
 - **Imports go through the `@/` alias** (`import { formatNumberCompact } from '@/lib/utils'`), never a relative path (`./`, `../`), even for a sibling file. ESLint refuses relative imports (`no-restricted-imports`): the stylesheet is loaded by `@vite` in `app.blade.php`, not imported from `app.ts`. The one exception is `vite.config.ts` (owner decision November 2026): Vite loads it before the alias exists, so it imports its own plugins from the root `vite/` folder (`./vite/build-info`), never through a `package.json` `imports` entry. CI runs Prettier (`prettier-plugin-organize-imports` reorders imports) before ESLint, so never rely on an `eslint-disable-next-line` above an import.
 - Always use arrow functions in Vue components and TypeScript files. Never use `function` declarations.
 - Template event handlers call a named function (`@click="openCreateDialog"`), never an inline statement that mutates state (`@click="isCreateDialogOpen = true"`). Opening something usually grows a second step later (reset a form, focus, track an event), and a named function is where that goes. Passing an argument through is fine: `@click="openEditDialog(label)"`.
@@ -947,8 +947,8 @@ codebase, and adding one is a regression — not a gap to fill in later.
 `__()`.** Both halves are mandatory, with no exceptions for "small",
 "transactional", "internal" or "temporary" emails:
 
-- **Maizzle, always.** Email HTML is authored in `maizzle/templates/<slug>.html`
-  and compiled to `resources/views/mail/<slug>.blade.php` by
+- **Maizzle, always.** Email HTML is authored in `maizzle/templates/<slug>.vue`
+  (Maizzle 6: Vue components, rendered only at build time) and compiled to `resources/views/mail/<slug>.blade.php` by
   `cd maizzle && npm run build`. Never hand-write a Blade view under
   `resources/views/mail/`, never use Laravel's markdown mailables, and **never
   edit the Blade files** — they are build output and the next build overwrites
@@ -962,19 +962,30 @@ codebase, and adding one is a regression — not a gap to fill in later.
 
 How that works in practice:
 
-- **Maizzle eats one `{`-level.** Write `@{{ ... }}` in the template to emit Blade
-  `{{ ... }}`; write `{!! ... !!}` as-is (it passes through via
-  `posthtml.expressions.unescapeDelimiters`). A `{{ }}` written directly is
-  evaluated by Maizzle at build time and disappears.
+- **Blade in text goes inside `<Raw>`, Blade in an attribute is written plain:**
+  `<Raw>{{ __('mail.<slug>.heading') }}</Raw>`, `<Raw>{!! ... !!}</Raw>`,
+  `<Raw>@if($channel)</Raw>` … `<Raw>@endif</Raw>`, and `href="{{ $url }}"`. Outside
+  `<Raw>`, Vue evaluates `{{ }}` at build time and the text disappears with no error.
+  Wrap only the Blade, never the markup around it: Tailwind and the CSS inliner do not
+  read what is inside `<Raw>`.
+- **Always close it with `</Raw>`**, also with a value: `<Raw :content="title"></Raw>`. A
+  self-closing `<Raw :content="title" />` makes Maizzle skip the content up to the next
+  `</Raw>`, again with no error. `tests/Unit/Mail/MailTemplateSourceTest.php` checks both
+  rules, and that every template has its compiled view.
+- **Colors and fonts** are the `@theme` of `maizzle/components/EmailLayout.vue`. Our
+  components are named `Email*` where Maizzle has its own (`Button`, `Heading`,
+  `Spacer`), so a wrong name never falls back to Maizzle's design.
+- **The build empties `resources/views/mail` first**, so nothing but compiled templates
+  can live there. It needs Node 22.12 or newer.
 - **Copy lives in the template, not in the Mailable.** Body text is
-  `@{{ __('mail.<slug>.<key>') }}` inside the template; the Mailable resolves only
+  `<Raw>{{ __('mail.<slug>.<key>') }}</Raw>` inside the template; the Mailable resolves only
   the envelope metadata the layout needs — `subject`, `title`, `previewText` — and
   otherwise passes **data** (`$workspaceName`, `$endpoint`, `$publishedPlatforms`),
   never sentences. Injecting resolved strings as view variables is what the
   disconnected-connections email used to do, and it meant every new sentence had
   to be threaded through PHP while the template gave no hint it was translatable.
 - **One `lang/*/mail.php` block per template**, keyed by the slug with dashes as
-  underscores (`post-published.html` => `post_published`). Shared chrome (footer
+  underscores (`post-published.vue` => `post_published`). Shared chrome (footer
   tagline, sign-off) lives under `layout`. Keys go in all 16 locales;
   `LocalizationParityTest` fails on drift. Feature lang files must not carry email
   copy — `webhooks.mail.*` moved here for that reason.
@@ -1341,6 +1352,14 @@ A LinkedIn post (profile or page) takes one thread reply, published as a comment
 - **Failure:** like every thread. The post is checkpointed once it is live, a refused comment fails the publish with `posts.errors.thread_incomplete`, and a retry only comments. A dead token is refreshed once and the thread resumes, never creating the post again.
 - **A post not ready yet:** LinkedIn can answer 404 to a comment sent right after its post (seen on a profile post with an image: "Unable to obtain activity"). A 404 on the comment throws `PlatformUnavailableException` with its own policy (30 seconds, 10 tries), so the job waits in Retrying and resumes from the checkpoint for up to five minutes before failing like any thread.
 - **Composer:** "Add comment" (`posts.form.thread.add_comment`) replaces "Start thread" where replies are comments (`repliesAreComments()`), and the preview shows the comment under the post (`LinkedInPreviewComment`) instead of as a post of its own.
+
+## Facebook AI label
+
+`meta.is_ai_generated` labels a Facebook Post, Reel or video Story as AI-generated (owner decision December 2026), on Graph API v27.0. Instagram, Instagram through Facebook and Threads keep their own versions. An install that pins an older Facebook version cannot label a Post.
+
+- **Reel and video Story:** `is_ai_generated` goes on the `finish` request. A photo Story takes none (`photo_stories` ignores the field, checked against the API): the composer shows the switch off and disabled with the reason, keeping the user's choice for when a video replaces the photo, and the publisher sends nothing.
+- **Post** (text, link, photos or video): Meta takes it only by editing a live post, `POST /{page-post-id}` with nothing but `is_ai_generated`, so `LabelFacebookPost` sends it after the publish. Never send it while a feed video is processing: Facebook refuses it then with code 100 "This app does not have the required permission", which reads like a missing scope. The job waits for `video_status` `ready` and edits `{page id}_{post_id}`, with `post_id` read from the video (a field Meta's Video reference does not list); the post keeps its video id.
+- **A label Facebook refuses never fails the post:** it stays published with `FacebookAiLabel::WARNING` in `error_context`, shown on its card by `PostWarningPopover`. No scope is documented for the label, so it is not a `GatedFeature`.
 
 ## Instagram first comment
 

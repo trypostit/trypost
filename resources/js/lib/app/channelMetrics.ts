@@ -1,5 +1,6 @@
 import date from '@/date';
 import { accountColor } from '@/lib/analyticsColors';
+import { monthLabel, weekLabel } from '@/lib/bucketLabels';
 import {
     distinctCountLabels,
     formatCountChange,
@@ -8,9 +9,7 @@ import {
     formatPercentChange,
 } from '@/lib/utils';
 import type {
-    BucketResolution,
     ChannelMetricSeries,
-    DateRange,
     FollowerGrowthRate,
     MetricSeriesPoint,
     PublicationPeriod,
@@ -430,40 +429,6 @@ export const bucketLabel = (
     }
 
     return date.formatDayMonthYear(point.start);
-};
-
-/** The days a week covers: "5 Oct – 11 Oct". */
-const weekLabel = (week: DateRange): string =>
-    `${date.formatMonthDay(week.start)} – ${date.formatMonthDay(week.end)}`;
-
-export const monthLabel = (day: string): string => {
-    const [year, month] = day.split('-').map(Number);
-
-    return date.formatMonthYear(month, year);
-};
-
-/** A bucket on the chart's time axis: the month for monthly buckets, else the day it starts. */
-export const axisBucketLabel = (
-    bucket: { start: string },
-    resolution: BucketResolution,
-): string => {
-    if (resolution === 'monthly') {
-        return monthLabel(bucket.start);
-    }
-
-    return date.formatMonthDay(bucket.start);
-};
-
-/** A bucket as its column's label: the month, the day, or the days a week covers. */
-export const bucketRangeLabel = (
-    bucket: DateRange,
-    resolution: BucketResolution,
-): string => {
-    if (resolution === 'monthly' || bucket.start === bucket.end) {
-        return axisBucketLabel(bucket, resolution);
-    }
-
-    return weekLabel(bucket);
 };
 
 const direction = (

@@ -1,6 +1,7 @@
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript';
 import prettier from 'eslint-config-prettier';
-import importPlugin from 'eslint-plugin-import';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import { importX } from 'eslint-plugin-import-x';
 import vue from 'eslint-plugin-vue';
 
 export default defineConfigWithVueTs(
@@ -12,25 +13,33 @@ export default defineConfigWithVueTs(
             'node_modules',
             'public',
             'tailwind.config.js',
+            'maizzle/.maizzle',
             'resources/js/components/ui/*',
             // Wayfinder regenerates these on every build with import order
             // matching PHP file scan, not alphabetical. Excluding them avoids
-            // a perpetual fight between the generator and import/order.
+            // a perpetual fight between the generator and import-x/order.
             'resources/js/actions/**',
             'resources/js/routes/**',
         ],
     },
     {
+        // Email templates carry Blade inside <Raw>, which is not a Vue expression.
+        files: ['maizzle/**/*.vue'],
+        rules: {
+            'vue/no-parsing-error': 'off',
+        },
+    },
+    {
         plugins: {
-            import: importPlugin,
+            'import-x': importX,
         },
         settings: {
-            'import/resolver': {
-                typescript: {
+            'import-x/resolver-next': [
+                createTypeScriptImportResolver({
                     alwaysTryTypes: true,
                     project: './tsconfig.json',
-                },
-            },
+                }),
+            ],
         },
         rules: {
             'vue/multi-word-component-names': 'off',
@@ -46,7 +55,7 @@ export default defineConfigWithVueTs(
                     ],
                 },
             ],
-            'import/order': [
+            'import-x/order': [
                 'error',
                 {
                     groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index'],

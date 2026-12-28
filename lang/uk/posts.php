@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'Створено AI',
             'hint' => 'Повідомте глядачам, що контент створено або змінено за допомогою AI.',
+            'facebook_photo_story' => 'Facebook приймає позначку AI лише в історіях з відео. Щоб використати її, додайте відео замість фото.',
         ],
         'mastodon' => [
             'content_warning' => 'Попередження',
@@ -1120,6 +1121,11 @@ return [
             'badge' => 'Увага',
             'title' => 'Обкладинку не застосовано',
             'description' => 'Обкладинку не застосовано до цього відео. Ви можете встановити її у Facebook.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Увага',
+            'title' => 'Позначку AI не додано',
+            'description' => 'Facebook не додав позначку AI до цього допису. Ви можете додати її у Facebook.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Увага',

@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'Treść AI',
             'hint' => 'Poinformuj widzów, że treść została wygenerowana lub edytowana przez AI.',
+            'facebook_photo_story' => 'Facebook przyjmuje etykietę AI tylko w relacjach z filmem. Aby jej użyć, dodaj film zamiast zdjęcia.',
         ],
         'mastodon' => [
             'content_warning' => 'Ostrzeżenie',
@@ -1120,6 +1121,11 @@ return [
             'badge' => 'Uwaga',
             'title' => 'Nie zastosowano okładki',
             'description' => 'Okładka nie została zastosowana do tego filmu. Możesz ustawić ją na Facebooku.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Uwaga',
+            'title' => 'Nie dodano etykiety AI',
+            'description' => 'Facebook nie dodał etykiety AI do tego posta. Możesz dodać ją na Facebooku.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Uwaga',

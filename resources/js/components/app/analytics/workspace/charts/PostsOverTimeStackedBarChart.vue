@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/chart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { accountColor } from '@/lib/analyticsColors';
-import { bucketRangeLabel } from '@/lib/app/channelMetrics';
+import { bucketRangeLabel } from '@/lib/bucketLabels';
 import { formatFullNumber } from '@/lib/utils';
 import type {
     BucketResolution,

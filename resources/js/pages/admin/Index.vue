@@ -12,7 +12,7 @@ import { computed } from 'vue';
 
 import AttentionRow from '@/components/admin/dashboard/AttentionRow.vue';
 import SectionHeaderLink from '@/components/admin/dashboard/SectionHeaderLink.vue';
-import PostsPerDayChart from '@/components/admin/shared/PostsPerDayChart.vue';
+import PostsOverTimeChart from '@/components/admin/shared/PostsOverTimeChart.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
@@ -210,7 +210,7 @@ const last24hStats = computed((): AdminStat[] => publishingStats(props.dashboard
             </AnalyticsSection>
 
             <AnalyticsSection title="Posts per day" :subtitle="chartSubtitle">
-                <PostsPerDayChart :days="dashboard.publishing_days" />
+                <PostsOverTimeChart :chart="dashboard.publishing_chart" />
             </AnalyticsSection>
         </div>
     </AdminLayout>
