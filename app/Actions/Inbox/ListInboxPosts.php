@@ -131,8 +131,8 @@ class ListInboxPosts
     }
 
     /**
-     * The networks whose driver reads comments; a channel with reviews only
-     * has no post with comments.
+     * The networks whose Comments tab is on and whose driver reads comments;
+     * a channel with reviews only has no post with comments.
      *
      * @return list<string>
      */

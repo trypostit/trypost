@@ -75,8 +75,8 @@ class ReactToInboxMessages
     }
 
     /**
-     * @param  Collection<int, mixed>  $reactions
-     * @return list<mixed>|null
+     * @param  Collection<int, array{emoji: string, user_id: string}>  $reactions
+     * @return list<array{emoji: string, user_id: string}>|null
      */
     private static function storedReactions(Collection $reactions): ?array
     {

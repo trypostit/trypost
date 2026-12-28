@@ -151,7 +151,7 @@ dataset('network inbox media', [
         'avatar' => 'https://yt3.ggpht.com/ytc/fan=s48-c-k-c0x00ffffff-no-rj',
         'subject_media' => [['type' => 'image', 'url' => 'https://i.ytimg.com/vi/abc123/mqdefault.jpg']],
     ], 1],
-    'Bluesky reply and DM participant' => [fn () => SocialAccount::factory()->bluesky()->create(), [
+    'Bluesky reply and direct message participant' => [fn () => SocialAccount::factory()->bluesky()->create(), [
         'kind' => ConversationKind::Comment,
         'avatar' => 'https://cdn.bsky.app/img/avatar/plain/did:plc:fan/bafkreiavatar@jpeg',
         'participant_avatar' => 'https://cdn.bsky.app/img/avatar/plain/did:plc:fan/bafkreiavatar@jpeg',

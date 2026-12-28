@@ -81,7 +81,8 @@ class InboxSyncState extends Model
     }
 
     /**
-     * What the inbox shows for this kind: a known cause first, then a sync
+     * What the inbox shows for this kind: a known cause first (except
+     * Unfunded: the X Inbox switch shows the balance instead), then a sync
      * that failed several times in a row.
      */
     public function syncError(): ?SyncError
