@@ -7,6 +7,7 @@ use App\Dto\Inbox\MessageLimit;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -27,6 +28,7 @@ test('a direct message conversation stores its participant and flat messages', f
 
     expect($conversation->kind)->toBe(ConversationKind::DirectMessage)
         ->and($conversation->isDirectMessage())->toBeTrue()
+        ->and($conversation->outboundKind())->toBe(OutboundMessageKind::DirectMessage)
         ->and($conversation->participant_name)->toBe('Ana Fan')
         ->and($conversation->participant_username)->toBe('ana.fan')
         ->and($conversation->participant_avatar_path)->toBeNull()

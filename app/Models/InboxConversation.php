@@ -9,6 +9,7 @@ use App\Casts\ReplyTargetCast;
 use App\Dto\Inbox\InboxSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
@@ -235,6 +236,15 @@ class InboxConversation extends Model implements HoldsInboxMedia
     public function isDirectMessage(): bool
     {
         return $this->kind === ConversationKind::DirectMessage;
+    }
+
+    public function outboundKind(): OutboundMessageKind
+    {
+        if ($this->isDirectMessage()) {
+            return OutboundMessageKind::DirectMessage;
+        }
+
+        return OutboundMessageKind::Reply;
     }
 
     public function isVisible(): bool

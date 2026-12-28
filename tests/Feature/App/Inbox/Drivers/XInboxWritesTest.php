@@ -566,7 +566,7 @@ test('a balance spent after queuing fails the direct message without sending it'
     $message = xInboxDirectMessageSending($this->directMessages, 'Hello there');
     setWalletBalanceThroughLedger($this->wallet, 0);
 
-    (new SendOutboundInboxMessage($message->id, OutboundMessageKind::in($message->conversation)))->handle();
+    (new SendOutboundInboxMessage($message->id, $message->conversation->outboundKind()))->handle();
 
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->fresh()->delivery_error)->toBe(DeliveryError::InsufficientBalance)
@@ -653,7 +653,7 @@ test('a send that went out but could not be stored is unconfirmed and cannot be 
         }
     });
 
-    SendOutboundInboxMessage::dispatchSync($message->id, OutboundMessageKind::in($message->conversation));
+    SendOutboundInboxMessage::dispatchSync($message->id, $message->conversation->outboundKind());
 
     $message->refresh();
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
@@ -680,7 +680,7 @@ test('a send is marked as attempted after it is charged and before it goes out',
         return Http::response($answer, 201);
     }]);
 
-    SendOutboundInboxMessage::dispatchSync($message->id, OutboundMessageKind::in($message->conversation));
+    SendOutboundInboxMessage::dispatchSync($message->id, $message->conversation->outboundKind());
 
     expect($attemptedWhenSent)->not->toBeNull()
         ->and($chargesWhenSent)->toBe(1)
@@ -702,7 +702,7 @@ test('a send that cannot be marked as attempted is refunded and never goes out',
         }
     });
 
-    SendOutboundInboxMessage::dispatchSync($message->id, OutboundMessageKind::in($message->conversation));
+    SendOutboundInboxMessage::dispatchSync($message->id, $message->conversation->outboundKind());
 
     $message->refresh();
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
@@ -737,7 +737,7 @@ test('a send refused before it goes out is not marked as attempted and can be re
     $message = $sending($this);
     $refuse($this);
 
-    SendOutboundInboxMessage::dispatchSync($message->id, OutboundMessageKind::in($message->conversation));
+    SendOutboundInboxMessage::dispatchSync($message->id, $message->conversation->outboundKind());
 
     $message->refresh();
     expect($message->delivery_attempted_at)->toBeNull()
@@ -760,7 +760,7 @@ test('a send whose worker died after it went out is unconfirmed and cannot be re
     $message = $sending($this);
     $message->forceFill(['delivery_attempted_at' => now()])->save();
 
-    (new SendOutboundInboxMessage($message->id, OutboundMessageKind::in($message->conversation)))->failed(new RuntimeException('The worker was killed.'));
+    (new SendOutboundInboxMessage($message->id, $message->conversation->outboundKind()))->failed(new RuntimeException('The worker was killed.'));
 
     $message->refresh();
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
@@ -777,7 +777,7 @@ test('a send whose worker died after it went out is unconfirmed and cannot be re
 test('a retry clears the attempt of the send before it, so a worker dying before the next send leaves it retryable', function (Closure $sending, string $path): void {
     Http::fake([config('trypost.platforms.x.api').$path => Http::response(['title' => 'Invalid Request', 'type' => 'https://api.x.com/2/problems/invalid-request'], 400)]);
     $message = $sending($this);
-    SendOutboundInboxMessage::dispatchSync($message->id, OutboundMessageKind::in($message->conversation));
+    SendOutboundInboxMessage::dispatchSync($message->id, $message->conversation->outboundKind());
 
     expect($message->fresh()->delivery_error)->toBe(DeliveryError::Failed)
         ->and($message->fresh()->delivery_attempted_at)->not->toBeNull();
@@ -787,7 +787,7 @@ test('a retry clears the attempt of the send before it, so a worker dying before
 
     expect($message->fresh()->delivery_attempted_at)->toBeNull();
 
-    (new SendOutboundInboxMessage($message->id, OutboundMessageKind::in($message->conversation)))->failed(new RuntimeException('The worker was killed.'));
+    (new SendOutboundInboxMessage($message->id, $message->conversation->outboundKind()))->failed(new RuntimeException('The worker was killed.'));
 
     $message->refresh();
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
@@ -804,7 +804,7 @@ test('a retry clears the attempt of the send before it, so a worker dying before
 test('a send whose worker died before it went out can be retried', function (): void {
     $message = xInboxSending($this->parent, 'Thanks!');
 
-    (new SendOutboundInboxMessage($message->id, OutboundMessageKind::in($message->conversation)))->failed(new RuntimeException('The worker was killed.'));
+    (new SendOutboundInboxMessage($message->id, $message->conversation->outboundKind()))->failed(new RuntimeException('The worker was killed.'));
 
     expect($message->fresh()->delivery_error)->toBe(DeliveryError::Failed)
         ->and($message->fresh()->canRetry())->toBeTrue()
@@ -820,7 +820,7 @@ test('a direct message to a conversation that names no other participant fails b
     Http::fake();
     $message = xInboxDirectMessageSending($this->directMessages, 'Hello there');
 
-    SendOutboundInboxMessage::dispatchSync($message->id, OutboundMessageKind::in($message->conversation));
+    SendOutboundInboxMessage::dispatchSync($message->id, $message->conversation->outboundKind());
 
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->fresh()->delivery_error)->toBe(DeliveryError::MessagesUnavailable)

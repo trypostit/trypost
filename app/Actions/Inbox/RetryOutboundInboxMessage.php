@@ -43,14 +43,14 @@ class RetryOutboundInboxMessage
             return $message;
         });
 
-        SendOutboundInboxMessage::dispatch($retried->id, OutboundMessageKind::in($retried->conversation))->afterCommit();
+        SendOutboundInboxMessage::dispatch($retried->id, $retried->conversation->outboundKind())->afterCommit();
 
         return $retried;
     }
 
     private static function xOperation(InboxMessage $message): Operation
     {
-        return match (OutboundMessageKind::in($message->conversation)) {
+        return match ($message->conversation->outboundKind()) {
             OutboundMessageKind::Reply => XPublishCost::segmentOperation($message->body),
             OutboundMessageKind::DirectMessage => Operation::XDirectMessageCreate,
         };
