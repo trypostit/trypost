@@ -12,8 +12,9 @@ import { useXSendBalance } from '@/composables/app/useXSendBalance';
 import { isBlankText } from '@/lib/app/characters';
 import { containsXLink } from '@/lib/app/xLinks';
 import { xCreatePriceMicros } from '@/lib/app/xPostCost';
-import { blank, filled } from '@/lib/helpers';
+import { blank, filled, transform } from '@/lib/helpers';
 import { currencyFromMicros } from '@/lib/money';
+import { channelName as nameOfChannel } from '@/types/app/channel';
 import type {
     InboxChannel,
     InboxMessage,
@@ -42,12 +43,24 @@ const pill = useTemplateRef<InstanceType<typeof InboxComposerPill>>('pill');
 
 const username = computed(() => props.target.author.username ?? '');
 
-const prefill = computed(() => {
-    if (props.initialText) {
+const prefillsMention = computed((): boolean => {
+    if (!filled(props.channel)) {
+        return false;
+    }
+
+    if (!props.channel.replies.prefills_mention) {
+        return false;
+    }
+
+    return filled(username.value);
+});
+
+const prefill = computed((): string => {
+    if (filled(props.initialText)) {
         return props.initialText;
     }
 
-    if (props.channel?.replies.prefills_mention && filled(username.value)) {
+    if (prefillsMention.value) {
         return `@${username.value} `;
     }
 
@@ -60,7 +73,7 @@ const text = computed({
 });
 
 const maxLength = computed((): number => {
-    if (!props.channel) {
+    if (!filled(props.channel)) {
         return 0;
     }
 
@@ -68,7 +81,7 @@ const maxLength = computed((): number => {
 });
 
 const lengthUnit = computed((): InboxTextLengthUnit | null => {
-    if (!props.channel) {
+    if (!filled(props.channel)) {
         return null;
     }
 
@@ -84,7 +97,11 @@ const sending = computed(() => isSending(props.target.id));
 const error = computed(() => errorFor(props.target.id));
 /** Only the prefilled @mention is not a reply yet; a rejected review reply may go again as it is. */
 const isOnlyMention = computed((): boolean => {
-    if (filled(props.initialText) || blank(prefill.value)) {
+    if (filled(props.initialText)) {
+        return false;
+    }
+
+    if (blank(prefill.value)) {
         return false;
     }
 
@@ -97,19 +114,17 @@ const isInvalid = computed((): boolean => {
 
     return isTooLong.value;
 });
-const channelName = computed((): string => {
-    if (!props.channel) {
-        return '';
+const channelName = computed((): string =>
+    transform(props.channel, nameOfChannel, ''),
+);
+
+const isX = computed((): boolean => {
+    if (!filled(props.channel)) {
+        return false;
     }
 
-    if (filled(props.channel.display_name)) {
-        return props.channel.display_name;
-    }
-
-    return props.channel.username;
+    return props.channel.platform === Platform.X;
 });
-
-const isX = computed((): boolean => props.channel?.platform === Platform.X);
 
 const replyCostMicros = (
     prices: XPublishPrices,
@@ -188,28 +203,37 @@ const sendReply = (): void => {
     send(props.target.id, prefill.value);
 };
 
-const handleKeydown = (event: KeyboardEvent): void => {
+const isCaretAt = (element: HTMLTextAreaElement, position: number): boolean => {
+    if (element.selectionStart !== position) {
+        return false;
+    }
+
+    return element.selectionEnd === position;
+};
+
+const replyTargetStep = (event: KeyboardEvent): -1 | 1 | null => {
     const element = event.target as HTMLTextAreaElement;
 
-    if (
-        event.key === 'ArrowUp' &&
-        element.selectionStart === 0 &&
-        element.selectionEnd === 0
-    ) {
-        event.preventDefault();
-        emit('move-reply-target', -1);
+    if (event.key === 'ArrowUp' && isCaretAt(element, 0)) {
+        return -1;
+    }
 
+    if (event.key === 'ArrowDown' && isCaretAt(element, element.value.length)) {
+        return 1;
+    }
+
+    return null;
+};
+
+const handleKeydown = (event: KeyboardEvent): void => {
+    const step = replyTargetStep(event);
+
+    if (!filled(step)) {
         return;
     }
 
-    if (
-        event.key === 'ArrowDown' &&
-        element.selectionStart === element.value.length &&
-        element.selectionEnd === element.value.length
-    ) {
-        event.preventDefault();
-        emit('move-reply-target', 1);
-    }
+    event.preventDefault();
+    emit('move-reply-target', step);
 };
 </script>
 

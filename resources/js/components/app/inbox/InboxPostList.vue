@@ -22,10 +22,10 @@ import {
 import { TableLoadMore } from '@/components/ui/table';
 import { postCardKey, isSamePostCard } from '@/lib/app/inbox/filters';
 import { blank } from '@/lib/helpers';
-import { INBOX_POSTS_FILTERS } from '@/types/app/inbox';
-import type {
-    InboxPostConversation,
+import {
+    INBOX_POSTS_FILTERS,
     InboxPostsFilter,
+    type InboxPostConversation,
 } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -45,10 +45,10 @@ const isEmpty = computed(() => blank(props.conversations));
 
 const postsFilter = computed((): InboxPostsFilter => {
     if (props.showsAllPosts) {
-        return 'all';
+        return InboxPostsFilter.All;
     }
 
-    return 'commented';
+    return InboxPostsFilter.Commented;
 });
 
 const isSelectedFilter = (filter: InboxPostsFilter): boolean =>

@@ -2,15 +2,17 @@
 import { computed } from 'vue';
 
 import { Badge } from '@/components/ui/badge';
-import type { InboxReviewReplyState } from '@/types/app/inbox';
+import { InboxReviewReplyState } from '@/types/app/inbox';
 
 const props = defineProps<{
     state: InboxReviewReplyState;
 }>();
 
-const isShown = computed(() => props.state !== 'approved');
+const isShown = computed(() => props.state !== InboxReviewReplyState.Approved);
 
-const isRejected = computed(() => props.state === 'rejected');
+const isRejected = computed(
+    () => props.state === InboxReviewReplyState.Rejected,
+);
 
 const variant = computed((): 'destructive-subtle' | 'secondary' => {
     if (isRejected.value) {

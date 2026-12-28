@@ -11,11 +11,12 @@ import { TableLoadMore } from '@/components/ui/table';
 import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
 import { byCreatedAt, threadFromTree } from '@/lib/app/inbox/threads';
 import { blank } from '@/lib/helpers';
-import type {
-    InboxChannel,
-    InboxMessage,
-    InboxPostConversation,
-    InboxThreadConversation,
+import {
+    InboxConversationKind,
+    type InboxChannel,
+    type InboxMessage,
+    type InboxPostConversation,
+    type InboxThreadConversation,
 } from '@/types/app/inbox';
 
 const props = withDefaults(
@@ -55,7 +56,9 @@ const threadConversation = computed((): InboxThreadConversation | null => {
 /** A post from "Show all posts" nobody has commented on yet. */
 const hasNoComments = computed(() => blank(props.conversation.id));
 
-const isReview = computed(() => props.conversation.kind === 'review');
+const isReview = computed(
+    () => props.conversation.kind === InboxConversationKind.Review,
+);
 
 const answeredCount = computed(() => props.conversation.answered_count ?? 0);
 

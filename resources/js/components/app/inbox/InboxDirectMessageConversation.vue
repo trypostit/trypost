@@ -7,8 +7,7 @@ import {
     IconClock,
     IconExternalLink,
 } from '@tabler/icons-vue';
-import { useResizeObserver } from '@vueuse/core';
-import { useMediaQuery } from '@vueuse/core';
+import { useMediaQuery, useResizeObserver } from '@vueuse/core';
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
@@ -28,10 +27,11 @@ import { endsRun, startsRun } from '@/lib/app/inbox/directMessages';
 import { byCreatedAt, isInbound } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
-import type {
-    InboxChannel,
-    InboxDirectConversation,
-    InboxDirectMessage,
+import {
+    InboxResolveScope,
+    type InboxChannel,
+    type InboxDirectConversation,
+    type InboxDirectMessage,
 } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -52,7 +52,7 @@ const { retry, isSending, errorFor } = useInboxReplies();
 const { avatarSrc } = useAvatarFallback();
 const { resolveMany, toggleResolved, isPending } = useInboxResolutions();
 
-const platform = computed(() => props.conversation.channel.platform ?? '');
+const platform = computed(() => props.conversation.channel.platform);
 const networkLabel = computed(() => getPlatformLabel(platform.value));
 const subjectUrl = computed(() => safeHref(props.conversation.subject.url));
 
@@ -105,38 +105,47 @@ const messageDay = (message: InboxDirectMessage): string => {
     return '';
 };
 
-const messagesByDay = computed(() => {
-    const groups: {
-        day: string;
-        label: string;
-        messages: InboxDirectMessage[];
-    }[] = [];
+interface MessageDay {
+    day: string;
+    messages: InboxDirectMessage[];
+}
 
-    messagesOldestFirst.value.forEach((message) => {
+const messagesByDay = computed((): MessageDay[] => {
+    const groups: MessageDay[] = [];
+
+    for (const message of messagesOldestFirst.value) {
         const day = messageDay(message);
-        const last = groups[groups.length - 1];
+        const last = groups.at(-1);
 
-        if (last && last.day === day) {
+        if (last?.day === day) {
             last.messages.push(message);
-        } else {
-            groups.push({ day, label: day, messages: [message] });
+
+            continue;
         }
-    });
+
+        groups.push({ day, messages: [message] });
+    }
 
     return groups;
 });
 
-const latestInboundMessage = computed<InboxDirectMessage | undefined>(() =>
-    messagesOldestFirst.value.filter((message) => isInbound(message)).at(-1),
+const latestInboundMessage = computed((): InboxDirectMessage | undefined =>
+    messagesOldestFirst.value.findLast(isInbound),
 );
 
 /** The conversation reads as resolved only when its newest inbound message was, so Undo reopens the one the reader sees last. */
-const resolvedInbound = computed<InboxDirectMessage | undefined>(() => {
-    if (filled(latestInboundMessage.value?.resolved_at)) {
-        return latestInboundMessage.value;
+const resolvedInbound = computed((): InboxDirectMessage | null => {
+    const message = latestInboundMessage.value;
+
+    if (!filled(message)) {
+        return null;
     }
 
-    return undefined;
+    if (blank(message.resolved_at)) {
+        return null;
+    }
+
+    return message;
 });
 
 const isResolved = computed((): boolean => {
@@ -148,11 +157,11 @@ const isResolved = computed((): boolean => {
 });
 
 const resolvePendingKey = computed((): string => {
-    if (resolvedInbound.value) {
+    if (filled(resolvedInbound.value)) {
         return resolvedInbound.value.id;
     }
 
-    return 'bulk-conversation';
+    return `bulk-${InboxResolveScope.Conversation}`;
 });
 
 const resolveLabelKey = computed((): string => {
@@ -174,33 +183,25 @@ const resolveButtonKey = computed((): string => {
 const resolvedAttribute = computed((): string => String(isResolved.value));
 
 const toggleResolvedState = (): void => {
-    if (isResolved.value && resolvedInbound.value) {
-        toggleResolved(resolvedInbound.value);
+    if (!isResolved.value) {
+        resolveMany(InboxResolveScope.Conversation, {
+            conversationId: props.conversation.id,
+        });
 
         return;
     }
 
-    resolveMany('conversation', { conversationId: props.conversation.id });
+    if (filled(resolvedInbound.value)) {
+        toggleResolved(resolvedInbound.value);
+    }
 };
 
-/** Closed means the network's time to answer ran out (or the person never wrote); unavailable means the channel cannot send messages at all. */
 const showsResolveLabel = useMediaQuery('(min-width: 768px)');
 
-const replyWindowState = computed<'none' | 'open' | 'closed' | 'unavailable'>(
-    () => {
-        if (props.conversation.can_send_message) {
-            return openReplyWindowState.value;
-        }
+/** Closed means the network's time to answer ran out (or the person never wrote); unavailable means the channel cannot send messages at all. */
+type ReplyWindowState = 'none' | 'open' | 'closed' | 'unavailable';
 
-        if (channelCanSendMessages.value) {
-            return 'closed';
-        }
-
-        return 'unavailable';
-    },
-);
-
-const openReplyWindowState = computed((): 'open' | 'none' => {
+const openReplyWindowState = computed((): ReplyWindowState => {
     if (filled(props.conversation.reply_window_ends_at)) {
         return 'open';
     }
@@ -209,7 +210,11 @@ const openReplyWindowState = computed((): 'open' | 'none' => {
 });
 
 const channelCanSendMessages = computed((): boolean => {
-    if (!props.channel?.is_connected) {
+    if (!filled(props.channel)) {
+        return false;
+    }
+
+    if (!props.channel.is_connected) {
         return false;
     }
 
@@ -218,6 +223,18 @@ const channelCanSendMessages = computed((): boolean => {
     }
 
     return props.channel.direct_messages.has_access;
+});
+
+const replyWindowState = computed((): ReplyWindowState => {
+    if (props.conversation.can_send_message) {
+        return openReplyWindowState.value;
+    }
+
+    if (channelCanSendMessages.value) {
+        return 'closed';
+    }
+
+    return 'unavailable';
 });
 
 const isWindowClosed = computed(() => replyWindowState.value === 'closed');
@@ -252,11 +269,15 @@ const windowHours = computed((): number => {
     const { last_inbound_at: lastInboundAt, reply_window_ends_at: endsAt } =
         props.conversation;
 
-    if (blank(lastInboundAt) || blank(endsAt)) {
+    if (blank(lastInboundAt)) {
         return DEFAULT_WINDOW_HOURS;
     }
 
-    return Math.round(dayjs(endsAt).diff(dayjs(lastInboundAt), 'hour'));
+    if (blank(endsAt)) {
+        return DEFAULT_WINDOW_HOURS;
+    }
+
+    return dayjs(endsAt).diff(dayjs(lastInboundAt), 'hour');
 });
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
@@ -495,7 +516,7 @@ onMounted(scrollToBottom);
                                 class="mt-6 mb-2 text-center text-xs leading-4.5 font-medium text-muted-foreground"
                                 role="separator"
                             >
-                                {{ group.label }}
+                                {{ group.day }}
                             </p>
                             <InboxDirectBubble
                                 v-for="(message, index) in group.messages"

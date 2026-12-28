@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { IconStar, IconStarFilled } from '@tabler/icons-vue';
 
+import { range } from '@/lib/helpers';
+
 defineProps<{
     rating: number;
 }>();
 
-const STARS = [1, 2, 3, 4, 5];
+const STARS = range(1, 5);
 </script>
 
 <template>

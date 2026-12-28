@@ -29,24 +29,24 @@ import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
 import {
+    InboxDeliveryStatus,
     InboxDirectMessageContentType,
     type InboxAttachmentContent,
     type InboxSharedPostContent,
     type InboxStoryContent,
     type InboxMediaItem,
     type InboxDirectMessage,
-    type InboxDeliveryStatus,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
 
 const STATUSES_WITH_META: (InboxDeliveryStatus | null)[] = [
-    'sending',
-    'failed',
+    InboxDeliveryStatus.Sending,
+    InboxDeliveryStatus.Failed,
 ];
 
 const props = defineProps<{
     message: InboxDirectMessage;
-    platform: PlatformValue | null;
+    platform: PlatformValue;
     participantName: string;
     canRetry: boolean;
     retrying: boolean;
@@ -61,10 +61,14 @@ const emit = defineEmits<{
 
 const { avatarSrc } = useAvatarFallback();
 
-const platformValue = computed((): string => props.platform ?? '');
+const networkLabel = computed(() => getPlatformLabel(props.platform));
 const isOutbound = computed(() => isOutboundMessage(props.message));
-const isSending = computed(() => props.message.delivery_status === 'sending');
-const isFailed = computed(() => props.message.delivery_status === 'failed');
+const isSending = computed(
+    () => props.message.delivery_status === InboxDeliveryStatus.Sending,
+);
+const isFailed = computed(
+    () => props.message.delivery_status === InboxDeliveryStatus.Failed,
+);
 const isRemoved = computed(() => filled(props.message.removed_at));
 const media = computed(() => props.message.media ?? []);
 const content = computed(() => props.message.content ?? null);
@@ -126,15 +130,17 @@ const sharedVisualType = computed((): 'video' | 'image' => {
     return 'image';
 });
 const sharedVisual = computed(() => {
-    if (!sharedPost.value?.thumbnail_url || hasThumbnailFailed.value) {
+    const url = sharedPost.value?.thumbnail_url;
+
+    if (hasThumbnailFailed.value) {
         return null;
     }
 
-    return {
-        type: sharedVisualType.value,
-        url: sharedPost.value.thumbnail_url,
-        thumbnail_url: null,
-    };
+    if (!filled(url)) {
+        return null;
+    }
+
+    return { type: sharedVisualType.value, url, thumbnail_url: null };
 });
 const hasSharedPostText = computed((): boolean => {
     if (filled(sharedPost.value?.title)) {
@@ -145,7 +151,7 @@ const hasSharedPostText = computed((): boolean => {
         return true;
     }
 
-    return !sharedVisual.value;
+    return blank(sharedVisual.value);
 });
 const lightboxItems = computed(() => {
     if (sharedVisual.value) {
@@ -170,7 +176,7 @@ const hasBody = computed(() => filled(props.message.body));
 
 const bodyText = computed((): string => props.message.body ?? '');
 const isCardOnly = computed((): boolean => {
-    if (!sharedPost.value) {
+    if (blank(sharedPost.value)) {
         return false;
     }
 
@@ -210,21 +216,21 @@ const storyTestId = computed(
         `inbox-direct-message-${story.value?.type.replaceAll('_', '-')}`,
 );
 const attachmentTag = computed((): string => {
-    if (attachmentUrl.value) {
+    if (filled(attachmentUrl.value)) {
         return 'a';
     }
 
     return 'span';
 });
 const attachmentTarget = computed((): string | undefined => {
-    if (attachmentUrl.value) {
+    if (filled(attachmentUrl.value)) {
         return '_blank';
     }
 
     return undefined;
 });
 const attachmentRel = computed((): string | undefined => {
-    if (attachmentUrl.value) {
+    if (filled(attachmentUrl.value)) {
         return 'noopener noreferrer';
     }
 
@@ -317,6 +323,15 @@ const reactionsClass = computed((): string => {
 
     return 'ms-2';
 });
+const reactions = computed(() => {
+    const counts = new Map<string, number>();
+
+    for (const emoji of props.message.reactions ?? []) {
+        counts.set(emoji, (counts.get(emoji) ?? 0) + 1);
+    }
+
+    return Array.from(counts, ([emoji, count]) => ({ emoji, count }));
+});
 const hasReactions = computed(() => filled(reactions.value));
 const hasLightbox = computed(() => filled(lightboxItems.value));
 
@@ -342,20 +357,9 @@ const failureReason = (translate: Translate): string => {
     }
 
     return translate('inbox.direct_messages.failed', {
-        network: getPlatformLabel(platformValue.value),
+        network: networkLabel.value,
     });
 };
-const reactions = computed(() =>
-    Object.entries(
-        (props.message.reactions ?? []).reduce<Record<string, number>>(
-            (counts, emoji) => ({
-                ...counts,
-                [emoji]: (counts[emoji] ?? 0) + 1,
-            }),
-            {},
-        ),
-    ).map(([emoji, count]) => ({ emoji, count })),
-);
 
 const bubbleClass = computed(() => {
     if (isCardOnly.value) {
@@ -413,7 +417,7 @@ const retryMessage = (): void => {
         <div class="flex min-w-0 items-end gap-2" :class="bubbleRowClass">
             <ChannelAvatar
                 v-if="showsAvatar"
-                :platform="platformValue"
+                :platform="platform"
                 :name="participantName"
                 :src="avatarSrc(message.author.avatar_url)"
                 :size="32"
@@ -551,8 +555,7 @@ const retryMessage = (): void => {
                                 <IconExternalLink class="size-3.5 shrink-0" />
                                 {{
                                     $t('inbox.message.open_on', {
-                                        network:
-                                            getPlatformLabel(platformValue),
+                                        network: networkLabel,
                                     })
                                 }}
                             </a>

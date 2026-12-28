@@ -33,16 +33,20 @@ import {
     isReviewMessage,
 } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
-import { blank, filled } from '@/lib/helpers';
+import { blank, filled, transform } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
-import type {
-    InboxMessage,
-    InboxReviewReplyState as InboxReviewReplyStateValue,
+import {
+    InboxDeliveryStatus,
+    InboxOrigin,
+    type InboxMessage,
+    type InboxReviewMessage,
+    type InboxReviewReplyState as InboxReviewReplyStateValue,
 } from '@/types/app/inbox';
+import type { PlatformValue } from '@/types/platform';
 
 const props = defineProps<{
     message: InboxMessage;
-    platform: string;
+    platform: PlatformValue;
     connectsToNext?: boolean;
     canReply?: boolean;
     retrying?: boolean;
@@ -69,8 +73,12 @@ let copiedTimer: number | undefined;
 const platformUrl = computed(() => safeHref(props.message.platform_url));
 
 const isOutbound = computed(() => isOutboundMessage(props.message));
-const isSending = computed(() => props.message.delivery_status === 'sending');
-const isFailed = computed(() => props.message.delivery_status === 'failed');
+const isSending = computed(
+    () => props.message.delivery_status === InboxDeliveryStatus.Sending,
+);
+const isFailed = computed(
+    () => props.message.delivery_status === InboxDeliveryStatus.Failed,
+);
 
 const canRetry = computed((): boolean => {
     if (!props.canReply) {
@@ -93,15 +101,17 @@ const showsActions = computed((): boolean => {
         return false;
     }
 
-    if (platformUrl.value) {
+    if (filled(platformUrl.value)) {
         return true;
     }
 
     return canDelete.value;
 });
 
+const hasRating = computed(() => filled(props.rating));
+
 const isAnonymousReviewer = computed((): boolean => {
-    if (!props.rating) {
+    if (!hasRating.value) {
         return false;
     }
 
@@ -127,34 +137,38 @@ const messageTestId = computed((): string => {
 });
 
 const sentVia = computed((): string => {
-    if (props.message.origin === 'trypost') {
+    if (props.message.origin === InboxOrigin.TryPost) {
         return 'TryPost';
     }
 
     return networkLabel.value;
 });
 
-const rejectionReason = computed((): string | null => {
-    if (!isOutbound.value || !isReviewMessage(props.message)) {
+const reviewReply = computed((): InboxReviewMessage | null => {
+    if (!isOutbound.value) {
         return null;
     }
 
-    return props.message.rejection_reason;
-});
-
-const reviewReplyState = computed((): InboxReviewReplyStateValue | null => {
-    if (!isOutbound.value || !isReviewMessage(props.message)) {
+    if (!isReviewMessage(props.message)) {
         return null;
     }
 
-    return props.message.review_reply_state;
+    return props.message;
 });
+
+const rejectionReason = computed((): string | null =>
+    transform(reviewReply.value, (reply) => reply.rejection_reason),
+);
+
+const reviewReplyState = computed((): InboxReviewReplyStateValue | null =>
+    transform(reviewReply.value, (reply) => reply.review_reply_state),
+);
 
 const copiedAttribute = computed((): string => String(isLinkCopied.value));
 
 const bodyClass = computed(() => ({
-    'mt-1.5': Boolean(props.rating),
-    'mt-0.5': !props.rating,
+    'mt-1.5': hasRating.value,
+    'mt-0.5': !hasRating.value,
     'line-clamp-3': !isExpanded.value,
 }));
 
@@ -199,10 +213,17 @@ const failureReason = (translate: Translate): string => {
 const measureClamp = async (): Promise<void> => {
     await nextTick();
 
-    if (bodyEl.value && !isExpanded.value) {
-        isClamped.value =
-            bodyEl.value.scrollHeight > bodyEl.value.clientHeight + 1;
+    const element = bodyEl.value;
+
+    if (!filled(element)) {
+        return;
     }
+
+    if (isExpanded.value) {
+        return;
+    }
+
+    isClamped.value = element.scrollHeight > element.clientHeight + 1;
 };
 
 onMounted(measureClamp);
@@ -214,11 +235,13 @@ const toggleExpanded = (): void => {
 };
 
 const copyLink = async (): Promise<void> => {
-    if (!platformUrl.value) {
+    const url = platformUrl.value;
+
+    if (!filled(url)) {
         return;
     }
 
-    isLinkCopied.value = await copyToClipboard(platformUrl.value, undefined, {
+    isLinkCopied.value = await copyToClipboard(url, undefined, {
         showSuccessToast: false,
     });
 

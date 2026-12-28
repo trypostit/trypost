@@ -24,6 +24,7 @@ import {
     insertAtSelection,
     type CannedResponsePerson,
 } from '@/lib/app/cannedResponses';
+import { filled } from '@/lib/helpers';
 
 const props = withDefaults(
     defineProps<{
@@ -95,8 +96,20 @@ const sendText = (): void => {
     }
 };
 
+const isSendKey = (event: KeyboardEvent): boolean => {
+    if (event.key !== 'Enter') {
+        return false;
+    }
+
+    if (event.shiftKey) {
+        return false;
+    }
+
+    return !event.isComposing;
+};
+
 const handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    if (isSendKey(event)) {
         event.preventDefault();
         sendText();
 
@@ -110,10 +123,12 @@ const placeCaret = (caret: number): void => {
     nextTick(() => {
         const element = textarea.value;
 
-        if (element) {
-            element.focus();
-            element.setSelectionRange(caret, caret);
+        if (!filled(element)) {
+            return;
         }
+
+        element.focus();
+        element.setSelectionRange(caret, caret);
     });
 };
 

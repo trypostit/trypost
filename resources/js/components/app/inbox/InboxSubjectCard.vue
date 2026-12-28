@@ -22,7 +22,11 @@ import { safeHref } from '@/lib/app/safeHref';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
 import { clamp, filled } from '@/lib/helpers';
 import { isImage } from '@/lib/mediaType';
-import type { InboxPostConversation } from '@/types/app/inbox';
+import {
+    InboxConversationKind,
+    InboxOrigin,
+    type InboxPostConversation,
+} from '@/types/app/inbox';
 
 const props = defineProps<{
     conversation: InboxPostConversation;
@@ -32,7 +36,7 @@ const props = defineProps<{
 const thumbnail = computed((): string | null => {
     const first = props.conversation.subject.media?.[0];
 
-    if (!first) {
+    if (!filled(first)) {
         return null;
     }
 
@@ -49,13 +53,7 @@ const platform = computed(() => props.conversation.channel.platform);
 
 const subjectUrl = computed(() => safeHref(props.conversation.subject.url));
 
-const networkLabel = computed((): string => {
-    if (platform.value) {
-        return getPlatformLabel(platform.value);
-    }
-
-    return '';
-});
+const networkLabel = computed(() => getPlatformLabel(platform.value));
 
 const channelName = computed((): string => {
     const channel = props.conversation.channel;
@@ -74,17 +72,21 @@ const channelName = computed((): string => {
 const post = computed(() => props.conversation.post);
 
 const createdBy = computed((): { name: string; at: string } | null => {
-    if (post.value?.origin !== 'trypost') {
+    if (post.value?.origin !== InboxOrigin.TryPost) {
         return null;
     }
 
     const { created_by: name, created_at: at } = post.value;
 
-    if (filled(name) && filled(at)) {
-        return { name, at };
+    if (!filled(name)) {
+        return null;
     }
 
-    return null;
+    if (!filled(at)) {
+        return null;
+    }
+
+    return { name, at };
 });
 
 const postVisuals = computed(() => visualsOfPost(props.conversation));
@@ -105,7 +107,9 @@ const lightboxVisuals = computed(() =>
 
 const hasLightboxVisuals = computed(() => filled(lightboxVisuals.value));
 
-const isReview = computed(() => props.conversation.kind === 'review');
+const isReview = computed(
+    () => props.conversation.kind === InboxConversationKind.Review,
+);
 
 const linkedAttribute = computed((): string => String(filled(post.value)));
 
@@ -156,11 +160,17 @@ const openNestedDetails = (event: Event): void => {
 };
 
 const nestedThumbnail = computed((): string | null => {
-    if (postVisual.value && isImage(postVisual.value)) {
-        return postVisual.value.url;
+    const visual = postVisual.value;
+
+    if (!filled(visual)) {
+        return thumbnail.value;
     }
 
-    return thumbnail.value;
+    if (!isImage(visual)) {
+        return thumbnail.value;
+    }
+
+    return visual.url;
 });
 
 const setLoadingDetails = (isLoading: boolean): void => {
@@ -174,12 +184,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
         class="flex min-w-0 items-center gap-2 rounded-lg bg-muted p-2 leading-4.5"
         data-testid="inbox-subject-review"
     >
-        <PlatformLogo
-            v-if="platform"
-            :platform="platform"
-            :size="16"
-            class="rounded-md"
-        />
+        <PlatformLogo :platform="platform" :size="16" class="rounded-md" />
         <span
             class="truncate text-xs leading-4.5 font-medium text-muted-foreground"
             >{{ channelName }}</span
@@ -229,7 +234,6 @@ const setLoadingDetails = (isLoading: boolean): void => {
         <div class="min-w-0 flex-1">
             <div class="flex min-h-4.5 min-w-0 items-center gap-2">
                 <PlatformLogo
-                    v-if="platform"
                     :platform="platform"
                     :size="16"
                     class="rounded-md"
@@ -306,7 +310,6 @@ const setLoadingDetails = (isLoading: boolean): void => {
             <div class="min-w-0 flex-1">
                 <div class="flex min-w-0 items-center gap-2">
                     <ChannelAvatar
-                        v-if="platform"
                         :platform="platform"
                         :name="channelName"
                         :src="avatarSrc(conversation.channel.avatar_url)"
@@ -403,7 +406,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                         })
                     }}</span
                 >
-                <template v-else-if="platform">
+                <template v-else>
                     <InboxTooltip
                         v-if="post"
                         :label="

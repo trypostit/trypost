@@ -30,7 +30,7 @@ const media = computed(() => conversationVisuals(props.conversation));
 const thumbnail = computed((): string | null => {
     const first = media.value[0];
 
-    if (!first) {
+    if (!filled(first)) {
         return null;
     }
 
@@ -49,7 +49,15 @@ const thumbnail = computed((): string | null => {
 const videoFrame = computed((): string | null => {
     const first = media.value[0];
 
-    if (!first || thumbnail.value || !isVideo(first)) {
+    if (filled(thumbnail.value)) {
+        return null;
+    }
+
+    if (!filled(first)) {
+        return null;
+    }
+
+    if (!isVideo(first)) {
         return null;
     }
 
@@ -97,7 +105,11 @@ const logoSize = computed((): number => {
 
 /** YouTube's branding forbids changing its logo's colors, so only the other networks fade once answered. */
 const logoClass = computed((): string => {
-    if (isYouTube.value || !isAnswered.value) {
+    if (isYouTube.value) {
+        return '';
+    }
+
+    if (!isAnswered.value) {
         return '';
     }
 
@@ -106,6 +118,13 @@ const logoClass = computed((): string => {
 
 const testId = computed(
     () => `inbox-post-card-${postCardKey(props.conversation)}`,
+);
+
+const answeredPercentage = computed(() =>
+    shareOfAnswered(
+        answeredCount(props.conversation),
+        props.conversation.inbound_count,
+    ),
 );
 
 const statusLabel = computed(
@@ -126,13 +145,6 @@ const statusLabel = computed(
             },
         };
     },
-);
-
-const answeredPercentage = computed(() =>
-    shareOfAnswered(
-        answeredCount(props.conversation),
-        props.conversation.inbound_count,
-    ),
 );
 
 const cardClass = computed((): string => {
@@ -186,7 +198,6 @@ const selectCard = (): void => {
             <span class="flex min-w-0 flex-1 flex-col gap-1">
                 <span class="flex h-5 min-w-0 items-center gap-1.5">
                     <PlatformLogo
-                        v-if="conversation.channel.platform"
                         :platform="conversation.channel.platform"
                         :size="logoSize"
                         :class="logoClass"

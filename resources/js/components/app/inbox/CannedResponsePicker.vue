@@ -24,7 +24,7 @@ import {
     type CannedResponsePerson,
     fillCannedResponse,
 } from '@/lib/app/cannedResponses';
-import { blank } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import {
     index as cannedResponsesIndex,
@@ -54,7 +54,10 @@ const inserted = ref(false);
 const saveError = ref(false);
 const list = useTemplateRef<HTMLElement>('list');
 
-const form = useHttp({ name: '', content: '' });
+const form = useHttp<{ name: string; content: string }, CannedResponse>({
+    name: '',
+    content: '',
+});
 
 const filtered = computed(() =>
     filterBySearch(cannedResponses.value, search.value, (cannedResponse) => [
@@ -69,8 +72,9 @@ const hasNoResults = computed(() => blank(filtered.value));
 
 const items = (): HTMLElement[] =>
     Array.from(
-        list.value?.querySelectorAll<HTMLElement>('[data-canned-response-item]') ??
-            [],
+        list.value?.querySelectorAll<HTMLElement>(
+            '[data-canned-response-item]',
+        ) ?? [],
     );
 
 const focusFirstItem = (event: Event): void => {
@@ -139,10 +143,9 @@ const save = async (): Promise<void> => {
     saveError.value = false;
 
     try {
-        const cannedResponse = (await form.post(cannedResponsesStore.url())) as
-            CannedResponse | undefined;
+        const cannedResponse = await form.post(cannedResponsesStore.url());
 
-        if (cannedResponse) {
+        if (filled(cannedResponse)) {
             remember({
                 id: cannedResponse.id,
                 name: cannedResponse.name,
@@ -254,7 +257,10 @@ const save = async (): Promise<void> => {
                         ref="list"
                         class="-mx-1 flex max-h-64 flex-col gap-1.5 overflow-y-auto px-1 py-0.5"
                     >
-                        <li v-for="cannedResponse in filtered" :key="cannedResponse.id">
+                        <li
+                            v-for="cannedResponse in filtered"
+                            :key="cannedResponse.id"
+                        >
                             <button
                                 type="button"
                                 data-canned-response-item

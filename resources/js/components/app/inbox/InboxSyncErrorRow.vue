@@ -10,12 +10,12 @@ import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { inboxWriteOptions } from '@/lib/app/inbox/reload';
 import { store as syncChannel } from '@/routes/app/inbox/channel-sync';
-import type {
-    InboxChannel,
-    InboxSyncError,
+import {
     InboxSyncErrorCategory,
+    type InboxChannel,
+    type InboxSyncError,
 } from '@/types/app/inbox';
-import { Platform } from '@/types/platform';
+import { Platform, type PlatformValue } from '@/types/platform';
 
 const props = defineProps<{
     channel: InboxChannel;
@@ -26,21 +26,25 @@ const emit = defineEmits<{
     dismiss: [channel: InboxChannel, error: InboxSyncError];
 }>();
 
-const INSTAGRAM_PLATFORMS: string[] = [
+const INSTAGRAM_PLATFORMS: PlatformValue[] = [
     Platform.Instagram,
     Platform.InstagramFacebook,
 ];
 
 const NEXT_STEP_KEYS: Record<InboxSyncErrorCategory, string> = {
-    messages_unavailable: 'inbox.sync_error.messages_unavailable_description',
-    permission_missing: 'inbox.sync_error.permission_description',
-    failing: 'inbox.sync_error.failing_description',
+    [InboxSyncErrorCategory.MessagesUnavailable]:
+        'inbox.sync_error.messages_unavailable_description',
+    [InboxSyncErrorCategory.PermissionMissing]:
+        'inbox.sync_error.permission_description',
+    [InboxSyncErrorCategory.Failing]: 'inbox.sync_error.failing_description',
 };
 
 const MEMBER_NEXT_STEP_KEYS: Record<InboxSyncErrorCategory, string> = {
-    messages_unavailable: 'inbox.sync_error.messages_unavailable_member',
-    permission_missing: 'inbox.sync_error.permission_member',
-    failing: 'inbox.sync_error.failing_member',
+    [InboxSyncErrorCategory.MessagesUnavailable]:
+        'inbox.sync_error.messages_unavailable_member',
+    [InboxSyncErrorCategory.PermissionMissing]:
+        'inbox.sync_error.permission_member',
+    [InboxSyncErrorCategory.Failing]: 'inbox.sync_error.failing_member',
 };
 
 const { canManageAccounts, canPublishDirectly } = useWorkspaceAbilities();
@@ -51,11 +55,11 @@ const reasonKey = computed(
 );
 
 const isMessagesUnavailable = computed(
-    () => props.error.sync_error === 'messages_unavailable',
+    () => props.error.sync_error === InboxSyncErrorCategory.MessagesUnavailable,
 );
 
 const isPermissionMissing = computed(
-    () => props.error.sync_error === 'permission_missing',
+    () => props.error.sync_error === InboxSyncErrorCategory.PermissionMissing,
 );
 
 /** Instagram only shares messages once the account turns it on in the app, so the row says where. */

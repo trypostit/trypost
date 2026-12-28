@@ -50,9 +50,7 @@ const { avatarSrc } = useAvatarFallback();
 
 const isReconnectNotice = (
     notice: InboxChannelNotice,
-): notice is ReconnectNotice => {
-    return notice.type === 'reconnect';
-};
+): notice is ReconnectNotice => notice.type === 'reconnect';
 
 const singleNotice = computed((): InboxChannelNotice | null => {
     if (props.notices.length !== 1) {
@@ -107,22 +105,20 @@ const hiddenAvatarCount = computed(() => props.notices.length - MAX_AVATARS);
 
 const hasHiddenAvatars = computed(() => hiddenAvatarCount.value > 0);
 
-const singleReconnectLine = (notice: ReconnectNotice): NoticeLine => {
-    const name = inboxChannelName(notice.channel);
-
+const singleReconnectKey = (notice: ReconnectNotice): string => {
     if (!canManageAccounts.value) {
-        return {
-            key: 'inbox.notices.reconnect_one_member',
-            count: 1,
-            replacements: { name },
-        };
+        return 'inbox.notices.reconnect_one_member';
     }
 
-    return {
-        key: reconnectLineKey(notice.channel, notice.reason),
-        count: 1,
-        replacements: { name },
-    };
+    return reconnectLineKey(notice.channel, notice.reason);
+};
+
+const singleNoticeKey = (notice: InboxChannelNotice): string => {
+    if (isReconnectNotice(notice)) {
+        return singleReconnectKey(notice);
+    }
+
+    return syncErrorTitleKey(notice.error, props.tab);
 };
 
 const manyKey = (): string => {
@@ -150,12 +146,8 @@ const line = computed((): NoticeLine => {
         };
     }
 
-    if (isReconnectNotice(notice)) {
-        return singleReconnectLine(notice);
-    }
-
     return {
-        key: syncErrorTitleKey(notice.error, props.tab),
+        key: singleNoticeKey(notice),
         count: 1,
         replacements: { name: inboxChannelName(notice.channel) },
     };

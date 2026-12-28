@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
 import { filled } from '@/lib/helpers';
-import type { InboxTab } from '@/types/app/inbox';
+import { InboxResolveScope, InboxTab } from '@/types/app/inbox';
 
 const props = withDefaults(
     defineProps<{
@@ -20,27 +20,27 @@ const props = withDefaults(
         conversationId: string | null;
         tab?: InboxTab;
     }>(),
-    { tab: 'comments' },
+    { tab: InboxTab.Comments },
 );
 
 const { resolveMany } = useInboxResolutions();
 
-const isMentions = computed(() => props.tab === 'mentions');
+const isMentions = computed(() => props.tab === InboxTab.Mentions);
 
 const LABEL_KEYS: Record<InboxTab, string> = {
-    comments: 'label',
-    mentions: 'mentions_label',
-    messages: 'messages_label',
+    [InboxTab.Comments]: 'label',
+    [InboxTab.Mentions]: 'mentions_label',
+    [InboxTab.Messages]: 'messages_label',
 };
 const ALL_KEYS: Record<InboxTab, string> = {
-    comments: 'all',
-    mentions: 'mentions_all',
-    messages: 'messages_all',
+    [InboxTab.Comments]: 'all',
+    [InboxTab.Mentions]: 'mentions_all',
+    [InboxTab.Messages]: 'messages_all',
 };
 const OLDER_KEYS: Record<InboxTab, string> = {
-    comments: 'older',
-    mentions: 'mentions_older',
-    messages: 'messages_older',
+    [InboxTab.Comments]: 'older',
+    [InboxTab.Mentions]: 'mentions_older',
+    [InboxTab.Messages]: 'messages_older',
 };
 
 const labelKey = computed(() => LABEL_KEYS[props.tab]);
@@ -50,7 +50,7 @@ const allKey = computed(() => ALL_KEYS[props.tab]);
 const olderKey = computed(() => OLDER_KEYS[props.tab]);
 
 const conversationKey = computed((): string => {
-    if (props.tab === 'messages') {
+    if (props.tab === InboxTab.Messages) {
         return 'messages_conversation';
     }
 
@@ -66,16 +66,24 @@ const canResolveConversation = computed((): boolean => {
 });
 
 const resolveAll = (): void => {
-    resolveMany('all', { channelIds: props.channelIds, tab: props.tab });
+    resolveMany(InboxResolveScope.All, {
+        channelIds: props.channelIds,
+        tab: props.tab,
+    });
 };
 
 const resolveOlder = (): void => {
-    resolveMany('older', { channelIds: props.channelIds, tab: props.tab });
+    resolveMany(InboxResolveScope.Older, {
+        channelIds: props.channelIds,
+        tab: props.tab,
+    });
 };
 
 const resolveConversation = (): void => {
-    if (props.conversationId) {
-        resolveMany('conversation', { conversationId: props.conversationId });
+    if (filled(props.conversationId)) {
+        resolveMany(InboxResolveScope.Conversation, {
+            conversationId: props.conversationId,
+        });
     }
 };
 </script>

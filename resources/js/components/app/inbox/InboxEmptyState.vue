@@ -7,7 +7,7 @@ import InboxListeningIllustration from '@/components/app/inbox/InboxListeningIll
 import { Button } from '@/components/ui/button';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
-import type { InboxTab } from '@/types/app/inbox';
+import { InboxTab } from '@/types/app/inbox';
 
 const props = withDefaults(
     defineProps<{
@@ -15,7 +15,7 @@ const props = withDefaults(
         tab?: InboxTab;
         resettable?: boolean;
     }>(),
-    { tab: 'comments', resettable: false },
+    { tab: InboxTab.Comments, resettable: false },
 );
 
 const emit = defineEmits<{
@@ -30,27 +30,27 @@ const { canManageAccounts } = useWorkspaceAbilities();
 const { open: openConnectDialog } = useConnectChannelDialog();
 
 const FILTERED_TITLE_KEYS: Record<InboxTab, string> = {
-    comments: 'inbox.empty.filtered_title',
-    mentions: 'inbox.mentions.filtered_title',
-    messages: 'inbox.direct_messages.filtered_title',
+    [InboxTab.Comments]: 'inbox.empty.filtered_title',
+    [InboxTab.Mentions]: 'inbox.mentions.filtered_title',
+    [InboxTab.Messages]: 'inbox.direct_messages.filtered_title',
 };
 
 const TITLE_KEYS: Record<InboxTab, string> = {
-    comments: 'inbox.empty.title',
-    mentions: 'inbox.empty.mentions_title',
-    messages: 'inbox.empty.messages_title',
+    [InboxTab.Comments]: 'inbox.empty.title',
+    [InboxTab.Mentions]: 'inbox.empty.mentions_title',
+    [InboxTab.Messages]: 'inbox.empty.messages_title',
 };
 
 const DESCRIPTION_KEYS: Record<InboxTab, string> = {
-    comments: 'inbox.empty.description',
-    mentions: 'inbox.empty.mentions_description',
-    messages: 'inbox.empty.messages_description',
+    [InboxTab.Comments]: 'inbox.empty.description',
+    [InboxTab.Mentions]: 'inbox.empty.mentions_description',
+    [InboxTab.Messages]: 'inbox.empty.messages_description',
 };
 
 const MEMBER_DESCRIPTION_KEYS: Record<InboxTab, string> = {
-    comments: 'inbox.empty.member_description',
-    mentions: 'inbox.empty.mentions_member_description',
-    messages: 'inbox.empty.messages_member_description',
+    [InboxTab.Comments]: 'inbox.empty.member_description',
+    [InboxTab.Mentions]: 'inbox.empty.mentions_member_description',
+    [InboxTab.Messages]: 'inbox.empty.messages_member_description',
 };
 
 const filteredTitleKey = computed((): string => FILTERED_TITLE_KEYS[props.tab]);

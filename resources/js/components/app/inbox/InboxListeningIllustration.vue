@@ -5,16 +5,16 @@ import { computed } from 'vue';
 import InboxCommentsIllustration from '@/components/app/inbox/InboxCommentsIllustration.vue';
 import InboxMentionsIllustration from '@/components/app/inbox/InboxMentionsIllustration.vue';
 import InboxMessagesIllustration from '@/components/app/inbox/InboxMessagesIllustration.vue';
-import type { InboxTab } from '@/types/app/inbox';
+import { InboxTab } from '@/types/app/inbox';
 
 const props = defineProps<{
     tab: InboxTab;
 }>();
 
 const ILLUSTRATIONS: Record<InboxTab, Component> = {
-    comments: InboxCommentsIllustration,
-    mentions: InboxMentionsIllustration,
-    messages: InboxMessagesIllustration,
+    [InboxTab.Comments]: InboxCommentsIllustration,
+    [InboxTab.Mentions]: InboxMentionsIllustration,
+    [InboxTab.Messages]: InboxMessagesIllustration,
 };
 
 const illustration = computed((): Component => ILLUSTRATIONS[props.tab]);

@@ -23,15 +23,16 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { DEFAULT_INBOX_FILTERS } from '@/lib/app/inbox/filters';
 import { blank, filled } from '@/lib/helpers';
 import { formatNumberCompact } from '@/lib/utils';
-import type {
-    InboxChannel,
+import { channelName } from '@/types/app/channel';
+import {
     InboxDateRange,
-    InboxFilterChannel,
-    InboxFilters,
     InboxSort,
     InboxStatusFilter,
     InboxTab,
-    InboxVisibleTab,
+    type InboxChannel,
+    type InboxFilterChannel,
+    type InboxFilters,
+    type InboxVisibleTab,
 } from '@/types/app/inbox';
 import type { MultiSelectDisabledReason } from '@/types/multi-select';
 
@@ -47,36 +48,55 @@ const emit = defineEmits<{
     change: [filters: InboxFilters];
 }>();
 
-const STATUSES: InboxStatusFilter[] = [
-    'all',
-    'unanswered',
-    'answered',
-    'resolved',
-];
-const SORTS: InboxSort[] = ['unanswered_first', 'newest', 'oldest'];
-const RANGES: InboxDateRange[] = ['7d', '30d', '6m', '12m'];
+const STATUSES = Object.values(InboxStatusFilter);
+const SORTS = Object.values(InboxSort);
+const RANGES = Object.values(InboxDateRange);
 
 const STATUS_LABEL_KEYS: Record<InboxTab, string> = {
-    comments: 'inbox.filters.status_label',
-    mentions: 'inbox.filters.status_label_mentions',
-    messages: 'inbox.filters.status_label_messages',
+    [InboxTab.Comments]: 'inbox.filters.status_label',
+    [InboxTab.Mentions]: 'inbox.filters.status_label_mentions',
+    [InboxTab.Messages]: 'inbox.filters.status_label_messages',
 };
 
 const TAB_COUNT_KEYS: Record<InboxTab, string> = {
-    comments: 'inbox.posts.open',
-    mentions: 'inbox.mentions.open_count',
-    messages: 'inbox.direct_messages.open_count',
+    [InboxTab.Comments]: 'inbox.posts.open',
+    [InboxTab.Mentions]: 'inbox.mentions.open_count',
+    [InboxTab.Messages]: 'inbox.direct_messages.open_count',
 };
 
 const activeTab = computed((): InboxVisibleTab => {
     const openTab = props.tabs.find((item) => item.tab === props.filters.tab);
 
-    if (openTab) {
+    if (filled(openTab)) {
         return openTab;
     }
 
     return props.tabs[0];
 });
+
+type ReasonKeys = { unsupported: string; reconnect: string };
+
+const TAB_REASON_KEYS: Partial<Record<InboxTab, ReasonKeys>> = {
+    [InboxTab.Mentions]: {
+        unsupported: 'inbox.mentions.unsupported_channel',
+        reconnect: 'inbox.mentions.reconnect_channel',
+    },
+    [InboxTab.Messages]: {
+        unsupported: 'inbox.direct_messages.unsupported_channel',
+        reconnect: 'inbox.direct_messages.reconnect_channel',
+    },
+};
+
+const tabAccessOf = (
+    tab: InboxTab,
+    channel: InboxChannel,
+): { has_access: boolean } | null => {
+    if (tab === InboxTab.Mentions) {
+        return channel.mentions;
+    }
+
+    return channel.direct_messages;
+};
 
 /**
  * On Mentions and Messages, a channel whose network has no such tab, or that
@@ -87,39 +107,26 @@ const reasonFor = (
     tab: InboxTab,
     channel: InboxChannel,
 ): MultiSelectDisabledReason | null => {
-    const network = { network: getPlatformLabel(channel.platform) };
+    const keys = TAB_REASON_KEYS[tab];
 
-    if (tab === 'mentions') {
-        if (!filled(channel.mentions)) {
-            return {
-                key: 'inbox.mentions.unsupported_channel',
-                params: network,
-            };
-        }
-
-        if (channel.mentions.has_access) {
-            return null;
-        }
-
-        return { key: 'inbox.mentions.reconnect_channel' };
+    if (!filled(keys)) {
+        return null;
     }
 
-    if (tab === 'messages') {
-        if (!filled(channel.direct_messages)) {
-            return {
-                key: 'inbox.direct_messages.unsupported_channel',
-                params: network,
-            };
-        }
+    const access = tabAccessOf(tab, channel);
 
-        if (channel.direct_messages.has_access) {
-            return null;
-        }
-
-        return { key: 'inbox.direct_messages.reconnect_channel' };
+    if (!filled(access)) {
+        return {
+            key: keys.unsupported,
+            params: { network: getPlatformLabel(channel.platform) },
+        };
     }
 
-    return null;
+    if (access.has_access) {
+        return null;
+    }
+
+    return { key: keys.reconnect };
 };
 
 const NO_INBOX_REASON: MultiSelectDisabledReason = {
@@ -143,19 +150,11 @@ const unavailableReasonFor = (
     return reasonFor(props.filters.tab, inboxChannel);
 };
 
-const channelLabel = (channel: InboxFilterChannel): string => {
-    if (filled(channel.display_name)) {
-        return channel.display_name;
-    }
-
-    return channel.username;
-};
-
 const channelOptions = computed(() =>
     props.filterChannels.map((channel) => ({
         id: channel.id,
         platform: channel.platform,
-        display_label: channelLabel(channel),
+        display_label: channelName(channel),
         username: channel.username,
         avatar_url: channel.avatar_url,
         status: channel.status,
@@ -227,6 +226,8 @@ const resetFilters = (): void => {
     });
 };
 
+const isTabSheetOpen = ref<boolean>(false);
+
 const selectTab = (tab: InboxTab): void => {
     isTabSheetOpen.value = false;
 
@@ -236,8 +237,6 @@ const selectTab = (tab: InboxTab): void => {
 
     change({ tab, channels: channelsUsableOn(tab) });
 };
-
-const isTabSheetOpen = ref<boolean>(false);
 
 const isActiveTab = (item: InboxVisibleTab): boolean =>
     item.tab === activeTab.value.tab;
@@ -259,7 +258,7 @@ const tabClass = (item: InboxVisibleTab): string => {
 };
 
 const tabCountTestId = (item: InboxVisibleTab): string => {
-    if (item.tab === 'comments') {
+    if (item.tab === InboxTab.Comments) {
         return 'inbox-comments-count';
     }
 

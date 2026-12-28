@@ -8,13 +8,12 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import { filled } from '@/lib/helpers';
 import { channelName } from '@/types/app/channel';
-import type {
-    InboxChannel,
-    InboxScore,
-    InboxScored,
+import {
     InboxScoreLevel,
+    type InboxChannel,
+    type InboxScore,
+    type InboxScored,
 } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -26,11 +25,11 @@ const props = defineProps<{
 type Tone = 'low' | 'medium' | 'high';
 
 const LEVEL_TONES: Record<InboxScoreLevel, Tone> = {
-    getting_started: 'low',
-    finding_your_voice: 'medium',
-    replying_regularly: 'medium',
-    conversing_consistently: 'high',
-    community_champion: 'high',
+    [InboxScoreLevel.GettingStarted]: 'low',
+    [InboxScoreLevel.FindingYourVoice]: 'medium',
+    [InboxScoreLevel.ReplyingRegularly]: 'medium',
+    [InboxScoreLevel.ConversingConsistently]: 'high',
+    [InboxScoreLevel.CommunityChampion]: 'high',
 };
 
 const TONE_STROKE_CLASSES: Record<Tone, string> = {
@@ -38,6 +37,8 @@ const TONE_STROKE_CLASSES: Record<Tone, string> = {
     medium: 'stroke-primary',
     high: 'stroke-success',
 };
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const selectedChannel = computed((): InboxChannel | null => {
     if (props.channelIds.length !== 1) {
@@ -62,16 +63,16 @@ const scopeTitle = (translate: Translate): string => {
     return translate('inbox.score.title_all');
 };
 
-type Translate = (key: string, replacements?: Record<string, string>) => string;
-
 const EMPTY_VALUE = '—';
 
 const scored = computed((): InboxScored | null => {
-    if (!filled(props.score.score)) {
+    const score = props.score;
+
+    if (score.score === null) {
         return null;
     }
 
-    return props.score as InboxScored;
+    return score;
 });
 
 const displayedValue = computed((): string => {
@@ -95,9 +96,6 @@ const scoreLabel = (translate: Translate): string =>
 
 const windowLabel = (translate: Translate): string =>
     translate(`inbox.filters.range.${props.score.range}`);
-
-const emptyMessage = (translate: Translate): string =>
-    translate('inbox.score.empty');
 
 const pieStrokeClass = computed((): string => {
     if (!scored.value) {
@@ -163,7 +161,7 @@ const pieStrokeClass = computed((): string => {
                 class="border-t border-border px-4 py-3 text-sm text-muted-foreground"
                 data-testid="inbox-score-empty"
             >
-                {{ emptyMessage($t) }}
+                {{ $t('inbox.score.empty') }}
             </p>
         </PopoverContent>
     </Popover>

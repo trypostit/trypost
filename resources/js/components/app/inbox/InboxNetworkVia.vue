@@ -3,11 +3,11 @@ import { computed } from 'vue';
 
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { Platform } from '@/types/platform';
+import { Platform, type PlatformValue } from '@/types/platform';
 
 const props = defineProps<{
     label: string;
-    platform: string;
+    platform: PlatformValue;
 }>();
 
 const showsNetworkName = computed(() => props.platform !== Platform.X);

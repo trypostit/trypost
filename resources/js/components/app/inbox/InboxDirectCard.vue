@@ -25,7 +25,7 @@ const emit = defineEmits<{
 
 const { avatarSrc } = useAvatarFallback();
 
-const platform = computed(() => props.conversation.channel.platform ?? '');
+const platform = computed(() => props.conversation.channel.platform);
 
 const participantName = computed((): string => {
     const participant = props.conversation.participant;
@@ -50,15 +50,22 @@ const isOwnLastMessage = computed(() =>
 );
 
 /** An unsent message never shows what it said, and a lone link is named instead. */
-const previewBody = computed(() => {
+const previewBody = computed((): string | null => {
     const message = lastMessage.value;
 
-    if (
-        !message ||
-        blank(message.body) ||
-        message.removed_at ||
-        isOnlyLink(message.body)
-    ) {
+    if (!filled(message)) {
+        return null;
+    }
+
+    if (blank(message.body)) {
+        return null;
+    }
+
+    if (filled(message.removed_at)) {
+        return null;
+    }
+
+    if (isOnlyLink(message.body)) {
         return null;
     }
 
@@ -66,7 +73,7 @@ const previewBody = computed(() => {
 });
 
 const previewKey = computed((): string => {
-    if (lastMessage.value) {
+    if (filled(lastMessage.value)) {
         return directMessagePreviewKey(
             lastMessage.value,
             props.conversation.channel.platform,

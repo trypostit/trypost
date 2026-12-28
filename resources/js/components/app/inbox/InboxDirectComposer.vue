@@ -10,7 +10,8 @@ import { useInboxDirectMessages } from '@/composables/app/inbox/useInboxDirectMe
 import { useInboxTextLength } from '@/composables/app/inbox/useInboxTextLength';
 import { useXSendBalance } from '@/composables/app/useXSendBalance';
 import { isBlankText } from '@/lib/app/characters';
-import { filled } from '@/lib/helpers';
+import { blank, filled, transform } from '@/lib/helpers';
+import { channelName as nameOfChannel } from '@/types/app/channel';
 import type {
     InboxChannel,
     InboxChannelDirectMessages,
@@ -38,14 +39,15 @@ const { avatarSrc } = useAvatarFallback();
 const prefill = computed((): string => {
     const username = props.conversation.participant.username;
 
-    if (
-        props.conversation.channel.platform === Platform.Mastodon &&
-        filled(username)
-    ) {
-        return `@${username} `;
+    if (props.conversation.channel.platform !== Platform.Mastodon) {
+        return '';
     }
 
-    return '';
+    if (blank(username)) {
+        return '';
+    }
+
+    return `@${username} `;
 });
 
 const text = computed({
@@ -91,17 +93,9 @@ const isInvalid = computed((): boolean => {
 
     return isTooLong.value;
 });
-const channelName = computed((): string => {
-    if (!filled(props.channel)) {
-        return '';
-    }
-
-    if (filled(props.channel.display_name)) {
-        return props.channel.display_name;
-    }
-
-    return props.channel.username;
-});
+const channelName = computed((): string =>
+    transform(props.channel, nameOfChannel, ''),
+);
 
 const messageCostMicros = (prices: XPublishPrices): number => {
     if (props.conversation.channel.platform !== Platform.X) {

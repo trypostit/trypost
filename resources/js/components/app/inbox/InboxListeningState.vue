@@ -5,7 +5,11 @@ import EmptyState from '@/components/app/EmptyState.vue';
 import InboxListeningIllustration from '@/components/app/inbox/InboxListeningIllustration.vue';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { blank, filled } from '@/lib/helpers';
-import type { InboxChannel, InboxTab } from '@/types/app/inbox';
+import {
+    InboxConversationKind,
+    InboxTab,
+    type InboxChannel,
+} from '@/types/app/inbox';
 
 const props = defineProps<{
     channels: InboxChannel[];
@@ -16,15 +20,15 @@ const props = defineProps<{
 type CopyKeys = { title: string; description: string };
 
 const LISTENING_KEYS: Record<InboxTab, CopyKeys> = {
-    comments: {
+    [InboxTab.Comments]: {
         title: 'inbox.listening.title',
         description: 'inbox.listening.description',
     },
-    mentions: {
+    [InboxTab.Mentions]: {
         title: 'inbox.mentions.listening_title',
         description: 'inbox.mentions.listening_description',
     },
-    messages: {
+    [InboxTab.Messages]: {
         title: 'inbox.direct_messages.listening_title',
         description: 'inbox.direct_messages.listening_description',
     },
@@ -36,9 +40,9 @@ const REVIEW_KEYS: CopyKeys = {
 };
 
 const RECONNECT_TITLE_KEYS: Record<InboxTab, string> = {
-    comments: 'inbox.listening.waiting_title',
-    mentions: 'inbox.mentions.waiting_title',
-    messages: 'inbox.direct_messages.waiting_title',
+    [InboxTab.Comments]: 'inbox.listening.waiting_title',
+    [InboxTab.Mentions]: 'inbox.mentions.waiting_title',
+    [InboxTab.Messages]: 'inbox.direct_messages.waiting_title',
 };
 
 const REVIEW_RECONNECT_TITLE_KEY = 'inbox.listening.reviews_waiting_title';
@@ -46,15 +50,15 @@ const REVIEW_RECONNECT_TITLE_KEY = 'inbox.listening.reviews_waiting_title';
 const { canManageAccounts } = useWorkspaceAbilities();
 
 const hasOnlyReviews = (channel: InboxChannel): boolean => {
-    if (!channel.kinds.includes('review')) {
+    if (!channel.kinds.includes(InboxConversationKind.Review)) {
         return false;
     }
 
-    return !channel.kinds.includes('comment');
+    return !channel.kinds.includes(InboxConversationKind.Comment);
 };
 
 const isReviewsOnly = computed((): boolean => {
-    if (props.tab !== 'comments') {
+    if (props.tab !== InboxTab.Comments) {
         return false;
     }
 
@@ -82,11 +86,11 @@ const listensForMessages = (channel: InboxChannel): boolean => {
 };
 
 const listensForTab = (channel: InboxChannel): boolean => {
-    if (props.tab === 'mentions') {
+    if (props.tab === InboxTab.Mentions) {
         return listensForMentions(channel);
     }
 
-    if (props.tab === 'messages') {
+    if (props.tab === InboxTab.Messages) {
         return listensForMessages(channel);
     }
 

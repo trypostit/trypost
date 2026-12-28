@@ -11,11 +11,12 @@ import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { threadFromTree } from '@/lib/app/inbox/threads';
 import { filled } from '@/lib/helpers';
-import type {
-    InboxChannel,
+import {
+    InboxConversationKind,
     InboxFeedMode,
-    InboxMessage,
-    InboxThreadConversation,
+    type InboxChannel,
+    type InboxMessage,
+    type InboxThreadConversation,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
 
@@ -29,7 +30,7 @@ const props = defineProps<{
     platform: PlatformValue | null;
 }>();
 
-const isMentions = computed(() => props.mode === 'mentions');
+const isMentions = computed(() => props.mode === InboxFeedMode.Mentions);
 
 const threads = computed(() => props.messages.map(threadFromTree));
 
@@ -50,7 +51,7 @@ const conversationOf = (
         return null;
     }
 
-    if (conversation.kind === 'direct_message') {
+    if (conversation.kind === InboxConversationKind.DirectMessage) {
         return null;
     }
 

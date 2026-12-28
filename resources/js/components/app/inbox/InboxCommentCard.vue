@@ -38,14 +38,16 @@ import {
     type InboxCommentThread,
 } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
-import { filled } from '@/lib/helpers';
+import { filled, transform } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
 import { destroy as destroyReply } from '@/routes/app/inbox/replies';
-import type {
-    InboxChannel,
+import {
     InboxConversationKind,
-    InboxMessage,
-    InboxThreadConversation,
+    InboxReviewReplyState,
+    type InboxChannel,
+    type InboxMessage,
+    type InboxReviewMessage,
+    type InboxThreadConversation,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
 
@@ -94,18 +96,18 @@ const rootUrl = computed(() => safeHref(root.value.platform_url));
 const { avatarSrc } = useAvatarFallback();
 
 const isResolved = computed(() => filled(root.value.resolved_at));
-const isReview = computed(() => props.conversation?.kind === 'review');
-
 const kindKey = computed((): InboxConversationKind => {
     if (!filled(props.conversation)) {
-        return 'comment';
+        return InboxConversationKind.Comment;
     }
 
     return props.conversation.kind;
 });
 
+const isReview = computed(() => kindKey.value === InboxConversationKind.Review);
+
 const ratingFor = (message: InboxMessage): number | null => {
-    if (props.conversation?.kind !== 'review') {
+    if (props.conversation?.kind !== InboxConversationKind.Review) {
         return null;
     }
 
@@ -124,20 +126,36 @@ const subjectConversation = computed((): InboxThreadConversation | null => {
     return props.conversation;
 });
 
+const reviewReplyOf = (message: InboxMessage): InboxReviewMessage | null => {
+    if (!isOutbound(message)) {
+        return null;
+    }
+
+    if (!isReviewMessage(message)) {
+        return null;
+    }
+
+    return message;
+};
+
 const isRejectedReply = (message: InboxMessage): boolean => {
-    if (!isOutbound(message) || !isReviewMessage(message)) {
+    const reply = reviewReplyOf(message);
+
+    if (!filled(reply)) {
         return false;
     }
 
-    return message.review_reply_state === 'rejected';
+    return reply.review_reply_state === InboxReviewReplyState.Rejected;
 };
 
 const isStandingReply = (message: InboxMessage): boolean => {
-    if (!isOutbound(message) || !isReviewMessage(message)) {
+    const reply = reviewReplyOf(message);
+
+    if (!filled(reply)) {
         return false;
     }
 
-    return message.review_reply_state !== 'rejected';
+    return reply.review_reply_state !== InboxReviewReplyState.Rejected;
 };
 
 const replacesReply = computed((): boolean => {
@@ -153,16 +171,15 @@ const rejectedReplyText = computed((): string | null => {
         return null;
     }
 
-    return (
-        [...props.thread.messages].reverse().find(isRejectedReply)?.body ?? null
+    return transform(
+        props.thread.messages.findLast(isRejectedReply),
+        (reply) => reply.body,
     );
 });
 
 const failedReply = computed(
     () =>
-        [...props.thread.messages]
-            .reverse()
-            .find((message) => message.can_retry) ?? null,
+        props.thread.messages.findLast((message) => message.can_retry) ?? null,
 );
 
 const replyTarget = computed(
@@ -209,9 +226,9 @@ const cardTabindex = computed((): number | undefined => {
     return undefined;
 });
 
-const cardLabel = (
-    translate: (key: string, replacements?: Record<string, string>) => string,
-): string =>
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+
+const cardLabel = (translate: Translate): string =>
     translate('inbox.message.card_label', {
         name: inboxAuthorName(props.thread.root, props.platform),
     });
@@ -241,12 +258,16 @@ const connectsToNext = (index: number): boolean =>
 
 const isRoot = (message: InboxMessage): boolean => message.id === root.value.id;
 
-const refusesReply = computed(() => {
+const refusesReply = computed((): boolean => {
     if (!props.canReply) {
         return false;
     }
 
-    return replyTarget.value?.accepts_replies === false;
+    if (!filled(replyTarget.value)) {
+        return false;
+    }
+
+    return !replyTarget.value.accepts_replies;
 });
 
 /** Clicking our own reply aims the reply box at the comment it answered. */
@@ -266,7 +287,7 @@ const answeredMessage = (message: InboxMessage): InboxMessage | null => {
         isParentComment(candidate, message),
     );
 
-    if (parent) {
+    if (filled(parent)) {
         return parent;
     }
 
@@ -292,7 +313,7 @@ const chooseReplyTarget = (message: InboxMessage): void => {
 
     const target = replyTargetOf(message);
 
-    if (target) {
+    if (filled(target)) {
         emit('select-reply-target', target);
     }
 };
@@ -306,7 +327,7 @@ const retryReply = (message: InboxMessage): void => {
 };
 
 const retryFailedReply = (): void => {
-    if (failedReply.value) {
+    if (filled(failedReply.value)) {
         retryReply(failedReply.value);
     }
 };
@@ -323,7 +344,7 @@ const toggleResolvedState = (): void => {
 };
 
 const copyLink = (): void => {
-    if (rootUrl.value) {
+    if (filled(rootUrl.value)) {
         copyToClipboard(rootUrl.value);
     }
 };
