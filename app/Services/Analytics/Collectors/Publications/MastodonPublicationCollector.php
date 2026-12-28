@@ -10,6 +10,7 @@ use App\Enums\Analytics\PublicationContentType;
 use App\Models\SocialAccount;
 use App\Services\Social\Mastodon\MastodonApi;
 use App\Support\Social\MastodonPoll;
+use App\Support\Social\MastodonStatusText;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 
@@ -64,7 +65,7 @@ class MastodonPublicationCollector extends AbstractPublicationHistoryCollector
                 contentType: $this->contentType($row, $attachments),
                 providerContentType: data_get($attachments, '0.type') ?: (data_get($row, 'poll') ? 'poll' : 'status'),
                 permalink: data_get($row, 'url'),
-                excerpt: $this->plainText((string) data_get($row, 'content', '')),
+                excerpt: MastodonStatusText::withoutLineBreaks((string) data_get($row, 'content', '')),
                 previewMetadata: filled($thumbnail) ? ['thumbnail_url' => $thumbnail] : null,
                 providerMetadata: [
                     'visibility' => data_get($row, 'visibility'),
@@ -124,10 +125,5 @@ class MastodonPublicationCollector extends AbstractPublicationHistoryCollector
         $lastId = data_get($rows, (count($rows) - 1).'.id');
 
         return is_scalar($lastId) && (string) $lastId !== '' ? (string) $lastId : null;
-    }
-
-    private function plainText(string $html): string
-    {
-        return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5));
     }
 }

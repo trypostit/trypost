@@ -36,12 +36,12 @@ use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\FailedReads;
 use App\Support\Inbox\MastodonContextBudget;
 use App\Support\Inbox\NetworkTime;
+use App\Support\Social\MastodonStatusText;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -474,7 +474,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsDire
     /** @param array<string, mixed> $status */
     private function mentionToMessage(array $status, ?string $parentId, MessageDirection $direction): IncomingMessage
     {
-        $text = $this->plainText((string) data_get($status, 'content'));
+        $text = MastodonStatusText::withLineBreaks((string) data_get($status, 'content'));
         $media = $this->media((array) data_get($status, 'media_attachments', []));
         $createdAt = CarbonImmutable::parse((string) data_get($status, 'created_at'));
         $url = data_get($status, 'url') ?? data_get($status, 'uri');
@@ -738,7 +738,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsDire
             authorName: data_get($status, 'account.display_name') ?: data_get($status, 'account.acct'),
             authorUsername: data_get($status, 'account.acct'),
             authorAvatarUrl: data_get($status, 'account.avatar'),
-            body: $this->plainText((string) data_get($status, 'content')),
+            body: MastodonStatusText::withLineBreaks((string) data_get($status, 'content')),
             media: $this->media((array) data_get($status, 'media_attachments', [])),
             platformUrl: data_get($status, 'url') ?? data_get($status, 'uri'),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($status, 'created_at')),
@@ -930,7 +930,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsDire
     {
         return IncomingSubject::channelPost(
             platformId: (string) data_get($root, 'id'),
-            text: $this->plainText((string) data_get($root, 'content')),
+            text: MastodonStatusText::withLineBreaks((string) data_get($root, 'content')),
             media: $this->media((array) data_get($root, 'media_attachments', [])),
             url: data_get($root, 'url') ?? data_get($root, 'uri'),
             publishedAt: CarbonImmutable::parse((string) data_get($root, 'created_at')),
@@ -954,7 +954,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsDire
             authorName: data_get($status, 'account.display_name') ?: data_get($status, 'account.username'),
             authorUsername: data_get($status, 'account.acct'),
             authorAvatarUrl: data_get($status, 'account.avatar'),
-            body: $this->plainText((string) data_get($status, 'content')),
+            body: MastodonStatusText::withLineBreaks((string) data_get($status, 'content')),
             media: $this->media((array) data_get($status, 'media_attachments', [])),
             platformUrl: data_get($status, 'url') ?? data_get($status, 'uri'),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($status, 'created_at')),
@@ -977,13 +977,6 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsDire
             ))
             ->values()
             ->all();
-    }
-
-    private function plainText(string $html): string
-    {
-        $text = preg_replace(['/<br\s*\/?>/i', '/<\/p>\s*<p>/i'], ["\n", "\n\n"], $html) ?? $html;
-
-        return trim(html_entity_decode(Str::of($text)->stripTags()->toString(), ENT_QUOTES | ENT_HTML5));
     }
 
     /** @param  list<IncomingMessage>  $messages */
