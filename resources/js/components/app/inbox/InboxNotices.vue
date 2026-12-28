@@ -16,7 +16,8 @@ import { useInboxReconnect } from '@/composables/app/inbox/useInboxReconnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { inboxChannelName } from '@/lib/app/inbox/channels';
 import { reconnectLineKey, syncErrorTitleKey } from '@/lib/app/inbox/notices';
-import { filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
+import { channelName } from '@/types/app/channel';
 import type {
     InboxChannel,
     InboxChannelNotice,
@@ -64,7 +65,7 @@ const singleNotice = computed((): InboxChannelNotice | null => {
 const singleReconnect = computed((): ReconnectNotice | null => {
     const notice = singleNotice.value;
 
-    if (notice === null) {
+    if (!filled(notice)) {
         return null;
     }
 
@@ -81,20 +82,14 @@ const inlineReconnectChannel = computed((): InboxChannel | null => {
         return null;
     }
 
-    if (singleReconnect.value === null) {
+    if (!filled(singleReconnect.value)) {
         return null;
     }
 
     return singleReconnect.value.channel;
 });
 
-const showsChannelsLink = computed((): boolean => {
-    if (singleReconnect.value === null) {
-        return true;
-    }
-
-    return false;
-});
+const showsChannelsLink = computed(() => blank(singleReconnect.value));
 
 const linkKey = computed((): string => {
     if (props.notices.length === 1) {
@@ -145,7 +140,7 @@ const manyKey = (): string => {
 const line = computed((): NoticeLine => {
     const notice = singleNotice.value;
 
-    if (notice === null) {
+    if (!filled(notice)) {
         const count = props.notices.length;
 
         return {
@@ -166,16 +161,8 @@ const line = computed((): NoticeLine => {
     };
 });
 
-const avatarName = (channel: InboxChannel): string => {
-    if (filled(channel.display_name)) {
-        return channel.display_name;
-    }
-
-    return channel.username;
-};
-
 const reconnectSingleChannel = (): void => {
-    if (inlineReconnectChannel.value === null) {
+    if (!filled(inlineReconnectChannel.value)) {
         return;
     }
 
@@ -202,7 +189,7 @@ const dismiss = (channel: InboxChannel, error: InboxSyncError): void => {
                 v-for="notice in avatarNotices"
                 :key="notice.channel.id"
                 :platform="notice.channel.platform"
-                :name="avatarName(notice.channel)"
+                :name="channelName(notice.channel)"
                 :src="avatarSrc(notice.channel.avatar_url)"
                 :size="20"
                 shape="round"

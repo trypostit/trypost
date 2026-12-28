@@ -12,6 +12,8 @@ use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use Illuminate\Support\Uri;
 
 beforeEach(function () {
     Queue::fake();
@@ -53,7 +55,13 @@ test('one channel to reconnect is one line with its reconnect link', function ()
 });
 
 test('several channels to reconnect are counted on one line and listed with their reconnect in See channels', function () {
-    $channels = expiredInboxChannels($this->conversation, 3);
+    $channels = expiredInboxChannels($this->conversation, 2);
+    $facebookPage = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create([
+        'workspace_id' => $this->workspace->id,
+        'username' => 'acmecoffee',
+        'display_name' => 'Acme Coffee',
+        'status' => Status::TokenExpired,
+    ]);
 
     $page = visit(route('app.inbox.index'));
 
@@ -72,6 +80,9 @@ test('several channels to reconnect are counted on one line and listed with thei
             ->assertSeeIn("@inbox-notice-name-{$channel->id}", $channel->display_name)
             ->assertSeeIn("@inbox-notice-handle-{$channel->id}", "@{$channel->username}");
     });
+    waitForState($page, "@inbox-reconnect-button-{$facebookPage->id}", inViewport());
+    $page->assertSeeIn("@inbox-notice-name-{$facebookPage->id}", 'Acme Coffee')
+        ->assertMissing("@inbox-notice-handle-{$facebookPage->id}");
     $firstRow = "@inbox-notice-row-{$channels->first()->id}";
     waitForLayout($page, "{$firstRow} [data-testid=\"channel-avatar-badge\"]", "{$firstRow} [data-slot=\"avatar\"]", 'a.top < b.bottom && a.left < b.right && a.bottom > b.top && a.right > b.left');
     $page->assertDontSeeIn($firstRow, 'Instagram')->assertNoJavaScriptErrors();
@@ -161,3 +172,50 @@ test('twenty channels show five avatars and the rest as a number, and their list
     waitForState($page, '@inbox-notices-popover', inViewport());
     $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1440, 'mobile' => 390]);
+
+test('a Google Business profile to reconnect asks for its reviews', function () {
+    SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create([
+        'workspace_id' => $this->workspace->id,
+        'username' => 'My Cafe',
+        'display_name' => 'My Cafe',
+        'status' => Status::TokenExpired,
+    ]);
+
+    $page = visit(route('app.inbox.list.index'));
+
+    waitForText($page, '@inbox-notices-text', __('inbox.notices.reconnect_one.reviews', ['name' => 'My Cafe']));
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a Bluesky channel without message access asks for an app password that allows direct messages', function () {
+    $this->conversation->socialAccount->update(['username' => 'brand.bsky.social']);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    waitForText($page, '@inbox-notices-text', __('inbox.notices.reconnect_one.bluesky_message_access', ['name' => '@brand.bsky.social']));
+    $page->assertNoJavaScriptErrors();
+});
+
+test('reconnect in the channel list starts the connect of that channel', function (string $notice) {
+    config()->set('trypost.platforms.threads.oauth_url', '');
+    $status = $notice === 'reconnect' ? Status::TokenExpired : Status::Connected;
+    $channels = SocialAccount::factory()->threads()->withInboxCommentScopes()->count(2)->create(['workspace_id' => $this->workspace->id, 'status' => $status]);
+    $target = $channels->last();
+    $button = "@inbox-reconnect-button-{$target->id}";
+
+    if ($notice === 'sync_error') {
+        InboxSyncState::factory()->create(['social_account_id' => $target->id, 'kind' => ConversationKind::Comment, 'sync_error' => SyncError::PermissionMissing]);
+        $button = "@inbox-sync-error-reconnect-{$target->id}";
+    }
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-notices-link', inViewport());
+    $page->click('@inbox-notices-link');
+    waitForOpen($page, '@inbox-notices-popover');
+    waitForState($page, $button, inViewport());
+    $page->click($button);
+    $authorize = Str::start(Uri::of(config('trypost.platforms.threads.oauth_url').'/oauth/authorize')->path(), '/');
+    waitForPath($page, $authorize);
+    $page->assertPathIs($authorize);
+})->with(['reconnect', 'sync_error']);

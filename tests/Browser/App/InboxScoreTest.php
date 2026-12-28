@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -72,6 +73,31 @@ test('the popover names the channel picked in the filter or whose own inbox this
     $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_channel', ['channel' => $account->display_name ?: $account->username]))
         ->assertNoJavaScriptErrors();
 })->with(['filter', 'channel page']);
+
+test('a low score is drawn in the destructive color and named as just getting started', function () {
+    InboxMessage::factory()->for($this->conversation, 'conversation')->count(10)->create(['platform_created_at' => now()->subMinutes(30)]);
+    RecountInboxConversation::execute($this->conversation);
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-score-pie circle', "element.classList.contains('stroke-destructive')");
+    $page->click('@inbox-score-badge');
+    waitForState($page, '@inbox-score-popover', inViewport());
+    $page->assertSeeIn('@inbox-score-level', __('inbox.score.levels.getting_started'))->assertNoJavaScriptErrors();
+});
+
+test('the popover names the selected channels when several are filtered', function () {
+    seedScoredComments($this->conversation);
+    $other = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->conversation->workspace_id]);
+    seedScoredComments(InboxConversation::factory()->create(['social_account_id' => $other->id]));
+
+    $page = visit(route('app.inbox.index', ['channels' => [$this->conversation->social_account_id, $other->id]]));
+
+    waitFor($page, '@inbox-score-badge');
+    $page->click('@inbox-score-badge');
+    waitForState($page, '@inbox-score-popover', inViewport());
+    $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_selected'))->assertNoJavaScriptErrors();
+});
 
 test('without comments this week the header shows no score at all', function () {
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subDays(10)]);

@@ -29,17 +29,11 @@ const resetFilters = (): void => {
 const { canManageAccounts } = useWorkspaceAbilities();
 const { open: openConnectDialog } = useConnectChannelDialog();
 
-const filteredTitleKey = computed((): string => {
-    if (props.tab === 'messages') {
-        return 'inbox.direct_messages.filtered_title';
-    }
-
-    if (props.tab === 'mentions') {
-        return 'inbox.mentions.filtered_title';
-    }
-
-    return 'inbox.empty.filtered_title';
-});
+const FILTERED_TITLE_KEYS: Record<InboxTab, string> = {
+    comments: 'inbox.empty.filtered_title',
+    mentions: 'inbox.mentions.filtered_title',
+    messages: 'inbox.direct_messages.filtered_title',
+};
 
 const TITLE_KEYS: Record<InboxTab, string> = {
     comments: 'inbox.empty.title',
@@ -58,6 +52,8 @@ const MEMBER_DESCRIPTION_KEYS: Record<InboxTab, string> = {
     mentions: 'inbox.empty.mentions_member_description',
     messages: 'inbox.empty.messages_member_description',
 };
+
+const filteredTitleKey = computed((): string => FILTERED_TITLE_KEYS[props.tab]);
 
 const titleKey = computed((): string => TITLE_KEYS[props.tab]);
 

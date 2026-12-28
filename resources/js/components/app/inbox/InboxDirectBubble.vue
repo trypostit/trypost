@@ -35,8 +35,14 @@ import {
     type InboxStoryContent,
     type InboxMediaItem,
     type InboxDirectMessage,
+    type InboxDeliveryStatus,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
+
+const STATUSES_WITH_META: (InboxDeliveryStatus | null)[] = [
+    'sending',
+    'failed',
+];
 
 const props = defineProps<{
     message: InboxDirectMessage;
@@ -164,7 +170,11 @@ const hasBody = computed(() => filled(props.message.body));
 
 const bodyText = computed((): string => props.message.body ?? '');
 const isCardOnly = computed((): boolean => {
-    if (!sharedPost.value || hasBody.value) {
+    if (!sharedPost.value) {
+        return false;
+    }
+
+    if (hasBody.value) {
         return false;
     }
 
@@ -252,7 +262,7 @@ const showsAvatar = computed((): boolean => {
     return props.endsRun;
 });
 const showsMeta = computed((): boolean => {
-    if (isSending.value || isFailed.value) {
+    if (STATUSES_WITH_META.includes(props.message.delivery_status)) {
         return true;
     }
 
@@ -266,7 +276,11 @@ const showsStoryLine = computed((): boolean => {
     return filled(story.value);
 });
 const showsBubble = computed((): boolean => {
-    if (isRemoved.value || isUnavailable.value) {
+    if (isRemoved.value) {
+        return true;
+    }
+
+    if (isUnavailable.value) {
         return true;
     }
 

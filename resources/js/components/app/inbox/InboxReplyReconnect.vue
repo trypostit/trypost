@@ -1,24 +1,19 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import WarningLine from '@/components/app/WarningLine.vue';
 import WarningLink from '@/components/app/WarningLink.vue';
-import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
+import { useInboxReconnect } from '@/composables/app/inbox/useInboxReconnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { inboxChannelName } from '@/lib/app/inbox/channels';
 import type { InboxChannel } from '@/types/app/inbox';
-import type { AvailablePlatform } from '@/types/app/social-account';
 
 const props = defineProps<{
     channel: InboxChannel;
 }>();
 
-const page = usePage();
 const { canManageAccounts } = useWorkspaceAbilities();
-const { startConnect } = useNetworkConnect(
-    () => (page.props.connectablePlatforms as AvailablePlatform[]) ?? [],
-);
+const { reconnect } = useInboxReconnect();
 
 const channelName = computed(() => inboxChannelName(props.channel));
 
@@ -31,7 +26,7 @@ const messageKey = computed((): string => {
 });
 
 const reconnectChannel = (): void => {
-    startConnect(props.channel.platform, props.channel.id);
+    reconnect(props.channel);
 };
 </script>
 

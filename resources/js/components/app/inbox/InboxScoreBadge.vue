@@ -11,7 +11,7 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
-import { filled } from '@/lib/helpers';
+import { channelName } from '@/types/app/channel';
 import type {
     InboxChannel,
     InboxScored,
@@ -73,16 +73,12 @@ const scopeKey = computed((): string => {
     return 'inbox.score.title_all';
 });
 
-const channelName = computed((): string => {
+const selectedChannelName = computed((): string => {
     if (!selectedChannel.value) {
         return '';
     }
 
-    if (filled(selectedChannel.value.display_name)) {
-        return selectedChannel.value.display_name;
-    }
-
-    return selectedChannel.value.username;
+    return channelName(selectedChannel.value);
 });
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
@@ -148,7 +144,7 @@ const levelBadgeVariant = computed(() => TONE_BADGE_VARIANTS[tone.value]);
                         class="truncate text-xs text-muted-foreground"
                         data-testid="inbox-score-title"
                     >
-                        {{ $t(scopeKey, { channel: channelName }) }}
+                        {{ $t(scopeKey, { channel: selectedChannelName }) }}
                     </p>
                     <div class="flex items-center justify-between gap-3">
                         <p class="flex items-baseline gap-1">
