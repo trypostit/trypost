@@ -222,8 +222,13 @@ test('with no inbox channel connected the tabs stay and each tab shows its conne
     $page->click('@inbox-tab-messages');
     waitFor($page, '@inbox-listening-illustration-messages');
     $page->assertSeeIn('@inbox-empty', __('inbox.empty.messages_title'))
-        ->assertVisible('@inbox-tab-comments')
-        ->assertNoJavaScriptErrors();
+        ->assertVisible('@inbox-tab-comments');
+
+    $page->click('@inbox-tab-mentions');
+    waitForPath($page, route('app.inbox.list.index', absolute: false));
+    waitFor($page, '@inbox-listening-illustration-mentions');
+    waitForText($page, '@inbox-empty', __('inbox.empty.mentions_title'));
+    $page->assertVisible('@inbox-tab-comments')->assertNoJavaScriptErrors();
 });
 
 test('a connected channel without comments shows the listening state inside the inbox layout', function () {
@@ -235,7 +240,7 @@ test('a connected channel without comments shows the listening state inside the 
     waitFor($page, '@inbox-listening');
     $page->assertVisible('@inbox-view-list')
         ->assertVisible('@inbox-filters')
-        ->assertMissing('@inbox-post-list')
+        ->assertVisible('@inbox-posts-empty')
         ->assertVisible('@inbox-listening-illustration-comments')
         ->assertMissing('@inbox-empty')
         ->assertNoJavaScriptErrors();
@@ -309,6 +314,23 @@ test('the posts filter names the current option and opens both options under it,
 
     $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
+
+test('by post keeps the posts filter while no post has comments, so all posts can still be listed', function () {
+    $quiet = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => '<p>Quiet launch</p>']);
+    InboxMessage::query()->delete();
+    InboxConversation::query()->delete();
+
+    $page = visit(route('app.inbox.index'))->resize(1280, 900);
+
+    waitForState($page, '@inbox-posts-empty', inViewport());
+    $page->assertSeeIn('@inbox-posts-empty', __('inbox.posts.empty_title'))
+        ->assertVisible('@inbox-conversation-column @inbox-listening');
+    pickInboxPostsFilter($page, 'all');
+
+    waitForCondition($page, "new URLSearchParams(location.search).get('posts') === 'all'");
+    waitForState($page, "@inbox-post-card-post-{$quiet->id}", inViewport());
+    $page->assertSeeIn("@inbox-post-card-post-{$quiet->id}", 'Quiet launch')->assertNoJavaScriptErrors();
+});
 
 test('show all posts lists a post without comments and opens it with an empty state', function () {
     createSecondInboxConversation($this->conversation);
@@ -538,8 +560,13 @@ test('the notices sit under the tabs at their width where there is no list colum
     'messages without conversations' => ['app.inbox.index', ['tab' => 'messages'], 1440],
 ]);
 
-test('beside the posts column the notices sit at the top of the conversation, leaving the posts column where it was', function () {
+test('beside the posts column the notices sit at the top of the conversation, leaving the posts column where it was', function (bool $hasConversations) {
     $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
+
+    if (! $hasConversations) {
+        InboxMessage::query()->delete();
+        InboxConversation::query()->delete();
+    }
 
     $page = visit(route('app.inbox.index', ['status' => 'all']))->resize(1440, 900);
 
@@ -547,7 +574,7 @@ test('beside the posts column the notices sit at the top of the conversation, le
     waitForLayout($page, '@inbox-notices', '@inbox-conversation-column', 'a.left > b.left && a.right < b.right && a.top >= b.top');
     waitForLayout($page, '@inbox-filters', '@inbox-panes', 'b.top - a.bottom <= 2');
     $page->assertCount('@inbox-notices', 1)->assertNoJavaScriptErrors();
-});
+})->with(['with conversations' => [true], 'without conversations' => [false]]);
 
 test('a channel that must be reconnected offers to reconnect instead of a reply box', function () {
     $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
@@ -728,6 +755,21 @@ test('a Threads channel without the mentions permission shows the mentions recon
     $authorize = Str::start(Uri::of(config('trypost.platforms.threads.oauth_url').'/oauth/authorize')->path(), '/');
     waitForPath($page, $authorize);
     $page->assertPathIs($authorize);
+});
+
+test('the mentions tab asks to reconnect instead of listening when no channel can read mentions', function () {
+    InboxMessage::query()->delete();
+    InboxConversation::query()->delete();
+    SocialAccount::query()->delete();
+    SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'username' => 'brand.threads']);
+
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
+
+    waitForText($page, '@inbox-listening-reconnect', __('inbox.mentions.waiting_title'));
+    $page->assertSeeIn('@inbox-listening-reconnect', __('inbox.listening.waiting_description'))
+        ->assertVisible('@inbox-listening-illustration-mentions')
+        ->assertMissing('@inbox-listening')
+        ->assertNoJavaScriptErrors();
 });
 
 test('the mentions tab listens before the first mention arrives', function () {
