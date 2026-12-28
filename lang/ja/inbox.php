@@ -166,9 +166,9 @@ return [
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':nameのメッセージがTryPostに共有されていません',
+        'messages_unavailable_instagram' => 'メッセージを確認して返信するには、Instagramアプリで「メッセージへのアクセスを許可」をオンにしてください：設定 → メッセージとストーリーズへの返信 → メッセージのコントロール → 接続済みのツール。',
         'title_comments' => ':nameのコメントを読み込めませんでした',
         'title_reviews' => ':nameのレビューを読み込めませんでした',
-        'messages_unavailable_instagram' => 'メッセージを確認して返信するには、Instagramアプリで「メッセージへのアクセスを許可」をオンにしてください：設定 → メッセージとストーリーズへの返信 → メッセージのコントロール → 接続済みのツール。',
         'title_mentions' => ':nameのメンションを読み込めませんでした',
         'title_messages' => ':nameのメッセージを読み込めませんでした',
         'try_again' => '再試行',

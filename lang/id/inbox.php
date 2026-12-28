@@ -166,9 +166,9 @@ return [
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name tidak membagikan pesannya ke TryPost',
+        'messages_unavailable_instagram' => 'Untuk melihat dan membalas pesannya, aktifkan Izinkan akses ke pesan di aplikasi Instagram: Pengaturan → Pesan dan balasan cerita → Kontrol pesan → Alat yang terhubung.',
         'title_comments' => 'Komentar :name gagal dimuat',
         'title_reviews' => 'Ulasan :name gagal dimuat',
-        'messages_unavailable_instagram' => 'Untuk melihat dan membalas pesannya, aktifkan Izinkan akses ke pesan di aplikasi Instagram: Pengaturan → Pesan dan balasan cerita → Kontrol pesan → Alat yang terhubung.',
         'title_mentions' => 'Sebutan :name gagal dimuat',
         'title_messages' => 'Pesan :name gagal dimuat',
         'try_again' => 'Coba lagi',

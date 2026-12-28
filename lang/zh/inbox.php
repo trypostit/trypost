@@ -166,9 +166,9 @@ return [
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name 没有向 TryPost 共享私信',
+        'messages_unavailable_instagram' => '要查看并回复它的私信，请在 Instagram 应用中开启“允许访问消息”：设置 → 消息和快拍回复 → 消息控制 → 已关联的工具。',
         'title_comments' => '无法加载 :name 的评论',
         'title_reviews' => '无法加载 :name 的评价',
-        'messages_unavailable_instagram' => '要查看并回复它的私信，请在 Instagram 应用中开启“允许访问消息”：设置 → 消息和快拍回复 → 消息控制 → 已关联的工具。',
         'title_mentions' => '无法加载 :name 的提及',
         'title_messages' => '无法加载 :name 的私信',
         'try_again' => '重试',

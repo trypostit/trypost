@@ -166,9 +166,9 @@ return [
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name delar inte sina meddelanden med TryPost',
+        'messages_unavailable_instagram' => 'Slå på Tillåt åtkomst till meddelanden i Instagram-appen för att se och svara på dess meddelanden: Inställningar → Meddelanden och svar på stories → Meddelandekontroller → Anslutna verktyg.',
         'title_comments' => 'Vi kunde inte läsa in kommentarerna för :name',
         'title_reviews' => 'Vi kunde inte läsa in recensionerna för :name',
-        'messages_unavailable_instagram' => 'Slå på Tillåt åtkomst till meddelanden i Instagram-appen för att se och svara på dess meddelanden: Inställningar → Meddelanden och svar på stories → Meddelandekontroller → Anslutna verktyg.',
         'title_mentions' => 'Vi kunde inte läsa in omnämnandena för :name',
         'title_messages' => 'Vi kunde inte läsa in meddelandena för :name',
         'try_again' => 'Försök igen',

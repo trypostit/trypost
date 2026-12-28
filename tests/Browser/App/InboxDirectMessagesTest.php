@@ -829,11 +829,11 @@ test('a long link stays inside its bubble on a phone and opens in a new tab', fu
 test('messages group into runs with one picture and one time line each', function () {
     $start = InboxMessage::query()->where('platform_message_id', 'm1')->value('platform_created_at');
     $teammate = User::factory()->create();
-    $message = fn (int $minutes): InboxMessage => InboxMessage::factory()->for($this->dm, 'conversation')->create([
+    $message = fn (int $minutes): InboxMessage => InboxMessage::factory()->for($this->conversation, 'conversation')->create([
         'social_account_id' => $this->account->id,
         'platform_created_at' => $start->addMinutes($minutes),
     ]);
-    $reply = fn (int $minutes, User $user, DeliveryStatus $status = DeliveryStatus::Sent): InboxMessage => InboxMessage::factory()->outbound()->for($this->dm, 'conversation')->create([
+    $reply = fn (int $minutes, User $user, DeliveryStatus $status = DeliveryStatus::Sent): InboxMessage => InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'social_account_id' => $this->account->id,
         'platform_created_at' => $start->addMinutes($minutes),
         'sent_by_user_id' => $user->id,

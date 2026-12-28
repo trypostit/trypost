@@ -155,7 +155,7 @@ test('resolving on the post the index opened keeps that post and only its commen
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Second on launch', 'platform_created_at' => now()->subHours(2)]);
     RecountInboxConversation::execute($this->conversation);
     $other = createSecondInboxConversation($this->conversation, 'Another post');
-    $other->update(['last_message_at' => now()]);
+    $other->update(['last_message_at' => now()->subDay()]);
     $otherComment = InboxMessage::query()->where('inbox_conversation_id', $other->id)->sole();
 
     $page = visit(route('app.inbox.index'));

@@ -166,9 +166,9 @@ return [
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name non condivide i suoi messaggi con TryPost',
+        'messages_unavailable_instagram' => 'Per vedere e rispondere ai suoi messaggi, attiva Consenti l’accesso ai messaggi nell’app di Instagram: Impostazioni → Messaggi e risposte alle storie → Controlli dei messaggi → Strumenti collegati.',
         'title_comments' => 'Non siamo riusciti a caricare i commenti di :name',
         'title_reviews' => 'Non siamo riusciti a caricare le recensioni di :name',
-        'messages_unavailable_instagram' => 'Per vedere e rispondere ai suoi messaggi, attiva Consenti l’accesso ai messaggi nell’app di Instagram: Impostazioni → Messaggi e risposte alle storie → Controlli dei messaggi → Strumenti collegati.',
         'title_mentions' => 'Non siamo riusciti a caricare le menzioni di :name',
         'title_messages' => 'Non siamo riusciti a caricare i messaggi di :name',
         'try_again' => 'Riprova',

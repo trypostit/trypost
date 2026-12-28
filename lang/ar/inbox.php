@@ -166,9 +166,9 @@ return [
     ],
     'sync_error' => [
         'messages_unavailable_title' => 'لا يشارك :name رسائله مع TryPost',
+        'messages_unavailable_instagram' => 'لرؤية رسائله والرد عليها، فعّل «السماح بالوصول إلى الرسائل» في تطبيق Instagram: الإعدادات ← الرسائل والردود على القصص ← عناصر التحكم في الرسائل ← الأدوات المتصلة.',
         'title_comments' => 'تعذّر تحميل تعليقات :name',
         'title_reviews' => 'تعذّر تحميل مراجعات :name',
-        'messages_unavailable_instagram' => 'لرؤية رسائله والرد عليها، فعّل «السماح بالوصول إلى الرسائل» في تطبيق Instagram: الإعدادات ← الرسائل والردود على القصص ← عناصر التحكم في الرسائل ← الأدوات المتصلة.',
         'title_mentions' => 'تعذّر تحميل إشارات :name',
         'title_messages' => 'تعذّر تحميل رسائل :name',
         'try_again' => 'حاول مرة أخرى',

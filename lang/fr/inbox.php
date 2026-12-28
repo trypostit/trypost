@@ -166,9 +166,9 @@ return [
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name ne partage pas ses messages avec TryPost',
+        'messages_unavailable_instagram' => 'Pour voir ses messages et y répondre, active Autoriser l’accès aux messages dans l’app Instagram : Paramètres → Messages et réponses aux stories → Contrôles des messages → Outils connectés.',
         'title_comments' => 'Impossible de charger les commentaires de :name',
         'title_reviews' => 'Impossible de charger les avis de :name',
-        'messages_unavailable_instagram' => 'Pour voir ses messages et y répondre, active Autoriser l’accès aux messages dans l’app Instagram : Paramètres → Messages et réponses aux stories → Contrôles des messages → Outils connectés.',
         'title_mentions' => 'Impossible de charger les mentions de :name',
         'title_messages' => 'Impossible de charger les messages de :name',
         'try_again' => 'Réessayer',
