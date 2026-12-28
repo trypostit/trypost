@@ -434,6 +434,19 @@ test('a publication already linked to a post returns that post instead of import
     Queue::assertNotPushed(ImportExternalPostMedia::class);
 });
 
+test('a waiting comment lands under the TryPost post a disconnect of the same identity left on an unlinked publication', function () {
+    Http::preventStrayRequests();
+    $post = Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => 'container-1']);
+    analyticsPublicationFor($this->account, ['social_account_id' => null, 'social_account_key' => fake()->uuid(), 'remote_id' => '18000000000000001', 'post_id' => $post->id]);
+    createPendingComment($this->account, '18000000000000001', 'c1');
+
+    (new ImportInboxPost($this->account->id, '18000000000000001'))->handle();
+
+    expect(AnalyticsPublication::query()->count())->toBe(1)
+        ->and(InboxMessage::query()->sole()->conversation->post_id)->toBe($post->id)
+        ->and(Post::query()->count())->toBe(1);
+});
+
 test('a listed publication for another post is ignored and the post is read from the network', function () {
     fakeInstagramMediaRead($this->ig);
     $other = new DiscoveredPublication('18000000000000999', inboxTime('10:00', -2), PublicationContentType::Image, excerpt: 'Another post');
