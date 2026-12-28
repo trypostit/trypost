@@ -20,7 +20,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { DEFAULT_INBOX_FILTERS } from '@/lib/app/inbox/filters';
+import { resetInboxFilters } from '@/lib/app/inbox/filters';
 import { blank, filled } from '@/lib/helpers';
 import { formatNumberCompact } from '@/lib/utils';
 import { channelName } from '@/types/app/channel';
@@ -219,11 +219,7 @@ const selectRange = (range: InboxDateRange): void => {
 };
 
 const resetFilters = (): void => {
-    emit('change', {
-        ...DEFAULT_INBOX_FILTERS,
-        tab: props.filters.tab,
-        channel: props.filters.channel,
-    });
+    emit('change', resetInboxFilters(props.filters));
 };
 
 const isTabSheetOpen = ref<boolean>(false);

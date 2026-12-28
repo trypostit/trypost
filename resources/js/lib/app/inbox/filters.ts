@@ -28,6 +28,14 @@ export const DEFAULT_INBOX_FILTERS: InboxFilters = {
     posts: InboxPostsFilter.Commented,
 };
 
+/** Reset clears what the filter menu holds; the tab, the channel page and "Show all posts" are not part of it. */
+export const resetInboxFilters = (filters: InboxFilters): InboxFilters => ({
+    ...DEFAULT_INBOX_FILTERS,
+    tab: filters.tab,
+    channel: filters.channel,
+    posts: filters.posts,
+});
+
 export const inboxQuery = (
     filters: InboxFilters,
 ): Record<string, string | string[]> => {

@@ -26,7 +26,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { channelShowsInTab, syncErrorInTab } from '@/lib/app/inbox/channels';
 import {
     conversationUrl,
-    DEFAULT_INBOX_FILTERS,
+    resetInboxFilters,
     postCardKey,
     inboxPostUrl,
     inboxViewUrl,
@@ -499,11 +499,7 @@ const busyClass = computed((): string => {
 });
 
 const resetFilters = (): void => {
-    changeFilters({
-        ...DEFAULT_INBOX_FILTERS,
-        tab: props.filters.tab,
-        channel: props.filters.channel,
-    });
+    changeFilters(resetInboxFilters(props.filters));
 };
 
 const openConversationProp = (): 'directMessages' | 'conversationMessages' => {

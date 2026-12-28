@@ -94,6 +94,26 @@ test('resetting the filters of a channel inbox stays on that channel', function 
     $page->assertPathIs($channelInbox)->assertNoJavaScriptErrors();
 });
 
+test('resetting the filters keeps every post on screen', function () {
+    $page = visit(route('app.inbox.index', ['posts' => 'all', 'status' => 'resolved', 'sort' => 'oldest']));
+
+    waitForState($page, '@inbox-filters-menu', inViewport());
+    $page->click('@inbox-filters-menu');
+    waitForState($page, '@inbox-reset-filters', inViewport());
+    $page->click('@inbox-reset-filters');
+    waitForCondition($page, "location.search === '?posts=all'");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('resetting the filters from the empty list keeps every post on screen', function () {
+    $page = visit(route('app.inbox.index', ['posts' => 'all', 'status' => 'answered']));
+
+    waitForState($page, '@inbox-empty-reset', inViewport());
+    $page->click('@inbox-empty-reset');
+    waitForCondition($page, "location.search === '?posts=all'");
+    $page->assertNoJavaScriptErrors();
+});
+
 test('the listening state offers no action of its own', function () {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();
