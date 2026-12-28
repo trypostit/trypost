@@ -35,6 +35,7 @@ return new class extends Migration
             $table->json('reply_target')->nullable();
             $table->json('content')->nullable();
             $table->json('reactions')->nullable();
+            $table->json('reaction_times')->nullable();
             $table->string('policy_violation')->nullable();
             $table->unsignedInteger('platform_reply_count')->nullable();
             $table->timestamp('platform_updated_at')->nullable();

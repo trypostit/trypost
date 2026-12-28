@@ -60,6 +60,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
             'reply_target' => ReplyTargetCast::class,
             'content' => 'array',
             'reactions' => 'array',
+            'reaction_times' => 'array',
             'media_storage' => 'array',
             'platform_reply_count' => 'integer',
             'platform_updated_at' => 'datetime',

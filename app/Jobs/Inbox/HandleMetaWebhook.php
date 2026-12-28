@@ -8,6 +8,7 @@ use App\Actions\Inbox\HideInboxMessages;
 use App\Actions\Inbox\ReactToInboxMessages;
 use App\Actions\Inbox\RemoveInboxMessages;
 use App\Actions\Inbox\UpsertInboxMessages;
+use App\Dto\Inbox\InboxReaction;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -408,7 +409,7 @@ class HandleMetaWebhook implements ShouldQueue
                 $result = $event['read']($account);
                 $messages = [...$messages, ...collect($result->messages)->map(fn (IncomingMessage $message): IncomingMessage => $message->withObservedAt($event['at']))->all()];
                 $removed = [...$removed, ...$result->removedIds];
-                $reactions = [...$reactions, ...$result->reactions];
+                $reactions = [...$reactions, ...collect($result->reactions)->map(fn (InboxReaction $reaction): InboxReaction => $reaction->withObservedAt($event['at']))->all()];
                 $hidden = [...$hidden, ...$result->hiddenIds];
                 $shown = [...$shown, ...$result->shownIds];
             }

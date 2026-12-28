@@ -16,10 +16,14 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\InboxDrivers;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
@@ -90,6 +94,39 @@ test('a reaction webhook lands on the message it is about and an unreact removes
     HandleMetaWebhook::dispatchSync($reaction('unreact'));
 
     expect(InboxMessage::query()->where('platform_message_id', 'mid-2')->sole()->reactions)->toBeNull();
+});
+
+test('a reaction delivered after a newer event of the same person never undoes it', function (array $deliveries, ?array $expected) {
+    HandleMetaWebhook::dispatchSync($this->messaging);
+    $reactedAt = now()->subMinutes(5);
+
+    foreach ($deliveries as [$minutes, $action, $emoji]) {
+        HandleMetaWebhook::dispatchSync(metaReactionWebhook('igsid-9', $reactedAt->addMinutes($minutes), $action, $emoji));
+    }
+
+    expect(InboxMessage::query()->where('platform_message_id', 'mid-2')->sole()->reactions)->toEqual($expected);
+})->with([
+    'an unreact before the reaction it removes' => [[[1, 'unreact', null], [0, 'react', '❤️']], null],
+    'a new emoji before the one it replaces' => [[[1, 'react', '😂'], [0, 'react', '❤️']], [['emoji' => '😂', 'user_id' => 'igsid-9']]],
+    'a reaction after an older unreact' => [[[0, 'unreact', null], [1, 'react', '❤️']], [['emoji' => '❤️', 'user_id' => 'igsid-9']]],
+]);
+
+test('reactions of two people delivered separately both land, each written under the message lock', function () {
+    HandleMetaWebhook::dispatchSync($this->messaging);
+    $lockedReads = collect();
+    DB::listen(function (QueryExecuted $query) use ($lockedReads): void {
+        if (Str::contains($query->sql, 'inbox_messages') && Str::contains(Str::lower($query->sql), 'for update')) {
+            $lockedReads->push($query->sql);
+        }
+    });
+
+    HandleMetaWebhook::dispatchSync(metaReactionWebhook('igsid-9', now(), 'react', '❤️'));
+    HandleMetaWebhook::dispatchSync(metaReactionWebhook('ig-me', now(), 'react', '👍'));
+
+    expect(InboxMessage::query()->where('platform_message_id', 'mid-2')->sole()->reactions)->toEqual([
+        ['emoji' => '❤️', 'user_id' => 'igsid-9'],
+        ['emoji' => '👍', 'user_id' => 'ig-me'],
+    ])->and($lockedReads)->toHaveCount(2);
 });
 
 test('a Messenger event reaches the Page', function () {
@@ -191,3 +228,11 @@ test('the webhook subscription leaves the message fields out while the Messages 
 
     Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), 'page-1/subscribed_apps') && $request['subscribed_fields'] === 'feed,mention');
 });
+
+/** @return array<string, mixed> */
+function metaReactionWebhook(string $senderId, CarbonInterface $at, string $action, ?string $emoji): array
+{
+    return ['object' => 'instagram', 'entry' => [['id' => 'ig-me', 'time' => now()->getTimestampMs(), 'messaging' => [
+        ['sender' => ['id' => $senderId], 'recipient' => ['id' => 'ig-me'], 'timestamp' => $at->getTimestampMs(), 'reaction' => ['mid' => 'mid-2', 'action' => $action, 'reaction' => 'love', 'emoji' => $emoji]],
+    ]]]];
+}
