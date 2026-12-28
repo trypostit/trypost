@@ -9,6 +9,7 @@ use App\Dto\Analytics\PublicationPage;
 use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\GatedFeature;
+use App\Enums\TikTok\ApiError;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\SocialAccount;
 use App\Support\Analytics\InvalidPublicationCursor;
@@ -39,24 +40,14 @@ class TikTokPublicationCollector extends AbstractPublicationHistoryCollector
             $payload,
             hasCursor: $cursor !== null,
         );
-        $errorCode = data_get($response->json(), 'error.code');
+        $error = ApiError::fromResponse($response);
 
-        if (is_string($errorCode) && ! in_array($errorCode, ['', 'ok'], true)) {
-            if ($cursor !== null && $errorCode === 'invalid_params' && InvalidPublicationCursor::matches($response)) {
+        if (filled($error)) {
+            if ($cursor !== null && $error === ApiError::InvalidParams && InvalidPublicationCursor::matches($response)) {
                 throw new AnalyticsCollectionException(CollectionError::InvalidCursor, 'TikTok publication history cursor expired');
             }
 
-            $category = match ($errorCode) {
-                'rate_limit_exceeded' => CollectionError::RateLimited,
-                'access_token_invalid' => CollectionError::Authentication,
-                'internal_error' => CollectionError::Transient,
-                default => CollectionError::Permission,
-            };
-
-            throw new AnalyticsCollectionException(
-                $category,
-                "TikTok video list failed with {$errorCode}",
-            );
+            throw new AnalyticsCollectionException($error->collectionError(), "TikTok video list failed with {$response->json('error.code')}");
         }
 
         $publications = [];

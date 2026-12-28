@@ -8,6 +8,7 @@ use App\Dto\Analytics\PublicationMetricObservation;
 use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\SocialAccount\GatedFeature;
+use App\Enums\TikTok\ApiError;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsPublication;
 use Carbon\CarbonImmutable;
@@ -24,18 +25,10 @@ class TikTokPublicationMetricsCollector extends AbstractPublicationMetricsCollec
             config('trypost.platforms.tiktok.api').'/video/query/?fields=id,view_count,like_count,comment_count,share_count',
             ['filters' => ['video_ids' => [$videoId]]],
         );
-        $errorCode = $response->json('error.code');
+        $error = ApiError::fromResponse($response);
 
-        if (is_string($errorCode) && ! in_array($errorCode, ['', 'ok'], true)) {
-            throw new AnalyticsCollectionException(
-                match ($errorCode) {
-                    'rate_limit_exceeded' => CollectionError::RateLimited,
-                    'access_token_invalid' => CollectionError::Authentication,
-                    'internal_error' => CollectionError::Transient,
-                    default => CollectionError::Permission,
-                },
-                'TikTok video metrics query rejected the request.',
-            );
+        if (filled($error)) {
+            throw new AnalyticsCollectionException($error->collectionError(), 'TikTok video metrics query rejected the request.');
         }
 
         $video = collect((array) $response->json('data.videos', []))

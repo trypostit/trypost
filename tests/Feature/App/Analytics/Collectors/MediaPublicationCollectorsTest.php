@@ -273,6 +273,21 @@ test('tiktok classifies an invalid saved cursor from HTTP 400', function () {
     ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::InvalidCursor);
 });
 
+test('tiktok reads an error code it does not document on its video list as malformed', function () {
+    $account = SocialAccount::factory()->create([
+        'platform' => Platform::TikTok,
+        'scopes' => ['video.list'],
+    ]);
+    Http::fake(['*' => Http::response(['error' => ['code' => 'a_code_tiktok_adds_later']])]);
+
+    expect(fn () => app(TikTokPublicationCollector::class)->page(
+        $account,
+        null,
+        CarbonImmutable::now('UTC')->subYear(),
+    ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::Malformed
+        && $exception->getMessage() === 'TikTok video list failed with a_code_tiktok_adds_later');
+});
+
 test('tiktok reads at most twenty videos and marks expiring covers', function () {
     Http::fake(['*' => Http::response(['data' => [
         'videos' => [[

@@ -1048,7 +1048,7 @@ test('youtube reports a video it no longer returns as gone', function () {
     }
 });
 
-test('TikTok classifies an invalid access token as an authentication failure', function () {
+test('TikTok classifies each error code it documents, and one it does not as malformed', function (string $code, CollectionError $category) {
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
     $publication = AnalyticsPublication::factory()->create([
         'workspace_id' => $account->workspace_id,
@@ -1057,11 +1057,19 @@ test('TikTok classifies an invalid access token as an authentication failure', f
         'platform_user_id' => $account->platform_user_id,
         'remote_id' => '123456789',
     ]);
-    Http::fake(['*' => Http::response(['error' => ['code' => 'access_token_invalid'], 'data' => []])]);
+    Http::fake(['*' => Http::response(['error' => ['code' => $code], 'data' => []])]);
 
     expect(fn () => app(TikTokPublicationMetricsCollector::class)->collect($publication, CarbonImmutable::today('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::Authentication);
-});
+        ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === $category);
+})->with([
+    ['access_token_invalid', CollectionError::Authentication],
+    ['rate_limit_exceeded', CollectionError::RateLimited],
+    ['internal_error', CollectionError::Transient],
+    ['scope_not_authorized', CollectionError::Permission],
+    ['scope_permission_missed', CollectionError::Permission],
+    ['invalid_params', CollectionError::Malformed],
+    ['a_code_tiktok_adds_later', CollectionError::Malformed],
+]);
 
 /**
  * @return array<string, mixed>
