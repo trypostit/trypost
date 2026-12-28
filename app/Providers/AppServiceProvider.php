@@ -48,7 +48,6 @@ use App\Models\WebhookLog;
 use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 use App\Models\WorkspaceSignature;
-use App\Services\Inbox\InboxSyncBudget;
 use App\Services\PostHogService;
 use App\Socialite\DiscordProvider;
 use App\Socialite\InstagramProvider;
@@ -102,10 +101,6 @@ class AppServiceProvider extends ServiceProvider
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
             $this->app->register(TelescopeServiceProvider::class);
         }
-
-        $this->app->scoped(InboxSyncBudget::class, fn (): InboxSyncBudget => InboxSyncBudget::start());
-        $this->app->scoped(DeliveryAttempt::class);
-        $this->app->scoped(HostRequests::class);
     }
 
     /**

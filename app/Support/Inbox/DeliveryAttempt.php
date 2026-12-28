@@ -7,6 +7,7 @@ namespace App\Support\Inbox;
 use App\Support\Http\NeverSentRequest;
 use Closure;
 use GuzzleHttp\Exception\ConnectException;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Http\Client\ConnectionException;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -21,6 +22,7 @@ use Throwable;
  * replace connection errors to redact their URL, so the outcome is read
  * here, before they do.
  */
+#[Scoped]
 final class DeliveryAttempt
 {
     private const array READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];

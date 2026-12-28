@@ -171,7 +171,7 @@ test('every inbox driver sends with the publishing timeout and reads with the sh
 test('a poll budget lasts the configured seconds and is spent at its deadline', function () {
     $this->freezeSecond();
     config()->set('trypost.inbox.poll_budget_seconds', 40);
-    $budget = InboxSyncBudget::start();
+    $budget = new InboxSyncBudget;
 
     $this->travel(39)->seconds();
     expect($budget->isExhausted())->toBeFalse();

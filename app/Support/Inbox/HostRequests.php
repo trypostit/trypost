@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Inbox;
 
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Support\Uri;
 
@@ -12,6 +13,7 @@ use Illuminate\Support\Uri;
  * the per-host guard it shares with analytics once per request instead of
  * once per poll.
  */
+#[Scoped]
 final class HostRequests
 {
     private ?string $host = null;

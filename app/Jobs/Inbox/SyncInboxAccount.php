@@ -86,7 +86,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        app()->instance(InboxSyncBudget::class, InboxSyncBudget::start());
+        app()->instance(InboxSyncBudget::class, new InboxSyncBudget);
         $this->countHostRequests($account);
 
         try {
