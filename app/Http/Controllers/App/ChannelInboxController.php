@@ -21,13 +21,13 @@ class ChannelInboxController extends Controller
 
     public function index(IndexInboxRequest $request, SocialAccount $account): Response|RedirectResponse
     {
-        return $this->renderInbox($request, $this->channelFilters($request, $request->filters(), $account));
+        return $this->renderInbox($request, $this->channelFilters($request, $account));
     }
 
     public function show(IndexInboxRequest $request, SocialAccount $account, InboxConversation $conversation): Response|RedirectResponse
     {
         abort_if($conversation->social_account_id !== $account->id, HttpResponse::HTTP_NOT_FOUND);
 
-        return $this->renderConversation($request, $conversation, fn (): InboxFilters => $this->channelFilters($request, $request->filters(), $account));
+        return $this->renderConversation($request, $conversation, fn (): InboxFilters => $this->channelFilters($request, $account));
     }
 }

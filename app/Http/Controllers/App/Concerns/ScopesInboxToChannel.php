@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\App\Concerns;
 
 use App\Dto\Inbox\InboxFilters;
+use App\Http\Requests\App\Inbox\IndexInboxRequest;
 use App\Models\SocialAccount;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,12 +20,12 @@ trait ScopesInboxToChannel
 {
     use EnsuresChannelInCurrentWorkspace;
 
-    private function channelFilters(Request $request, InboxFilters $filters, SocialAccount $account): InboxFilters
+    private function channelFilters(IndexInboxRequest $request, SocialAccount $account): InboxFilters
     {
         $this->ensureCurrentWorkspace($request, $account);
         abort_unless($account->platform->isInboxEnabled(), Response::HTTP_NOT_FOUND);
 
-        return $filters->onChannelPage($account->id);
+        return $request->filters()->onChannelPage($account->id);
     }
 
     /**

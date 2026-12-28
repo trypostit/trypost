@@ -18,6 +18,6 @@ class ChannelInboxListController extends Controller
 
     public function index(IndexInboxRequest $request, SocialAccount $account): Response|RedirectResponse
     {
-        return $this->renderInboxList($request, $this->channelFilters($request, $request->filters(), $account));
+        return $this->renderInboxList($request, $this->channelFilters($request, $account));
     }
 }
