@@ -65,7 +65,8 @@ test('a channel not sharing its messages says how to turn them on, on the Messag
         ->assertMissing("@inbox-sync-error-reconnect-{$this->account->id}")
         ->assertVisible("@inbox-sync-error-dismiss-{$this->account->id}");
     waitForState($page, "@inbox-sync-error-how-to-{$this->account->id}", inViewport());
-    $page->assertSeeIn("@inbox-sync-error-how-to-{$this->account->id}", __('inbox.sync_error.messages_unavailable_instagram'));
+    $page->assertSeeIn("@inbox-sync-error-how-to-{$this->account->id}", __('inbox.sync_error.messages_unavailable_instagram'))
+        ->assertMissing("@inbox-sync-error-next-step-{$this->account->id}");
 
     $page->click('@inbox-tab-comments');
     waitForCondition($page, "!location.search.includes('tab=messages')");
@@ -97,6 +98,7 @@ test('comments that keep failing to load say so on the Comments tab with when th
     waitForState($page, $row, inViewport());
     $page->assertAttribute($row, 'data-category', 'failing')
         ->assertSeeIn("@inbox-sync-error-reason-{$this->account->id}", __('inbox.notices.reasons.failing'))
+        ->assertSeeIn("@inbox-sync-error-next-step-{$this->account->id}", __('inbox.sync_error.failing_description'))
         ->assertMissing("@inbox-sync-error-how-to-{$this->account->id}")
         ->assertVisible("@inbox-sync-error-reconnect-{$this->account->id}");
 
@@ -115,12 +117,32 @@ test('a channel that lost a permission offers to reconnect it', function () {
     openInboxNotices($page);
     waitForState($page, "@inbox-notice-row-{$this->account->id}", inViewport());
     $page->assertSeeIn("@inbox-sync-error-reason-{$this->account->id}", __('inbox.notices.reasons.permission_missing'))
+        ->assertSeeIn("@inbox-sync-error-next-step-{$this->account->id}", __('inbox.sync_error.permission_description'))
         ->assertVisible("@inbox-sync-error-reconnect-{$this->account->id}")
         ->assertMissing("@inbox-sync-error-retry-{$this->account->id}")
         ->assertNoJavaScriptErrors();
 });
 
-test('a member who cannot fix it sees who can and no action button', function () {
+test('a member is told a workspace admin needs to reconnect a channel that lost a permission or keeps failing, with no reconnect', function (array $attributes, string $nextStepKey) {
+    createInboxSyncState($this->account, ConversationKind::Comment, $attributes);
+    $member = workspaceMember($this->account->workspace);
+    connectAiTo($member->fresh());
+    $this->actingAs($member->fresh());
+
+    $page = visit(route('app.inbox.index'));
+
+    openInboxNotices($page);
+    waitForState($page, "@inbox-sync-error-next-step-{$this->account->id}", inViewport());
+    $page->assertSeeIn("@inbox-sync-error-next-step-{$this->account->id}", __($nextStepKey))
+        ->assertMissing("@inbox-sync-error-reconnect-{$this->account->id}")
+        ->assertVisible("@inbox-sync-error-dismiss-{$this->account->id}")
+        ->assertNoJavaScriptErrors();
+})->with([
+    'a lost permission' => [['sync_error' => SyncError::PermissionMissing], 'inbox.sync_error.permission_member'],
+    'a sync that keeps failing' => [['consecutive_failures' => InboxSyncState::FAILING_AFTER_ATTEMPTS], 'inbox.sync_error.failing_member'],
+]);
+
+test('a member sees where to turn on Instagram messages, and no reconnect', function () {
     createInboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable]);
     $member = workspaceMember($this->account->workspace);
     connectAiTo($member->fresh());
@@ -131,10 +153,34 @@ test('a member who cannot fix it sees who can and no action button', function ()
     openInboxNotices($page);
     waitForState($page, "@inbox-notice-row-{$this->account->id}", inViewport());
     $page->assertSeeIn("@inbox-sync-error-reason-{$this->account->id}", __('inbox.notices.reasons.messages_unavailable'))
+        ->assertVisible("@inbox-sync-error-how-to-{$this->account->id}")
         ->assertMissing("@inbox-sync-error-reconnect-{$this->account->id}")
         ->assertVisible("@inbox-sync-error-dismiss-{$this->account->id}")
         ->assertNoJavaScriptErrors();
 });
+
+test('a Facebook page not sharing its messages says where to allow them, with no Instagram how-to', function (bool $isAdmin, string $nextStepKey) {
+    $facebookPage = SocialAccount::factory()->facebook()->withDirectMessageScopes()->create(['workspace_id' => $this->account->workspace_id, 'username' => 'acmecoffee', 'display_name' => 'Acme Coffee']);
+    createInboxSyncState($facebookPage, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable]);
+
+    if (! $isAdmin) {
+        $member = workspaceMember($this->account->workspace);
+        connectAiTo($member->fresh());
+        $this->actingAs($member->fresh());
+    }
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    openInboxNotices($page);
+    waitForState($page, "@inbox-sync-error-next-step-{$facebookPage->id}", inViewport());
+    $page->assertSeeIn("@inbox-sync-error-next-step-{$facebookPage->id}", __($nextStepKey, ['network' => 'Facebook']))
+        ->assertMissing("@inbox-sync-error-how-to-{$facebookPage->id}")
+        ->assertMissing("@inbox-sync-error-reconnect-{$facebookPage->id}")
+        ->assertNoJavaScriptErrors();
+})->with([
+    'an admin' => [true, 'inbox.sync_error.messages_unavailable_description'],
+    'a member' => [false, 'inbox.sync_error.messages_unavailable_member'],
+]);
 
 test('try again clears the error and syncs the channel again', function () {
     $state = createInboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable, 'consecutive_failures' => 4]);

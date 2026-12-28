@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import EmptyState from '@/components/app/EmptyState.vue';
 import InboxListeningIllustration from '@/components/app/inbox/InboxListeningIllustration.vue';
+import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { blank, filled } from '@/lib/helpers';
 import type { InboxChannel, InboxTab } from '@/types/app/inbox';
 
@@ -29,35 +30,21 @@ const LISTENING_KEYS: Record<InboxTab, CopyKeys> = {
     },
 };
 
-const RECONNECT_KEYS: Record<InboxTab, CopyKeys> = {
-    comments: {
-        title: 'inbox.listening.waiting_title',
-        description: 'inbox.listening.waiting_description',
-    },
-    mentions: {
-        title: 'inbox.mentions.waiting_title',
-        description: 'inbox.mentions.waiting_description',
-    },
-    messages: {
-        title: 'inbox.direct_messages.waiting_title',
-        description: 'inbox.direct_messages.waiting_description',
-    },
-};
-
 const REVIEW_KEYS: CopyKeys = {
     title: 'inbox.listening.reviews_title',
     description: 'inbox.listening.reviews_description',
 };
 
-const REVIEW_RECONNECT_KEYS: CopyKeys = {
-    title: 'inbox.listening.reviews_waiting_title',
-    description: 'inbox.listening.reviews_waiting_description',
+const RECONNECT_TITLE_KEYS: Record<InboxTab, string> = {
+    comments: 'inbox.listening.waiting_title',
+    mentions: 'inbox.mentions.waiting_title',
+    messages: 'inbox.direct_messages.waiting_title',
 };
 
-/**
- * Comments on channels that only have reviews (Google Business Profile):
- * nothing there is posted to get people talking, so the state speaks of reviews.
- */
+const REVIEW_RECONNECT_TITLE_KEY = 'inbox.listening.reviews_waiting_title';
+
+const { canManageAccounts } = useWorkspaceAbilities();
+
 const hasOnlyReviews = (channel: InboxChannel): boolean => {
     if (!channel.kinds.includes('review')) {
         return false;
@@ -94,38 +81,65 @@ const listensForMessages = (channel: InboxChannel): boolean => {
     return channel.direct_messages.has_access;
 };
 
-const isListened = (channel: InboxChannel): boolean => {
-    if (!channel.has_inbox_comment_access || !channel.is_connected) {
-        return false;
+const listensForTab = (channel: InboxChannel): boolean => {
+    if (props.tab === 'mentions') {
+        return listensForMentions(channel);
     }
 
-    if (props.tab === 'mentions' && !listensForMentions(channel)) {
-        return false;
-    }
-
-    if (props.tab === 'messages' && !listensForMessages(channel)) {
-        return false;
+    if (props.tab === 'messages') {
+        return listensForMessages(channel);
     }
 
     return true;
 };
 
+const isListened = (channel: InboxChannel): boolean => {
+    if (!channel.has_inbox_comment_access) {
+        return false;
+    }
+
+    if (!channel.is_connected) {
+        return false;
+    }
+
+    return listensForTab(channel);
+};
+
 const isListening = computed((): boolean => props.channels.some(isListened));
 
-const copyKeys = computed((): CopyKeys => {
-    if (isReviewsOnly.value && isListening.value) {
+const reconnectTitleKey = computed((): string => {
+    if (isReviewsOnly.value) {
+        return REVIEW_RECONNECT_TITLE_KEY;
+    }
+
+    return RECONNECT_TITLE_KEYS[props.tab];
+});
+
+const reconnectDescriptionKey = computed((): string => {
+    if (canManageAccounts.value) {
+        return 'inbox.listening.waiting_description';
+    }
+
+    return 'inbox.listening.waiting_member_description';
+});
+
+const listeningKeys = computed((): CopyKeys => {
+    if (isReviewsOnly.value) {
         return REVIEW_KEYS;
     }
 
-    if (isReviewsOnly.value) {
-        return REVIEW_RECONNECT_KEYS;
-    }
+    return LISTENING_KEYS[props.tab];
+});
 
+const copyKeys = computed((): CopyKeys => {
     if (isListening.value) {
-        return LISTENING_KEYS[props.tab];
+        return listeningKeys.value;
     }
 
-    return RECONNECT_KEYS[props.tab];
+    return {
+        title: reconnectTitleKey.value,
+        description: reconnectDescriptionKey.value,
+    };
 });
 
 const testId = computed((): string => {

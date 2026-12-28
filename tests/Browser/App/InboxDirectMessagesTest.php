@@ -293,6 +293,19 @@ test('the Messages tab listens before the first message arrives', function () {
         ->assertNoJavaScriptErrors();
 });
 
+test('the Messages tab asks to reconnect instead of listening when no channel can read messages', function () {
+    InboxConversation::query()->delete();
+    $this->account->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments']]);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    waitForText($page, '@inbox-listening-reconnect', __('inbox.direct_messages.waiting_title'));
+    $page->assertSeeIn('@inbox-listening-reconnect', __('inbox.listening.waiting_description'))
+        ->assertVisible('@inbox-listening-illustration-messages')
+        ->assertMissing('@inbox-listening')
+        ->assertNoJavaScriptErrors();
+});
+
 test('a messages channel that must be reconnected says its messages cannot show', function () {
     $this->account->forceFill(['status' => Status::TokenExpired])->saveQuietly();
 

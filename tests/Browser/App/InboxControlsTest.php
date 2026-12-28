@@ -120,6 +120,22 @@ test('when every channel of the inbox needs reconnecting the empty state asks to
         ->assertNoJavaScriptErrors();
 });
 
+test('a member whose channels need reconnecting is told a workspace admin needs to reconnect them', function () {
+    InboxMessage::query()->delete();
+    InboxConversation::query()->delete();
+    $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
+    $member = workspaceMember($this->conversation->workspace);
+    connectAiTo($member->fresh());
+    $this->actingAs($member->fresh());
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForText($page, '@inbox-listening-reconnect', __('inbox.listening.waiting_title'));
+    $page->assertSeeIn('@inbox-listening-reconnect', __('inbox.listening.waiting_member_description'))
+        ->assertDontSeeIn('@inbox-listening-reconnect', __('inbox.listening.waiting_description'))
+        ->assertNoJavaScriptErrors();
+});
+
 test('connect a channel in the first-use state opens the connect dialog', function () {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();

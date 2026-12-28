@@ -7,9 +7,14 @@ import InboxNoticeRow from '@/components/app/inbox/InboxNoticeRow.vue';
 import { Button } from '@/components/ui/button';
 import { useInboxReconnect } from '@/composables/app/inbox/useInboxReconnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { inboxWriteOptions } from '@/lib/app/inbox/reload';
 import { store as syncChannel } from '@/routes/app/inbox/channel-sync';
-import type { InboxChannel, InboxSyncError } from '@/types/app/inbox';
+import type {
+    InboxChannel,
+    InboxSyncError,
+    InboxSyncErrorCategory,
+} from '@/types/app/inbox';
 import { Platform } from '@/types/platform';
 
 const props = defineProps<{
@@ -25,6 +30,18 @@ const INSTAGRAM_PLATFORMS: string[] = [
     Platform.Instagram,
     Platform.InstagramFacebook,
 ];
+
+const NEXT_STEP_KEYS: Record<InboxSyncErrorCategory, string> = {
+    messages_unavailable: 'inbox.sync_error.messages_unavailable_description',
+    permission_missing: 'inbox.sync_error.permission_description',
+    failing: 'inbox.sync_error.failing_description',
+};
+
+const MEMBER_NEXT_STEP_KEYS: Record<InboxSyncErrorCategory, string> = {
+    messages_unavailable: 'inbox.sync_error.messages_unavailable_member',
+    permission_missing: 'inbox.sync_error.permission_member',
+    failing: 'inbox.sync_error.failing_member',
+};
 
 const { canManageAccounts, canPublishDirectly } = useWorkspaceAbilities();
 const { reconnect } = useInboxReconnect();
@@ -49,6 +66,20 @@ const showsInstagramHowTo = computed((): boolean => {
 
     return INSTAGRAM_PLATFORMS.includes(props.channel.platform);
 });
+
+const nextStepKey = computed((): string | null => {
+    if (showsInstagramHowTo.value) {
+        return null;
+    }
+
+    if (canManageAccounts.value) {
+        return NEXT_STEP_KEYS[props.error.sync_error];
+    }
+
+    return MEMBER_NEXT_STEP_KEYS[props.error.sync_error];
+});
+
+const networkName = computed(() => getPlatformLabel(props.channel.platform));
 
 /** Messages turned off on the network come back from its settings, not from reconnecting. */
 const canReconnect = computed((): boolean => {
@@ -106,6 +137,13 @@ const dismissNotice = (): void => {
             :data-testid="`inbox-sync-error-reason-${channel.id}`"
         >
             {{ $t(reasonKey) }}
+        </p>
+        <p
+            v-if="nextStepKey"
+            class="mt-0.5 text-xs text-muted-foreground"
+            :data-testid="`inbox-sync-error-next-step-${channel.id}`"
+        >
+            {{ $t(nextStepKey, { network: networkName }) }}
         </p>
         <p
             v-if="showsInstagramHowTo"

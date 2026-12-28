@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReviewReplyState;
+use App\Enums\SocialAccount\Status;
 use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -32,6 +33,19 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->location->workspace_id]);
     connectAiTo($this->user->fresh());
     $this->actingAs($this->user->fresh());
+});
+
+test('a business profile that must be reconnected asks to reconnect for its reviews instead of listening', function () {
+    InboxMessage::query()->delete();
+    InboxConversation::query()->delete();
+    $this->location->forceFill(['status' => Status::TokenExpired])->saveQuietly();
+
+    $page = visit(route('app.channels.inbox', ['account' => $this->location->id]));
+
+    waitForText($page, '@inbox-listening-reconnect', __('inbox.listening.reviews_waiting_title'));
+    $page->assertSeeIn('@inbox-listening-reconnect', __('inbox.listening.waiting_description'))
+        ->assertMissing('@inbox-listening')
+        ->assertNoJavaScriptErrors();
 });
 
 test('a review shows its stars and is answered without a mention', function () {
