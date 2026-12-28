@@ -16,15 +16,4 @@ enum ReplyLengthUnit: string
             self::Bytes => strlen($text),
         };
     }
-
-    /**
-     * The validation message for a reply over the limit, in the limit's unit.
-     */
-    public function tooLongMessage(int $max): string
-    {
-        return match ($this) {
-            self::Characters => __('inbox.errors.reply_too_long', ['max' => $max]),
-            self::Bytes => __('inbox.errors.reply_too_long_bytes', ['max' => $max]),
-        };
-    }
 }

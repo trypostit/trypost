@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
-use App\Dto\Inbox\MessageLimit;
-use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Wallet\Operation;
 use App\Exceptions\Inbox\ReplyWindowClosedException;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
-use App\Models\SocialAccount;
 use App\Models\User;
 use App\Support\Inbox\DirectMessageReplyWindow;
 use Illuminate\Support\Str;
@@ -41,7 +38,7 @@ class SendInboxDirectMessage
         $limit = $driver->directMessageLimit($account);
 
         if (! $limit->fits($driver->directMessageText($conversation, $text))) {
-            throw ValidationException::withMessages(['text' => self::tooLongMessage($limit, $account)]);
+            throw ValidationException::withMessages(['text' => $limit->directMessageTooLongMessage($account->platform)]);
         }
 
         AssertXInboxWrite::execute($account, Operation::XDirectMessageCreate, 'text');
@@ -67,15 +64,6 @@ class SendInboxDirectMessage
             'person' => self::person($conversation),
             'window' => trans_choice('inbox.errors.window_hours', self::windowHours($conversation)),
         ])]);
-    }
-
-    private static function tooLongMessage(MessageLimit $limit, SocialAccount $account): string
-    {
-        if ($limit->unit === ReplyLengthUnit::Bytes) {
-            return __('inbox.errors.message_too_long_for_network', ['network' => $account->platform->label()]);
-        }
-
-        return __('inbox.errors.message_too_long', ['max' => $limit->max]);
     }
 
     private static function windowHours(InboxConversation $conversation): int
