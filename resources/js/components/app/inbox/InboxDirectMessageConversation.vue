@@ -18,6 +18,7 @@ import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
 import { TableLoadMore } from '@/components/ui/table';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
+import { useHasPassed } from '@/composables/app/inbox/useHasPassed';
 import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
 import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
@@ -225,8 +226,21 @@ const channelCanSendMessages = computed((): boolean => {
     return props.channel.direct_messages.has_access;
 });
 
+const hasReplyWindowEnded = useHasPassed(
+    () => props.conversation.reply_window_ends_at,
+);
+
+/** The server decides when the page loads; a window that runs out while the conversation is open closes here too. */
+const canSendMessage = computed((): boolean => {
+    if (hasReplyWindowEnded.value) {
+        return false;
+    }
+
+    return props.conversation.can_send_message;
+});
+
 const replyWindowState = computed((): ReplyWindowState => {
-    if (props.conversation.can_send_message) {
+    if (canSendMessage.value) {
         return openReplyWindowState.value;
     }
 
@@ -306,7 +320,7 @@ const canRetryMessage = (message: InboxDirectMessage): boolean => {
         return false;
     }
 
-    if (!props.conversation.can_send_message) {
+    if (!canSendMessage.value) {
         return false;
     }
 

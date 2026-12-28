@@ -86,6 +86,26 @@ test('a closed window hides the composer', function () {
     $page->assertMissing('@inbox-direct-message-input')->assertNoJavaScriptErrors();
 });
 
+test('a window that runs out while the conversation is open hides the composer and the retry', function () {
+    $this->conversation->forceFill(['last_inbound_at' => now()->subDay()->addSeconds(10)])->save();
+    InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
+        'social_account_id' => $this->account->id,
+        'delivery_status' => DeliveryStatus::Failed,
+        'body' => 'Did this go out?',
+        'platform_created_at' => now()->subMinutes(5),
+    ]);
+
+    $page = visit(route('app.inbox.conversations.show', $this->conversation));
+
+    waitForState($page, '@inbox-direct-message-window', "element.dataset.state === 'open'");
+    waitFor($page, '@inbox-direct-message-retry');
+
+    waitForState($page, '@inbox-direct-message-window', "element.dataset.state === 'closed'");
+    $page->assertMissing('@inbox-direct-message-input')
+        ->assertMissing('@inbox-direct-message-retry')
+        ->assertNoJavaScriptErrors();
+});
+
 test('a conversation whose newest message was answered does not read as resolved by an older one', function () {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: now()->subMinutes(10)));
     InboxMessage::query()->where('platform_message_id', 'm1')->sole()->forceFill(['resolved_at' => now()->subMinutes(30)])->save();
