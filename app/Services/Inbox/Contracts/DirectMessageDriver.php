@@ -5,18 +5,15 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Contracts;
 
 use App\Dto\Inbox\MessageLimit;
-use App\Dto\Inbox\SentMessage;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
 
 /**
- * An inbox driver that also reads and sends 1:1 direct messages.
+ * An inbox driver that also reads 1:1 direct messages, with the rules an answer to one follows.
  */
 interface DirectMessageDriver
 {
-    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage;
-
     /**
      * The text the network receives for what the user wrote (Mastodon
      * prepends the participant's mention).

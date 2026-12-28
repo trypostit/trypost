@@ -30,6 +30,9 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
+use App\Services\Inbox\Contracts\PaysPerRequest;
+use App\Services\Inbox\Contracts\SendsDirectMessages;
+use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\XInboxDriver;
 use App\Support\Inbox\PlatformIdHash;
@@ -804,26 +807,14 @@ test('a direct message to a conversation that names no other participant fails b
     Http::assertNothingSent();
 });
 
-test('an x reply sent without the attempted mark is refused before anything is charged or sent', function (): void {
-    Http::fake();
+test('an x reply or direct message can only go out through the paid sends that take the attempted mark', function (): void {
+    $driver = app(XInboxDriver::class);
 
-    expect(fn () => app(XInboxDriver::class)->reply($this->account, $this->parent, 'Thanks!'))->toThrow(LogicException::class);
-
-    expect(walletCharges())->toBeEmpty()
-        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-    Http::assertNothingSent();
-});
-
-test('an x direct message sent without the attempted mark is refused before anything is charged or sent', function (): void {
-    Http::fake();
-
-    expect(fn () => app(XInboxDriver::class)->sendDirectMessage($this->account, $this->directMessages, 'Hello'))->toThrow(LogicException::class);
-
-    expect(walletCharges())->toBeEmpty()
-        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
-        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-    Http::assertNothingSent();
+    expect($driver)->toBeInstanceOf(PaysPerRequest::class)
+        ->not->toBeInstanceOf(SendsReplies::class)
+        ->not->toBeInstanceOf(SendsDirectMessages::class)
+        ->and(method_exists($driver, 'reply'))->toBeFalse()
+        ->and(method_exists($driver, 'sendDirectMessage'))->toBeFalse();
 });
 
 function xInboxOwnEcho(ConversationKind $kind, IncomingSubject $subject, ?string $parentId): IncomingMessage

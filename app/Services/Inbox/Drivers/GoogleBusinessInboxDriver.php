@@ -23,6 +23,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Social\ConnectionVerifier;
 use App\Support\GoogleBusinessResourceName;
 use App\Support\Inbox\NetworkTime;
@@ -37,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 /**
  * @see https://developers.google.com/my-business/reference/rest/v4/accounts.locations.reviews
  */
-class GoogleBusinessInboxDriver implements InboxDriver
+class GoogleBusinessInboxDriver implements InboxDriver, SendsReplies
 {
     use InboxHttpClient;
 

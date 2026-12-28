@@ -55,6 +55,8 @@ use App\Models\Workspace;
 use App\Services\Http\HostResolver;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\Contracts\SendsDirectMessages;
+use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Social\Meta\PublishingQuota;
 use App\Support\ChannelPermissions;
@@ -2025,7 +2027,7 @@ function fakeInboxDriver(InboxDriver $driver): void
 
 function fakeDirectMessageDriver(?int $windowHours = 24, int $maxLength = 1000, ReplyLengthUnit $lengthUnit = ReplyLengthUnit::Bytes): InboxDriver&DirectMessageDriver
 {
-    $driver = new class($windowHours, $maxLength, $lengthUnit) implements DirectMessageDriver, InboxDriver
+    $driver = new class($windowHours, $maxLength, $lengthUnit) implements DirectMessageDriver, InboxDriver, SendsDirectMessages, SendsReplies
     {
         /** @var list<array{conversation: string, text: string}> */
         public array $sent = [];

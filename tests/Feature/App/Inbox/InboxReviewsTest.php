@@ -24,6 +24,7 @@ use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\InboxMediaSlots;
 use Carbon\CarbonImmutable;
@@ -127,7 +128,7 @@ test('replacing a review reply keeps one row with the new text', function () {
         'body' => 'New reply',
     ]);
 
-    $driver = Mockery::mock(InboxDriver::class);
+    $driver = Mockery::mock(InboxDriver::class, SendsReplies::class);
     $driver->shouldReceive('reply')->once()->andReturn(new SentMessage(
         platformMessageId: 'accounts/1/locations/2/reviews/r1/reply',
         platformUrl: null,
@@ -323,7 +324,7 @@ test('a reply sent again after the old one was removed is visible and answers th
         'body' => 'Second try',
     ]);
 
-    $driver = Mockery::mock(InboxDriver::class);
+    $driver = Mockery::mock(InboxDriver::class, SendsReplies::class);
     $driver->shouldReceive('reply')->once()->andReturn(new SentMessage(
         platformMessageId: 'accounts/1/locations/2/reviews/r1/reply',
         platformUrl: null,

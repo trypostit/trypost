@@ -30,6 +30,8 @@ use App\Services\Inbox\Concerns\SendsMetaDirectMessages;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
+use App\Services\Inbox\Contracts\SendsDirectMessages;
+use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use App\Support\Inbox\GraphPage;
 use App\Support\Inbox\NetworkTime;
@@ -45,7 +47,7 @@ use Illuminate\Support\Arr;
  * @see https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-comment/replies
  * @see https://developers.facebook.com/docs/instagram-platform/webhooks
  */
-abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks
+abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks, SendsDirectMessages, SendsReplies
 {
     use MetaGraphRequests, ScansRecentPublications, SendsMetaDirectMessages;
 

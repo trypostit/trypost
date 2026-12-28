@@ -30,6 +30,8 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\Contracts\SendsDirectMessages;
+use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Social\BlueskyLexicon;
 use App\Services\Social\BlueskyPdsResolver;
 use App\Services\Social\BlueskyPublisher;
@@ -47,7 +49,7 @@ use Illuminate\Support\Str;
  *
  * @see https://github.com/bluesky-social/atproto/tree/main/packages/api/lexicons/chat/bsky/convo
  */
-class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
+class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsDirectMessages, SendsReplies
 {
     use InboxHttpClient;
 

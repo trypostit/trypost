@@ -31,6 +31,8 @@ use App\Services\Inbox\Concerns\SendsMetaDirectMessages;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
+use App\Services\Inbox\Contracts\SendsDirectMessages;
+use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\Meta\MetaDirectMessages;
@@ -52,7 +54,7 @@ use Illuminate\Support\Str;
  * @see https://developers.facebook.com/docs/graph-api/reference/object/comments/
  * @see https://developers.facebook.com/docs/graph-api/reference/page/subscribed_apps/
  */
-class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks
+class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks, SendsDirectMessages, SendsReplies
 {
     use MetaGraphRequests, ScansRecentPublications, SendsMetaDirectMessages;
 

@@ -27,6 +27,8 @@ use App\Models\InboxMessage;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\PaysPerRequest;
+use App\Services\Inbox\Contracts\SendsDirectMessages;
+use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\PlatformIdHash;
@@ -108,7 +110,8 @@ class SendOutboundInboxMessage implements ShouldQueue
 
     /**
      * X reports its own writes (PaysPerRequest); every other network's
-     * writes are followed over HTTP by DeliveryAttempt.
+     * writes (SendsReplies, SendsDirectMessages) are followed over HTTP by
+     * DeliveryAttempt.
      */
     private function sendWatchingDelivery(InboxDriver $driver, InboxMessage $message, DeliveryAttempt $attempt): SentMessage
     {
@@ -145,7 +148,7 @@ class SendOutboundInboxMessage implements ShouldQueue
     private function send(InboxDriver $driver, InboxMessage $message): SentMessage
     {
         return match ($this->kind) {
-            OutboundMessageKind::Reply => $driver->reply($message->socialAccount, $this->replyParent($message), $message->body),
+            OutboundMessageKind::Reply => $this->replyingDriver($driver)->reply($message->socialAccount, $this->replyParent($message), $message->body),
             OutboundMessageKind::DirectMessage => $this->sendDirectMessage($driver, $message),
         };
     }
@@ -213,9 +216,22 @@ class SendOutboundInboxMessage implements ShouldQueue
         $this->markFailure($message, $exception, DeliveryError::Failed);
     }
 
+    private function replyingDriver(InboxDriver $driver): SendsReplies
+    {
+        if (! $driver instanceof SendsReplies) {
+            throw new PlatformUnavailableException('This network takes no reply from TryPost.');
+        }
+
+        return $driver;
+    }
+
     private function sendDirectMessage(InboxDriver $driver, InboxMessage $message): SentMessage
     {
         $directMessages = $this->directMessageDriver($driver, $message);
+
+        if (! $directMessages instanceof SendsDirectMessages) {
+            throw new DirectMessagesUnavailableException;
+        }
 
         return $directMessages->sendDirectMessage($message->socialAccount, $message->conversation, $directMessages->directMessageText($message->conversation, $message->body));
     }

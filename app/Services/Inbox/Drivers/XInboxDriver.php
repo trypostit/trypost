@@ -52,7 +52,6 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use LogicException;
 use Throwable;
 
 class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
@@ -126,11 +125,6 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
         return $this->firstPageOrStopped($cursor, fn (): InboxSyncRead => $this->pollMentions($account, $kinds, $cursor, $since));
     }
 
-    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
-    {
-        throw new LogicException('An X reply is paid, so it goes out through replyPaid().');
-    }
-
     /**
      * @throws ReplyNotAllowedException
      * @throws DeliveryUnconfirmedException
@@ -177,11 +171,6 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
     public function prefillsMention(): bool
     {
         return false;
-    }
-
-    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
-    {
-        throw new LogicException('An X direct message is paid, so it goes out through sendDirectMessagePaid().');
     }
 
     /**

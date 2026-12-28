@@ -18,6 +18,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\YouTubeQuota;
 use App\Services\Social\ConnectionVerifier;
@@ -33,7 +34,7 @@ use Illuminate\Support\Str;
  * @see https://developers.google.com/youtube/v3/docs/commentThreads/list
  * @see https://developers.google.com/youtube/v3/docs/comments/insert
  */
-class YouTubeInboxDriver implements InboxDriver
+class YouTubeInboxDriver implements InboxDriver, SendsReplies
 {
     use InboxHttpClient;
 

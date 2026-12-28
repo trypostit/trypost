@@ -13,7 +13,7 @@ use App\Services\Inbox\Meta\MetaDirectMessages;
 use Carbon\CarbonImmutable;
 
 /**
- * The DirectMessageDriver half of a Meta inbox driver.
+ * The direct message half of a Meta inbox driver (DirectMessageDriver and SendsDirectMessages).
  */
 trait SendsMetaDirectMessages
 {
