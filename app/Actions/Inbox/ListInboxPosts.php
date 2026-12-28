@@ -37,7 +37,7 @@ class ListInboxPosts
             ->select([
                 'inbox_conversations.id as conversation_id',
                 DB::raw('NULL as post_id'),
-                'inbox_conversations.open_count as list_open_count',
+                DB::raw(ListInboxConversations::HAS_OPEN.' as list_has_open'),
                 'inbox_conversations.last_message_at as list_at',
                 'inbox_conversations.id as list_key',
             ]);
@@ -53,7 +53,7 @@ class ListInboxPosts
             ->select([
                 DB::raw('NULL as conversation_id'),
                 'posts.id as post_id',
-                DB::raw('0 as list_open_count'),
+                DB::raw('0 as list_has_open'),
                 'posts.published_at as list_at',
                 'posts.id as list_key',
             ]);
@@ -61,7 +61,7 @@ class ListInboxPosts
         $query = $conversations->union($posts);
 
         match ($filters->sort) {
-            Sort::UnansweredFirst => $query->orderByDesc('list_open_count')->orderByDesc('list_at'),
+            Sort::UnansweredFirst => $query->orderByDesc('list_has_open')->orderByDesc('list_at'),
             Sort::Newest => $query->orderByDesc('list_at'),
             Sort::Oldest => $query->orderBy('list_at'),
         };

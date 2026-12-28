@@ -70,6 +70,20 @@ test('all posts sorts a post without comments by its publish time among the conv
         ->and(allPostsRows()[0]['post_id'])->toBe($this->commented->id);
 });
 
+test('all posts lists the open conversations newest first, whatever their open count, before the rest', function () {
+    $busier = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
+    InboxMessage::factory()->count(11)->for($busier, 'conversation')->create();
+    RecountInboxConversation::execute($busier);
+    $busier->update(['last_message_at' => now()->subDays(6)]);
+    $this->conversation->update(['last_message_at' => now()->subHours(16)]);
+
+    expect(allPostsRows())->toBe([
+        ['id' => $this->conversation->id, 'post_id' => $this->commented->id],
+        ['id' => $busier->id, 'post_id' => null],
+        ['id' => null, 'post_id' => $this->quiet->id],
+    ]);
+});
+
 test('all posts keeps the conversations of posts TryPost does not know', function () {
     $unlinked = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'last_message_at' => now()->subDays(5)]);
     InboxMessage::factory()->for($unlinked, 'conversation')->create();

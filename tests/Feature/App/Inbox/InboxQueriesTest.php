@@ -44,19 +44,15 @@ test('the status filter narrows the list', function (StatusFilter $status, strin
     expect($ids)->toBe([$this->{$expected}->id]);
 })->with([[StatusFilter::Unanswered, 'open'], [StatusFilter::Answered, 'answered']]);
 
-test('unanswered first puts more open messages first and breaks a tie by the newest', function () {
-    $busier = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id, 'last_message_at' => now()->subHours(3)]);
-    InboxMessage::factory()->count(2)->for($busier, 'conversation')->create();
-    $olderOpen = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id, 'last_message_at' => now()->subHours(2)]);
-    InboxMessage::factory()->for($olderOpen, 'conversation')->create();
+test('unanswered first lists every open conversation newest first, whatever its open count, before the answered ones', function () {
+    $busier = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id]);
+    InboxMessage::factory()->count(11)->for($busier, 'conversation')->create();
     RecountInboxConversation::execute($busier);
-    RecountInboxConversation::execute($olderOpen);
-    $busier->update(['last_message_at' => now()->subHours(3)]);
-    $olderOpen->update(['last_message_at' => now()->subHours(2)]);
+    $busier->update(['last_message_at' => now()->subDays(6)]);
 
     $ids = ListInboxConversations::execute($this->workspace, inboxFilters(['sort' => Sort::UnansweredFirst->value]), InboxTab::Comments->conversationKinds())->pluck('id')->all();
 
-    expect($ids)->toBe([$busier->id, $this->open->id, $olderOpen->id, $this->answered->id]);
+    expect($ids)->toBe([$this->open->id, $busier->id, $this->answered->id]);
 });
 
 test('newest and oldest order the conversations by their last message', function (Sort $sort, array $expected) {
@@ -96,6 +92,22 @@ test('the message list puts comments of open conversations first, or orders them
     'oldest' => [Sort::Oldest, ['open', 'answered']],
 ]);
 
+test('the message list lists comments of open conversations newest first, whatever their open count', function () {
+    $busier = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id]);
+    $busierComments = InboxMessage::factory()->count(3)->for($busier, 'conversation')->create(['platform_created_at' => now()->subDays(6)]);
+    RecountInboxConversation::execute($busier);
+    $openComment = InboxMessage::query()->where('inbox_conversation_id', $this->open->id)->sole();
+    $answeredComment = InboxMessage::query()->where('inbox_conversation_id', $this->answered->id)->sole();
+    $openComment->update(['platform_created_at' => now()->subHour()]);
+    $answeredComment->update(['platform_created_at' => now()]);
+
+    $ids = ListInboxMessages::execute($this->workspace, inboxFilters(['sort' => Sort::UnansweredFirst->value]))->pluck('inbox_messages.id')->all();
+
+    expect($ids[0])->toBe($openComment->id)
+        ->and(array_slice($ids, 1, 3))->toEqualCanonicalizing($busierComments->pluck('id')->all())
+        ->and($ids[4])->toBe($answeredComment->id);
+});
+
 test('the page of a comment the filtered list hides is null', function () {
     $answeredComment = InboxMessage::query()->where('inbox_conversation_id', $this->answered->id)->sole();
     $openComment = InboxMessage::query()->where('inbox_conversation_id', $this->open->id)->sole();
@@ -108,9 +120,9 @@ test('the page of a comment the filtered list hides is null', function () {
 test('the page of a comment matches its place in the list in every sort without reading the whole list', function (Sort $sort) {
     config(['app.pagination.default' => 2]);
     $busier = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id]);
-    $sameTime = now()->subMinutes(30)->startOfSecond();
+    $sameTime = now()->subDays(6)->startOfSecond();
     InboxMessage::factory()->count(3)->for($busier, 'conversation')->create(['platform_created_at' => $sameTime]);
-    InboxMessage::factory()->for($this->open, 'conversation')->create(['platform_created_at' => $sameTime]);
+    InboxMessage::factory()->for($this->open, 'conversation')->create(['platform_created_at' => now()->subMinutes(30)]);
     RecountInboxConversation::execute($busier);
     RecountInboxConversation::execute($this->open);
     $filters = inboxFilters(['status' => StatusFilter::All->value, 'sort' => $sort->value]);

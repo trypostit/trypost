@@ -11,7 +11,7 @@ final readonly class InboxSortKey
 {
     /**
      * @param  string|Builder<InboxConversation>  $column  a column of the message, or the conversation's value as a subquery
-     * @param  mixed  $value  the row's own value of the key: a time, a count or an id
+     * @param  mixed  $value  the row's own value of the key: a time, a flag or an id
      */
     public function __construct(
         public string|Builder $column,

@@ -48,7 +48,7 @@ class ListInboxMessages
             ->with(['conversation' => fn (BelongsTo $conversation) => $conversation->withCardPost()->with('socialAccount'), 'sentBy']);
 
         match ($filters->sort) {
-            Sort::UnansweredFirst => $query->orderByDesc(self::conversationOpenCount())->orderByDesc('platform_created_at'),
+            Sort::UnansweredFirst => $query->orderByDesc(self::conversationHasOpen())->orderByDesc('platform_created_at'),
             Sort::Newest => $query->orderByDesc('platform_created_at'),
             Sort::Oldest => $query->orderBy('platform_created_at'),
         };
@@ -104,7 +104,7 @@ class ListInboxMessages
         $tieBreak = new InboxSortKey('inbox_messages.id', '>', $root->id);
 
         return match ($sort) {
-            Sort::UnansweredFirst => [new InboxSortKey(self::conversationOpenCount(), '>', $root->conversation()->value('open_count')), $newer, $tieBreak],
+            Sort::UnansweredFirst => [new InboxSortKey(self::conversationHasOpen(), '>', (int) ($root->conversation()->value('open_count') > 0)), $newer, $tieBreak],
             Sort::Newest => [$newer, $tieBreak],
             Sort::Oldest => [new InboxSortKey('inbox_messages.platform_created_at', '<', $root->platform_created_at), $tieBreak],
         };
@@ -113,8 +113,8 @@ class ListInboxMessages
     /**
      * @return Builder<InboxConversation>
      */
-    private static function conversationOpenCount(): Builder
+    private static function conversationHasOpen(): Builder
     {
-        return InboxConversation::query()->select('open_count')->whereColumn('inbox_conversations.id', 'inbox_messages.inbox_conversation_id');
+        return InboxConversation::query()->selectRaw(ListInboxConversations::HAS_OPEN)->whereColumn('inbox_conversations.id', 'inbox_messages.inbox_conversation_id');
     }
 }

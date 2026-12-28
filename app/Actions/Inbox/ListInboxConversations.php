@@ -13,9 +13,12 @@ use App\Models\InboxConversation;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class ListInboxConversations
 {
+    public const string HAS_OPEN = 'CASE WHEN inbox_conversations.open_count > 0 THEN 1 ELSE 0 END';
+
     /**
      * @param  list<ConversationKind>  $kinds
      * @return Builder<InboxConversation>
@@ -44,7 +47,7 @@ class ListInboxConversations
         };
 
         match ($filters->sort) {
-            Sort::UnansweredFirst => $query->orderByDesc('open_count')->orderByDesc('last_message_at'),
+            Sort::UnansweredFirst => $query->orderByDesc(DB::raw(self::HAS_OPEN))->orderByDesc('last_message_at'),
             Sort::Newest => $query->orderByDesc('last_message_at'),
             Sort::Oldest => $query->orderBy('last_message_at'),
         };
