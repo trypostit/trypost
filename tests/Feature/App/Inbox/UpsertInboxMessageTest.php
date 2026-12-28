@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Actions\Inbox\ReactToInboxMessages;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Actions\Inbox\UpsertInboxMessages;
+use App\Dto\Inbox\InboxReaction;
 use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
@@ -262,4 +264,22 @@ test('the inbox broadcast names the conversation post, so a post opened before i
         'channel_id' => $conversation->social_account_id,
         'post_id' => $post->id,
     ]);
+});
+
+test('a direct message poll read before a reaction event never undoes it, and still brings the reactions no event timed', function () {
+    $polledWith = fn (array $reactions): IncomingMessage => new IncomingMessage(...[...get_object_vars(incomingDirectMessage('mid-1')), 'meta' => ['reactions' => $reactions]]);
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('mid-1'));
+    ReactToInboxMessages::execute($this->account, [new InboxReaction('mid-1', 'igsid-1', null, now()->toImmutable())]);
+
+    $message = UpsertInboxMessage::execute($this->account, $polledWith([
+        ['emoji' => '❤️', 'user_id' => 'igsid-1'],
+        ['emoji' => '👍', 'user_id' => 'ig-me'],
+    ]));
+
+    expect($message->fresh()->reactions)->toEqual([['emoji' => '👍', 'user_id' => 'ig-me']]);
+
+    ReactToInboxMessages::execute($this->account, [new InboxReaction('mid-1', 'igsid-1', '😂', now()->addMinute()->toImmutable())]);
+    UpsertInboxMessage::execute($this->account, $polledWith([['emoji' => '❤️', 'user_id' => 'igsid-1']]));
+
+    expect($message->fresh()->reactions)->toEqual([['emoji' => '😂', 'user_id' => 'igsid-1']]);
 });

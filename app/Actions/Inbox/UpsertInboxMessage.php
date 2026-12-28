@@ -224,7 +224,7 @@ class UpsertInboxMessage
         if ($incoming->kind === ConversationKind::DirectMessage) {
             $values['media'] = self::directMessageMedia((array) $message->media, (array) data_get($values, 'media', []));
             $values['content'] = self::directMessageContent((array) $message->content, (array) data_get($values, 'content', []));
-            $values['reactions'] = data_get($values, 'reactions') ?? $message->reactions;
+            $values['reactions'] = self::directMessageReactions($message, $incoming, data_get($values, 'reactions'));
         }
 
         return self::withoutEquivalentJson($message, InboxMediaSlots::keepStored($message, $values), self::JSON_COLUMNS);
@@ -297,8 +297,7 @@ class UpsertInboxMessage
     /**
      * A direct message read again fills what an earlier read left empty without losing
      * what only the earlier read had: a webhook brings a shared post's
-     * preview, the Conversations API its link. Reactions come from the
-     * latest read that lists them.
+     * preview, the Conversations API its link.
      *
      * @param  array<string, mixed>  $stored
      * @param  array<string, mixed>  $incoming
@@ -315,6 +314,38 @@ class UpsertInboxMessage
         }
 
         return $incoming;
+    }
+
+    /**
+     * A read without an observed time (a poll) may predate a reaction event
+     * applied since, so it only decides the reactions of people no event
+     * timed (`reaction_times`, ReactToInboxMessages).
+     *
+     * @param  list<array{emoji: string, user_id: string}>|null  $incomingReactions
+     * @return list<array{emoji: string, user_id: string}>|null
+     */
+    private static function directMessageReactions(InboxMessage $message, IncomingMessage $incoming, ?array $incomingReactions): ?array
+    {
+        if (blank($incomingReactions)) {
+            return $message->reactions;
+        }
+
+        if (filled($incoming->observedAt) || blank($message->reaction_times)) {
+            return $incomingReactions;
+        }
+
+        $timedUsers = collect($message->reaction_times)->keys()->map(strval(...));
+        $isTimed = fn (mixed $reaction): bool => $timedUsers->containsStrict((string) data_get($reaction, 'user_id'));
+        $reactions = collect((array) $message->reactions)->filter($isTimed)
+            ->merge(collect($incomingReactions)->reject($isTimed))
+            ->values()
+            ->all();
+
+        if (blank($reactions)) {
+            return null;
+        }
+
+        return $reactions;
     }
 
     /**
