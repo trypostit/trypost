@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\SyncOutcome;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
 use App\Jobs\Inbox\HandleMetaWebhook;
@@ -278,7 +279,7 @@ test('a channel connected through facebook reads the media it was tagged in as m
         ->and($result->messages[0]->authorUsername)->toBe('friend')
         ->and($result->messages[0]->body)->toBe('With @me')
         ->and($result->messages[0]->replyTarget?->toArray())->toBe(InstagramReplyTarget::tagged('18011111111111111')->toArray())
-        ->and($result->isPartial())->toBeFalse();
+        ->and($result->outcome)->not->toBe(SyncOutcome::StoppedAtBudget);
     Http::assertSentCount(2);
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/tags') && data_get($request->data(), 'after') === 'a1');
 });
@@ -361,7 +362,7 @@ test('the tags poll reads at most five pages and resumes the older ones next tim
     $driver->poll($account, ConversationKind::Mention, $first->cursor, now()->subDays(30)->toImmutable());
 
     expect($first->messages)->toHaveCount(5)
-        ->and($first->isPartial())->toBeTrue();
+        ->and($first->outcome)->toBe(SyncOutcome::StoppedAtBudget);
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a5');
 });
 
@@ -377,9 +378,9 @@ test('a tags poll that spends its budget stops after the page it read and resume
     $second = $driver->poll($account, ConversationKind::Mention, $first->cursor, now()->subDays(30)->toImmutable());
 
     expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['18011111111111111'])
-        ->and($first->isPartial())->toBeTrue()
+        ->and($first->outcome)->toBe(SyncOutcome::StoppedAtBudget)
         ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['18011111111111112'])
-        ->and($second->isPartial())->toBeFalse();
+        ->and($second->outcome)->not->toBe(SyncOutcome::StoppedAtBudget);
 });
 
 test('an Instagram Login comment on media the channel published, known only from its insights, stays a comment without asking its owner', function () {

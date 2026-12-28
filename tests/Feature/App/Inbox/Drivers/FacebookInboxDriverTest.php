@@ -9,6 +9,7 @@ use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\SyncOutcome;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\FacebookPublishException;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
@@ -353,7 +354,7 @@ test('a post graph no longer shows is skipped while the page itself still reads'
     $read = $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable());
 
     expect(collect($read->messages)->pluck('platformMessageId')->all())->toBe(['c1'])
-        ->and($read->isPartial())->toBeFalse();
+        ->and($read->outcome)->not->toBe(SyncOutcome::StoppedAtBudget);
     Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$this->graph}/me"));
 });
 

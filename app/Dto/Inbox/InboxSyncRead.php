@@ -69,9 +69,4 @@ final readonly class InboxSyncRead
     {
         return new self($messages, $cursor, SyncOutcome::FailedUnfunded, null, $failure);
     }
-
-    public function isPartial(): bool
-    {
-        return $this->outcome === SyncOutcome::StoppedAtBudget;
-    }
 }

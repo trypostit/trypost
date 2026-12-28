@@ -8,6 +8,7 @@ use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\SyncOutcome;
 use App\Jobs\Inbox\HandleMetaWebhook;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
@@ -129,10 +130,10 @@ test('a poll that stops at its page limit resumes the older mentions before movi
     $second = $driver->poll($this->account, ConversationKind::Mention, $first->cursor, inboxDay(-30));
 
     expect($first->messages)->toHaveCount(10)
-        ->and($first->isPartial())->toBeTrue()
+        ->and($first->outcome)->toBe(SyncOutcome::StoppedAtBudget)
         ->and($second->messages)->toHaveCount(1)
         ->and($second->messages[0]->platformMessageId)->toBe('m11')
-        ->and($second->isPartial())->toBeFalse()
+        ->and($second->outcome)->not->toBe(SyncOutcome::StoppedAtBudget)
         ->and($second->cursor)->toBe((string) json_encode(['watermark' => inboxTime('10:33:16')->getTimestamp()]));
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a10'
         && (int) $request['since'] === 1760000000
@@ -282,9 +283,9 @@ test('a mentions poll that spends its budget stops after the page it read and re
     $second = $driver->poll($this->account, ConversationKind::Mention, $first->cursor, inboxDay(-30));
 
     expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['m1'])
-        ->and($first->isPartial())->toBeTrue()
+        ->and($first->outcome)->toBe(SyncOutcome::StoppedAtBudget)
         ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['m2'])
-        ->and($second->isPartial())->toBeFalse();
+        ->and($second->outcome)->not->toBe(SyncOutcome::StoppedAtBudget);
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a1');
 });
 

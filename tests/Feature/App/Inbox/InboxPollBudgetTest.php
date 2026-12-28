@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Dto\Inbox\InboxSyncRead;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\SyncOutcome;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxMessage;
@@ -53,9 +54,9 @@ test('a facebook poll that spends its budget keeps what it read and resumes afte
     $second = $driver->poll($account, ConversationKind::Comment, $first->cursor, now()->subDays(30)->toImmutable());
 
     expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['c2'])
-        ->and($first->isPartial())->toBeTrue()
+        ->and($first->outcome)->toBe(SyncOutcome::StoppedAtBudget)
         ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['c1'])
-        ->and($second->isPartial())->toBeFalse();
+        ->and($second->outcome)->not->toBe(SyncOutcome::StoppedAtBudget);
 });
 
 test('a stopped facebook scan whose last post is no longer listed starts again from the newest', function () {
@@ -73,7 +74,7 @@ test('a stopped facebook scan whose last post is no longer listed starts again f
     $result = app(FacebookInboxDriver::class)->poll($account, ConversationKind::Comment, (string) json_encode(['resume_after' => 'page-1_deleted']), now()->subDays(30)->toImmutable());
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['c2', 'c1'])
-        ->and($result->isPartial())->toBeFalse();
+        ->and($result->outcome)->not->toBe(SyncOutcome::StoppedAtBudget);
 });
 
 test('a meta direct message poll that spends its budget resumes at the next conversation page', function () {
@@ -90,7 +91,7 @@ test('a meta direct message poll that spends its budget resumes at the next conv
 
     $result = app(MetaDirectMessages::class)->poll($account, null, now()->subDays(30)->toImmutable());
 
-    expect($result->isPartial())->toBeTrue()
+    expect($result->outcome)->toBe(SyncOutcome::StoppedAtBudget)
         ->and(data_get(json_decode((string) $result->cursor, true), 'after'))->toBe('page-2');
     Http::assertSentCount(2);
 });
@@ -110,7 +111,7 @@ test('a youtube poll that spends its budget keeps the threads it read and the cu
     $result = app(YouTubeInboxDriver::class)->poll($account, ConversationKind::Comment, inboxDay(-15)->toIso8601ZuluString(), now()->subDays(30)->toImmutable());
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['t1'])
-        ->and($result->isPartial())->toBeTrue()
+        ->and($result->outcome)->toBe(SyncOutcome::StoppedAtBudget)
         ->and($result->cursor)->toBe(inboxDay(-15)->toIso8601ZuluString());
 });
 

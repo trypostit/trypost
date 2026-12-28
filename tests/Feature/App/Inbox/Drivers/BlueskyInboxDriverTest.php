@@ -7,6 +7,7 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\ReplyTarget\BlueskyReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\SyncOutcome;
 use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
@@ -300,9 +301,9 @@ test('a poll that stops at its page limit resumes the older notifications before
     $second = $driver->poll($this->account, ConversationKind::Comment, $first->cursor, inboxDay(-30));
 
     expect($first->messages)->toHaveCount(20)
-        ->and($first->isPartial())->toBeTrue()
+        ->and($first->outcome)->toBe(SyncOutcome::StoppedAtBudget)
         ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['at://did:plc:fan/app.bsky.feed.post/n21'])
-        ->and($second->isPartial())->toBeFalse()
+        ->and($second->outcome)->not->toBe(SyncOutcome::StoppedAtBudget)
         ->and(data_get(blueskyFeedWatermarks($second->cursor), 'notifications'))->toBe(now()->subMinute()->toIso8601String());
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_NOTIFICATIONS) && str_contains($request->url(), 'cursor=p20'));
 });
@@ -356,7 +357,7 @@ test('notification pages are followed until one reaches the watermark', function
     $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect(collect($result->messages)->pluck('body')->all())->toBe(['Reply n1', 'Reply n2', 'Reply n3'])
-        ->and($result->isPartial())->toBeFalse()
+        ->and($result->outcome)->not->toBe(SyncOutcome::StoppedAtBudget)
         ->and(data_get(blueskyFeedWatermarks($result->cursor), 'notifications'))->toBe(inboxTime('12:00')->toIso8601String());
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_NOTIFICATIONS) && str_contains($request->url(), 'cursor=p2'));
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'cursor=p3'));
