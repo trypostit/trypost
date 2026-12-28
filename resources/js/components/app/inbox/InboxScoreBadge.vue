@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IconBulb, IconCaretUpFilled } from '@tabler/icons-vue';
+import { IconBulb } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import ProgressPie from '@/components/app/ProgressPie.vue';
@@ -49,7 +49,7 @@ const GREAT_FROM = 80;
 const GOOD_FROM = 50;
 
 const QUALITY_DOT_CLASSES: Record<Quality, string> = {
-    great: 'bg-green-500',
+    great: 'bg-green-600',
     good: 'bg-yellow-400',
     low: 'bg-red-500',
 };
@@ -135,13 +135,7 @@ const basis = (translateChoice: TranslateChoice): string =>
         days: String(props.score.window_days),
     });
 
-const SCALE_ZONES = [
-    { key: 'low', width: '50%', class: 'bg-red-500' },
-    { key: 'good', width: '30%', class: 'bg-yellow-400' },
-    { key: 'great', width: '20%', class: 'bg-green-500' },
-] as const;
-
-const MARKER_EDGE = 2;
+const MARKER_EDGE = 1;
 
 const markerPosition = computed(
     (): string =>
@@ -182,43 +176,33 @@ const pieStrokeClass = computed(() => TONE_STROKE_CLASSES[tone.value]);
             class="w-88 p-0"
             data-testid="inbox-score-popover"
         >
-            <div class="flex flex-col gap-3 px-4 pt-3 pb-4">
-                <p
-                    class="truncate text-xs text-muted-foreground"
-                    data-testid="inbox-score-title"
-                >
-                    {{ scopeTitle($t) }}
-                </p>
-                <div class="flex items-baseline justify-between gap-3">
-                    <p class="flex items-baseline gap-1">
-                        <span
-                            class="font-heading text-3xl leading-8 font-medium text-foreground tabular-nums"
-                            data-testid="inbox-score-value"
-                            >{{ score.score }}</span
-                        >
-                        <span class="text-sm text-muted-foreground">/100</span>
+            <div class="flex flex-col px-4 pt-3 pb-4">
+                <div class="flex items-center justify-between gap-3">
+                    <p
+                        class="truncate text-sm text-muted-foreground"
+                        data-testid="inbox-score-title"
+                    >
+                        {{ scopeTitle($t) }}
                     </p>
+                    <span
+                        class="shrink-0 font-heading text-2xl leading-8 font-semibold text-foreground tabular-nums"
+                        data-testid="inbox-score-value"
+                        >{{ score.score }}</span
+                    >
                 </div>
-                <div data-testid="inbox-score-scale">
-                    <div class="flex h-2 overflow-hidden rounded-full">
-                        <div
-                            v-for="zone in SCALE_ZONES"
-                            :key="zone.key"
-                            class="h-full"
-                            :class="zone.class"
-                            :style="{ width: zone.width }"
-                        />
-                    </div>
-                    <div class="relative h-4">
-                        <IconCaretUpFilled
-                            class="absolute top-0.5 size-3.5 -translate-x-1/2 text-foreground"
+                <div class="mt-2" data-testid="inbox-score-scale">
+                    <div
+                        class="relative h-2 rounded-full bg-[linear-gradient(to_right,#ef4444,#f97316,#facc15,#84cc16,#16a34a)]"
+                    >
+                        <span
+                            class="absolute top-1/2 h-4 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-2 ring-popover"
                             :style="{ left: markerPosition }"
                             data-testid="inbox-score-marker"
                             :data-score="score.score"
                         />
                     </div>
                     <div
-                        class="flex justify-between text-xs text-muted-foreground tabular-nums"
+                        class="mt-1.5 flex justify-between text-xs text-muted-foreground tabular-nums"
                     >
                         <span>0</span>
                         <span>100</span>
