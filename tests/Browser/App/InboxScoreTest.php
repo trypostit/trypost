@@ -45,20 +45,21 @@ test('the comment score sits next to the title, colored by its level, and opens 
     $page->click('@inbox-score-badge');
 
     waitForState($page, '@inbox-score-popover', inViewport());
-    waitForState($page, '@inbox-score-popover', 'element.getBoundingClientRect().width === 320');
+    waitForState($page, '@inbox-score-popover', 'element.getBoundingClientRect().width === 352');
     $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_all'))
         ->assertSeeIn('@inbox-score-value', '85')
-        ->assertSeeIn('@inbox-score-level', __('inbox.score.levels.community_champion'))
-        ->assertSeeIn('@inbox-score-meaning', __('inbox.score.summary.community_champion'))
         ->assertSeeIn('@inbox-score-metric-response_rate', __('inbox.score.metrics.response_rate'))
         ->assertSeeIn('@inbox-score-metric-response_rate', '70%')
         ->assertSeeIn('@inbox-score-metric-response_speed', '100%')
         ->assertSeeIn('@inbox-score-metric-consistency', '100%')
+        ->assertSeeIn('@inbox-score-quality-response_rate', __('inbox.score.quality.good'))
+        ->assertSeeIn('@inbox-score-quality-response_speed', __('inbox.score.quality.great'))
+        ->assertAttribute('@inbox-score-marker', 'data-score', '85')
         ->assertSeeIn('@inbox-score-basis', trans_choice('inbox.score.basis', 10, ['answered' => 7, 'count' => 10, 'days' => 7]))
         ->assertMissing('@inbox-score-empty');
     waitForState($page, '@inbox-score-basis', inViewport());
 
-    $page->assertSeeIn('@inbox-score-about-response_speed', __('inbox.score.about.response_speed'))
+    $page->assertSeeIn('@inbox-score-tip', __('inbox.score.tips.response_rate'))
         ->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
@@ -71,11 +72,11 @@ test('the popover names the channel picked in the filter or whose own inbox this
     waitForText($page, '@inbox-score-summary', '85/100');
     $page->click('@inbox-score-badge');
     waitForState($page, '@inbox-score-popover', inViewport());
-    $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_channel', ['channel' => $account->display_name ?: $account->username]))
+    $page->assertSeeIn('@inbox-score-title', $account->display_name ?: $account->username)
         ->assertNoJavaScriptErrors();
 })->with(['filter', 'channel page']);
 
-test('a low score is drawn in the brand color, never as an error, and named as just getting started', function () {
+test('a low score keeps the chip in the brand color and points the scale at the start', function () {
     InboxMessage::factory()->for($this->conversation, 'conversation')->count(10)->create(['platform_created_at' => now()->subMinutes(30)]);
     RecountInboxConversation::execute($this->conversation);
 
@@ -84,7 +85,9 @@ test('a low score is drawn in the brand color, never as an error, and named as j
     waitForState($page, '@inbox-score-pie circle', "element.classList.contains('stroke-primary')");
     $page->click('@inbox-score-badge');
     waitForState($page, '@inbox-score-popover', inViewport());
-    $page->assertSeeIn('@inbox-score-level', __('inbox.score.levels.getting_started'))->assertNoJavaScriptErrors();
+    $page->assertAttribute('@inbox-score-marker', 'data-score', '0')
+        ->assertSeeIn('@inbox-score-quality-response_rate', __('inbox.score.quality.low'))
+        ->assertNoJavaScriptErrors();
 });
 
 test('the popover names the selected channels when several are filtered', function () {
