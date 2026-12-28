@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\SavedReply;
+namespace App\Actions\Inbox;
 
-use App\Models\SavedReply;
+use App\Models\InboxCannedResponse;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Builder;
 
-class ListSavedReplies
+class ListInboxCannedResponses
 {
     /**
-     * @return Builder<SavedReply>
+     * @return Builder<InboxCannedResponse>
      */
     public static function execute(Workspace $workspace, ?string $search = null): Builder
     {
-        return $workspace->savedReplies()
+        return $workspace->inboxCannedResponses()
             ->getQuery()
             ->when(filled($search), fn (Builder $query) => $query->where(fn (Builder $matches) => $matches
                 ->whereLike('name', "%{$search}%")

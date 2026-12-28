@@ -24,7 +24,7 @@ return [
             'members' => 'Üyeler',
             'signatures' => 'İmzalar',
             'labels' => 'Etiketler',
-            'saved_replies' => 'Kayıtlı yanıtlar',
+            'canned_responses' => 'Kayıtlı yanıtlar',
             'webhooks' => 'Webhooklar',
             'api_keys' => 'API',
             'mcp' => 'MCP',

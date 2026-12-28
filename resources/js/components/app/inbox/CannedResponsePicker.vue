@@ -8,9 +8,9 @@ import {
 } from '@tabler/icons-vue';
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
 
+import CannedResponseForm from '@/components/app/canned-responses/CannedResponseForm.vue';
 import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
-import SavedReplyForm from '@/components/app/saved-replies/SavedReplyForm.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -18,26 +18,26 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import { useSavedReplies } from '@/composables/app/inbox/useSavedReplies';
+import { useCannedResponses } from '@/composables/app/inbox/useCannedResponses';
 import {
-    type SavedReply,
-    type SavedReplyPerson,
-    fillSavedReply,
-} from '@/lib/app/savedReplies';
+    type CannedResponse,
+    type CannedResponsePerson,
+    fillCannedResponse,
+} from '@/lib/app/cannedResponses';
 import { blank } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import {
-    index as savedRepliesIndex,
-    store as savedRepliesStore,
-} from '@/routes/app/saved-replies';
+    index as cannedResponsesIndex,
+    store as cannedResponsesStore,
+} from '@/routes/app/inbox/canned-responses';
 
 const props = withDefaults(
     defineProps<{
-        person: SavedReplyPerson;
+        person: CannedResponsePerson;
         align?: 'start' | 'center' | 'end';
         testIdPrefix?: string;
     }>(),
-    { align: 'end', testIdPrefix: 'saved-replies' },
+    { align: 'end', testIdPrefix: 'canned-responses' },
 );
 
 const emit = defineEmits<{
@@ -45,7 +45,7 @@ const emit = defineEmits<{
     restoreFocus: [];
 }>();
 
-const { savedReplies, remember } = useSavedReplies();
+const { cannedResponses, remember } = useCannedResponses();
 
 const open = ref(false);
 const view = ref<'list' | 'create'>('list');
@@ -57,19 +57,19 @@ const list = useTemplateRef<HTMLElement>('list');
 const form = useHttp({ name: '', content: '' });
 
 const filtered = computed(() =>
-    filterBySearch(savedReplies.value, search.value, (savedReply) => [
-        savedReply.name,
-        savedReply.content,
+    filterBySearch(cannedResponses.value, search.value, (cannedResponse) => [
+        cannedResponse.name,
+        cannedResponse.content,
     ]),
 );
 
 const isListView = computed(() => view.value === 'list');
-const hasNoSavedReplies = computed(() => blank(savedReplies.value));
+const hasNoCannedResponses = computed(() => blank(cannedResponses.value));
 const hasNoResults = computed(() => blank(filtered.value));
 
 const items = (): HTMLElement[] =>
     Array.from(
-        list.value?.querySelectorAll<HTMLElement>('[data-saved-reply-item]') ??
+        list.value?.querySelectorAll<HTMLElement>('[data-canned-response-item]') ??
             [],
     );
 
@@ -101,9 +101,9 @@ const handleCloseAutoFocus = (event: Event): void => {
     emit('restoreFocus');
 };
 
-const insert = (savedReply: SavedReply): void => {
+const insert = (cannedResponse: CannedResponse): void => {
     inserted.value = true;
-    emit('insert', fillSavedReply(savedReply.content, props.person));
+    emit('insert', fillCannedResponse(cannedResponse.content, props.person));
     open.value = false;
 };
 
@@ -139,14 +139,14 @@ const save = async (): Promise<void> => {
     saveError.value = false;
 
     try {
-        const savedReply = (await form.post(savedRepliesStore.url())) as
-            SavedReply | undefined;
+        const cannedResponse = (await form.post(cannedResponsesStore.url())) as
+            CannedResponse | undefined;
 
-        if (savedReply) {
+        if (cannedResponse) {
             remember({
-                id: savedReply.id,
-                name: savedReply.name,
-                content: savedReply.content,
+                id: cannedResponse.id,
+                name: cannedResponse.name,
+                content: cannedResponse.content,
             });
             search.value = '';
             view.value = 'list';
@@ -160,7 +160,7 @@ const save = async (): Promise<void> => {
 <template>
     <Popover :open="open" @update:open="handleOpenChange">
         <PopoverTrigger as-child>
-            <slot name="trigger" :label="$t('saved_replies.picker.open')" />
+            <slot name="trigger" :label="$t('canned_responses.picker.open')" />
         </PopoverTrigger>
         <PopoverContent
             class="w-80 max-w-[calc(100vw-2rem)] p-3"
@@ -172,11 +172,11 @@ const save = async (): Promise<void> => {
             <template v-if="isListView">
                 <div class="mb-2 flex items-center justify-between gap-2">
                     <h3 class="text-sm font-emphasis text-foreground">
-                        {{ $t('saved_replies.title') }}
+                        {{ $t('canned_responses.title') }}
                     </h3>
                     <div class="flex items-center gap-1">
                         <InboxTooltip
-                            :label="$t('saved_replies.picker.manage')"
+                            :label="$t('canned_responses.picker.manage')"
                         >
                             <Button
                                 as-child
@@ -185,9 +185,9 @@ const save = async (): Promise<void> => {
                                 class="text-muted-foreground"
                             >
                                 <Link
-                                    :href="savedRepliesIndex.url()"
+                                    :href="cannedResponsesIndex.url()"
                                     :aria-label="
-                                        $t('saved_replies.picker.manage')
+                                        $t('canned_responses.picker.manage')
                                     "
                                     :data-testid="`${testIdPrefix}-settings`"
                                 >
@@ -195,13 +195,13 @@ const save = async (): Promise<void> => {
                                 </Link>
                             </Button>
                         </InboxTooltip>
-                        <InboxTooltip :label="$t('saved_replies.new')">
+                        <InboxTooltip :label="$t('canned_responses.new')">
                             <Button
                                 type="button"
                                 size="icon-sm"
                                 variant="ghost"
                                 class="text-muted-foreground"
-                                :aria-label="$t('saved_replies.new')"
+                                :aria-label="$t('canned_responses.new')"
                                 :data-testid="`${testIdPrefix}-create`"
                                 @click="startCreate"
                             >
@@ -212,10 +212,10 @@ const save = async (): Promise<void> => {
                 </div>
 
                 <FilterEmptyState
-                    v-if="hasNoSavedReplies"
+                    v-if="hasNoCannedResponses"
                     :icon="IconClipboardText"
-                    :title="$t('saved_replies.empty_title')"
-                    :description="$t('saved_replies.empty_description')"
+                    :title="$t('canned_responses.empty_title')"
+                    :description="$t('canned_responses.empty_description')"
                     :test-id="`${testIdPrefix}-empty`"
                 >
                     <Button
@@ -225,7 +225,7 @@ const save = async (): Promise<void> => {
                         @click="startCreate"
                     >
                         <IconPlus class="size-4" />
-                        {{ $t('saved_replies.new') }}
+                        {{ $t('canned_responses.new') }}
                     </Button>
                 </FilterEmptyState>
 
@@ -237,8 +237,8 @@ const save = async (): Promise<void> => {
                         <Input
                             v-model="search"
                             class="h-8 ps-8"
-                            :placeholder="$t('saved_replies.picker.search')"
-                            :aria-label="$t('saved_replies.search')"
+                            :placeholder="$t('canned_responses.picker.search')"
+                            :aria-label="$t('canned_responses.search')"
                             :data-testid="`${testIdPrefix}-search`"
                         />
                     </div>
@@ -247,39 +247,39 @@ const save = async (): Promise<void> => {
                         class="px-1 py-3 text-sm text-muted-foreground"
                         :data-testid="`${testIdPrefix}-no-results`"
                     >
-                        {{ $t('saved_replies.no_search_results') }}
+                        {{ $t('canned_responses.no_search_results') }}
                     </p>
                     <ul
                         v-else
                         ref="list"
                         class="-mx-1 flex max-h-64 flex-col gap-1.5 overflow-y-auto px-1 py-0.5"
                     >
-                        <li v-for="savedReply in filtered" :key="savedReply.id">
+                        <li v-for="cannedResponse in filtered" :key="cannedResponse.id">
                             <button
                                 type="button"
-                                data-saved-reply-item
+                                data-canned-response-item
                                 class="group flex w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-start transition-control hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                                :data-testid="`${testIdPrefix}-item-${savedReply.id}`"
-                                @click="insert(savedReply)"
+                                :data-testid="`${testIdPrefix}-item-${cannedResponse.id}`"
+                                @click="insert(cannedResponse)"
                                 @keydown.down="moveFocus($event, 1)"
                                 @keydown.up="moveFocus($event, -1)"
                             >
                                 <span class="flex min-w-0 flex-1 flex-col">
                                     <span
                                         class="truncate text-sm font-emphasis text-foreground"
-                                        >{{ savedReply.name }}</span
+                                        >{{ cannedResponse.name }}</span
                                     >
                                     <span
                                         class="truncate text-xs text-muted-foreground"
-                                        >{{ savedReply.content }}</span
+                                        >{{ cannedResponse.content }}</span
                                     >
                                 </span>
                                 <span
                                     class="shrink-0 rounded-md bg-primary px-2 py-1 text-xs font-emphasis text-primary-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                                     aria-hidden="true"
-                                    :data-testid="`${testIdPrefix}-insert-${savedReply.id}`"
+                                    :data-testid="`${testIdPrefix}-insert-${cannedResponse.id}`"
                                     >{{
-                                        $t('saved_replies.picker.insert')
+                                        $t('canned_responses.picker.insert')
                                     }}</span
                                 >
                             </button>
@@ -290,9 +290,9 @@ const save = async (): Promise<void> => {
 
             <template v-else>
                 <h3 class="mb-3 text-sm font-emphasis text-foreground">
-                    {{ $t('saved_replies.create.title') }}
+                    {{ $t('canned_responses.create.title') }}
                 </h3>
-                <SavedReplyForm
+                <CannedResponseForm
                     v-model:name="form.name"
                     v-model:content="form.content"
                     mode="create"
@@ -308,7 +308,7 @@ const save = async (): Promise<void> => {
                     role="alert"
                     class="mt-2 text-sm text-destructive-text"
                 >
-                    {{ $t('saved_replies.save_failed') }}
+                    {{ $t('canned_responses.save_failed') }}
                 </p>
             </template>
         </PopoverContent>

@@ -7,9 +7,9 @@ import {
 } from '@tabler/icons-vue';
 import { computed, ref, watch } from 'vue';
 
+import CannedResponseDialog from '@/components/app/canned-responses/CannedResponseDialog.vue';
+import CannedResponsesEmptyIllustration from '@/components/app/canned-responses/CannedResponsesEmptyIllustration.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
-import SavedRepliesEmptyIllustration from '@/components/app/saved-replies/SavedRepliesEmptyIllustration.vue';
-import SavedReplyDialog from '@/components/app/saved-replies/SavedReplyDialog.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
 import SettingsSearch from '@/components/settings/SettingsSearch.vue';
@@ -17,15 +17,15 @@ import { Button } from '@/components/ui/button';
 import { TableLoadMore } from '@/components/ui/table';
 import debounce from '@/debounce';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
-import type { SavedReply } from '@/lib/app/savedReplies';
+import type { CannedResponse } from '@/lib/app/cannedResponses';
 import { blank } from '@/lib/helpers';
 import {
-    destroy as savedRepliesDestroy,
-    index as savedRepliesIndex,
-} from '@/routes/app/saved-replies';
+    destroy as cannedResponsesDestroy,
+    index as cannedResponsesIndex,
+} from '@/routes/app/inbox/canned-responses';
 
 interface Props {
-    savedReplies: { data: SavedReply[] };
+    cannedResponses: { data: CannedResponse[] };
     hasData: boolean;
     filters: { search: string };
 }
@@ -34,75 +34,75 @@ const props = defineProps<Props>();
 
 const searchQuery = ref(props.filters.search);
 
-const hasNoResults = computed(() => blank(props.savedReplies.data));
+const hasNoResults = computed(() => blank(props.cannedResponses.data));
 
 const search = debounce(() => {
     router.get(
-        savedRepliesIndex.url(),
+        cannedResponsesIndex.url(),
         { search: searchQuery.value || undefined },
-        { preserveState: true, preserveScroll: true, reset: ['savedReplies'] },
+        { preserveState: true, preserveScroll: true, reset: ['cannedResponses'] },
     );
 }, 300);
 
 watch(searchQuery, () => search());
 
 const isDialogOpen = ref(false);
-const editingSavedReply = ref<SavedReply | null>(null);
+const editingCannedResponse = ref<CannedResponse | null>(null);
 
 const openCreateDialog = (): void => {
-    editingSavedReply.value = null;
+    editingCannedResponse.value = null;
     isDialogOpen.value = true;
 };
 
-const openEditDialog = (savedReply: SavedReply): void => {
-    editingSavedReply.value = savedReply;
+const openEditDialog = (cannedResponse: CannedResponse): void => {
+    editingCannedResponse.value = cannedResponse;
     isDialogOpen.value = true;
 };
 
 const deleteModal = ref<InstanceType<typeof ConfirmDeleteModal> | null>(null);
 const deletingName = ref('');
 
-const confirmDelete = (savedReply: SavedReply): void => {
-    deletingName.value = savedReply.name;
-    deleteModal.value?.open({ url: savedRepliesDestroy.url(savedReply.id) });
+const confirmDelete = (cannedResponse: CannedResponse): void => {
+    deletingName.value = cannedResponse.name;
+    deleteModal.value?.open({ url: cannedResponsesDestroy.url(cannedResponse.id) });
 };
 </script>
 
 <template>
-    <Head :title="$t('saved_replies.title')" />
+    <Head :title="$t('canned_responses.title')" />
 
     <SettingsLayout
-        :title="$t('saved_replies.title')"
-        :description="$t('saved_replies.description')"
+        :title="$t('canned_responses.title')"
+        :description="$t('canned_responses.description')"
         :centered="!hasData"
     >
         <template #actions>
             <Button
-                data-testid="create-saved-reply-button"
-                :aria-label="$t('saved_replies.new')"
+                data-testid="create-canned-response-button"
+                :aria-label="$t('canned_responses.new')"
                 @click="openCreateDialog"
             >
                 <IconPlus class="size-4" />
-                <span class="hidden sm:inline">{{ $t('saved_replies.new') }}</span>
+                <span class="hidden sm:inline">{{ $t('canned_responses.new') }}</span>
             </Button>
         </template>
 
         <EmptyState
             v-if="!hasData"
-            :title="$t('saved_replies.empty_title')"
-            :description="$t('saved_replies.empty_description')"
-            data-testid="saved-replies-empty"
+            :title="$t('canned_responses.empty_title')"
+            :description="$t('canned_responses.empty_description')"
+            data-testid="canned-responses-empty"
         >
             <template #illustration>
-                <SavedRepliesEmptyIllustration />
+                <CannedResponsesEmptyIllustration />
             </template>
             <template #action>
                 <Button
-                    data-testid="saved-replies-empty-create"
+                    data-testid="canned-responses-empty-create"
                     @click="openCreateDialog"
                 >
                     <IconPlus class="size-4" />
-                    {{ $t('saved_replies.new') }}
+                    {{ $t('canned_responses.new') }}
                 </Button>
             </template>
         </EmptyState>
@@ -110,42 +110,42 @@ const confirmDelete = (savedReply: SavedReply): void => {
         <div v-else class="flex flex-col gap-3">
             <SettingsSearch
                 v-model="searchQuery"
-                :placeholder="$t('saved_replies.search')"
+                :placeholder="$t('canned_responses.search')"
             />
 
             <EmptyState
                 v-if="hasNoResults"
-                :title="$t('saved_replies.no_search_results')"
-                :description="$t('saved_replies.try_different_search')"
-                data-testid="saved-replies-no-results"
+                :title="$t('canned_responses.no_search_results')"
+                :description="$t('canned_responses.try_different_search')"
+                data-testid="canned-responses-no-results"
             >
                 <template #illustration>
-                    <SavedRepliesEmptyIllustration />
+                    <CannedResponsesEmptyIllustration />
                 </template>
             </EmptyState>
 
             <InfiniteScroll
                 v-else
-                data="savedReplies"
-                items-element="#saved-replies-body"
+                data="cannedResponses"
+                items-element="#canned-responses-body"
                 preserve-url
             >
-                <ul id="saved-replies-body" class="flex flex-col gap-2">
+                <ul id="canned-responses-body" class="flex flex-col gap-2">
                     <SettingsListRow
-                        v-for="savedReply in savedReplies.data"
-                        :key="savedReply.id"
-                        :data-testid="`saved-reply-row-${savedReply.id}`"
+                        v-for="cannedResponse in cannedResponses.data"
+                        :key="cannedResponse.id"
+                        :data-testid="`canned-response-row-${cannedResponse.id}`"
                     >
                         <p
                             class="truncate text-sm leading-tight font-emphasis text-foreground"
                         >
-                            {{ savedReply.name }}
+                            {{ cannedResponse.name }}
                         </p>
                         <p
                             class="line-clamp-2 text-sm break-words whitespace-pre-line text-muted-foreground"
-                            :data-testid="`saved-reply-content-${savedReply.id}`"
+                            :data-testid="`canned-response-content-${cannedResponse.id}`"
                         >
-                            {{ savedReply.content }}
+                            {{ cannedResponse.content }}
                         </p>
                         <template #actions>
                             <div class="flex shrink-0 items-center gap-1">
@@ -153,10 +153,10 @@ const confirmDelete = (savedReply: SavedReply): void => {
                                     variant="ghost"
                                     size="icon"
                                     class="text-muted-foreground"
-                                    :aria-label="$t('saved_replies.actions.edit')"
-                                    :title="$t('saved_replies.actions.edit')"
-                                    :data-testid="`edit-saved-reply-${savedReply.id}`"
-                                    @click="openEditDialog(savedReply)"
+                                    :aria-label="$t('canned_responses.actions.edit')"
+                                    :title="$t('canned_responses.actions.edit')"
+                                    :data-testid="`edit-canned-response-${cannedResponse.id}`"
+                                    @click="openEditDialog(cannedResponse)"
                                 >
                                     <IconPencil class="size-4" />
                                 </Button>
@@ -164,10 +164,10 @@ const confirmDelete = (savedReply: SavedReply): void => {
                                     variant="ghost"
                                     size="icon"
                                     class="text-destructive-text"
-                                    :aria-label="$t('saved_replies.actions.delete')"
-                                    :title="$t('saved_replies.actions.delete')"
-                                    :data-testid="`delete-saved-reply-${savedReply.id}`"
-                                    @click="confirmDelete(savedReply)"
+                                    :aria-label="$t('canned_responses.actions.delete')"
+                                    :title="$t('canned_responses.actions.delete')"
+                                    :data-testid="`delete-canned-response-${cannedResponse.id}`"
+                                    @click="confirmDelete(cannedResponse)"
                                 >
                                     <IconTrash class="size-4" />
                                 </Button>
@@ -183,16 +183,16 @@ const confirmDelete = (savedReply: SavedReply): void => {
         </div>
     </SettingsLayout>
 
-    <SavedReplyDialog
+    <CannedResponseDialog
         v-model:open="isDialogOpen"
-        :saved-reply="editingSavedReply"
+        :canned-response="editingCannedResponse"
     />
 
     <ConfirmDeleteModal
         ref="deleteModal"
-        :title="$t('saved_replies.delete.title')"
-        :description="$t('saved_replies.delete.description', { name: deletingName })"
-        :action="$t('saved_replies.delete.confirm')"
+        :title="$t('canned_responses.delete.title')"
+        :description="$t('canned_responses.delete.description', { name: deletingName })"
+        :action="$t('canned_responses.delete.confirm')"
         :cancel="$t('common.cancel')"
     />
 </template>

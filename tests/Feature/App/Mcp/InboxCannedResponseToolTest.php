@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Mcp\Servers\TryPostServer;
-use App\Mcp\Tools\SavedReply\CreateSavedReplyTool;
-use App\Mcp\Tools\SavedReply\DeleteSavedReplyTool;
-use App\Mcp\Tools\SavedReply\ListSavedRepliesTool;
-use App\Mcp\Tools\SavedReply\UpdateSavedReplyTool;
-use App\Models\SavedReply;
+use App\Mcp\Tools\Inbox\CreateInboxCannedResponseTool;
+use App\Mcp\Tools\Inbox\DeleteInboxCannedResponseTool;
+use App\Mcp\Tools\Inbox\ListInboxCannedResponsesTool;
+use App\Mcp\Tools\Inbox\UpdateInboxCannedResponseTool;
+use App\Models\InboxCannedResponse;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -21,49 +21,49 @@ beforeEach(function () {
     $this->user = $this->user->fresh();
 });
 
-test('list saved replies with search and pagination', function () {
+test('list canned responses with search and pagination', function () {
     config()->set('app.pagination.default', 1);
-    SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Refunds', 'content' => 'A week.']);
-    $match = SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
+    InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Refunds', 'content' => 'A week.']);
+    $match = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
 
-    TryPostServer::actingAs($this->user)->tool(ListSavedRepliesTool::class, ['search' => 'thank'])
+    TryPostServer::actingAs($this->user)->tool(ListInboxCannedResponsesTool::class, ['search' => 'thank'])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json) => $json
-            ->has('saved_replies', 1)
-            ->where('saved_replies.0.id', $match->id)
+            ->has('canned_responses', 1)
+            ->where('canned_responses.0.id', $match->id)
             ->where('total', 1)
             ->etc());
 
-    TryPostServer::actingAs($this->user)->tool(ListSavedRepliesTool::class, ['page' => 2])
+    TryPostServer::actingAs($this->user)->tool(ListInboxCannedResponsesTool::class, ['page' => 2])
         ->assertOk()
-        ->assertStructuredContent(fn (AssertableJson $json) => $json->has('saved_replies', 1)->where('total', 2)->where('last_page', 2)->etc());
+        ->assertStructuredContent(fn (AssertableJson $json) => $json->has('canned_responses', 1)->where('total', 2)->where('last_page', 2)->etc());
 });
 
-test('create, update and delete a saved reply', function () {
-    TryPostServer::actingAs($this->user)->tool(CreateSavedReplyTool::class, ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'])->assertOk();
+test('create, update and delete a canned response', function () {
+    TryPostServer::actingAs($this->user)->tool(CreateInboxCannedResponseTool::class, ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'])->assertOk();
 
-    $savedReply = SavedReply::query()->sole();
-    expect($savedReply->only(['name', 'content']))->toBe(['name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
+    $cannedResponse = InboxCannedResponse::query()->sole();
+    expect($cannedResponse->only(['name', 'content']))->toBe(['name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
 
-    TryPostServer::actingAs($this->user)->tool(UpdateSavedReplyTool::class, ['saved_reply_id' => $savedReply->id, 'name' => 'Renamed', 'content' => 'New'])->assertOk();
-    expect($savedReply->fresh()->name)->toBe('Renamed');
+    TryPostServer::actingAs($this->user)->tool(UpdateInboxCannedResponseTool::class, ['canned_response_id' => $cannedResponse->id, 'name' => 'Renamed', 'content' => 'New'])->assertOk();
+    expect($cannedResponse->fresh()->name)->toBe('Renamed');
 
-    TryPostServer::actingAs($this->user)->tool(DeleteSavedReplyTool::class, ['saved_reply_id' => $savedReply->id])->assertOk();
-    $this->assertSoftDeleted($savedReply);
+    TryPostServer::actingAs($this->user)->tool(DeleteInboxCannedResponseTool::class, ['canned_response_id' => $cannedResponse->id])->assertOk();
+    $this->assertSoftDeleted($cannedResponse);
 });
 
 test('create refuses a name over 100 and a content over 1000 characters', function () {
-    TryPostServer::actingAs($this->user)->tool(CreateSavedReplyTool::class, ['name' => str_repeat('a', 101), 'content' => 'x'])->assertHasErrors();
-    TryPostServer::actingAs($this->user)->tool(CreateSavedReplyTool::class, ['name' => 'Ok', 'content' => str_repeat('a', 1001)])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(CreateInboxCannedResponseTool::class, ['name' => str_repeat('a', 101), 'content' => 'x'])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(CreateInboxCannedResponseTool::class, ['name' => 'Ok', 'content' => str_repeat('a', 1001)])->assertHasErrors();
 
-    expect(SavedReply::query()->count())->toBe(0);
+    expect(InboxCannedResponse::query()->count())->toBe(0);
 });
 
-test('a saved reply of another workspace is not found', function () {
-    $foreign = SavedReply::factory()->create();
+test('a canned response of another workspace is not found', function () {
+    $foreign = InboxCannedResponse::factory()->create();
 
-    TryPostServer::actingAs($this->user)->tool(UpdateSavedReplyTool::class, ['saved_reply_id' => $foreign->id, 'name' => 'X', 'content' => 'Y'])->assertHasErrors(['Saved reply not found.']);
-    TryPostServer::actingAs($this->user)->tool(DeleteSavedReplyTool::class, ['saved_reply_id' => $foreign->id])->assertHasErrors(['Saved reply not found.']);
+    TryPostServer::actingAs($this->user)->tool(UpdateInboxCannedResponseTool::class, ['canned_response_id' => $foreign->id, 'name' => 'X', 'content' => 'Y'])->assertHasErrors(['Canned response not found.']);
+    TryPostServer::actingAs($this->user)->tool(DeleteInboxCannedResponseTool::class, ['canned_response_id' => $foreign->id])->assertHasErrors(['Canned response not found.']);
 
     expect($foreign->fresh()->trashed())->toBeFalse();
 });
@@ -71,18 +71,18 @@ test('a saved reply of another workspace is not found', function () {
 test('a member who needs approval is refused', function () {
     $member = workspaceMember($this->workspace, 'approval');
 
-    TryPostServer::actingAs($member)->tool(ListSavedRepliesTool::class)->assertHasErrors();
-    TryPostServer::actingAs($member)->tool(CreateSavedReplyTool::class, ['name' => 'X', 'content' => 'Y'])->assertHasErrors();
+    TryPostServer::actingAs($member)->tool(ListInboxCannedResponsesTool::class)->assertHasErrors();
+    TryPostServer::actingAs($member)->tool(CreateInboxCannedResponseTool::class, ['name' => 'X', 'content' => 'Y'])->assertHasErrors();
 
-    expect(SavedReply::query()->count())->toBe(0);
+    expect(InboxCannedResponse::query()->count())->toBe(0);
 });
 
 test('no tool registers while no network has the inbox', function () {
     useInboxFeatureClass();
     setInboxNetworksEnabled(false);
 
-    expect(app(ListSavedRepliesTool::class)->shouldRegister())->toBeFalse()
-        ->and(app(CreateSavedReplyTool::class)->shouldRegister())->toBeFalse()
-        ->and(app(UpdateSavedReplyTool::class)->shouldRegister())->toBeFalse()
-        ->and(app(DeleteSavedReplyTool::class)->shouldRegister())->toBeFalse();
+    expect(app(ListInboxCannedResponsesTool::class)->shouldRegister())->toBeFalse()
+        ->and(app(CreateInboxCannedResponseTool::class)->shouldRegister())->toBeFalse()
+        ->and(app(UpdateInboxCannedResponseTool::class)->shouldRegister())->toBeFalse()
+        ->and(app(DeleteInboxCannedResponseTool::class)->shouldRegister())->toBeFalse();
 });

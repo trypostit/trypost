@@ -24,7 +24,7 @@ return [
             'members' => '成员',
             'signatures' => '签名',
             'labels' => '标签',
-            'saved_replies' => '已保存的回复',
+            'canned_responses' => '已保存的回复',
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',

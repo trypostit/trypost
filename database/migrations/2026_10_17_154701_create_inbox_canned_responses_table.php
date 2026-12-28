@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('saved_replies', function (Blueprint $table) {
+        Schema::create('inbox_canned_responses', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('workspace_id')->constrained()->cascadeOnDelete();
             $table->string('name', 100);
@@ -24,6 +24,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('saved_replies');
+        Schema::dropIfExists('inbox_canned_responses');
     }
 };

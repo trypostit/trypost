@@ -24,7 +24,7 @@ return [
             'members' => 'Μέλη',
             'signatures' => 'Υπογραφές',
             'labels' => 'Ετικέτες',
-            'saved_replies' => 'Αποθηκευμένες απαντήσεις',
+            'canned_responses' => 'Αποθηκευμένες απαντήσεις',
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',

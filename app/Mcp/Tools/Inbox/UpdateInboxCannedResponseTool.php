@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Mcp\Tools\SavedReply;
+namespace App\Mcp\Tools\Inbox;
 
-use App\Actions\SavedReply\UpdateSavedReply;
+use App\Actions\Inbox\UpdateInboxCannedResponse;
 use App\Features\Inbox;
-use App\Http\Resources\Api\SavedReplyResource;
+use App\Http\Resources\Api\InboxCannedResponseResource;
 use App\Mcp\Attributes\RequiresFeature;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithRequiredFeature;
@@ -25,8 +25,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
-#[Description('Replace the name and the text of a saved reply, by its saved_reply_id from list-saved-replies-tool; both are required, so send the current value of the one that does not change. The change applies for every member. Returns the saved reply. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
-class UpdateSavedReplyTool extends Tool
+#[Description('Replace the name and the text of a canned response, by its canned_response_id from list-inbox-canned-responses-tool; both are required, so send the current value of the one that does not change. The change applies for every member. Returns the canned response. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
+class UpdateInboxCannedResponseTool extends Tool
 {
     use AuthorizesMcpTool;
     use RegistersWithRequiredFeature;
@@ -39,10 +39,10 @@ class UpdateSavedReplyTool extends Tool
             return $workspace;
         }
 
-        $savedReply = $workspace->savedReplies()->find(data_get($request->validate(['saved_reply_id' => ['required', 'string', 'uuid']]), 'saved_reply_id'));
+        $cannedResponse = $workspace->inboxCannedResponses()->find(data_get($request->validate(['canned_response_id' => ['required', 'string', 'uuid']]), 'canned_response_id'));
 
-        if (! $savedReply) {
-            return Response::error('Saved reply not found.');
+        if (! $cannedResponse) {
+            return Response::error('Canned response not found.');
         }
 
         $validated = $request->validate([
@@ -50,13 +50,13 @@ class UpdateSavedReplyTool extends Tool
             'content' => ['required', 'string', 'max:1000'],
         ]);
 
-        return Response::structured((new SavedReplyResource(UpdateSavedReply::execute($savedReply, $validated)))->resolve());
+        return Response::structured((new InboxCannedResponseResource(UpdateInboxCannedResponse::execute($cannedResponse, $validated)))->resolve());
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
-            'saved_reply_id' => $schema->string()->format('uuid')->required()->description('The saved reply id (UUID), from list-saved-replies-tool.'),
+            'canned_response_id' => $schema->string()->format('uuid')->required()->description('The canned response id (UUID), from list-inbox-canned-responses-tool.'),
             'name' => $schema->string()->max(100)->required()->description('The new name, up to 100 characters.'),
             'content' => $schema->string()->max(1000)->required()->description('The new reply text, plain text up to 1000 characters. May use {name}, {first_name} and {username}.'),
         ];

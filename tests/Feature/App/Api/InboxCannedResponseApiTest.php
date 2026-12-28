@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\SavedReply;
+use App\Models\InboxCannedResponse;
 
 beforeEach(function () {
     setInboxNetworksEnabled(true);
@@ -10,12 +10,12 @@ beforeEach(function () {
     $this->headers = ['Authorization' => "Bearer {$this->api['plain_token']}"];
 });
 
-test('list saved replies newest first', function () {
-    $older = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id, 'created_at' => now()->subDay()]);
-    $newer = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
-    SavedReply::factory()->create();
+test('list canned responses newest first', function () {
+    $older = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id, 'created_at' => now()->subDay()]);
+    $newer = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id]);
+    InboxCannedResponse::factory()->create();
 
-    $this->withHeaders($this->headers)->getJson(route('api.saved-replies.index'))
+    $this->withHeaders($this->headers)->getJson(route('api.inbox.canned-responses.index'))
         ->assertOk()
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.id', $newer->id)
@@ -23,65 +23,65 @@ test('list saved replies newest first', function () {
         ->assertJsonPath('meta.per_page', (int) config('app.pagination.default'));
 });
 
-test('search saved replies by name or content', function () {
-    SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id, 'name' => 'Refunds', 'content' => 'We refund in a week.']);
-    $match = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id, 'name' => 'Thanks', 'content' => 'Thank you for the kind words!']);
+test('search canned responses by name or content', function () {
+    InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id, 'name' => 'Refunds', 'content' => 'We refund in a week.']);
+    $match = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id, 'name' => 'Thanks', 'content' => 'Thank you for the kind words!']);
 
-    $this->withHeaders($this->headers)->getJson(route('api.saved-replies.index', ['search' => 'kind words']))
+    $this->withHeaders($this->headers)->getJson(route('api.inbox.canned-responses.index', ['search' => 'kind words']))
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $match->id);
 });
 
-test('create a saved reply', function () {
-    $this->withHeaders($this->headers)->postJson(route('api.saved-replies.store'), ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'])
+test('create a canned response', function () {
+    $this->withHeaders($this->headers)->postJson(route('api.inbox.canned-responses.store'), ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'])
         ->assertCreated()
         ->assertJsonPath('name', 'Thanks')
         ->assertJsonPath('content', 'Thanks, {first_name}!');
 
-    expect($this->api['workspace']->savedReplies()->count())->toBe(1);
+    expect($this->api['workspace']->inboxCannedResponses()->count())->toBe(1);
 });
 
 test('create rejects a name over 100 and a content over 1000 characters', function () {
-    $this->withHeaders($this->headers)->postJson(route('api.saved-replies.store'), ['name' => str_repeat('a', 101), 'content' => str_repeat('a', 1001)])
+    $this->withHeaders($this->headers)->postJson(route('api.inbox.canned-responses.store'), ['name' => str_repeat('a', 101), 'content' => str_repeat('a', 1001)])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['name', 'content']);
 });
 
-test('update a saved reply', function () {
-    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
+test('update a canned response', function () {
+    $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
-    $this->withHeaders($this->headers)->putJson(route('api.saved-replies.update', $savedReply), ['name' => 'Renamed', 'content' => 'New'])
+    $this->withHeaders($this->headers)->putJson(route('api.inbox.canned-responses.update', $cannedResponse), ['name' => 'Renamed', 'content' => 'New'])
         ->assertOk()
         ->assertJsonPath('name', 'Renamed');
 });
 
-test('delete a saved reply', function () {
-    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
+test('delete a canned response', function () {
+    $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
-    $this->withHeaders($this->headers)->deleteJson(route('api.saved-replies.destroy', $savedReply))->assertNoContent();
+    $this->withHeaders($this->headers)->deleteJson(route('api.inbox.canned-responses.destroy', $cannedResponse))->assertNoContent();
 
-    $this->assertSoftDeleted($savedReply);
+    $this->assertSoftDeleted($cannedResponse);
 });
 
-test('a saved reply of another workspace is not found', function () {
-    $foreign = SavedReply::factory()->create();
+test('a canned response of another workspace is not found', function () {
+    $foreign = InboxCannedResponse::factory()->create();
 
-    $this->withHeaders($this->headers)->putJson(route('api.saved-replies.update', $foreign), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
-    $this->withHeaders($this->headers)->deleteJson(route('api.saved-replies.destroy', $foreign))->assertNotFound();
+    $this->withHeaders($this->headers)->putJson(route('api.inbox.canned-responses.update', $foreign), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
+    $this->withHeaders($this->headers)->deleteJson(route('api.inbox.canned-responses.destroy', $foreign))->assertNotFound();
 
     expect($foreign->fresh()->trashed())->toBeFalse();
 });
 
-test('the saved replies api is refused while no network has the inbox', function () {
+test('the canned responses api is refused while no network has the inbox', function () {
     useInboxFeatureClass();
     setInboxNetworksEnabled(false);
-    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
+    $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
-    $this->withHeaders($this->headers)->getJson(route('api.saved-replies.index'))->assertForbidden();
-    $this->withHeaders($this->headers)->postJson(route('api.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
-    $this->withHeaders($this->headers)->putJson(route('api.saved-replies.update', $savedReply), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
-    $this->withHeaders($this->headers)->deleteJson(route('api.saved-replies.destroy', $savedReply))->assertForbidden();
+    $this->withHeaders($this->headers)->getJson(route('api.inbox.canned-responses.index'))->assertForbidden();
+    $this->withHeaders($this->headers)->postJson(route('api.inbox.canned-responses.store'), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
+    $this->withHeaders($this->headers)->putJson(route('api.inbox.canned-responses.update', $cannedResponse), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
+    $this->withHeaders($this->headers)->deleteJson(route('api.inbox.canned-responses.destroy', $cannedResponse))->assertForbidden();
 
-    expect(SavedReply::query()->count())->toBe(1);
+    expect(InboxCannedResponse::query()->count())->toBe(1);
 });

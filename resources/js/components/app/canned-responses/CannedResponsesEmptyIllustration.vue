@@ -4,7 +4,7 @@
         class="h-auto w-full max-w-md text-border-strong"
         fill="none"
         aria-hidden="true"
-        data-testid="saved-replies-empty-illustration"
+        data-testid="canned-responses-empty-illustration"
     >
         <path
             d="M86 92 C 108 92 104 168 134 168 M334 186 C 314 186 316 210 292 210"

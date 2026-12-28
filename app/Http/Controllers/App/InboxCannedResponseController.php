@@ -4,46 +4,46 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\App;
 
-use App\Actions\SavedReply\CreateSavedReply;
-use App\Actions\SavedReply\DeleteSavedReply;
-use App\Actions\SavedReply\ListSavedReplies;
-use App\Actions\SavedReply\UpdateSavedReply;
-use App\Http\Requests\App\SavedReply\DestroySavedReplyRequest;
-use App\Http\Requests\App\SavedReply\ListSavedRepliesRequest;
-use App\Http\Requests\App\SavedReply\StoreSavedReplyRequest;
-use App\Http\Requests\App\SavedReply\UpdateSavedReplyRequest;
-use App\Http\Resources\App\SavedReplyResource;
-use App\Models\SavedReply;
+use App\Actions\Inbox\CreateInboxCannedResponse;
+use App\Actions\Inbox\DeleteInboxCannedResponse;
+use App\Actions\Inbox\ListInboxCannedResponses;
+use App\Actions\Inbox\UpdateInboxCannedResponse;
+use App\Http\Requests\App\Inbox\DestroyInboxCannedResponseRequest;
+use App\Http\Requests\App\Inbox\ListInboxCannedResponsesRequest;
+use App\Http\Requests\App\Inbox\StoreInboxCannedResponseRequest;
+use App\Http\Requests\App\Inbox\UpdateInboxCannedResponseRequest;
+use App\Http\Resources\App\InboxCannedResponseResource;
+use App\Models\InboxCannedResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
-class SavedReplyController extends Controller
+class InboxCannedResponseController extends Controller
 {
-    public function index(ListSavedRepliesRequest $request): Response
+    public function index(ListInboxCannedResponsesRequest $request): Response
     {
         $workspace = $request->user()->currentWorkspace;
         $search = $request->search();
 
-        return Inertia::render('app/saved-replies/Index', [
-            'savedReplies' => Inertia::scroll(fn () => SavedReplyResource::collection(
-                ListSavedReplies::execute($workspace, $search)->paginate((int) config('app.pagination.default'))
+        return Inertia::render('app/canned-responses/Index', [
+            'cannedResponses' => Inertia::scroll(fn () => InboxCannedResponseResource::collection(
+                ListInboxCannedResponses::execute($workspace, $search)->paginate((int) config('app.pagination.default'))
             ))->matchOn('data.id'),
-            'hasData' => $workspace->savedReplies()->exists(),
+            'hasData' => $workspace->inboxCannedResponses()->exists(),
             'filters' => [
                 'search' => $search,
             ],
         ]);
     }
 
-    public function store(StoreSavedReplyRequest $request): RedirectResponse|JsonResponse
+    public function store(StoreInboxCannedResponseRequest $request): RedirectResponse|JsonResponse
     {
-        $savedReply = CreateSavedReply::execute($request->user()->currentWorkspace, $request->validated());
+        $cannedResponse = CreateInboxCannedResponse::execute($request->user()->currentWorkspace, $request->validated());
 
         if ($request->expectsJson()) {
-            return (new SavedReplyResource($savedReply))
+            return (new InboxCannedResponseResource($cannedResponse))
                 ->response()
                 ->setStatusCode(HttpResponse::HTTP_CREATED);
         }
@@ -51,20 +51,20 @@ class SavedReplyController extends Controller
         return back();
     }
 
-    public function update(UpdateSavedReplyRequest $request, SavedReply $savedReply): RedirectResponse|JsonResponse
+    public function update(UpdateInboxCannedResponseRequest $request, InboxCannedResponse $cannedResponse): RedirectResponse|JsonResponse
     {
-        $savedReply = UpdateSavedReply::execute($savedReply, $request->validated());
+        $cannedResponse = UpdateInboxCannedResponse::execute($cannedResponse, $request->validated());
 
         if ($request->expectsJson()) {
-            return (new SavedReplyResource($savedReply))->response();
+            return (new InboxCannedResponseResource($cannedResponse))->response();
         }
 
         return back();
     }
 
-    public function destroy(DestroySavedReplyRequest $request, SavedReply $savedReply): RedirectResponse
+    public function destroy(DestroyInboxCannedResponseRequest $request, InboxCannedResponse $cannedResponse): RedirectResponse
     {
-        DeleteSavedReply::execute($savedReply);
+        DeleteInboxCannedResponse::execute($cannedResponse);
 
         return back();
     }

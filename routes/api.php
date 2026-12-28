@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\ChannelQueueController;
 use App\Http\Controllers\Api\DiscordController;
 use App\Http\Controllers\Api\IdeaController;
 use App\Http\Controllers\Api\IdeaStageController;
+use App\Http\Controllers\Api\InboxCannedResponseController;
 use App\Http\Controllers\Api\InboxChannelSyncController;
 use App\Http\Controllers\Api\InboxConversationController;
 use App\Http\Controllers\Api\InboxConversationMessageController;
@@ -30,7 +31,6 @@ use App\Http\Controllers\Api\PostNoteMentionableController;
 use App\Http\Controllers\Api\PostNoteReactionController;
 use App\Http\Controllers\Api\PostRecurrenceController;
 use App\Http\Controllers\Api\RepurposeController;
-use App\Http\Controllers\Api\SavedReplyController;
 use App\Http\Controllers\Api\SignatureController;
 use App\Http\Controllers\Api\SocialAccountController;
 use App\Http\Controllers\Api\TikTokCreatorInfoController;
@@ -109,10 +109,10 @@ Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(functi
     Route::delete('/labels/{label}', [LabelController::class, 'destroy'])->name('api.labels.destroy');
 
     Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
-        Route::get('/saved-replies', [SavedReplyController::class, 'index'])->name('api.saved-replies.index');
-        Route::post('/saved-replies', [SavedReplyController::class, 'store'])->name('api.saved-replies.store');
-        Route::put('/saved-replies/{savedReply}', [SavedReplyController::class, 'update'])->whereUuid('savedReply')->name('api.saved-replies.update');
-        Route::delete('/saved-replies/{savedReply}', [SavedReplyController::class, 'destroy'])->whereUuid('savedReply')->name('api.saved-replies.destroy');
+        Route::get('/inbox/canned-responses', [InboxCannedResponseController::class, 'index'])->name('api.inbox.canned-responses.index');
+        Route::post('/inbox/canned-responses', [InboxCannedResponseController::class, 'store'])->name('api.inbox.canned-responses.store');
+        Route::put('/inbox/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'update'])->whereUuid('cannedResponse')->name('api.inbox.canned-responses.update');
+        Route::delete('/inbox/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'destroy'])->whereUuid('cannedResponse')->name('api.inbox.canned-responses.destroy');
         Route::get('/inbox/conversations', [InboxConversationController::class, 'index'])->name('api.inbox.conversations.index');
         Route::get('/inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])->whereUuid('conversation')->name('api.inbox.conversations.show');
         Route::post('/inbox/conversations/{conversation}/messages', [InboxConversationMessageController::class, 'store'])->whereUuid('conversation')->name('api.inbox.conversations.messages.store');

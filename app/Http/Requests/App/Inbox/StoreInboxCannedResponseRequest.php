@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\App\SavedReply;
+namespace App\Http\Requests\App\Inbox;
 
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
-class StoreSavedReplyRequest extends FormRequest
+class StoreInboxCannedResponseRequest extends FormRequest
 {
     public function authorize(): Response
     {

@@ -30,8 +30,11 @@ use App\Mcp\Tools\Idea\MoveIdeasTool;
 use App\Mcp\Tools\Idea\ReorderIdeaStagesTool;
 use App\Mcp\Tools\Idea\UpdateIdeaStageTool;
 use App\Mcp\Tools\Idea\UpdateIdeaTool;
+use App\Mcp\Tools\Inbox\CreateInboxCannedResponseTool;
+use App\Mcp\Tools\Inbox\DeleteInboxCannedResponseTool;
 use App\Mcp\Tools\Inbox\GetInboxConversationTool;
 use App\Mcp\Tools\Inbox\GetInboxScoreTool;
+use App\Mcp\Tools\Inbox\ListInboxCannedResponsesTool;
 use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
 use App\Mcp\Tools\Inbox\ListInboxMessagesTool;
 use App\Mcp\Tools\Inbox\ReplyToInboxMessageTool;
@@ -39,6 +42,7 @@ use App\Mcp\Tools\Inbox\ResolveInboxMessagesTool;
 use App\Mcp\Tools\Inbox\RetryInboxMessageTool;
 use App\Mcp\Tools\Inbox\SendInboxDirectMessageTool;
 use App\Mcp\Tools\Inbox\UnresolveInboxMessageTool;
+use App\Mcp\Tools\Inbox\UpdateInboxCannedResponseTool;
 use App\Mcp\Tools\Label\CreateLabelTool;
 use App\Mcp\Tools\Label\DeleteLabelTool;
 use App\Mcp\Tools\Label\ListLabelsTool;
@@ -78,10 +82,6 @@ use App\Mcp\Tools\Repurpose\ListRepurposesTool;
 use App\Mcp\Tools\Repurpose\PauseRepurposeTool;
 use App\Mcp\Tools\Repurpose\ResumeRepurposeTool;
 use App\Mcp\Tools\Repurpose\UpdateRepurposeTool;
-use App\Mcp\Tools\SavedReply\CreateSavedReplyTool;
-use App\Mcp\Tools\SavedReply\DeleteSavedReplyTool;
-use App\Mcp\Tools\SavedReply\ListSavedRepliesTool;
-use App\Mcp\Tools\SavedReply\UpdateSavedReplyTool;
 use App\Mcp\Tools\Signature\CreateSignatureTool;
 use App\Mcp\Tools\Signature\DeleteSignatureTool;
 use App\Mcp\Tools\Signature\ListSignaturesTool;
@@ -113,13 +113,13 @@ use App\Mcp\Tools\Workspace\GetWorkspaceTool;
 use App\Models\AnalyticsPublication;
 use App\Models\Idea;
 use App\Models\IdeaStage;
+use App\Models\InboxCannedResponse;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\PostNote;
 use App\Models\Repurpose;
-use App\Models\SavedReply;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Webhook;
@@ -232,7 +232,7 @@ function mcpAuthParityFixture(Workspace $workspace, User $owner, ?User $actor = 
         'ideaStageIds' => $workspace->ideaStages()->pluck('id')->all(),
         'label' => WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]),
         'signature' => WorkspaceSignature::factory()->create(['workspace_id' => $workspace->id]),
-        'savedReply' => SavedReply::factory()->create(['workspace_id' => $workspace->id]),
+        'cannedResponse' => InboxCannedResponse::factory()->create(['workspace_id' => $workspace->id]),
         'discord' => SocialAccount::factory()->discord()->create(['workspace_id' => $workspace->id, 'platform_user_id' => (string) Str::uuid()]),
         'pinterest' => SocialAccount::factory()->pinterest()->create(['workspace_id' => $workspace->id, 'platform_user_id' => (string) Str::uuid()]),
         'instagramFacebook' => SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id, 'platform' => Platform::InstagramFacebook, 'platform_user_id' => (string) Str::uuid()]),
@@ -275,7 +275,7 @@ function mcpAuthParityTools(): array
     $publishers = ['approval', 'outsider'];
     $label = ['name' => 'Launch', 'color' => '#112233'];
     $signature = ['name' => 'Sign-off', 'content' => 'Cheers'];
-    $savedReply = ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'];
+    $cannedResponse = ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'];
     $webhook = ['endpoint' => 'https://example.com/hook', 'events' => ['post.published']];
 
     return [
@@ -372,10 +372,10 @@ function mcpAuthParityTools(): array
         'retry-inbox-message-tool' => [RetryInboxMessageTool::class, $publishers, fn (TestCase $t, array $f) => $t->postJson(route('app.inbox.messages.retry', $f['inboxFailedReply'])), fn (array $f) => ['message_id' => $f['inboxFailedReply']->id]],
         'resolve-inbox-messages-tool' => [ResolveInboxMessagesTool::class, $publishers, fn (TestCase $t, array $f) => $t->post(route('app.inbox.resolutions.store'), ['scope' => 'message', 'message_id' => $f['inboxMessage']->id]), fn (array $f) => ['scope' => 'message', 'message_id' => $f['inboxMessage']->id]],
         'send-inbox-direct-message-tool' => [SendInboxDirectMessageTool::class, $publishers, fn (TestCase $t, array $f) => $t->postJson(route('app.inbox.conversations.messages.store', $f['inboxDirectConversation']), ['text' => 'Thanks']), fn (array $f) => ['conversation_id' => $f['inboxDirectConversation']->id, 'text' => 'Thanks']],
-        'list-saved-replies-tool' => [ListSavedRepliesTool::class, $publishers, fn (TestCase $t, array $f) => $t->get(route('app.saved-replies.index')), fn (array $f) => []],
-        'create-saved-reply-tool' => [CreateSavedReplyTool::class, $publishers, fn (TestCase $t, array $f) => $t->post(route('app.saved-replies.store'), $savedReply), fn (array $f) => $savedReply],
-        'update-saved-reply-tool' => [UpdateSavedReplyTool::class, $publishers, fn (TestCase $t, array $f) => $t->put(route('app.saved-replies.update', $f['savedReply']), $savedReply), fn (array $f) => ['saved_reply_id' => $f['savedReply']->id, ...$savedReply]],
-        'delete-saved-reply-tool' => [DeleteSavedReplyTool::class, $publishers, fn (TestCase $t, array $f) => $t->delete(route('app.saved-replies.destroy', $f['savedReply'])), fn (array $f) => ['saved_reply_id' => $f['savedReply']->id]],
+        'list-inbox-canned-responses-tool' => [ListInboxCannedResponsesTool::class, $publishers, fn (TestCase $t, array $f) => $t->get(route('app.inbox.canned-responses.index')), fn (array $f) => []],
+        'create-inbox-canned-response-tool' => [CreateInboxCannedResponseTool::class, $publishers, fn (TestCase $t, array $f) => $t->post(route('app.inbox.canned-responses.store'), $cannedResponse), fn (array $f) => $cannedResponse],
+        'update-inbox-canned-response-tool' => [UpdateInboxCannedResponseTool::class, $publishers, fn (TestCase $t, array $f) => $t->put(route('app.inbox.canned-responses.update', $f['cannedResponse']), $cannedResponse), fn (array $f) => ['canned_response_id' => $f['cannedResponse']->id, ...$cannedResponse]],
+        'delete-inbox-canned-response-tool' => [DeleteInboxCannedResponseTool::class, $publishers, fn (TestCase $t, array $f) => $t->delete(route('app.inbox.canned-responses.destroy', $f['cannedResponse'])), fn (array $f) => ['canned_response_id' => $f['cannedResponse']->id]],
         'unresolve-inbox-message-tool' => [UnresolveInboxMessageTool::class, $publishers, fn (TestCase $t, array $f) => $t->delete(route('app.inbox.resolutions.destroy', $f['inboxResolved'])), fn (array $f) => ['message_id' => $f['inboxResolved']->id]],
         'get-balance-tool' => [GetBalanceTool::class, $admins, fn (TestCase $t, array $f) => $t->get(route('app.api-keys.index')), fn (array $f) => mcpAuthParityBalanceArguments()],
         'get-workspace-tool' => [GetWorkspaceTool::class, $everyMember, fn (TestCase $t, array $f) => $t->get(route('app.calendar')), fn (array $f) => []],
@@ -483,7 +483,7 @@ function mcpAuthParitySnapshot(array $fixture): array
         ->put('posts', Post::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
         ->put('media', Media::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
         ->put('inbox_messages', InboxMessage::query()->whereHas('conversation', fn (Builder $conversations) => $conversations->where('workspace_id', $fixture['linkedin']->workspace_id))->count())
-        ->put('saved_replies', SavedReply::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
+        ->put('canned_responses', InboxCannedResponse::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
         ->all();
 }
 

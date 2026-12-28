@@ -24,7 +24,7 @@ return [
             'members' => 'Leden',
             'signatures' => 'Handtekeningen',
             'labels' => 'Labels',
-            'saved_replies' => 'Opgeslagen antwoorden',
+            'canned_responses' => 'Opgeslagen antwoorden',
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',

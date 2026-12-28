@@ -72,7 +72,7 @@ class ReplyToInboxMessageTool extends Tool
     {
         return [
             'message_id' => $schema->string()->format('uuid')->required()->description('The id (UUID) of the inbound comment, review or mention to reply to.'),
-            'text' => $schema->string()->max(Post::CONTENT_MAX_LENGTH)->required()->description('The reply text, plain text. Must fit the network\'s limit (see the tool description); saved replies from list-saved-replies-tool can be used, with their {name}, {first_name} and {username} replaced by you first.'),
+            'text' => $schema->string()->max(Post::CONTENT_MAX_LENGTH)->required()->description('The reply text, plain text. Must fit the network\'s limit (see the tool description); canned responses from list-inbox-canned-responses-tool can be used, with their {name}, {first_name} and {username} replaced by you first.'),
         ];
     }
 }

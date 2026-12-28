@@ -24,7 +24,7 @@ return [
             'members' => 'Medlemmar',
             'signatures' => 'Signaturer',
             'labels' => 'Etiketter',
-            'saved_replies' => 'Sparade svar',
+            'canned_responses' => 'Sparade svar',
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',

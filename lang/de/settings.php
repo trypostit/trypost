@@ -24,7 +24,7 @@ return [
             'members' => 'Mitglieder',
             'signatures' => 'Signaturen',
             'labels' => 'Labels',
-            'saved_replies' => 'Gespeicherte Antworten',
+            'canned_responses' => 'Gespeicherte Antworten',
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',

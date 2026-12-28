@@ -24,7 +24,7 @@ return [
             'members' => 'Members',
             'signatures' => 'Signatures',
             'labels' => 'Labels',
-            'saved_replies' => 'Saved replies',
+            'canned_responses' => 'Saved replies',
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',

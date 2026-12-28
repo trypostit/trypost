@@ -9,18 +9,18 @@ use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReviewReplyState;
+use App\Http\Resources\Api\InboxCannedResponseResource as ApiInboxCannedResponseResource;
 use App\Http\Resources\Api\InboxConversationResource as ApiInboxConversationResource;
 use App\Http\Resources\Api\InboxMessageResource as ApiInboxMessageResource;
 use App\Http\Resources\Api\InboxScoreResource as ApiInboxScoreResource;
-use App\Http\Resources\Api\SavedReplyResource as ApiSavedReplyResource;
+use App\Http\Resources\App\InboxCannedResponseResource;
 use App\Http\Resources\App\InboxConversationResource;
 use App\Http\Resources\App\InboxMessageResource;
 use App\Http\Resources\App\InboxScoreResource;
-use App\Http\Resources\App\SavedReplyResource;
+use App\Models\InboxCannedResponse;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Post;
-use App\Models\SavedReply;
 use App\Models\SocialAccount;
 
 beforeEach(function () {
@@ -98,5 +98,5 @@ test('the inbox web resources return what the api resources return', function (s
         'ends_at' => now()->toIso8601String(),
         'timezone' => 'UTC',
     ]],
-    'saved reply' => [SavedReplyResource::class, ApiSavedReplyResource::class, fn (): SavedReply => SavedReply::factory()->create(['workspace_id' => $this->user->current_workspace_id])],
+    'canned response' => [InboxCannedResponseResource::class, ApiInboxCannedResponseResource::class, fn (): InboxCannedResponse => InboxCannedResponse::factory()->create(['workspace_id' => $this->user->current_workspace_id])],
 ]);

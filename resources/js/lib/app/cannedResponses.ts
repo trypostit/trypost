@@ -1,20 +1,20 @@
-export interface SavedReply {
+export interface CannedResponse {
     id: string;
     name: string;
     content: string;
 }
 
-export interface SavedReplyPerson {
+export interface CannedResponsePerson {
     name: string | null;
     username: string | null;
 }
 
-export const SAVED_REPLY_NAME_MAX_LENGTH = 100;
-export const SAVED_REPLY_CONTENT_MAX_LENGTH = 1000;
+export const CANNED_RESPONSE_NAME_MAX_LENGTH = 100;
+export const CANNED_RESPONSE_CONTENT_MAX_LENGTH = 1000;
 
-export const SAVED_REPLY_VARIABLES = ['name', 'first_name', 'username'] as const;
+export const CANNED_RESPONSE_VARIABLES = ['name', 'first_name', 'username'] as const;
 
-export type SavedReplyVariable = (typeof SAVED_REPLY_VARIABLES)[number];
+export type CannedResponseVariable = (typeof CANNED_RESPONSE_VARIABLES)[number];
 
 import { filled } from '@/lib/helpers';
 
@@ -47,9 +47,9 @@ const orUsername = (value: string, username: string): string => {
  * name, its first word, and the handle without "@". A missing name falls
  * back to the handle; with neither the variable is left empty.
  */
-export const savedReplyValues = (
-    person: SavedReplyPerson,
-): Record<SavedReplyVariable, string> => {
+export const cannedResponseValues = (
+    person: CannedResponsePerson,
+): Record<CannedResponseVariable, string> => {
     const username = stripAt(person.username);
     const name = trimmedName(person.name);
 
@@ -60,16 +60,16 @@ export const savedReplyValues = (
     };
 };
 
-/** The saved reply's text with {name}, {first_name} and {username} filled in. */
-export const fillSavedReply = (
+/** The canned response's text with {name}, {first_name} and {username} filled in. */
+export const fillCannedResponse = (
     content: string,
-    person: SavedReplyPerson,
+    person: CannedResponsePerson,
 ): string => {
-    const values = savedReplyValues(person);
+    const values = cannedResponseValues(person);
 
     return content.replace(
         /\{(name|first_name|username)\}/g,
-        (_match, variable: SavedReplyVariable) => values[variable],
+        (_match, variable: CannedResponseVariable) => values[variable],
     );
 };
 

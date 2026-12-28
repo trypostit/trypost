@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\App\SavedReply;
+namespace App\Http\Requests\App\Inbox;
 
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
-class DestroySavedReplyRequest extends FormRequest
+class DestroyInboxCannedResponseRequest extends FormRequest
 {
     public function authorize(): Response
     {
         $workspace = $this->user()->currentWorkspace;
 
-        if ($this->route('savedReply')->workspace_id !== $workspace->id) {
+        if ($this->route('cannedResponse')->workspace_id !== $workspace->id) {
             return Response::denyAsNotFound();
         }
 

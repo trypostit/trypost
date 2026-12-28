@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace App\Observers;
 
-use App\Http\Resources\App\InboxSavedRepliesResource;
-use App\Models\SavedReply;
+use App\Http\Resources\App\InboxCannedResponsesResource;
+use App\Models\InboxCannedResponse;
 
 /**
- * Bumps the workspace's saved replies version whenever one is saved or
+ * Bumps the workspace's canned responses version whenever one is saved or
  * deleted, so edits within the same second still change the inbox's
- * `savedReplies` once-prop key.
+ * `cannedResponses` once-prop key.
  */
-class SavedReplyVersionObserver
+class InboxCannedResponseVersionObserver
 {
-    public function saved(SavedReply $savedReply): void
+    public function saved(InboxCannedResponse $cannedResponse): void
     {
-        InboxSavedRepliesResource::bumpVersion($savedReply->workspace_id);
+        InboxCannedResponsesResource::bumpVersion($cannedResponse->workspace_id);
     }
 
-    public function deleted(SavedReply $savedReply): void
+    public function deleted(InboxCannedResponse $cannedResponse): void
     {
-        InboxSavedRepliesResource::bumpVersion($savedReply->workspace_id);
+        InboxCannedResponsesResource::bumpVersion($cannedResponse->workspace_id);
     }
 }

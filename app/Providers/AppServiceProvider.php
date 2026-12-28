@@ -16,6 +16,7 @@ use App\Models\ChangelogEntry;
 use App\Models\ChangelogEntryView;
 use App\Models\Idea;
 use App\Models\IdeaStage;
+use App\Models\InboxCannedResponse;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\InboxPendingMessage;
@@ -36,7 +37,6 @@ use App\Models\RepurposeItem;
 use App\Models\RssFeed;
 use App\Models\RssFeedCollection;
 use App\Models\RssFeedItem;
-use App\Models\SavedReply;
 use App\Models\SocialAccount;
 use App\Models\Subscription;
 use App\Models\SubscriptionItem;
@@ -198,7 +198,7 @@ class AppServiceProvider extends ServiceProvider
             'webhookLog' => WebhookLog::class,
             'workspace' => Workspace::class,
             'workspaceLabel' => WorkspaceLabel::class,
-            'savedReply' => SavedReply::class,
+            'inboxCannedResponse' => InboxCannedResponse::class,
             'workspaceSignature' => WorkspaceSignature::class,
         ]);
     }

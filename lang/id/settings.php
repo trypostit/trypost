@@ -23,7 +23,7 @@ return [
             'channels' => 'Channel',
             'members' => 'Anggota',
             'signatures' => 'Tanda tangan',
-            'saved_replies' => 'Balasan tersimpan',
+            'canned_responses' => 'Balasan tersimpan',
             'labels' => 'Label',
             'webhooks' => 'Webhook',
             'api_keys' => 'API',

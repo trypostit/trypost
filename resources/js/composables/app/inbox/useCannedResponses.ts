@@ -1,60 +1,60 @@
 import { usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
-import type { SavedReply } from '@/lib/app/savedReplies';
+import type { CannedResponse } from '@/lib/app/cannedResponses';
 import { blank } from '@/lib/helpers';
 
-type CreatedSavedReply = {
-    savedReply: SavedReply;
-    createdOverList: SavedReply[];
+type CreatedCannedResponse = {
+    cannedResponse: CannedResponse;
+    createdOverList: CannedResponse[];
 };
 
 /**
- * Saved replies created from a picker since the page's `savedReplies` once
+ * Canned responses created from a picker since the page's `cannedResponses` once
  * prop last came back. The server sends that prop again once the list
  * changes (a reply created, edited or deleted, another workspace), and the
  * new list then decides: a reply kept from before would come back after
  * being deleted elsewhere, or show in another workspace.
  */
-const createdHere = ref<CreatedSavedReply[]>([]);
+const createdHere = ref<CreatedCannedResponse[]>([]);
 
-export const useSavedReplies = () => {
+export const useCannedResponses = () => {
     const page = usePage();
 
-    const fromPage = computed<SavedReply[]>(() => {
-        if (blank(page.props.savedReplies)) {
+    const fromPage = computed<CannedResponse[]>(() => {
+        if (blank(page.props.cannedResponses)) {
             return [];
         }
 
-        return page.props.savedReplies as SavedReply[];
+        return page.props.cannedResponses as CannedResponse[];
     });
 
-    const savedReplies = computed<SavedReply[]>(() => {
+    const cannedResponses = computed<CannedResponse[]>(() => {
         const known = new Set(
-            fromPage.value.map((savedReply) => savedReply.id),
+            fromPage.value.map((cannedResponse) => cannedResponse.id),
         );
         const created = createdHere.value
             .filter(
                 (created) =>
-                    created.createdOverList === page.props.savedReplies,
+                    created.createdOverList === page.props.cannedResponses,
             )
-            .map((created) => created.savedReply)
-            .filter((savedReply) => !known.has(savedReply.id));
+            .map((created) => created.cannedResponse)
+            .filter((cannedResponse) => !known.has(cannedResponse.id));
 
         return [...created, ...fromPage.value];
     });
 
-    const remember = (savedReply: SavedReply): void => {
+    const remember = (cannedResponse: CannedResponse): void => {
         createdHere.value = [
             {
-                savedReply,
-                createdOverList: page.props.savedReplies as SavedReply[],
+                cannedResponse,
+                createdOverList: page.props.cannedResponses as CannedResponse[],
             },
             ...createdHere.value.filter(
-                (existing) => existing.savedReply.id !== savedReply.id,
+                (existing) => existing.cannedResponse.id !== cannedResponse.id,
             ),
         ];
     };
 
-    return { savedReplies, remember };
+    return { cannedResponses, remember };
 };

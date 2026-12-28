@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\SavedReply;
+namespace App\Actions\Inbox;
 
-use App\Models\SavedReply;
+use App\Models\InboxCannedResponse;
 
-class UpdateSavedReply
+class UpdateInboxCannedResponse
 {
     /** @param array{name: string, content: string} $data */
-    public static function execute(SavedReply $savedReply, array $data): SavedReply
+    public static function execute(InboxCannedResponse $cannedResponse, array $data): InboxCannedResponse
     {
-        $savedReply->update([
+        $cannedResponse->update([
             'name' => data_get($data, 'name'),
             'content' => data_get($data, 'content'),
         ]);
 
-        return $savedReply;
+        return $cannedResponse;
     }
 }

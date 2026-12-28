@@ -24,7 +24,7 @@ return [
             'members' => 'メンバー',
             'signatures' => '署名',
             'labels' => 'ラベル',
-            'saved_replies' => '保存済みの返信',
+            'canned_responses' => '保存済みの返信',
             'webhooks' => 'ウェブフック',
             'api_keys' => 'API',
             'mcp' => 'MCP',

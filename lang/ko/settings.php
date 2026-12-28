@@ -24,7 +24,7 @@ return [
             'members' => '멤버',
             'signatures' => '서명',
             'labels' => '라벨',
-            'saved_replies' => '저장된 답글',
+            'canned_responses' => '저장된 답글',
             'webhooks' => '웹훅',
             'api_keys' => 'API',
             'mcp' => 'MCP',

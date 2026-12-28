@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Models\SavedReply;
+use App\Models\InboxCannedResponse;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<SavedReply>
+ * @extends Factory<InboxCannedResponse>
  */
-class SavedReplyFactory extends Factory
+class InboxCannedResponseFactory extends Factory
 {
     /**
      * @return array<string, mixed>

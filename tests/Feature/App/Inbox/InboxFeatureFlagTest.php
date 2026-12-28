@@ -48,7 +48,7 @@ test('an account without the inbox flag is refused every inbox page', function (
     'inbox' => ['app.inbox.index', fn (): array => []],
     'channel inbox' => ['app.channels.inbox', fn ($test): array => [$test->conversation->socialAccount]],
     'conversation' => ['app.inbox.conversations.show', fn ($test): array => [$test->conversation]],
-    'saved replies' => ['app.saved-replies.index', fn (): array => []],
+    'canned responses' => ['app.inbox.canned-responses.index', fn (): array => []],
 ]);
 
 test('an account with the inbox flag still opens the inbox', function () {
@@ -87,15 +87,15 @@ test('the flag is read for the account of the api token workspace', function () 
     $this->withHeaders(parityApi($token))->getJson(route('api.inbox.conversations.index'))->assertOk();
 });
 
-test('every inbox, saved reply and x inbox route asks for the flag', function () {
+test('every inbox, canned response and x inbox route asks for the flag', function () {
     $routes = collect(Route::getRoutes()->getRoutes())->filter(
         fn (RoutingRoute $route): bool => Str::is([
             'app.inbox.*',
             'app.channels.inbox*',
             'app.channels.x-inbox.*',
-            'app.saved-replies.*',
+            'app.inbox.canned-responses.*',
             'api.inbox.*',
-            'api.saved-replies.*',
+            'api.inbox.canned-responses.*',
         ], $route->getName()),
     );
 
@@ -113,7 +113,7 @@ test('an install with no inbox network refuses the inbox routes and shares the f
     setInboxNetworksEnabled(false);
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))->assertForbidden();
-    $this->actingAs($this->user)->get(route('app.saved-replies.index'))->assertForbidden();
+    $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index'))->assertForbidden();
     $this->withHeaders(parityApi($token))->getJson(route('api.inbox.conversations.index'))->assertForbidden();
     $this->actingAs($this->user)->get(route('app.workspace.channels'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('featureFlags.inbox', false)->missing('inboxCounts'));

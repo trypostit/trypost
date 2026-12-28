@@ -5,14 +5,14 @@ import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { characterCount } from '@/lib/app/characters';
 import {
-    SAVED_REPLY_CONTENT_MAX_LENGTH,
-    SAVED_REPLY_NAME_MAX_LENGTH,
-    SAVED_REPLY_VARIABLES,
-    type SavedReplyVariable,
+    CANNED_RESPONSE_CONTENT_MAX_LENGTH,
+    CANNED_RESPONSE_NAME_MAX_LENGTH,
+    CANNED_RESPONSE_VARIABLES,
+    type CannedResponseVariable,
     insertAtSelection,
-} from '@/lib/app/savedReplies';
+} from '@/lib/app/cannedResponses';
+import { characterCount } from '@/lib/app/characters';
 import { blank, filled } from '@/lib/helpers';
 
 const props = withDefaults(
@@ -46,9 +46,9 @@ const contentInput = useTemplateRef<HTMLTextAreaElement>('contentInput');
 
 const nameLength = computed(() => characterCount(name.value));
 const contentLength = computed(() => characterCount(content.value));
-const isNameTooLong = computed(() => nameLength.value > SAVED_REPLY_NAME_MAX_LENGTH);
+const isNameTooLong = computed(() => nameLength.value > CANNED_RESPONSE_NAME_MAX_LENGTH);
 const isContentTooLong = computed(
-    () => contentLength.value > SAVED_REPLY_CONTENT_MAX_LENGTH,
+    () => contentLength.value > CANNED_RESPONSE_CONTENT_MAX_LENGTH,
 );
 const hasChanged = computed((): boolean => {
     if (props.mode === 'create') {
@@ -148,9 +148,9 @@ const cancel = (): void => {
     emit('cancel');
 };
 
-const tokenOf = (variable: SavedReplyVariable): string => `{${variable}}`;
+const tokenOf = (variable: CannedResponseVariable): string => `{${variable}}`;
 
-const insertVariable = (variable: SavedReplyVariable): void => {
+const insertVariable = (variable: CannedResponseVariable): void => {
     const element = contentInput.value;
     const result = insertAtSelection(content.value, tokenOf(variable), element);
 
@@ -172,13 +172,13 @@ const insertVariable = (variable: SavedReplyVariable): void => {
         <div :class="fieldsClass">
             <div class="grid gap-2">
                 <Label :for="`${idPrefix}-name`">{{
-                    $t('saved_replies.form.name')
+                    $t('canned_responses.form.name')
                 }}</Label>
                 <Input
                     :id="`${idPrefix}-name`"
                     v-model="name"
                     :data-testid="`${idPrefix}-name`"
-                    :placeholder="$t('saved_replies.form.name_placeholder')"
+                    :placeholder="$t('canned_responses.form.name_placeholder')"
                     :aria-invalid="isNameInvalid"
                 />
                 <p
@@ -192,14 +192,14 @@ const insertVariable = (variable: SavedReplyVariable): void => {
             <div class="grid gap-2">
                 <div class="flex items-center justify-between gap-2">
                     <Label :for="`${idPrefix}-content`">{{
-                        $t('saved_replies.form.content')
+                        $t('canned_responses.form.content')
                     }}</Label>
                     <span
                         class="text-xs tabular-nums"
                         :class="counterClass"
                         :data-testid="`${idPrefix}-counter`"
                         >{{ contentLength }}/{{
-                            SAVED_REPLY_CONTENT_MAX_LENGTH
+                            CANNED_RESPONSE_CONTENT_MAX_LENGTH
                         }}</span
                     >
                 </div>
@@ -212,7 +212,7 @@ const insertVariable = (variable: SavedReplyVariable): void => {
                     class="flex max-h-72 w-full resize-none rounded-md border border-input bg-card px-2 py-1.5 text-sm transition-[color,box-shadow] outline-none [field-sizing:content] placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-invalid:border-destructive max-md:text-base"
                     :class="contentClass"
                     :data-testid="`${idPrefix}-content`"
-                    :placeholder="$t('saved_replies.form.content_placeholder')"
+                    :placeholder="$t('canned_responses.form.content_placeholder')"
                     :aria-invalid="isContentInvalid"
                     :aria-describedby="`${idPrefix}-variables`"
                 />
@@ -228,13 +228,13 @@ const insertVariable = (variable: SavedReplyVariable): void => {
                     class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground"
                     :data-testid="`${idPrefix}-variables`"
                 >
-                    <span>{{ $t('saved_replies.form.variables') }}</span>
+                    <span>{{ $t('canned_responses.form.variables') }}</span>
                     <button
-                        v-for="variable in SAVED_REPLY_VARIABLES"
+                        v-for="variable in CANNED_RESPONSE_VARIABLES"
                         :key="variable"
                         type="button"
                         class="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground transition-control hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                        :title="$t(`saved_replies.form.variable_titles.${variable}`)"
+                        :title="$t(`canned_responses.form.variable_titles.${variable}`)"
                         :data-testid="`${idPrefix}-variable-${variable}`"
                         @click="insertVariable(variable)"
                     >
@@ -261,7 +261,7 @@ const insertVariable = (variable: SavedReplyVariable): void => {
                 :loading="processing"
                 :disabled="isSubmitDisabled"
             >
-                {{ $t(`saved_replies.${mode}.submit`) }}
+                {{ $t(`canned_responses.${mode}.submit`) }}
             </Button>
         </component>
     </form>

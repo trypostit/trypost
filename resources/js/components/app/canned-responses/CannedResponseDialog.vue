@@ -2,7 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 
-import SavedReplyForm from '@/components/app/saved-replies/SavedReplyForm.vue';
+import CannedResponseForm from '@/components/app/canned-responses/CannedResponseForm.vue';
 import {
     Dialog,
     DialogContent,
@@ -10,26 +10,26 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import type { SavedReply } from '@/lib/app/savedReplies';
+import type { CannedResponse } from '@/lib/app/cannedResponses';
 import {
-    store as savedRepliesStore,
-    update as savedRepliesUpdate,
-} from '@/routes/app/saved-replies';
+    store as cannedResponsesStore,
+    update as cannedResponsesUpdate,
+} from '@/routes/app/inbox/canned-responses';
 
-const props = defineProps<{ savedReply: SavedReply | null }>();
+const props = defineProps<{ cannedResponse: CannedResponse | null }>();
 const open = defineModel<boolean>('open', { default: false });
 
 const mode = computed((): 'create' | 'edit' => {
-    if (props.savedReply) {
+    if (props.cannedResponse) {
         return 'edit';
     }
 
     return 'create';
 });
 
-const initialName = computed(() => props.savedReply?.name ?? '');
+const initialName = computed(() => props.cannedResponse?.name ?? '');
 
-const initialContent = computed(() => props.savedReply?.content ?? '');
+const initialContent = computed(() => props.cannedResponse?.content ?? '');
 
 const form = useForm({ name: '', content: '' });
 
@@ -57,30 +57,30 @@ const submit = (): void => {
         onSuccess: closeDialog,
     };
 
-    if (props.savedReply) {
-        form.put(savedRepliesUpdate.url(props.savedReply.id), options);
+    if (props.cannedResponse) {
+        form.put(cannedResponsesUpdate.url(props.cannedResponse.id), options);
 
         return;
     }
 
-    form.post(savedRepliesStore.url(), options);
+    form.post(cannedResponsesStore.url(), options);
 };
 </script>
 
 <template>
     <Dialog v-model:open="open">
-        <DialogContent data-testid="saved-reply-dialog" class="sm:max-w-lg">
+        <DialogContent data-testid="canned-response-dialog" class="sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle>{{ $t(`saved_replies.${mode}.title`) }}</DialogTitle>
+                <DialogTitle>{{ $t(`canned_responses.${mode}.title`) }}</DialogTitle>
                 <DialogDescription>
-                    {{ $t(`saved_replies.${mode}.description`) }}
+                    {{ $t(`canned_responses.${mode}.description`) }}
                 </DialogDescription>
             </DialogHeader>
-            <SavedReplyForm
+            <CannedResponseForm
                 v-model:name="form.name"
                 v-model:content="form.content"
                 :mode="mode"
-                id-prefix="saved-reply"
+                id-prefix="canned-response"
                 :initial-name="initialName"
                 :initial-content="initialContent"
                 :errors="form.errors"

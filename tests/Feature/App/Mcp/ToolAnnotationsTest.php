@@ -128,10 +128,10 @@ function mcpExpectedToolAnnotations(): array
         'send-inbox-direct-message-tool' => [false, true, true],
         'resolve-inbox-messages-tool' => [false, true, false],
         'unresolve-inbox-message-tool' => [false, true, false],
-        'list-saved-replies-tool' => [true, false, false],
-        'create-saved-reply-tool' => [false, false, false],
-        'update-saved-reply-tool' => [false, true, false],
-        'delete-saved-reply-tool' => [false, true, false],
+        'list-inbox-canned-responses-tool' => [true, false, false],
+        'create-inbox-canned-response-tool' => [false, false, false],
+        'update-inbox-canned-response-tool' => [false, true, false],
+        'delete-inbox-canned-response-tool' => [false, true, false],
 
         // Workspace and API keys
         'get-workspace-tool' => [true, false, false],

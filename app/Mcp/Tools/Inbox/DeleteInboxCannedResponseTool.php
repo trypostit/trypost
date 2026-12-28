@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Mcp\Tools\SavedReply;
+namespace App\Mcp\Tools\Inbox;
 
-use App\Actions\SavedReply\DeleteSavedReply;
+use App\Actions\Inbox\DeleteInboxCannedResponse;
 use App\Features\Inbox;
 use App\Mcp\Attributes\RequiresFeature;
 use App\Mcp\Concerns\AuthorizesMcpTool;
@@ -24,8 +24,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
-#[Description('Delete a saved reply, by its saved_reply_id from list-saved-replies-tool, for every member of the workspace; no tool brings it back. Replies already sent with it are not affected. Returns deleted true. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
-class DeleteSavedReplyTool extends Tool
+#[Description('Delete a canned response, by its canned_response_id from list-inbox-canned-responses-tool, for every member of the workspace; no tool brings it back. Replies already sent with it are not affected. Returns deleted true. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
+class DeleteInboxCannedResponseTool extends Tool
 {
     use AuthorizesMcpTool;
     use RegistersWithRequiredFeature;
@@ -38,15 +38,15 @@ class DeleteSavedReplyTool extends Tool
             return $workspace;
         }
 
-        $validated = $request->validate(['saved_reply_id' => ['required', 'string', 'uuid']]);
+        $validated = $request->validate(['canned_response_id' => ['required', 'string', 'uuid']]);
 
-        $savedReply = $workspace->savedReplies()->find(data_get($validated, 'saved_reply_id'));
+        $cannedResponse = $workspace->inboxCannedResponses()->find(data_get($validated, 'canned_response_id'));
 
-        if (! $savedReply) {
-            return Response::error('Saved reply not found.');
+        if (! $cannedResponse) {
+            return Response::error('Canned response not found.');
         }
 
-        DeleteSavedReply::execute($savedReply);
+        DeleteInboxCannedResponse::execute($cannedResponse);
 
         return Response::structured(['deleted' => true]);
     }
@@ -54,7 +54,7 @@ class DeleteSavedReplyTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'saved_reply_id' => $schema->string()->format('uuid')->required()->description('The saved reply id (UUID) to delete, from list-saved-replies-tool.'),
+            'canned_response_id' => $schema->string()->format('uuid')->required()->description('The canned response id (UUID) to delete, from list-inbox-canned-responses-tool.'),
         ];
     }
 }

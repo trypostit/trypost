@@ -24,7 +24,7 @@ return [
             'members' => 'الأعضاء',
             'signatures' => 'التوقيعات',
             'labels' => 'التسميات',
-            'saved_replies' => 'الردود المحفوظة',
+            'canned_responses' => 'الردود المحفوظة',
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',

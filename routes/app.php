@@ -27,6 +27,7 @@ use App\Http\Controllers\App\GooglePhotosSessionController;
 use App\Http\Controllers\App\IdeaController;
 use App\Http\Controllers\App\IdeaGenerateController;
 use App\Http\Controllers\App\IdeaStageController;
+use App\Http\Controllers\App\InboxCannedResponseController;
 use App\Http\Controllers\App\InboxChannelSyncController;
 use App\Http\Controllers\App\InboxConversationController;
 use App\Http\Controllers\App\InboxConversationMessageController;
@@ -65,7 +66,6 @@ use App\Http\Controllers\App\RepurposeController;
 use App\Http\Controllers\App\RssFeedCollectionController;
 use App\Http\Controllers\App\RssFeedController;
 use App\Http\Controllers\App\RssFeedItemController;
-use App\Http\Controllers\App\SavedReplyController;
 use App\Http\Controllers\App\Settings\ConnectedAccountController;
 use App\Http\Controllers\App\Settings\NotificationPreferenceController;
 use App\Http\Controllers\App\Settings\PasswordController;
@@ -359,10 +359,10 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::delete('settings/workspace/signatures/{signature}', [WorkspaceSignatureController::class, 'destroy'])->name('app.signatures.destroy');
 
     Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
-        Route::get('settings/workspace/saved-replies', [SavedReplyController::class, 'index'])->name('app.saved-replies.index');
-        Route::post('settings/workspace/saved-replies', [SavedReplyController::class, 'store'])->name('app.saved-replies.store');
-        Route::put('settings/workspace/saved-replies/{savedReply}', [SavedReplyController::class, 'update'])->whereUuid('savedReply')->name('app.saved-replies.update');
-        Route::delete('settings/workspace/saved-replies/{savedReply}', [SavedReplyController::class, 'destroy'])->whereUuid('savedReply')->name('app.saved-replies.destroy');
+        Route::get('settings/workspace/canned-responses', [InboxCannedResponseController::class, 'index'])->name('app.inbox.canned-responses.index');
+        Route::post('settings/workspace/canned-responses', [InboxCannedResponseController::class, 'store'])->name('app.inbox.canned-responses.store');
+        Route::put('settings/workspace/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'update'])->whereUuid('cannedResponse')->name('app.inbox.canned-responses.update');
+        Route::delete('settings/workspace/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'destroy'])->whereUuid('cannedResponse')->name('app.inbox.canned-responses.destroy');
     });
 
     Route::post('media/chunked', [MediaUploadController::class, 'storeChunked'])->name('app.media.store-chunked');

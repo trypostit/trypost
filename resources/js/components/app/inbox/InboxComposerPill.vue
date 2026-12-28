@@ -7,8 +7,8 @@ import {
 } from '@tabler/icons-vue';
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
 
+import CannedResponsePicker from '@/components/app/inbox/CannedResponsePicker.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
-import SavedReplyPicker from '@/components/app/inbox/SavedReplyPicker.vue';
 import EmojiPicker from '@/components/app/posts/EmojiPicker.vue';
 import {
     InputGroup,
@@ -22,14 +22,14 @@ import {
 } from '@/components/ui/popover';
 import {
     insertAtSelection,
-    type SavedReplyPerson,
-} from '@/lib/app/savedReplies';
+    type CannedResponsePerson,
+} from '@/lib/app/cannedResponses';
 
 const props = withDefaults(
     defineProps<{
         placeholder: string;
         sendLabel: string;
-        person: SavedReplyPerson;
+        person: CannedResponsePerson;
         testIdPrefix: string;
         canSend: boolean;
         isSending: boolean;
@@ -137,11 +137,11 @@ const selectEmoji = (emoji: string): void => {
     placeCaret(caret);
 };
 
-const insertSavedReply = (content: string): void => {
+const insertCannedResponse = (content: string): void => {
     pendingCaret.value = insertText(content);
 };
 
-const focusAfterSavedReply = (): void => {
+const focusAfterCannedResponse = (): void => {
     placeCaret(pendingCaret.value ?? text.value.length);
     pendingCaret.value = null;
 };
@@ -198,26 +198,26 @@ defineExpose({ focusAtEnd });
                 </Popover>
             </InboxTooltip>
             <InboxTooltip
-                :label="$t('saved_replies.picker.open')"
+                :label="$t('canned_responses.picker.open')"
                 wraps-trigger
             >
-                <SavedReplyPicker
+                <CannedResponsePicker
                     :person="person"
-                    :test-id-prefix="`${testIdPrefix}-saved-replies`"
-                    @insert="insertSavedReply"
-                    @restore-focus="focusAfterSavedReply"
+                    :test-id-prefix="`${testIdPrefix}-canned-responses`"
+                    @insert="insertCannedResponse"
+                    @restore-focus="focusAfterCannedResponse"
                 >
                     <template #trigger="{ label }">
                         <InputGroupButton
                             size="icon-xs"
                             class="rounded-full text-muted-foreground hover:text-foreground"
                             :aria-label="label"
-                            :data-testid="`${testIdPrefix}-saved-replies`"
+                            :data-testid="`${testIdPrefix}-canned-responses`"
                         >
                             <IconClipboardText class="size-4" />
                         </InputGroupButton>
                     </template>
-                </SavedReplyPicker>
+                </CannedResponsePicker>
             </InboxTooltip>
             <InboxTooltip :label="sendLabel" wraps-trigger>
                 <InputGroupButton

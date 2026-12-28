@@ -23,12 +23,12 @@ import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { members } from '@/routes/app';
 import { index as apiKeys } from '@/routes/app/api-keys';
 import { index as billing } from '@/routes/app/billing';
+import { index as cannedResponses } from '@/routes/app/inbox/canned-responses';
 import { index as integrations } from '@/routes/app/integrations';
 import { index as labels } from '@/routes/app/labels';
 import { index as mcp } from '@/routes/app/mcp';
 import { preferences as notificationPreferences } from '@/routes/app/notifications';
 import { edit as profileEdit } from '@/routes/app/profile';
-import { index as savedReplies } from '@/routes/app/saved-replies';
 import { preferences } from '@/routes/app/settings';
 import { index as signatures } from '@/routes/app/signatures';
 import { index as webhooks } from '@/routes/app/webhooks';
@@ -57,7 +57,7 @@ export const useSettingsNavigation = () => {
     );
     const selfHosted = computed(() => Boolean(page.props.selfHosted));
     const inboxEnabled = useFeatureFlag('inbox');
-    const showsSavedReplies = computed((): boolean => {
+    const showsCannedResponses = computed((): boolean => {
         if (!hasWorkspace.value) {
             return false;
         }
@@ -167,10 +167,10 @@ export const useSettingsNavigation = () => {
                         workspace && canCreatePost.value,
                     ),
                     ...item(
-                        'saved_replies',
-                        savedReplies.url(),
+                        'canned_responses',
+                        cannedResponses.url(),
                         IconClipboardText,
-                        showsSavedReplies.value,
+                        showsCannedResponses.value,
                     ),
                 ],
             },

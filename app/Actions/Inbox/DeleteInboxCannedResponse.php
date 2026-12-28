@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\SavedReply;
+namespace App\Actions\Inbox;
 
-use App\Models\SavedReply;
+use App\Models\InboxCannedResponse;
 
-class DeleteSavedReply
+class DeleteInboxCannedResponse
 {
-    public static function execute(SavedReply $savedReply): void
+    public static function execute(InboxCannedResponse $cannedResponse): void
     {
-        $savedReply->delete();
+        $cannedResponse->delete();
     }
 }

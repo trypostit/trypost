@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Http\Resources\App\InboxSavedRepliesResource;
-use App\Models\SavedReply;
+use App\Http\Resources\App\InboxCannedResponsesResource;
+use App\Models\InboxCannedResponse;
 use App\Models\User;
 use App\Models\Workspace;
 use Inertia\Testing\AssertableInertia;
@@ -16,103 +16,103 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('the index lists the workspace saved replies newest first', function () {
-    $older = SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'created_at' => now()->subDay()]);
-    $newer = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
-    SavedReply::factory()->create();
+test('the index lists the workspace canned responses newest first', function () {
+    $older = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'created_at' => now()->subDay()]);
+    $newer = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
+    InboxCannedResponse::factory()->create();
 
-    $this->actingAs($this->user)->get(route('app.saved-replies.index'))
+    $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('app/saved-replies/Index', false)
+            ->component('app/canned-responses/Index', false)
             ->where('hasData', true)
-            ->has('savedReplies.data', 2)
-            ->where('savedReplies.data.0.id', $newer->id)
-            ->where('savedReplies.data.1.id', $older->id)
+            ->has('cannedResponses.data', 2)
+            ->where('cannedResponses.data.0.id', $newer->id)
+            ->where('cannedResponses.data.1.id', $older->id)
             ->where('filters.search', ''));
 });
 
-test('the index merges the next page of saved replies by id', function () {
-    SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+test('the index merges the next page of canned responses by id', function () {
+    InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    $page = $this->actingAs($this->user)->get(route('app.saved-replies.index'))->viewData('page');
+    $page = $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index'))->viewData('page');
 
-    expect(data_get($page, 'matchPropsOn'))->toContain('savedReplies.data.id');
+    expect(data_get($page, 'matchPropsOn'))->toContain('cannedResponses.data.id');
 });
 
 test('the first-use state comes from the database, not the search', function () {
-    $this->actingAs($this->user)->get(route('app.saved-replies.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('hasData', false)->has('savedReplies.data', 0));
+    $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('hasData', false)->has('cannedResponses.data', 0));
 
-    SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
+    InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
 
-    $this->actingAs($this->user)->get(route('app.saved-replies.index', ['search' => 'nothing matches']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('hasData', true)->has('savedReplies.data', 0)->where('filters.search', 'nothing matches'));
+    $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index', ['search' => 'nothing matches']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('hasData', true)->has('cannedResponses.data', 0)->where('filters.search', 'nothing matches'));
 });
 
 test('the search matches the name or the content', function () {
-    $byName = SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Shipping times', 'content' => 'We ship in 2 days.']);
-    $byContent = SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Refunds', 'content' => 'Refunds take a week, shipping excluded.']);
-    SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
+    $byName = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Shipping times', 'content' => 'We ship in 2 days.']);
+    $byContent = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Refunds', 'content' => 'Refunds take a week, shipping excluded.']);
+    InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
 
-    $this->actingAs($this->user)->get(route('app.saved-replies.index', ['search' => 'SHIPPING']))
+    $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index', ['search' => 'SHIPPING']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('savedReplies.data', 2)
-            ->where('savedReplies.data', fn ($rows) => collect($rows)->pluck('id')->sort()->values()->all() === collect([$byName->id, $byContent->id])->sort()->values()->all()));
+            ->has('cannedResponses.data', 2)
+            ->where('cannedResponses.data', fn ($rows) => collect($rows)->pluck('id')->sort()->values()->all() === collect([$byName->id, $byContent->id])->sort()->values()->all()));
 });
 
 test('the index paginates with the app page size', function () {
     config()->set('app.pagination.default', 2);
-    SavedReply::factory()->count(3)->create(['workspace_id' => $this->workspace->id]);
+    InboxCannedResponse::factory()->count(3)->create(['workspace_id' => $this->workspace->id]);
 
-    $this->actingAs($this->user)->get(route('app.saved-replies.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->has('savedReplies.data', 2));
+    $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('cannedResponses.data', 2));
 });
 
-test('a saved reply is created and the page is reloaded without a flash', function () {
+test('a canned response is created and the page is reloaded without a flash', function () {
     $this->actingAs($this->user)
-        ->from(route('app.saved-replies.index'))
-        ->post(route('app.saved-replies.store'), ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'])
-        ->assertRedirect(route('app.saved-replies.index'))
+        ->from(route('app.inbox.canned-responses.index'))
+        ->post(route('app.inbox.canned-responses.store'), ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'])
+        ->assertRedirect(route('app.inbox.canned-responses.index'))
         ->assertSessionMissing('flash.banner');
 
-    $this->assertDatabaseHas('saved_replies', ['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
+    $this->assertDatabaseHas('inbox_canned_responses', ['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
 });
 
-test('the inbox picker creates a saved reply over JSON', function () {
+test('the inbox picker creates a canned response over JSON', function () {
     $this->actingAs($this->user)
-        ->postJson(route('app.saved-replies.store'), ['name' => 'Thanks', 'content' => 'Thank you!'])
+        ->postJson(route('app.inbox.canned-responses.store'), ['name' => 'Thanks', 'content' => 'Thank you!'])
         ->assertCreated()
         ->assertJsonPath('name', 'Thanks')
         ->assertJsonPath('content', 'Thank you!')
         ->assertJsonStructure(['id']);
 });
 
-test('a saved reply is updated', function () {
-    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+test('a canned response is updated', function () {
+    $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)
-        ->put(route('app.saved-replies.update', $savedReply), ['name' => 'Renamed', 'content' => 'New text'])
+        ->put(route('app.inbox.canned-responses.update', $cannedResponse), ['name' => 'Renamed', 'content' => 'New text'])
         ->assertRedirect();
 
-    expect($savedReply->fresh()->only(['name', 'content']))->toBe(['name' => 'Renamed', 'content' => 'New text']);
+    expect($cannedResponse->fresh()->only(['name', 'content']))->toBe(['name' => 'Renamed', 'content' => 'New text']);
 });
 
-test('a saved reply is deleted', function () {
-    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+test('a canned response is deleted', function () {
+    $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    $this->actingAs($this->user)->delete(route('app.saved-replies.destroy', $savedReply))->assertRedirect();
+    $this->actingAs($this->user)->delete(route('app.inbox.canned-responses.destroy', $cannedResponse))->assertRedirect();
 
-    $this->assertSoftDeleted($savedReply);
+    $this->assertSoftDeleted($cannedResponse);
 });
 
 test('the name and content are required and limited to 100 and 1000 characters', function (array $payload, string $field) {
     $this->actingAs($this->user)
-        ->postJson(route('app.saved-replies.store'), [...['name' => 'Thanks', 'content' => 'Thank you!'], ...$payload])
+        ->postJson(route('app.inbox.canned-responses.store'), [...['name' => 'Thanks', 'content' => 'Thank you!'], ...$payload])
         ->assertUnprocessable()
         ->assertJsonValidationErrors($field);
 
-    expect(SavedReply::query()->count())->toBe(0);
+    expect(InboxCannedResponse::query()->count())->toBe(0);
 })->with([
     'missing name' => [['name' => ''], 'name'],
     'long name' => [['name' => str_repeat('a', 101)], 'name'],
@@ -122,94 +122,94 @@ test('the name and content are required and limited to 100 and 1000 characters',
 
 test('the limits count characters, so 100 and 1000 emoji still fit', function () {
     $this->actingAs($this->user)
-        ->postJson(route('app.saved-replies.store'), ['name' => str_repeat('😀', 100), 'content' => str_repeat('😀', 1000)])
+        ->postJson(route('app.inbox.canned-responses.store'), ['name' => str_repeat('😀', 100), 'content' => str_repeat('😀', 1000)])
         ->assertCreated();
 });
 
-test('a saved reply of another workspace is not found', function () {
-    $foreign = SavedReply::factory()->create();
+test('a canned response of another workspace is not found', function () {
+    $foreign = InboxCannedResponse::factory()->create();
 
-    $this->actingAs($this->user)->putJson(route('app.saved-replies.update', $foreign), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
-    $this->actingAs($this->user)->delete(route('app.saved-replies.destroy', $foreign))->assertNotFound();
+    $this->actingAs($this->user)->putJson(route('app.inbox.canned-responses.update', $foreign), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
+    $this->actingAs($this->user)->delete(route('app.inbox.canned-responses.destroy', $foreign))->assertNotFound();
 
     expect($foreign->fresh()->name)->not->toBe('X')->and($foreign->fresh()->trashed())->toBeFalse();
 });
 
-test('a member who needs approval cannot see or manage saved replies', function () {
+test('a member who needs approval cannot see or manage canned responses', function () {
     $member = workspaceMember($this->workspace, 'approval');
-    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    $this->actingAs($member)->get(route('app.saved-replies.index'))->assertForbidden();
-    $this->actingAs($member)->postJson(route('app.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
-    $this->actingAs($member)->putJson(route('app.saved-replies.update', $savedReply), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
-    $this->actingAs($member)->delete(route('app.saved-replies.destroy', $savedReply))->assertForbidden();
+    $this->actingAs($member)->get(route('app.inbox.canned-responses.index'))->assertForbidden();
+    $this->actingAs($member)->postJson(route('app.inbox.canned-responses.store'), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
+    $this->actingAs($member)->putJson(route('app.inbox.canned-responses.update', $cannedResponse), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
+    $this->actingAs($member)->delete(route('app.inbox.canned-responses.destroy', $cannedResponse))->assertForbidden();
 
-    expect(SavedReply::query()->count())->toBe(1);
+    expect(InboxCannedResponse::query()->count())->toBe(1);
 });
 
-test('a member who publishes directly manages saved replies', function () {
+test('a member who publishes directly manages canned responses', function () {
     $member = workspaceMember($this->workspace, 'member');
 
-    $this->actingAs($member)->get(route('app.saved-replies.index'))->assertOk();
-    $this->actingAs($member)->postJson(route('app.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertCreated();
+    $this->actingAs($member)->get(route('app.inbox.canned-responses.index'))->assertOk();
+    $this->actingAs($member)->postJson(route('app.inbox.canned-responses.store'), ['name' => 'X', 'content' => 'Y'])->assertCreated();
 });
 
-test('saved replies are refused while the inbox is disabled', function () {
+test('canned responses are refused while the inbox is disabled', function () {
     useInboxFeatureClass();
     setInboxNetworksEnabled(false);
-    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    $this->actingAs($this->user)->get(route('app.saved-replies.index'))->assertForbidden();
-    $this->actingAs($this->user)->postJson(route('app.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
-    $this->actingAs($this->user)->putJson(route('app.saved-replies.update', $savedReply), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
-    $this->actingAs($this->user)->delete(route('app.saved-replies.destroy', $savedReply))->assertForbidden();
+    $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index'))->assertForbidden();
+    $this->actingAs($this->user)->postJson(route('app.inbox.canned-responses.store'), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
+    $this->actingAs($this->user)->putJson(route('app.inbox.canned-responses.update', $cannedResponse), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
+    $this->actingAs($this->user)->delete(route('app.inbox.canned-responses.destroy', $cannedResponse))->assertForbidden();
 
-    expect(SavedReply::query()->count())->toBe(1);
+    expect(InboxCannedResponse::query()->count())->toBe(1);
 });
 
-test('the inbox page carries the saved replies as a once prop for members who can reply', function () {
-    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
-    SavedReply::factory()->create();
+test('the inbox page carries the canned responses as a once prop for members who can reply', function () {
+    $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
+    InboxCannedResponse::factory()->create();
 
     $this->actingAs($this->user->fresh())->get(route('app.inbox.list.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('savedReplies', [['id' => $savedReply->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']]));
+            ->where('cannedResponses', [['id' => $cannedResponse->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']]));
 
     $member = workspaceMember($this->workspace, 'approval');
 
     $this->actingAs($member)->get(route('app.inbox.list.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('savedReplies', []));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('cannedResponses', []));
 });
 
-test('the saved replies once prop key changes on every create, update and delete', function () {
-    $keys = [InboxSavedRepliesResource::key($this->workspace)];
+test('the canned responses once prop key changes on every create, update and delete', function () {
+    $keys = [InboxCannedResponsesResource::key($this->workspace)];
 
-    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
-    $keys[] = InboxSavedRepliesResource::key($this->workspace);
+    $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
+    $keys[] = InboxCannedResponsesResource::key($this->workspace);
 
-    $savedReply->update(['name' => 'Renamed']);
-    $keys[] = InboxSavedRepliesResource::key($this->workspace);
+    $cannedResponse->update(['name' => 'Renamed']);
+    $keys[] = InboxCannedResponsesResource::key($this->workspace);
 
-    $savedReply->delete();
-    $keys[] = InboxSavedRepliesResource::key($this->workspace);
+    $cannedResponse->delete();
+    $keys[] = InboxCannedResponsesResource::key($this->workspace);
 
     expect(array_unique($keys))->toHaveCount(4);
 });
 
-test('two edits of a saved reply within one second each change its workspace key and no other', function () {
+test('two edits of a canned response within one second each change its workspace key and no other', function () {
     $this->freezeSecond();
-    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
     $other = Workspace::factory()->create();
-    $otherKey = InboxSavedRepliesResource::key($other);
-    $keys = [InboxSavedRepliesResource::key($this->workspace)];
+    $otherKey = InboxCannedResponsesResource::key($other);
+    $keys = [InboxCannedResponsesResource::key($this->workspace)];
 
-    $savedReply->update(['name' => 'First']);
-    $keys[] = InboxSavedRepliesResource::key($this->workspace);
+    $cannedResponse->update(['name' => 'First']);
+    $keys[] = InboxCannedResponsesResource::key($this->workspace);
 
-    $savedReply->update(['name' => 'Second']);
-    $keys[] = InboxSavedRepliesResource::key($this->workspace);
+    $cannedResponse->update(['name' => 'Second']);
+    $keys[] = InboxCannedResponsesResource::key($this->workspace);
 
     expect(array_unique($keys))->toHaveCount(3)
-        ->and(InboxSavedRepliesResource::key($other))->toBe($otherKey);
+        ->and(InboxCannedResponsesResource::key($other))->toBe($otherKey);
 });

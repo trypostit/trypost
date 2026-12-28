@@ -13,9 +13,9 @@ use App\Enums\Inbox\InboxView;
 use App\Enums\Inbox\PostsFilter;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
+use App\Http\Resources\App\InboxCannedResponsesResource;
 use App\Http\Resources\App\InboxConversationResource;
 use App\Http\Resources\App\InboxMessageResource;
-use App\Http\Resources\App\InboxSavedRepliesResource;
 use App\Http\Resources\App\InboxScoreResource;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -96,7 +96,7 @@ class BuildInboxPageProps
                 ->exists(),
             'backfillDays' => (int) config('trypost.inbox.backfill_days'),
             'canReply' => $canReply,
-            'savedReplies' => $canReply ? InboxSavedRepliesResource::once($workspace) : [],
+            'cannedResponses' => $canReply ? InboxCannedResponsesResource::once($workspace) : [],
         ];
     }
 

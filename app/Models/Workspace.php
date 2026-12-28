@@ -92,9 +92,9 @@ class Workspace extends Model
         return $this->hasMany(WorkspaceSignature::class);
     }
 
-    public function savedReplies(): HasMany
+    public function inboxCannedResponses(): HasMany
     {
-        return $this->hasMany(SavedReply::class);
+        return $this->hasMany(InboxCannedResponse::class);
     }
 
     public function labels(): HasMany

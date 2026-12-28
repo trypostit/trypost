@@ -68,24 +68,24 @@ test('a client asking for a smaller page can still follow the cursor', function 
         ->toBeEmpty();
 });
 
-test('tools/list leaves out the inbox and saved reply tools for an account without the inbox flag', function () {
+test('tools/list leaves out the inbox and canned response tools for an account without the inbox flag', function () {
     $withInbox = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
     defineInboxFlag(false);
     $withoutInbox = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
 
-    expect($withInbox)->toContain('list-inbox-messages-tool', 'list-saved-replies-tool')
+    expect($withInbox)->toContain('list-inbox-messages-tool', 'list-inbox-canned-responses-tool')
         ->and($withoutInbox)->not->toContain('list-inbox-messages-tool')
-        ->and($withoutInbox)->not->toContain('list-saved-replies-tool')
+        ->and($withoutInbox)->not->toContain('list-inbox-canned-responses-tool')
         ->and($withoutInbox)->toHaveCount($this->registeredTools - 13);
 });
 
-test('tools/list leaves out the inbox and saved reply tools while no network has the inbox on', function () {
+test('tools/list leaves out the inbox and canned response tools while no network has the inbox on', function () {
     useInboxFeatureClass();
     setInboxNetworksEnabled(false);
 
     expect(collect(listMcpTools($this)->json('result.tools'))->pluck('name'))
         ->not->toContain('list-inbox-messages-tool')
-        ->not->toContain('list-saved-replies-tool');
+        ->not->toContain('list-inbox-canned-responses-tool');
 });
 
 test('an account without the inbox flag cannot call an inbox tool it kept from an earlier list', function () {

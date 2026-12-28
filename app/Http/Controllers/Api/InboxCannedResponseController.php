@@ -4,50 +4,50 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Actions\SavedReply\CreateSavedReply;
-use App\Actions\SavedReply\DeleteSavedReply;
-use App\Actions\SavedReply\ListSavedReplies;
-use App\Actions\SavedReply\UpdateSavedReply;
-use App\Http\Requests\Api\SavedReply\DestroySavedReplyRequest;
-use App\Http\Requests\Api\SavedReply\ListSavedRepliesRequest;
-use App\Http\Requests\Api\SavedReply\StoreSavedReplyRequest;
-use App\Http\Requests\Api\SavedReply\UpdateSavedReplyRequest;
-use App\Http\Resources\Api\SavedReplyResource;
-use App\Models\SavedReply;
+use App\Actions\Inbox\CreateInboxCannedResponse;
+use App\Actions\Inbox\DeleteInboxCannedResponse;
+use App\Actions\Inbox\ListInboxCannedResponses;
+use App\Actions\Inbox\UpdateInboxCannedResponse;
+use App\Http\Requests\Api\Inbox\DestroyInboxCannedResponseRequest;
+use App\Http\Requests\Api\Inbox\ListInboxCannedResponsesRequest;
+use App\Http\Requests\Api\Inbox\StoreInboxCannedResponseRequest;
+use App\Http\Requests\Api\Inbox\UpdateInboxCannedResponseRequest;
+use App\Http\Resources\Api\InboxCannedResponseResource;
+use App\Models\InboxCannedResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-class SavedReplyController extends Controller
+class InboxCannedResponseController extends Controller
 {
-    public function index(ListSavedRepliesRequest $request): AnonymousResourceCollection
+    public function index(ListInboxCannedResponsesRequest $request): AnonymousResourceCollection
     {
         $workspace = $request->user()->currentWorkspace;
         $search = $request->search();
 
-        return SavedReplyResource::collection(
-            ListSavedReplies::execute($workspace, $search)->paginate((int) config('app.pagination.default'))
+        return InboxCannedResponseResource::collection(
+            ListInboxCannedResponses::execute($workspace, $search)->paginate((int) config('app.pagination.default'))
         );
     }
 
-    public function store(StoreSavedReplyRequest $request): JsonResponse
+    public function store(StoreInboxCannedResponseRequest $request): JsonResponse
     {
-        $savedReply = CreateSavedReply::execute($request->user()->currentWorkspace, $request->validated());
+        $cannedResponse = CreateInboxCannedResponse::execute($request->user()->currentWorkspace, $request->validated());
 
-        return (new SavedReplyResource($savedReply))
+        return (new InboxCannedResponseResource($cannedResponse))
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function update(UpdateSavedReplyRequest $request, SavedReply $savedReply): SavedReplyResource
+    public function update(UpdateInboxCannedResponseRequest $request, InboxCannedResponse $cannedResponse): InboxCannedResponseResource
     {
-        return new SavedReplyResource(UpdateSavedReply::execute($savedReply, $request->validated()));
+        return new InboxCannedResponseResource(UpdateInboxCannedResponse::execute($cannedResponse, $request->validated()));
     }
 
-    public function destroy(DestroySavedReplyRequest $request, SavedReply $savedReply): HttpResponse
+    public function destroy(DestroyInboxCannedResponseRequest $request, InboxCannedResponse $cannedResponse): HttpResponse
     {
-        DeleteSavedReply::execute($savedReply);
+        DeleteInboxCannedResponse::execute($cannedResponse);
 
         return response()->noContent();
     }

@@ -24,7 +24,7 @@ return [
             'members' => 'Учасники',
             'signatures' => 'Підписи',
             'labels' => 'Мітки',
-            'saved_replies' => 'Збережені відповіді',
+            'canned_responses' => 'Збережені відповіді',
             'webhooks' => 'Вебхуки',
             'api_keys' => 'API',
             'mcp' => 'MCP',
