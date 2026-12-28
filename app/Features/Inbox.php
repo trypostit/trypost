@@ -21,7 +21,7 @@ class Inbox
             return true;
         }
 
-        if ($account?->hasAppAccess() === false) {
+        if (filled($account) && ! $account->hasAppAccess()) {
             return false;
         }
 

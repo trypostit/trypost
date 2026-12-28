@@ -22,7 +22,6 @@ use App\Exceptions\Social\PublishedNothing;
 use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
-use App\Features\Inbox;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
@@ -74,7 +73,7 @@ class SendOutboundInboxMessage implements ShouldQueue
                 throw new PlatformUnavailableException('No inbox driver available for this reply.');
             }
 
-            if (! $account->workspace->account->features()->active(Inbox::class)) {
+            if (! $account->accountHasInbox()) {
                 throw new PlatformUnavailableException('The inbox is not available for this account.');
             }
 

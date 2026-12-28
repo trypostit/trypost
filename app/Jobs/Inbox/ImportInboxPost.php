@@ -9,7 +9,6 @@ use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Exceptions\Inbox\InboxPostUnavailableException;
-use App\Features\Inbox;
 use App\Models\InboxMessage;
 use App\Models\InboxPendingMessage;
 use App\Models\SocialAccount;
@@ -62,7 +61,7 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
     {
         $account = SocialAccount::query()->with('workspace.account.subscriptions')->find($this->socialAccountId);
 
-        if (! $account?->workspace?->account?->features()->active(Inbox::class)) {
+        if (blank($account) || ! $account->accountHasInbox()) {
             return;
         }
 

@@ -678,7 +678,12 @@ class SocialAccount extends Model
             return false;
         }
 
-        return (bool) $this->workspace?->account?->features()->active(Inbox::class);
+        return $this->accountHasInbox();
+    }
+
+    public function accountHasInbox(): bool
+    {
+        return $this->workspace->account->features()->active(Inbox::class);
     }
 
     public function hasInboxCommentAccess(): bool

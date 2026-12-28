@@ -50,7 +50,7 @@ class NotifyInboxActivity
             ->with('workspace.account.subscriptions')
             ->chunkById(100, function (Collection $conversations) use ($since, &$notified, &$approvers): void {
                 foreach ($conversations as $conversation) {
-                    if (! $conversation->workspace?->account?->features()->active(Inbox::class)) {
+                    if (! $conversation->workspace->account->features()->active(Inbox::class)) {
                         continue;
                     }
 
