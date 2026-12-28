@@ -114,6 +114,12 @@ test('disconnecting a channel deletes its direct messages', function () {
     expect(InboxConversation::query()->exists())->toBeFalse();
 });
 
+test('the web list view redirects the Messages tab to the conversation view', function () {
+    $this->actingAs($this->owner)
+        ->get(route('app.inbox.list.index', ['tab' => 'messages']))
+        ->assertRedirect(route('app.inbox.index', ['tab' => 'messages']));
+});
+
 test('undoing a resolve reopens the whole direct message conversation', function () {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: inboxTime('10:05')));
     ResolveInboxMessages::conversation($this->owner, $this->conversation);

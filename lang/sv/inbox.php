@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'title' => 'Inkorg',
+    'views' => [
+        'label' => 'Inkorgsvy',
+        'post' => 'Per inlägg',
+        'list' => 'Lista',
+    ],
     'tabs' => [
         'comments' => 'Kommentarer',
         'mentions' => 'Omnämnanden',
@@ -113,7 +118,9 @@ return [
         'send' => 'Skicka svar',
     ],
     'list' => [
+        'answered_recently' => '{1} Du har svarat på :count kommentar de senaste 7 dagarna|[0,*] Du har svarat på :count kommentarer de senaste 7 dagarna',
         'caught_up_title' => 'Du är helt i fas! 🎉',
+        'caught_up_description' => 'Vi säger till när nya kommentarer dyker upp.',
         'answered_recently_reviews' => '{1} Du har svarat på :count recension de senaste 7 dagarna|[0,*] Du har svarat på :count recensioner de senaste 7 dagarna',
         'caught_up_description_reviews' => 'Vi säger till när nya recensioner dyker upp.',
     ],

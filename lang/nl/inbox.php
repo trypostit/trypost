@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'title' => 'Inbox',
+    'views' => [
+        'label' => 'Inboxweergave',
+        'post' => 'Per post',
+        'list' => 'Lijst',
+    ],
     'tabs' => [
         'comments' => 'Reacties',
         'mentions' => 'Vermeldingen',
@@ -113,7 +118,9 @@ return [
         'send' => 'Antwoord versturen',
     ],
     'list' => [
+        'answered_recently' => '{1} Je hebt de afgelopen 7 dagen :count reactie beantwoord|[0,*] Je hebt de afgelopen 7 dagen :count reacties beantwoord',
         'caught_up_title' => 'Je bent helemaal bij! 🎉',
+        'caught_up_description' => 'We laten het je weten zodra er nieuwe reacties zijn.',
         'answered_recently_reviews' => '{1} Je hebt de afgelopen 7 dagen :count review beantwoord|[0,*] Je hebt de afgelopen 7 dagen :count reviews beantwoord',
         'caught_up_description_reviews' => 'We laten het je weten zodra er nieuwe reviews zijn.',
     ],

@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'title' => 'Inbox',
+    'views' => [
+        'label' => 'Tampilan inbox',
+        'post' => 'Per postingan',
+        'list' => 'Daftar',
+    ],
     'tabs' => [
         'comments' => 'Komentar',
         'mentions' => 'Sebutan',
@@ -113,7 +118,9 @@ return [
         'send' => 'Kirim balasan',
     ],
     'list' => [
+        'answered_recently' => '{1} Kamu sudah membalas :count komentar dalam 7 hari terakhir|[0,*] Kamu sudah membalas :count komentar dalam 7 hari terakhir',
         'caught_up_title' => 'Semua sudah kamu balas! 🎉',
+        'caught_up_description' => 'Kami akan memberi tahu kamu saat ada komentar baru.',
         'answered_recently_reviews' => '{1} Kamu sudah membalas :count ulasan dalam 7 hari terakhir|[0,*] Kamu sudah membalas :count ulasan dalam 7 hari terakhir',
         'caught_up_description_reviews' => 'Kami akan memberi tahu kamu saat ada ulasan baru.',
     ],

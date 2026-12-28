@@ -156,6 +156,8 @@ return [
     'inbox.score.title_all' => 17,
     'inbox.score.title_selected' => 21,
     'inbox.title' => 18,
+    'inbox.views.post' => 15,
+    'inbox.views.list' => 6,
     'inbox.tabs.comments' => 12,
     'inbox.tabs.mentions' => 12,
     'inbox.tabs.messages' => 12,

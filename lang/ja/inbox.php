@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'title' => '受信箱',
+    'views' => [
+        'label' => '受信箱の表示',
+        'post' => '投稿別',
+        'list' => 'リスト',
+    ],
     'tabs' => [
         'comments' => 'コメント',
         'mentions' => 'メンション',
@@ -113,7 +118,9 @@ return [
         'send' => '返信を送信',
     ],
     'list' => [
+        'answered_recently' => '{1} 過去7日間に:count件のコメントに返信しました|[0,*] 過去7日間に:count件のコメントに返信しました',
         'caught_up_title' => 'すべて対応済みです！🎉',
+        'caught_up_description' => '新しいコメントが届いたらお知らせします。',
         'answered_recently_reviews' => '{1} 過去7日間に:count件のレビューに返信しました|[0,*] 過去7日間に:count件のレビューに返信しました',
         'caught_up_description_reviews' => '新しいレビューが届いたらお知らせします。',
     ],

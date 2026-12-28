@@ -3,7 +3,7 @@ import { toRaw } from 'vue';
 
 import {
     filterVisitQuery,
-    inboxPageUrl,
+    filterVisitUrl,
     isSamePostCard,
 } from '@/lib/app/inbox/filters';
 import { blank, filled } from '@/lib/helpers';
@@ -139,9 +139,9 @@ const loadedListMessage = (messageId: string): InboxMessage | null =>
     );
 
 /**
- * Reads the cards page (Mentions, reviews) holding `messageId` again, in
- * place: the cards merge by id, so the one acted on updates wherever the user
- * scrolled to and every other loaded page stays. Under a status filter, a card that did not come back
+ * Reads the List view page holding `messageId` again, in place: the cards merge
+ * by id, so the one acted on updates wherever the user scrolled to and every
+ * other loaded page stays. Under a status filter, a card that did not come back
  * no longer matches it and leaves the list.
  */
 export const reloadListMessage = (messageId: string): void => {
@@ -182,7 +182,7 @@ interface InboxWriteCallbacks {
 /**
  * The options of a reply, retry, resolve or message. It runs async, so the
  * next click (another post, the next comment, a filter) never cancels it half
- * way, and it reads only the counts: the post, conversation or cards page acted
+ * way, and it reads only the counts: the post, conversation or List page acted
  * on is read again in place afterwards, so no list starts over from page 1. A
  * response for a page the user already left is not applied there, so the counts
  * are read again for the page they are on.
@@ -424,8 +424,8 @@ const isCardOf = (message: InboxMessage, conversationId: string): boolean =>
     message.conversation?.id === conversationId;
 
 /**
- * Puts the cards (Mentions, reviews) of a conversation that changed in the
- * list: a loaded card in its place, a new one at the top (at the end of an
+ * Puts the List view cards of a conversation that changed in the list: a
+ * loaded card in its place, a new one at the top (at the end of an
  * oldest-first list once every page is loaded). Under a status filter, a card
  * the filters no longer keep leaves the list.
  */
@@ -502,7 +502,7 @@ export const applyInboxFilters = (
     filters: InboxFilters,
     callbacks: Pick<InboxWriteCallbacks, 'onStart' | 'onFinish'>,
 ): void => {
-    router.get(inboxPageUrl(filters), filterVisitQuery(view, filters), {
+    router.get(filterVisitUrl(view, filters), filterVisitQuery(view, filters), {
         preserveState: true,
         preserveScroll: true,
         only: INBOX_PAGE_KEYS,

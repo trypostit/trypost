@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'title' => '받은 편지함',
+    'views' => [
+        'label' => '받은 편지함 보기',
+        'post' => '게시물별',
+        'list' => '목록',
+    ],
     'tabs' => [
         'comments' => '댓글',
         'mentions' => '멘션',
@@ -113,7 +118,9 @@ return [
         'send' => '답글 보내기',
     ],
     'list' => [
+        'answered_recently' => '{1} 최근 7일 동안 댓글 :count개에 답변했습니다|[0,*] 최근 7일 동안 댓글 :count개에 답변했습니다',
         'caught_up_title' => '모두 확인했어요! 🎉',
+        'caught_up_description' => '새 댓글이 오면 알려 드릴게요.',
         'answered_recently_reviews' => '{1} 최근 7일 동안 리뷰 :count개에 답변했습니다|[0,*] 최근 7일 동안 리뷰 :count개에 답변했습니다',
         'caught_up_description_reviews' => '새 리뷰가 오면 알려 드릴게요.',
     ],

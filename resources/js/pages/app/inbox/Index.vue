@@ -11,6 +11,7 @@ import InboxDirectMessageConversation from '@/components/app/inbox/InboxDirectMe
 import InboxEmptyState from '@/components/app/inbox/InboxEmptyState.vue';
 import InboxFeed from '@/components/app/inbox/InboxFeed.vue';
 import InboxFilters from '@/components/app/inbox/InboxFilters.vue';
+import InboxHeader from '@/components/app/inbox/InboxHeader.vue';
 import InboxListeningState from '@/components/app/inbox/InboxListeningState.vue';
 import InboxMentionsAvailability from '@/components/app/inbox/InboxMentionsAvailability.vue';
 import InboxNotices from '@/components/app/inbox/InboxNotices.vue';
@@ -28,6 +29,7 @@ import {
     DEFAULT_INBOX_FILTERS,
     postCardKey,
     inboxPostUrl,
+    inboxViewUrl,
     isDirectConversation,
     isInboxFiltered,
     isPostConversation,
@@ -39,6 +41,7 @@ import { applyInboxFilters } from '@/lib/app/inbox/reload';
 import { byCreatedAt } from '@/lib/app/inbox/threads';
 import { blank, filled, transform } from '@/lib/helpers';
 import {
+    InboxConversationKind,
     InboxFeedMode,
     InboxPostsFilter,
     InboxReconnectReason,
@@ -69,6 +72,15 @@ const isMentionsTab = computed(() => props.filters.tab === InboxTab.Mentions);
 
 const isMessagesView = computed(() => props.view === InboxView.Messages);
 
+/** By post and List only exist for comments. */
+const showsViewToggle = computed((): boolean => {
+    if (isMentionsTab.value || isMessagesView.value) {
+        return false;
+    }
+
+    return !isReviewOnlyScope.value;
+});
+
 const showsMentionsAvailability = computed((): boolean => {
     if (!isMentionsTab.value) {
         return false;
@@ -78,6 +90,17 @@ const showsMentionsAvailability = computed((): boolean => {
 });
 
 const isFiltered = computed(() => isInboxFiltered(props.filters));
+
+/** The channels the filters keep: the picked ones, or every channel when none is picked. */
+const channelsInScope = (channelIds: string[]): InboxChannel[] => {
+    if (blank(channelIds)) {
+        return props.inboxChannels;
+    }
+
+    return props.inboxChannels.filter((channel) =>
+        channelIds.includes(channel.id),
+    );
+};
 
 const canSync = (channel: InboxChannel): boolean => {
     if (!channel.has_inbox_comment_access) {
@@ -359,6 +382,24 @@ watch(
     },
 );
 
+const hasOnlyReviews = (channel: InboxChannel): boolean => {
+    if (!channel.kinds.includes(InboxConversationKind.Review)) {
+        return false;
+    }
+
+    return !channel.kinds.includes(InboxConversationKind.Comment);
+};
+
+const isReviewOnly = (channelIds: string[]): boolean => {
+    const scope = channelsInScope(channelIds);
+
+    if (blank(scope)) {
+        return false;
+    }
+
+    return scope.every(hasOnlyReviews);
+};
+
 const scopedChannelIds = computed((): string[] => {
     if (filled(props.filters.channel)) {
         return [props.filters.channel];
@@ -381,6 +422,8 @@ const selectedPlatform = computed((): PlatformValue | null => {
     return [...platforms][0];
 });
 
+const isReviewOnlyScope = computed(() => isReviewOnly(scopedChannelIds.value));
+
 watch(
     () => [props.view, props.filters.posts] as const,
     ([view, posts]) => {
@@ -391,18 +434,39 @@ watch(
     { immediate: true },
 );
 
-/** Comments open By post, unless the server shows the cards of a review channel instead. */
-const leavesForComments = (changed: InboxFiltersData): boolean => {
+/** Coming back to Comments from Mentions or Messages always opens By post. */
+const isBackOnComments = (changed: InboxFiltersData): boolean => {
     if (changed.tab !== InboxTab.Comments) {
         return false;
     }
 
-    return props.view !== InboxView.Post;
+    return props.filters.tab !== InboxTab.Comments;
+};
+
+const opensReviewOnlyPosts = (
+    view: InboxView,
+    filters: InboxFiltersData,
+): boolean => {
+    if (view !== InboxView.Post) {
+        return false;
+    }
+
+    if (blank(filters.channels)) {
+        return false;
+    }
+
+    return isReviewOnly(filters.channels);
 };
 
 const isApplyingFilters = ref(false);
 
 const applyFilters = (view: InboxView, filters: InboxFiltersData): void => {
+    if (opensReviewOnlyPosts(view, filters)) {
+        router.get(inboxViewUrl(InboxView.List, filters));
+
+        return;
+    }
+
     applyInboxFilters(view, filters, {
         onStart: () => {
             isApplyingFilters.value = true;
@@ -414,7 +478,7 @@ const applyFilters = (view: InboxView, filters: InboxFiltersData): void => {
 };
 
 const changeFilters = (changed: InboxFiltersData): void => {
-    if (leavesForComments(changed)) {
+    if (isBackOnComments(changed)) {
         applyFilters(InboxView.Post, { ...changed, posts: rememberedPosts() });
 
         return;
@@ -649,7 +713,11 @@ const feedMode = computed((): InboxFeedMode => {
         return InboxFeedMode.Mentions;
     }
 
-    return InboxFeedMode.Reviews;
+    if (isReviewOnlyScope.value) {
+        return InboxFeedMode.Reviews;
+    }
+
+    return InboxFeedMode.Comments;
 });
 
 const answeredRecentlyCountOrZero = computed(
@@ -703,6 +771,13 @@ const selectNextConversation = (): void => {
                 </div>
             </HeaderTitle>
         </template>
+        <template v-if="showsViewToggle" #header-actions>
+            <InboxHeader
+                :view="view"
+                :filters="filters"
+                class="max-md:hidden"
+            />
+        </template>
 
         <div
             v-if="!hasInboxChannels"
@@ -740,6 +815,13 @@ const selectNextConversation = (): void => {
                         :channel-ids="scopedChannelIds"
                         :conversation-id="bulkResolveConversationId"
                         :tab="filters.tab"
+                    />
+                </template>
+                <template v-if="showsViewToggle" #view>
+                    <InboxHeader
+                        :view="view"
+                        :filters="filters"
+                        class="md:hidden"
                     />
                 </template>
             </InboxFilters>

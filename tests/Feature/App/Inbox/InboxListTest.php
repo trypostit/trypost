@@ -8,7 +8,6 @@ use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\ShowInboxConversation;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\ChannelSelection;
-use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
@@ -26,15 +25,14 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->conversation->workspace_id]);
 });
 
-test('list_around reloads the mentions on the page holding that message thread', function () {
+test('list_around reloads the list on the page holding that message thread', function () {
     config()->set('app.pagination.default', 2);
-    $this->conversation->update(['kind' => ConversationKind::Mention]);
     $comments = collect(range(1, 5))->map(fn (int $hoursAgo): InboxMessage => InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subHours($hoursAgo)]));
     $oldest = $comments->last();
     $reply = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['parent_id' => $oldest->id, 'root_id' => $oldest->id, 'platform_created_at' => now()->subMinutes(5)]);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.index', ['tab' => 'mentions', 'status' => 'all', 'sort' => 'newest', 'list_around' => $reply->id]))
+        ->get(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest', 'list_around' => $reply->id]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('messages.data', 1)
@@ -45,7 +43,7 @@ test('list_around must be a message of the workspace', function () {
     $foreign = InboxMessage::factory()->create();
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.index', ['tab' => 'mentions', 'list_around' => $foreign->id]))
+        ->get(route('app.inbox.list.index', ['list_around' => $foreign->id]))
         ->assertSessionHasErrors('list_around');
 });
 
@@ -84,7 +82,7 @@ test('the inbox page counts follow the date range while the sidebar badge counts
         ->and(CountOpenInboxMessages::forSidebar($workspace)['total'])->toBe(2);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.index', ['range' => InboxDateRange::Last7Days->value]))
+        ->get(route('app.inbox.list.index', ['range' => InboxDateRange::Last7Days->value]))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('visibleTabs.0', ['tab' => 'comments', 'count' => 1])
             ->where('inboxChannels.0.open_count', 1));
@@ -138,14 +136,13 @@ test('live_conversation reads nothing for a conversation the filters no longer k
             ->reloadOnly('liveConversation', fn (AssertableInertia $reload) => $reload->where('liveConversation', null)));
 });
 
-test('live_conversation reads the mention cards of the conversation only', function () {
-    $this->conversation->update(['kind' => ConversationKind::Mention]);
+test('live_conversation reads the List view cards of the conversation only', function () {
     $comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()]);
-    $other = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'workspace_id' => $this->conversation->workspace_id, 'kind' => ConversationKind::Mention]);
+    $other = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'workspace_id' => $this->conversation->workspace_id]);
     InboxMessage::factory()->for($other, 'conversation')->create(['platform_created_at' => now()]);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.index', ['tab' => 'mentions', 'status' => 'all', 'live_conversation' => $this->conversation->id]))
+        ->get(route('app.inbox.list.index', ['status' => 'all', 'live_conversation' => $this->conversation->id]))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->missing('liveMessages')
             ->reloadOnly('liveMessages', fn (AssertableInertia $reload) => $reload

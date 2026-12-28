@@ -181,7 +181,7 @@ test('a Google Business profile to reconnect asks for its reviews', function () 
         'status' => Status::TokenExpired,
     ]);
 
-    $page = visit(route('app.inbox.index'));
+    $page = visit(route('app.inbox.list.index'));
 
     waitForText($page, '@inbox-notices-text', __('inbox.notices.reconnect_one.reviews', ['name' => 'My Cafe']));
     $page->assertNoJavaScriptErrors();

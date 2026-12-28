@@ -42,6 +42,9 @@ test('the Messages tab opens from the tab row and answers a direct message', fun
     waitForState($page, "@inbox-direct-message-card-{$this->conversation->id}", inViewport());
     waitForState($page, '@inbox-direct-message-window', "element.dataset.state === 'open'");
     waitForState($page, '@inbox-direct-message-input', inViewport());
+    $page->assertMissing('@inbox-view-list');
+
+    waitForState($page, '@inbox-direct-message-input', inViewport());
     $page->fill('@inbox-direct-message-input', 'Thanks for writing!');
     waitForState($page, '@inbox-direct-message-send', inViewport().' && !element.disabled');
     $page->click('@inbox-direct-message-send');

@@ -32,14 +32,17 @@ trait ScopesInboxToChannel
     /**
      * @param  array<string, mixed>  $parameters
      */
-    private function inboxRedirect(array $parameters, InboxFilters $filters): RedirectResponse
+    private function inboxRedirect(string $route, array $parameters, InboxFilters $filters): RedirectResponse
     {
         $channelId = $filters->channels->ownPageChannelId;
 
         if (blank($channelId)) {
-            return redirect()->route('app.inbox.index', $parameters);
+            return redirect()->route($route, $parameters);
         }
 
-        return redirect()->route('app.channels.inbox', ['account' => $channelId, ...Arr::except($parameters, ['channels'])]);
+        return redirect()->route(match ($route) {
+            'app.inbox.index' => 'app.channels.inbox',
+            'app.inbox.list.index' => 'app.channels.inbox.list',
+        }, ['account' => $channelId, ...Arr::except($parameters, ['channels'])]);
     }
 }

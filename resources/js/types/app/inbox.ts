@@ -37,6 +37,7 @@ export type InboxReconnectReason =
     (typeof InboxReconnectReason)[keyof typeof InboxReconnectReason];
 
 export const InboxFeedMode = {
+    Comments: 'comments',
     Mentions: 'mentions',
     Reviews: 'reviews',
 } as const;

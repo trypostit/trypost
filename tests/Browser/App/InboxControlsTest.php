@@ -230,14 +230,13 @@ test('coming back to comments from mentions opens the view the user had', functi
     $page->assertPathIs(route('app.inbox.index', absolute: false))->assertNoJavaScriptErrors();
 });
 
-test('the mentions say all caught up only when nothing is open in the tab', function () {
+test('the list says all caught up only when nothing is open in the tab', function () {
     config()->set('app.pagination.default', 1);
-    $mention = createInboxMention($this->conversation);
-    $mention->update(['platform_created_at' => now()->subDays(2)]);
-    InboxMessage::factory()->for($mention->conversation, 'conversation')->create(['body' => 'Answered', 'platform_created_at' => now(), 'answered_at' => now()]);
-    RecountInboxConversation::execute($mention->conversation);
+    $this->comment->update(['platform_created_at' => now()->subDays(2)]);
+    InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Answered', 'platform_created_at' => now(), 'answered_at' => now()]);
+    RecountInboxConversation::execute($this->conversation);
 
-    $page = visit(route('app.inbox.index', ['tab' => 'mentions', 'sort' => 'newest']));
+    $page = visit(route('app.inbox.list.index', ['sort' => 'newest']));
 
     waitForText($page, '@inbox-comment-card', 'Answered');
     $page->assertMissing('@inbox-caught-up')->assertNoJavaScriptErrors();
@@ -246,7 +245,7 @@ test('the mentions say all caught up only when nothing is open in the tab', func
 test('the status filter names what the tab shows', function () {
     createInboxMention($this->conversation);
 
-    $page = visit(route('app.inbox.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
 
     waitForState($page, '@inbox-status-filter', inViewport());
     $page->assertAttribute('@inbox-status-filter', 'aria-label', __('inbox.filters.status_label_mentions').': '.__('inbox.filters.status.all'))->assertNoJavaScriptErrors();
@@ -306,7 +305,7 @@ test('the copy link button of a reply copies that reply, shows it was copied and
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
         'author_username' => 'friend.bsky.social',
-        'platform_url' => route('app.inbox.index'),
+        'platform_url' => route('app.inbox.list.index'),
         'platform_created_at' => now()->subMinutes(10),
     ]);
     RecountInboxConversation::execute($this->conversation);

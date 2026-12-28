@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 return [
     'title' => 'Posteingang',
+    'views' => [
+        'label' => 'Ansicht des Posteingangs',
+        'post' => 'Nach Post',
+        'list' => 'Liste',
+    ],
     'tabs' => [
         'comments' => 'Kommentare',
         'mentions' => 'Erwähnungen',
@@ -113,7 +118,9 @@ return [
         'send' => 'Antwort senden',
     ],
     'list' => [
+        'answered_recently' => '{1} Du hast in den letzten 7 Tagen :count Kommentar beantwortet|[0,*] Du hast in den letzten 7 Tagen :count Kommentare beantwortet',
         'caught_up_title' => 'Alles erledigt! 🎉',
+        'caught_up_description' => 'Wir sagen dir Bescheid, sobald neue Kommentare eingehen.',
         'answered_recently_reviews' => '{1} Du hast in den letzten 7 Tagen :count Bewertung beantwortet|[0,*] Du hast in den letzten 7 Tagen :count Bewertungen beantwortet',
         'caught_up_description_reviews' => 'Wir sagen dir Bescheid, sobald neue Bewertungen eingehen.',
     ],

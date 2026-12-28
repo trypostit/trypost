@@ -197,8 +197,8 @@ class BuildInboxPageProps
     }
 
     /**
-     * The cards (Mentions, reviews) of a conversation that just changed, as
-     * the list would show them.
+     * The List view cards of a conversation that just changed, as the list
+     * would show them.
      *
      * @return list<array<string, mixed>>
      */
