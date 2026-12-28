@@ -11,7 +11,6 @@ import {
     IconRepeat,
     IconUsers,
 } from '@tabler/icons-vue';
-import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
 import { index as postsIndex } from '@/actions/App/Http/Controllers/App/PostController';
@@ -53,8 +52,8 @@ import { insights } from '@/routes/app';
 import { index as ideasIndex, create as createIdea } from '@/routes/app/create/ideas';
 import { index as inboxIndex } from '@/routes/app/inbox';
 import { index as repurposes } from '@/routes/app/repurposes';
-import type { NavItem } from '@/types';
 import type { SidebarChannel } from '@/types/app/channel';
+import type { MainNavItem } from '@/types/app/navigation';
 
 const page = usePage();
 const currentWorkspace = computed(
@@ -90,7 +89,7 @@ const scheduledPostsCount = computed(() =>
 
 const { inboxCounts } = useInboxCounts();
 
-const inboxNavItems = computed((): NavItem[] => {
+const inboxNavItems = computed((): MainNavItem[] => {
     const counts = inboxCounts.value;
 
     if (!filled(counts)) {
@@ -99,7 +98,7 @@ const inboxNavItems = computed((): NavItem[] => {
 
     return [
         {
-            title: trans('sidebar.inbox'),
+            titleKey: 'sidebar.inbox',
             href: inboxIndex.url(),
             icon: IconMessages,
             count: counts.total,
@@ -109,11 +108,11 @@ const inboxNavItems = computed((): NavItem[] => {
     ];
 });
 
-const mainNavItems = computed<NavItem[]>(() => [
+const mainNavItems = computed<MainNavItem[]>(() => [
     ...(canCreatePost.value
         ? [
               {
-                  title: trans('sidebar.create'),
+                  titleKey: 'sidebar.create',
                   href: ideasIndex.url(),
                   icon: IconBulb,
                   activePattern: '/create',
@@ -121,7 +120,7 @@ const mainNavItems = computed<NavItem[]>(() => [
           ]
         : []),
     {
-        title: trans('sidebar.groups.posts'),
+        titleKey: 'sidebar.groups.posts',
         href: publishUrl.value,
         activePattern: postsIndex.url(),
         icon: IconCalendarEvent,
@@ -130,14 +129,14 @@ const mainNavItems = computed<NavItem[]>(() => [
     },
     ...inboxNavItems.value,
     {
-        title: trans('channels.insights'),
+        titleKey: 'channels.insights',
         href: insights.url(),
         icon: IconTrendingUp,
     },
     ...(canManageRepurposes.value
         ? [
               {
-                  title: trans('sidebar.repurposes'),
+                  titleKey: 'sidebar.repurposes',
                   href: repurposes.url(),
                   icon: IconRepeat,
               },

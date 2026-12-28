@@ -11,16 +11,16 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useActiveUrl } from '@/composables/useActiveUrl';
-import { type NavItem } from '@/types';
+import type { MainNavItem } from '@/types/app/navigation';
 
 defineProps<{
-    items: NavItem[];
+    items: MainNavItem[];
     label?: string;
 }>();
 
 const { urlIsActive } = useActiveUrl();
 
-const highlightsCount = (item: NavItem): boolean => {
+const highlightsCount = (item: MainNavItem): boolean => {
     if (!item.countHighlighted) {
         return false;
     }
@@ -35,15 +35,15 @@ const highlightsCount = (item: NavItem): boolean => {
             {{ label }}
         </SidebarGroupLabel>
         <SidebarMenu>
-            <SidebarMenuItem v-for="item in items" :key="item.title">
+            <SidebarMenuItem v-for="item in items" :key="item.titleKey">
                 <SidebarMenuButton
                     as-child
                     :is-active="urlIsActive(item.activePattern ?? item.href, { exact: item.exact, exclude: item.excludeActive })"
-                    :tooltip="item.title"
+                    :tooltip="$t(item.titleKey)"
                 >
                     <Link :href="item.href" :data-testid="`nav-${item.href}`">
                         <component :is="item.icon" />
-                        <span>{{ item.title }}</span>
+                        <span>{{ $t(item.titleKey) }}</span>
                     </Link>
                 </SidebarMenuButton>
                 <SidebarMenuBadge
