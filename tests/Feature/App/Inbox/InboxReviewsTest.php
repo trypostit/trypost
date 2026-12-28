@@ -227,6 +227,9 @@ test('a rejected reply explains in the user language why Google refused it', fun
     'an unverified profile' => ['LOCATION_VERIFICATION_REQUIRED', 'profile_not_verified'],
     'another owner' => ['OWNERSHIP_REVOKED', 'ownership_revoked'],
     'a moderation error' => ['MODERATION_ERROR', 'moderation_error'],
+    'spam' => ['OFF_TOPIC', 'spam'],
+    'something unsafe' => ['ILLEGAL', 'unsafe'],
+    'a misleading reply' => ['IMPERSONATION', 'misleading'],
     'a value Google adds later' => ['SOMETHING_NEW', 'policy'],
     'no reason given' => [null, 'policy'],
 ]);

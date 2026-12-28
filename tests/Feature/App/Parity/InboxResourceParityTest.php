@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\ShowInboxConversation;
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\ReviewReplyState;
 use App\Http\Resources\Api\InboxConversationResource as ApiInboxConversationResource;
 use App\Http\Resources\Api\InboxMessageResource as ApiInboxMessageResource;
 use App\Http\Resources\Api\InboxScoreResource as ApiInboxScoreResource;
@@ -49,6 +51,26 @@ test('the inbox web resources return what the api resources return', function (s
         ]);
 
         return $comment->load(['conversation', 'threadMessages.sentBy', 'socialAccount']);
+    }],
+    'rejected review reply' => [InboxMessageResource::class, ApiInboxMessageResource::class, function (): InboxMessage {
+        $channel = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->channel->workspace_id]);
+        $conversation = InboxConversation::factory()->create(['social_account_id' => $channel->id, 'kind' => ConversationKind::Review]);
+
+        return InboxMessage::factory()->for($conversation, 'conversation')->outbound()->create([
+            'review_reply_state' => ReviewReplyState::Rejected,
+            'policy_violation' => 'OFF_TOPIC',
+        ])->load('conversation');
+    }],
+    'comment with replies' => [InboxMessageResource::class, ApiInboxMessageResource::class, function (): InboxMessage {
+        $conversation = InboxConversation::factory()->linkedTo(Post::factory()->forAccount($this->channel)->published()->create())->create(['social_account_id' => $this->channel->id]);
+        $comment = InboxMessage::factory()->for($conversation, 'conversation')->create();
+        InboxMessage::factory()->for($conversation, 'conversation')->sentFromTryPost()->create([
+            'parent_id' => $comment->id,
+            'root_id' => $comment->id,
+            'sent_by_user_id' => $this->user->id,
+        ]);
+
+        return $comment->load(['conversation', 'replies.sentBy']);
     }],
     'conversation' => [InboxConversationResource::class, ApiInboxConversationResource::class, function (): InboxConversation {
         $conversation = InboxConversation::factory()->linkedTo(Post::factory()->forAccount($this->channel)->published()->create())->create(['social_account_id' => $this->channel->id]);
