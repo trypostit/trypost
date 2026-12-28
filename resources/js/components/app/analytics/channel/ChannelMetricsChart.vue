@@ -210,7 +210,7 @@ const axisTickAttributes = (axis: SeriesSpec['axis']): Record<string, Record<str
 });
 
 const xTick = numericTick(
-    (tick): string => xLabels.value.get(Math.round(tick)) ?? '',
+    (tick): string => xLabels.value[xTickValues.value.indexOf(tick)] ?? '',
 );
 
 const xTickAttributes = {
@@ -316,11 +316,7 @@ const xTickValues = computed((): number[] => {
     return fittingTickIndexes(count, plotWidth / count, (indexes) => xLabelsAt(indexes).map(labelWidth));
 });
 
-const xLabels = computed((): Map<number, string> => {
-    const labels = xLabelsAt(xTickValues.value);
-
-    return new Map(xTickValues.value.map((index, position) => [index, labels[position]]));
-});
+const xLabels = computed((): string[] => xLabelsAt(xTickValues.value));
 </script>
 
 <template>

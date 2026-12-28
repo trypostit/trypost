@@ -1282,6 +1282,7 @@ function waitForState(mixed $page, string $selector, string $expression, int $se
 function waitForStill(mixed $page, string $selector): void
 {
     $selector = jsSelector($selector);
+    $page->script('delete window.__still');
 
     waitForCondition($page, <<<JS
         ((elements) => {
