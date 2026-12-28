@@ -12,6 +12,7 @@ use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\ReplyTarget\FacebookReplyTarget;
 use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Dto\Inbox\SentMessage;
@@ -334,14 +335,9 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         return (string) $root->platform_message_id;
     }
 
-    public function maxReplyLength(SocialAccount $account): int
+    public function replyLimit(SocialAccount $account): MessageLimit
     {
-        return $account->maxContentLength();
-    }
-
-    public function replyLengthUnit(): ReplyLengthUnit
-    {
-        return ReplyLengthUnit::Characters;
+        return new MessageLimit($account->maxContentLength(), ReplyLengthUnit::Characters);
     }
 
     public function prefillsMention(): bool

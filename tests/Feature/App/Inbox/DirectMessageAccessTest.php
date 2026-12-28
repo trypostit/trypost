@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Console\Commands\Inbox\DispatchInboxSync;
 use App\Dto\Inbox\InboxSyncRead;
+use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -38,14 +39,9 @@ beforeEach(function () {
             return new SentMessage('id', null, CarbonImmutable::now());
         }
 
-        public function maxReplyLength(SocialAccount $account): int
+        public function replyLimit(SocialAccount $account): MessageLimit
         {
-            return 1000;
-        }
-
-        public function replyLengthUnit(): ReplyLengthUnit
-        {
-            return ReplyLengthUnit::Characters;
+            return new MessageLimit(1000, ReplyLengthUnit::Characters);
         }
 
         public function prefillsMention(): bool
@@ -74,7 +70,7 @@ test('a Bluesky token allows direct messages only when its scope grants direct m
         ->and(in_array(ConversationKind::DirectMessage, app(InboxDrivers::class)->enabledKinds($account), true))->toBe($allowed);
 })->with([
     'app password' => ['com.atproto.appPass', false],
-    'app password with DM access' => ['com.atproto.appPassPrivileged', true],
+    'app password with direct message access' => ['com.atproto.appPassPrivileged', true],
     'account password' => ['com.atproto.access', true],
 ]);
 

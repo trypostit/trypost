@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
-use App\Dto\Inbox\MessageLimit;
 use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxMessage;
 use App\Models\User;
@@ -39,7 +38,7 @@ class ReplyToInboxMessage
             throw ValidationException::withMessages(['text' => __('inbox.errors.empty_reply')]);
         }
 
-        $limit = new MessageLimit($driver->maxReplyLength($account), $driver->replyLengthUnit());
+        $limit = $driver->replyLimit($account);
 
         if (! $limit->fits($text)) {
             throw ValidationException::withMessages(['text' => $limit->replyTooLongMessage()]);

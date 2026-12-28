@@ -8,6 +8,7 @@ use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -123,14 +124,9 @@ class YouTubeInboxDriver implements InboxDriver, SendsReplies
         );
     }
 
-    public function maxReplyLength(SocialAccount $account): int
+    public function replyLimit(SocialAccount $account): MessageLimit
     {
-        return self::REPLY_MAX_LENGTH;
-    }
-
-    public function replyLengthUnit(): ReplyLengthUnit
-    {
-        return ReplyLengthUnit::Characters;
+        return new MessageLimit(self::REPLY_MAX_LENGTH, ReplyLengthUnit::Characters);
     }
 
     public function prefillsMention(): bool

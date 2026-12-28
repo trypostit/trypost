@@ -350,7 +350,7 @@ test('a refused subscription throws', function (array $body, int $status) {
 ])->throws(InstagramPublishException::class);
 
 test('the reply limit is the account limit and mentions are prefilled', function () {
-    expect(app(InboxDrivers::class)->forAccount($this->account)->maxReplyLength($this->account))->toBe($this->account->maxContentLength())
+    expect(app(InboxDrivers::class)->forAccount($this->account)->replyLimit($this->account)->max)->toBe($this->account->maxContentLength())
         ->and(app(InboxDrivers::class)->forAccount($this->account)->prefillsMention())->toBeTrue()
         ->and(app(InboxDrivers::class)->forAccount($this->account)->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
 });

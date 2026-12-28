@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\ReplyToInboxMessage;
+use App\Dto\Inbox\MessageLimit;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
 use App\Models\InboxMessage;
+use App\Models\SocialAccount;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\InboxDrivers;
 use Illuminate\Support\Facades\Queue;
@@ -20,8 +22,7 @@ test('a reply is measured in the unit of its network', function () {
     Queue::fake();
     $parent = InboxMessage::factory()->create();
     $driver = Mockery::mock(InboxDriver::class);
-    $driver->shouldReceive('maxReplyLength')->andReturn(8);
-    $driver->shouldReceive('replyLengthUnit')->andReturn(ReplyLengthUnit::Bytes);
+    $driver->shouldReceive('replyLimit')->andReturn(new MessageLimit(8, ReplyLengthUnit::Bytes));
     $drivers = Mockery::mock(InboxDrivers::class);
     $drivers->shouldReceive('forPlatform')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
@@ -32,7 +33,7 @@ test('a reply is measured in the unit of its network', function () {
 });
 
 test('every inbox driver measures its replies, in bytes only on Google Business Profile', function (Platform $platform, ReplyLengthUnit $unit) {
-    expect(app(InboxDrivers::class)->forPlatform($platform)->replyLengthUnit())->toBe($unit);
+    expect(app(InboxDrivers::class)->forPlatform($platform)->replyLimit(SocialAccount::factory()->create(['platform' => $platform]))->unit)->toBe($unit);
 })->with([
     [Platform::Bluesky, ReplyLengthUnit::Characters],
     [Platform::Instagram, ReplyLengthUnit::Characters],
@@ -48,8 +49,7 @@ test('a reply over a byte limit says bytes, one over a character limit says char
     Queue::fake();
     $parent = InboxMessage::factory()->create();
     $driver = Mockery::mock(InboxDriver::class);
-    $driver->shouldReceive('maxReplyLength')->andReturn(2);
-    $driver->shouldReceive('replyLengthUnit')->andReturn($unit);
+    $driver->shouldReceive('replyLimit')->andReturn(new MessageLimit(2, $unit));
     $drivers = Mockery::mock(InboxDrivers::class);
     $drivers->shouldReceive('forPlatform')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);

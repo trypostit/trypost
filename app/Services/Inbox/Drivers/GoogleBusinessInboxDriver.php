@@ -9,6 +9,7 @@ use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\GoogleBusiness\ReviewReplyState as GoogleReviewReplyState;
 use App\Enums\Inbox\ConversationKind;
@@ -124,14 +125,9 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsReplies
         );
     }
 
-    public function maxReplyLength(SocialAccount $account): int
+    public function replyLimit(SocialAccount $account): MessageLimit
     {
-        return self::REPLY_MAX_BYTES;
-    }
-
-    public function replyLengthUnit(): ReplyLengthUnit
-    {
-        return ReplyLengthUnit::Bytes;
+        return new MessageLimit(self::REPLY_MAX_BYTES, ReplyLengthUnit::Bytes);
     }
 
     public function prefillsMention(): bool

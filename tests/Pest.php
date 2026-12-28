@@ -2058,14 +2058,9 @@ function fakeDirectMessageDriver(?int $windowHours = 24, int $maxLength = 1000, 
             return new SentMessage('reply-'.Str::random(6), null, CarbonImmutable::now());
         }
 
-        public function maxReplyLength(SocialAccount $account): int
+        public function replyLimit(SocialAccount $account): MessageLimit
         {
-            return 1000;
-        }
-
-        public function replyLengthUnit(): ReplyLengthUnit
-        {
-            return ReplyLengthUnit::Characters;
+            return new MessageLimit(1000, ReplyLengthUnit::Characters);
         }
 
         public function prefillsMention(): bool

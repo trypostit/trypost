@@ -256,7 +256,7 @@ test('an edited comment webhook updates the stored body', function () {
 
 test('a facebook reply prefills no mention and takes the account\'s content limit', function () {
     expect($this->driver->prefillsMention())->toBeFalse()
-        ->and($this->driver->maxReplyLength($this->account))->toBe($this->account->maxContentLength());
+        ->and($this->driver->replyLimit($this->account)->max)->toBe($this->account->maxContentLength());
 });
 
 test('a reply keeps the publishing timeout rather than the inbox one', function () {

@@ -395,14 +395,9 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsDirec
         return $target->cid;
     }
 
-    public function maxReplyLength(SocialAccount $account): int
+    public function replyLimit(SocialAccount $account): MessageLimit
     {
-        return $account->maxContentLength();
-    }
-
-    public function replyLengthUnit(): ReplyLengthUnit
-    {
-        return ReplyLengthUnit::Characters;
+        return new MessageLimit($account->maxContentLength(), ReplyLengthUnit::Characters);
     }
 
     public function prefillsMention(): bool

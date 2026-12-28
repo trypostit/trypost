@@ -11,6 +11,7 @@ use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\SentMessage;
 use App\Dto\Inbox\ThreadsMentionsCursor;
 use App\Enums\Inbox\ConversationKind;
@@ -319,14 +320,9 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         }
     }
 
-    public function maxReplyLength(SocialAccount $account): int
+    public function replyLimit(SocialAccount $account): MessageLimit
     {
-        return $account->maxContentLength();
-    }
-
-    public function replyLengthUnit(): ReplyLengthUnit
-    {
-        return ReplyLengthUnit::Characters;
+        return new MessageLimit($account->maxContentLength(), ReplyLengthUnit::Characters);
     }
 
     public function prefillsMention(): bool

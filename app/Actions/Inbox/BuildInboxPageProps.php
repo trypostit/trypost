@@ -493,6 +493,7 @@ class BuildInboxPageProps
     private static function inboxChannel(SocialAccount $account, InboxDrivers $drivers, int $openCount): array
     {
         $driver = $drivers->forPlatform($account->platform);
+        $replyLimit = $driver->replyLimit($account);
 
         return [
             ...self::channelIdentity($account),
@@ -501,8 +502,8 @@ class BuildInboxPageProps
             'open_count' => $openCount,
             'kinds' => collect($drivers->enabledKinds($account))->map(fn (ConversationKind $kind): string => $kind->value)->all(),
             'replies' => [
-                'max_length' => $driver->maxReplyLength($account),
-                'unit' => $driver->replyLengthUnit()->value,
+                'max_length' => $replyLimit->max,
+                'unit' => $replyLimit->unit->value,
                 'prefills_mention' => $driver->prefillsMention(),
             ],
             'mentions' => self::mentions($drivers, $account),

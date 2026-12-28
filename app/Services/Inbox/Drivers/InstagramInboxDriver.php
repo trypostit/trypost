@@ -11,6 +11,7 @@ use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -281,14 +282,9 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
         return ['media_id' => (string) $root->conversation->platform_conversation_id, 'comment_id' => null];
     }
 
-    public function maxReplyLength(SocialAccount $account): int
+    public function replyLimit(SocialAccount $account): MessageLimit
     {
-        return $account->maxContentLength();
-    }
-
-    public function replyLengthUnit(): ReplyLengthUnit
-    {
-        return ReplyLengthUnit::Characters;
+        return new MessageLimit($account->maxContentLength(), ReplyLengthUnit::Characters);
     }
 
     public function prefillsMention(): bool

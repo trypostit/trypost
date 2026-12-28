@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\BuildInboxPageProps;
 use App\Actions\Inbox\RecountInboxConversation;
+use App\Dto\Inbox\MessageLimit;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\InboxTab;
@@ -307,8 +308,7 @@ test('opening a conversation by its link tells the page it is open', function ()
 
 test('the reply limit comes from the inbox driver', function () {
     $this->mock(BlueskyInboxDriver::class)
-        ->shouldReceive('maxReplyLength')->andReturn(10)
-        ->shouldReceive('replyLengthUnit')->andReturn(ReplyLengthUnit::Characters)
+        ->shouldReceive('replyLimit')->andReturn(new MessageLimit(10, ReplyLengthUnit::Characters))
         ->shouldReceive('prefillsMention')->andReturn(true)
         ->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment]);
 
