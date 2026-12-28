@@ -54,6 +54,24 @@ test('a batch recounts each conversation it touched once, not once per message',
         ->and($conversation->last_message_at->equalTo(inboxTime('10:05')))->toBeTrue();
 });
 
+test('a batch that fails on one message still recounts the conversations of the messages it stored', function () {
+    InboxMessage::creating(function (InboxMessage $message): void {
+        if ($message->platform_message_id === 'c2') {
+            throw new RuntimeException('Storing failed.');
+        }
+    });
+
+    expect(fn () => UpsertInboxMessages::execute($this->account, [
+        incomingComment('c1', at: inboxTime('10:01')),
+        incomingComment('c2', at: inboxTime('10:02')),
+    ]))->toThrow(RuntimeException::class, 'Storing failed.');
+
+    $conversation = InboxMessage::query()->where('platform_message_id', 'c1')->sole()->conversation;
+    expect($conversation->open_count)->toBe(1)
+        ->and($conversation->message_count)->toBe(1)
+        ->and($conversation->last_message_at->equalTo(inboxTime('10:01')))->toBeTrue();
+});
+
 test('replaying the same batch broadcasts nothing', function () {
     $account = $this->account;
     UpsertInboxMessages::execute($account, [incomingComment('c1')]);
