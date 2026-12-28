@@ -10,17 +10,20 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import type { CannedResponse } from '@/lib/app/cannedResponses';
 import { filled, transform } from '@/lib/helpers';
 import {
     store as cannedResponsesStore,
     update as cannedResponsesUpdate,
 } from '@/routes/app/inbox/canned-responses';
+import type {
+    CannedResponse,
+    CannedResponseFormMode,
+} from '@/types/app/canned-response';
 
 const props = defineProps<{ cannedResponse: CannedResponse | null }>();
 const open = defineModel<boolean>('open', { default: false });
 
-const mode = computed((): 'create' | 'edit' => {
+const mode = computed((): CannedResponseFormMode => {
     if (filled(props.cannedResponse)) {
         return 'edit';
     }

@@ -1,4 +1,5 @@
 import type { MediaType } from '@/lib/mediaType';
+import type { CannedResponse } from '@/types/app/canned-response';
 import type { PlatformValue } from '@/types/platform';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
@@ -542,6 +543,9 @@ export interface InboxPageProps {
     liveMessages?: InboxMessage[];
     backfillDays: number;
     canReply: boolean;
+    cannedResponses?: CannedResponse[];
 }
 
 export type InboxPageProp = keyof InboxPageProps;
+
+export type ReplyTargetStep = -1 | 1;

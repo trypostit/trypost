@@ -20,11 +20,9 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import {
-    insertAtSelection,
-    type CannedResponsePerson,
-} from '@/lib/app/cannedResponses';
+import { insertAtSelection } from '@/lib/app/cannedResponses';
 import { filled } from '@/lib/helpers';
+import type { CannedResponsePerson } from '@/types/app/canned-response';
 
 const props = withDefaults(
     defineProps<{
@@ -49,7 +47,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
     send: [];
-    keydown: [event: KeyboardEvent];
+    keydown: [event: KeyboardEvent, textarea: HTMLTextAreaElement | null];
 }>();
 
 const text = defineModel<string>({ required: true });
@@ -116,7 +114,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
         return;
     }
 
-    emit('keydown', event);
+    emit('keydown', event, textarea.value);
 };
 
 const placeCaret = (caret: number): void => {

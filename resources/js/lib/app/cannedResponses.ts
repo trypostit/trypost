@@ -1,15 +1,5 @@
-import { transform } from '@/lib/helpers';
-
-export interface CannedResponse {
-    id: string;
-    name: string;
-    content: string;
-}
-
-export interface CannedResponsePerson {
-    name: string | null;
-    username: string | null;
-}
+import { filled, transform } from '@/lib/helpers';
+import type { CannedResponsePerson } from '@/types/app/canned-response';
 
 export const CANNED_RESPONSE_NAME_MAX_LENGTH = 100;
 export const CANNED_RESPONSE_CONTENT_MAX_LENGTH = 1000;
@@ -32,7 +22,7 @@ const firstWordOf = (name: string): string => name.split(' ')[0];
 /** A missing name falls back to the handle; with neither the variable is left empty. */
 const variableValues = (
     person: CannedResponsePerson,
-): Record<string, string> => {
+): Record<CannedResponseVariable, string> => {
     const handle = handleOf(person.username);
     const name = transform(person.name, (value) => value.trim(), handle);
 
@@ -51,11 +41,15 @@ export const fillCannedResponse = (
     const values = variableValues(person);
 
     return content.replace(PLACEHOLDER, (placeholder, variable: string) => {
-        if (!Object.hasOwn(values, variable)) {
+        const known = CANNED_RESPONSE_VARIABLES.find(
+            (candidate) => candidate === variable,
+        );
+
+        if (!filled(known)) {
             return placeholder;
         }
 
-        return values[variable];
+        return values[known];
     });
 };
 
@@ -66,7 +60,7 @@ export const fillCannedResponse = (
 export const insertAtSelection = (
     text: string,
     insertion: string,
-    element: HTMLTextAreaElement | HTMLInputElement | null,
+    element: HTMLTextAreaElement | null,
 ): { text: string; caret: number } => {
     const start = element?.selectionStart ?? text.length;
     const end = element?.selectionEnd ?? text.length;

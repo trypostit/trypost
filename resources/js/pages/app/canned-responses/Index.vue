@@ -17,12 +17,12 @@ import { Button } from '@/components/ui/button';
 import { TableLoadMore } from '@/components/ui/table';
 import debounce from '@/debounce';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
-import type { CannedResponse } from '@/lib/app/cannedResponses';
 import { blank } from '@/lib/helpers';
 import {
     destroy as cannedResponsesDestroy,
     index as cannedResponsesIndex,
 } from '@/routes/app/inbox/canned-responses';
+import type { CannedResponse } from '@/types/app/canned-response';
 
 interface Props {
     cannedResponses: { data: CannedResponse[] };

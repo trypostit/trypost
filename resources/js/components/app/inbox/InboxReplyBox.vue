@@ -19,6 +19,7 @@ import type {
     InboxChannel,
     InboxMessage,
     InboxTextLengthUnit,
+    ReplyTargetStep,
 } from '@/types/app/inbox';
 import type { XPublishPrices } from '@/types/app/wallet';
 import { Platform } from '@/types/platform';
@@ -32,7 +33,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    'move-reply-target': [direction: -1 | 1];
+    'move-reply-target': [direction: ReplyTargetStep];
 }>();
 
 const { draftFor, updateDraft, isSending, errorFor, send } = useInboxReplies();
@@ -211,8 +212,13 @@ const isCaretAt = (element: HTMLTextAreaElement, position: number): boolean => {
     return element.selectionEnd === position;
 };
 
-const replyTargetStep = (event: KeyboardEvent): -1 | 1 | null => {
-    const element = event.target as HTMLTextAreaElement;
+const replyTargetStep = (
+    event: KeyboardEvent,
+    element: HTMLTextAreaElement | null,
+): ReplyTargetStep | null => {
+    if (!filled(element)) {
+        return null;
+    }
 
     if (event.key === 'ArrowUp' && isCaretAt(element, 0)) {
         return -1;
@@ -225,8 +231,11 @@ const replyTargetStep = (event: KeyboardEvent): -1 | 1 | null => {
     return null;
 };
 
-const handleKeydown = (event: KeyboardEvent): void => {
-    const step = replyTargetStep(event);
+const handleKeydown = (
+    event: KeyboardEvent,
+    element: HTMLTextAreaElement | null,
+): void => {
+    const step = replyTargetStep(event, element);
 
     if (!filled(step)) {
         return;

@@ -19,17 +19,17 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { useCannedResponses } from '@/composables/app/inbox/useCannedResponses';
-import {
-    type CannedResponse,
-    type CannedResponsePerson,
-    fillCannedResponse,
-} from '@/lib/app/cannedResponses';
+import { fillCannedResponse } from '@/lib/app/cannedResponses';
 import { blank, filled } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import {
     index as cannedResponsesIndex,
     store as cannedResponsesStore,
 } from '@/routes/app/inbox/canned-responses';
+import type {
+    CannedResponse,
+    CannedResponsePerson,
+} from '@/types/app/canned-response';
 
 const props = withDefaults(
     defineProps<{
@@ -53,6 +53,8 @@ const search = ref('');
 const inserted = ref(false);
 const saveError = ref(false);
 const list = useTemplateRef<HTMLElement>('list');
+const createForm =
+    useTemplateRef<InstanceType<typeof CannedResponseForm>>('createForm');
 
 const form = useHttp<{ name: string; content: string }, CannedResponse>({
     name: '',
@@ -111,13 +113,12 @@ const insert = (cannedResponse: CannedResponse): void => {
     open.value = false;
 };
 
-const moveFocus = (event: KeyboardEvent, step: -1 | 1): void => {
+const moveFocus = (
+    event: KeyboardEvent,
+    index: number,
+    step: -1 | 1,
+): void => {
     const elements = items();
-    const index = elements.indexOf(event.target as HTMLElement);
-
-    if (index === -1) {
-        return;
-    }
 
     event.preventDefault();
     elements[(index + step + elements.length) % elements.length]?.focus();
@@ -131,7 +132,7 @@ const startCreate = (): void => {
     view.value = 'create';
 
     nextTick(() => {
-        document.getElementById(`${props.testIdPrefix}-form-name`)?.focus();
+        createForm.value?.focusName();
     });
 };
 
@@ -146,11 +147,7 @@ const save = async (): Promise<void> => {
         const cannedResponse = await form.post(cannedResponsesStore.url());
 
         if (filled(cannedResponse)) {
-            remember({
-                id: cannedResponse.id,
-                name: cannedResponse.name,
-                content: cannedResponse.content,
-            });
+            remember(cannedResponse);
             search.value = '';
             view.value = 'list';
         }
@@ -258,7 +255,7 @@ const save = async (): Promise<void> => {
                         class="-mx-1 flex max-h-64 flex-col gap-1.5 overflow-y-auto px-1 py-0.5"
                     >
                         <li
-                            v-for="cannedResponse in filtered"
+                            v-for="(cannedResponse, index) in filtered"
                             :key="cannedResponse.id"
                         >
                             <button
@@ -267,8 +264,8 @@ const save = async (): Promise<void> => {
                                 class="group flex w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-start transition-control hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                                 :data-testid="`${testIdPrefix}-item-${cannedResponse.id}`"
                                 @click="insert(cannedResponse)"
-                                @keydown.down="moveFocus($event, 1)"
-                                @keydown.up="moveFocus($event, -1)"
+                                @keydown.down="moveFocus($event, index, 1)"
+                                @keydown.up="moveFocus($event, index, -1)"
                             >
                                 <span class="flex min-w-0 flex-1 flex-col">
                                     <span
@@ -299,6 +296,7 @@ const save = async (): Promise<void> => {
                     {{ $t('canned_responses.create.title') }}
                 </h3>
                 <CannedResponseForm
+                    ref="createForm"
                     v-model:name="form.name"
                     v-model:content="form.content"
                     mode="create"

@@ -7,17 +7,17 @@ import PlatformLogo from '@/components/PlatformLogo.vue';
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import type { SharedData } from '@/types';
 import type { InboxMentionNetwork } from '@/types/app/inbox';
-import type { AvailablePlatform } from '@/types/app/social-account';
 
 defineProps<{
     networks: InboxMentionNetwork[];
 }>();
 
-const page = usePage();
+const page = usePage<SharedData>();
 const { canManageAccounts } = useWorkspaceAbilities();
 const { startConnect } = useNetworkConnect(
-    () => (page.props.connectablePlatforms as AvailablePlatform[]) ?? [],
+    () => page.props.connectablePlatforms ?? [],
 );
 
 const tileClass = computed((): string => {

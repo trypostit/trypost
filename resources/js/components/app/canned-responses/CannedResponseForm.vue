@@ -14,10 +14,11 @@ import {
 } from '@/lib/app/cannedResponses';
 import { characterCount } from '@/lib/app/characters';
 import { blank, filled } from '@/lib/helpers';
+import type { CannedResponseFormMode } from '@/types/app/canned-response';
 
 const props = withDefaults(
     defineProps<{
-        mode: 'create' | 'edit';
+        mode: CannedResponseFormMode;
         errors?: Partial<Record<'name' | 'content', string>>;
         processing?: boolean;
         idPrefix: string;
@@ -42,6 +43,7 @@ const emit = defineEmits<{
     cancel: [];
 }>();
 
+const nameInput = useTemplateRef<InstanceType<typeof Input>>('nameInput');
 const contentInput = useTemplateRef<HTMLTextAreaElement>('contentInput');
 
 const nameLength = computed(() => characterCount(name.value));
@@ -138,6 +140,12 @@ const submit = (): void => {
     emit('submit');
 };
 
+const focusName = (): void => {
+    (nameInput.value?.$el as HTMLInputElement | undefined)?.focus();
+};
+
+defineExpose({ focusName });
+
 const cancel = (): void => {
     emit('cancel');
 };
@@ -170,6 +178,7 @@ const insertVariable = (variable: CannedResponseVariable): void => {
                 }}</Label>
                 <Input
                     :id="`${idPrefix}-name`"
+                    ref="nameInput"
                     v-model="name"
                     :data-testid="`${idPrefix}-name`"
                     :placeholder="$t('canned_responses.form.name_placeholder')"

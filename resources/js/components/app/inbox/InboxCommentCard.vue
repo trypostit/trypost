@@ -48,6 +48,7 @@ import {
     type InboxMessage,
     type InboxReviewMessage,
     type InboxThreadConversation,
+    type ReplyTargetStep,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
 
@@ -81,7 +82,7 @@ const disconnectedChannel = computed((): InboxChannel | null => {
 
 const emit = defineEmits<{
     'select-reply-target': [message: InboxMessage];
-    'move-reply-target': [direction: -1 | 1];
+    'move-reply-target': [direction: ReplyTargetStep];
 }>();
 
 const { retry, isSending, errorFor } = useInboxReplies();
@@ -349,7 +350,7 @@ const copyLink = (): void => {
     }
 };
 
-const moveReplyTarget = (direction: -1 | 1): void => {
+const moveReplyTarget = (direction: ReplyTargetStep): void => {
     emit('move-reply-target', direction);
 };
 </script>

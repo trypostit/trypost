@@ -1,12 +1,14 @@
 import { usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
-import type { CannedResponse } from '@/lib/app/cannedResponses';
-import { blank } from '@/lib/helpers';
+import { filled } from '@/lib/helpers';
+import type { SharedData } from '@/types';
+import type { CannedResponse } from '@/types/app/canned-response';
+import type { InboxPageProps } from '@/types/app/inbox';
 
 type CreatedCannedResponse = {
     cannedResponse: CannedResponse;
-    createdOverList: CannedResponse[];
+    createdOverList: InboxPageProps['cannedResponses'];
 };
 
 /**
@@ -19,14 +21,14 @@ type CreatedCannedResponse = {
 const createdHere = ref<CreatedCannedResponse[]>([]);
 
 export const useCannedResponses = () => {
-    const page = usePage();
+    const page = usePage<SharedData & Pick<InboxPageProps, 'cannedResponses'>>();
 
     const fromPage = computed<CannedResponse[]>(() => {
-        if (blank(page.props.cannedResponses)) {
+        if (!filled(page.props.cannedResponses)) {
             return [];
         }
 
-        return page.props.cannedResponses as CannedResponse[];
+        return page.props.cannedResponses;
     });
 
     const cannedResponses = computed<CannedResponse[]>(() => {
@@ -48,7 +50,7 @@ export const useCannedResponses = () => {
         createdHere.value = [
             {
                 cannedResponse,
-                createdOverList: page.props.cannedResponses as CannedResponse[],
+                createdOverList: page.props.cannedResponses,
             },
             ...createdHere.value.filter(
                 (existing) => existing.cannedResponse.id !== cannedResponse.id,

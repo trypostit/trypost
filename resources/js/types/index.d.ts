@@ -13,6 +13,7 @@ import type { FeatureFlags } from '@/types/app/feature-flags';
 import type { InboxCounts } from '@/types/app/inbox';
 import type { AuthPlan, Features, PlanOption } from '@/types/app/plan';
 import type { PostingStreak } from '@/types/app/posting-streak';
+import type { AvailablePlatform } from '@/types/app/social-account';
 import type { WalletStatus, XPublishPrices } from '@/types/app/wallet';
 import type { ScrollChangelogEntries, SharedChangelog } from '@/types/changelog';
 
@@ -124,6 +125,7 @@ export interface SharedData {
     mcpPrompt?: { mcp_url: string } | null;
     postingStreak?: PostingStreak | null;
     inboxCounts?: InboxCounts;
+    connectablePlatforms?: AvailablePlatform[];
     changelog?: SharedChangelog | null;
     changelogEntries?: ScrollChangelogEntries;
     mediaUploadLimits?: MediaUploadLimits | null;
