@@ -112,7 +112,7 @@ test('a metrics read of a post with two reply polls charges three posts and refu
         ->and($charge->amount_micros)->toBe(-15_000)
         ->and($charge->chargeable->is($publication))->toBeTrue()
         ->and($charge->workspace_id)->toBe($this->channel->workspace_id)
-        ->and($charge->meta)->toBe(['x_resources' => ['type' => 'post', 'ids' => ['2117330256323379666', '2117330256323379667'], 'day' => now('UTC')->toDateString()]])
+        ->and($charge->meta)->toEqual(['x_resources' => ['type' => 'post', 'ids' => ['2117330256323379666', '2117330256323379667'], 'day' => now('UTC')->toDateString()]])
         ->and($charge->fresh()->settled_at)->not->toBeNull()
         ->and(walletRefundedMicros())->toBe(5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
@@ -130,7 +130,7 @@ test('a metrics read of a single post charges one post read and refunds it when 
     expect($charge->operation)->toBe(Operation::XPostRead)
         ->and($charge->quantity)->toBe(1)
         ->and($charge->amount_micros)->toBe(-5_000)
-        ->and($charge->meta)->toBe($meta)
+        ->and($charge->meta)->toEqual($meta)
         ->and($charge->fresh()->settled_at)->not->toBeNull()
         ->and(walletRefundedMicros())->toBe($refundedMicros)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);

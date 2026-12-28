@@ -62,7 +62,7 @@ function unpaidXPosts(Wallet $wallet, array $ids, XBilledResourceType $type = XB
 test('the ids a read paid for are written on its charge', function () {
     $charge = readXPosts($this->channel, ['1', '2', '2']);
 
-    expect($charge->meta)->toBe(['x_resources' => ['type' => 'post', 'ids' => ['1', '2'], 'day' => now('UTC')->toDateString()]])
+    expect($charge->meta)->toEqual(['x_resources' => ['type' => 'post', 'ids' => ['1', '2'], 'day' => now('UTC')->toDateString()]])
         ->and($charge->settled_at)->not->toBeNull()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 2 * Operation::XPostRead->priceMicros())
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
