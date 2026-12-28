@@ -442,7 +442,6 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
         try {
             return $this->chargedInboxRead(
                 $account,
-                Operation::XDirectMessageEventRead,
                 XBilledResourceType::DirectMessageEvent,
                 $maxResults,
                 fn (): Response => $this->get($account, '/dm_events', [
@@ -536,7 +535,6 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
     {
         return $this->chargedInboxRead(
             $account,
-            Operation::XPostRead,
             XBilledResourceType::Post,
             self::PAGE_SIZE,
             fn (): Response => $this->get($account, "/users/{$account->platform_user_id}/mentions", [
@@ -695,7 +693,6 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
     {
         $response = $this->chargedInboxRead(
             $account,
-            Operation::XPostRead,
             XBilledResourceType::Post,
             1,
             fn (): Response => $this->get($account, "/tweets/{$conversationId}", [

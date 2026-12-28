@@ -33,9 +33,9 @@ function xInboxReader(): object
     {
         use ChargesXInboxReads;
 
-        public function read(SocialAccount $account, Operation $operation, XBilledResourceType $type, int $quantity, string $url): Response
+        public function read(SocialAccount $account, XBilledResourceType $type, int $quantity, string $url): Response
         {
-            return $this->chargedInboxRead($account, $operation, $type, $quantity, fn (): Response => Http::get($url)->throw());
+            return $this->chargedInboxRead($account, $type, $quantity, fn (): Response => Http::get($url)->throw());
         }
     };
 }
@@ -56,7 +56,7 @@ function xInboxPosts(int $count, int $offset = 0): array
 test('a charged inbox read keeps only the charge for the resources X returned', function (): void {
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(3))]);
 
-    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl);
 
     $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XPostRead)
@@ -72,7 +72,7 @@ test('a charged inbox read keeps only the charge for the resources X returned', 
 test('a read that returns every resource held is not refunded', function (): void {
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(2))]);
 
-    xInboxReader()->read($this->channel, Operation::XDirectMessageEventRead, XBilledResourceType::DirectMessageEvent, 2, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::DirectMessageEvent, 2, $this->mentionsUrl);
 
     $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XDirectMessageEventRead)
@@ -86,7 +86,7 @@ test('a read that returns every resource held is not refunded', function (): voi
 test('an empty read costs nothing', function (): void {
     Http::fake([$this->mentionsUrl => Http::response(['meta' => ['result_count' => 0]])]);
 
-    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl);
 
     expect(walletCharges()->sole()->fresh()->settled_at)->not->toBeNull()
         ->and(walletRefundedMicros())->toBe(500_000)
@@ -99,8 +99,8 @@ test('the same resources read twice the same day are charged once', function ():
         ->push(xInboxPosts(3))
         ->push(xInboxPosts(4));
 
-    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);
-    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl);
 
     expect(walletCharges())->toHaveCount(2)
         ->and(walletCharges()->every(fn (WalletTransaction $charge): bool => filled($charge->fresh()->settled_at)))->toBeTrue()
@@ -112,9 +112,9 @@ test('the same resources read twice the same day are charged once', function ():
 test('the same resources read again the next day are charged again', function (): void {
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(2))]);
 
-    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl);
     $this->travelTo(now('UTC')->addDay());
-    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl);
 
     expect($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 4 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -123,8 +123,8 @@ test('the same resources read again the next day are charged again', function ()
 test('a resource paid for as a post is still charged as a direct message event', function (): void {
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(1))]);
 
-    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 1, $this->mentionsUrl);
-    xInboxReader()->read($this->channel, Operation::XDirectMessageEventRead, XBilledResourceType::DirectMessageEvent, 1, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::Post, 1, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::DirectMessageEvent, 1, $this->mentionsUrl);
 
     expect($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000 - 10_000)
         ->and(walletRefundedMicros())->toBe(0)
@@ -134,7 +134,7 @@ test('a resource paid for as a post is still charged as a direct message event',
 test('a read that throws is refunded in full and rethrown', function (): void {
     Http::fake([$this->mentionsUrl => Http::failedConnection()]);
 
-    expect(fn () => xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl))
+    expect(fn () => xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl))
         ->toThrow(ConnectionException::class);
 
     expect(walletCharges()->sole()->fresh()->settled_at)->not->toBeNull()
@@ -151,7 +151,7 @@ test('a read that throws keeps its own exception when the refund fails too, and 
         ->with(Mockery::any(), ChargeOutcome::Failed)
         ->andThrow(new RuntimeException('Refund failed.'));
 
-    expect(fn () => xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl))
+    expect(fn () => xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl))
         ->toThrow(ConnectionException::class);
 
     expect(walletCharges()->sole()->fresh()->settled_at)->toBeNull()
@@ -165,7 +165,7 @@ test('with the switch off nothing is sent or charged', function (): void {
     Http::fake();
     $this->channel->forceFill(['x_inbox_enabled_at' => null])->save();
 
-    expect(fn () => xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl))
+    expect(fn () => xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl))
         ->toThrow(XInboxReadSkippedException::class);
 
     Http::assertNothingSent();
@@ -178,7 +178,7 @@ test('without balance nothing is sent and the read is skipped', function (): voi
     Http::fake();
     setWalletBalanceThroughLedger($this->wallet, 4_000);
 
-    expect(fn () => xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 1, $this->mentionsUrl))
+    expect(fn () => xInboxReader()->read($this->channel, XBilledResourceType::Post, 1, $this->mentionsUrl))
         ->toThrow(XInboxReadSkippedException::class);
 
     Http::assertNothingSent();
@@ -192,7 +192,7 @@ test('with the wallet off the read is sent and nothing is charged', function ():
     $this->channel->forceFill(['x_inbox_enabled_at' => null])->save();
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(3))]);
 
-    $response = xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);
+    $response = xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl);
 
     Http::assertSentCount(1);
     expect($response->json('data'))->toHaveCount(3)
@@ -205,7 +205,7 @@ test('with the wallet off the read is sent and nothing is charged', function ():
 test('a read that returns more resources than it held claims only the ones it pays for', function (): void {
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(5))]);
 
-    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 3, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::Post, 3, $this->mentionsUrl);
 
     expect(xPaidResourceIds())->toBe(['1900001', '1900002', '1900003'])
         ->and(walletCharges()->sole()->fresh()->settled_at)->not->toBeNull()
@@ -222,7 +222,7 @@ test('a settlement that fails leaves no resource claimed, keeps the answer and q
         ->with(Mockery::any(), ChargeOutcome::Partial, 3, null, false, ['type' => 'post', 'ids' => ['1900001', '1900002', '1900003']])
         ->andThrow(new RuntimeException('Settlement failed.'));
 
-    $response = xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);
+    $response = xInboxReader()->read($this->channel, XBilledResourceType::Post, 100, $this->mentionsUrl);
 
     Queue::assertPushed(SettleWalletChargeJob::class, fn (SettleWalletChargeJob $job): bool => $job->outcome === ChargeOutcome::Partial && $job->returnedQuantity === 3);
     expect($response->json('data'))->toHaveCount(3)
@@ -242,8 +242,8 @@ test('a read sent just before midnight and settled after it is paid on the day i
         return Http::response(xInboxPosts(1));
     }]);
 
-    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 1, $this->mentionsUrl);
-    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 1, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::Post, 1, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, XBilledResourceType::Post, 1, $this->mentionsUrl);
 
     expect(xPaidResourceIds())->toBe(['1900001', '1900001'])
         ->and(walletRefundedMicros())->toBe(0)

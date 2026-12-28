@@ -44,7 +44,7 @@ trait ChargesXReads
      */
     protected function chargedPostRead(SocialAccount $account, Closure $read, int $quantity = 1, ?Model $chargeable = null): Response
     {
-        return $this->sendChargedRead($account, Operation::XPostRead, $quantity, $chargeable, $read, XReadSettlement::onResources(XBilledResourceType::Post));
+        return $this->sendChargedRead($account, XBilledResourceType::Post->readOperation(), $quantity, $chargeable, $read, XReadSettlement::onResources(XBilledResourceType::Post));
     }
 
     protected function returnedOneResource(Response $response): int
