@@ -40,6 +40,7 @@ use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Psr7\Query;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -378,10 +379,10 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsDirec
         );
 
         return new SentMessage(
-            platformMessageId: $sent['uri'],
-            platformUrl: $sent['url'],
+            platformMessageId: data_get($sent, 'uri'),
+            platformUrl: data_get($sent, 'url'),
             platformCreatedAt: CarbonImmutable::now(),
-            replyTarget: new BlueskyReplyTarget($sent['cid']),
+            replyTarget: new BlueskyReplyTarget(data_get($sent, 'cid')),
         );
     }
 
@@ -591,15 +592,25 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsDirec
      */
     private function subjects(Collection $uris): array
     {
-        $appview = rtrim((string) config('trypost.platforms.bluesky.public_appview'), '/');
+        $appview = config('trypost.platforms.bluesky.public_appview');
 
         return $uris->chunk(25)->flatMap(function (Collection $chunk) use ($appview): array {
             $response = $this->readingHttp()->get("{$appview}/xrpc/".BlueskyLexicon::GET_POSTS.'?'.self::xrpcQuery(['uris' => $chunk->values()->all()]));
 
-            return collect($response->successful() ? (array) data_get($response->json(), 'posts', []) : [])
+            return collect(self::postsOf($response))
                 ->keyBy(fn (array $post): string => (string) data_get($post, 'uri'))
                 ->all();
         })->all();
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private static function postsOf(Response $response): array
+    {
+        if (! $response->successful()) {
+            return [];
+        }
+
+        return (array) data_get($response->json(), 'posts', []);
     }
 
     /** @param array<string, array<string, mixed>> $subjects */
