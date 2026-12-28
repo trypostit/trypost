@@ -130,6 +130,6 @@ test('direct messages poll on their own interval', function () {
     config()->set('trypost.inbox.poll_minutes.messages.bluesky', 5);
     $account = SocialAccount::factory()->bluesky()->create();
 
-    expect(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage))->toBe(5)
-        ->and(SyncInboxAccount::pollMinutes($account, ConversationKind::Comment))->toBe((int) config('trypost.inbox.poll_minutes.bluesky'));
+    expect(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage, null))->toBe(5)
+        ->and(SyncInboxAccount::pollMinutes($account, ConversationKind::Comment, null))->toBe((int) config('trypost.inbox.poll_minutes.bluesky'));
 });

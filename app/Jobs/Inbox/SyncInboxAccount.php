@@ -268,7 +268,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
      * the last day, its poll only reconciles (every 6 hours by default);
      * otherwise it polls at the network's fast cadence.
      */
-    public static function pollMinutes(SocialAccount $account, ConversationKind $kind, ?InboxSyncState $state = null): int
+    public static function pollMinutes(SocialAccount $account, ConversationKind $kind, ?InboxSyncState $state): int
     {
         if ($state?->receivesWebhooks() && app(InboxDrivers::class)->forPlatform($account->platform) instanceof ReceivesInboxWebhooks) {
             return (int) config('trypost.inbox.webhook_reconcile_minutes');

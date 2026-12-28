@@ -174,8 +174,8 @@ test('meta channels without recent webhooks poll comments every 15 minutes and d
 
     $nextSync = InboxSyncState::query()->where('social_account_id', $account->id)->where('kind', ConversationKind::Comment)->sole()->next_sync_at;
 
-    expect(SyncInboxAccount::pollMinutes($account, ConversationKind::Comment))->toBe(15)
-        ->and(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage))->toBe($state === 'threads' ? 15 : 5)
+    expect(SyncInboxAccount::pollMinutes($account, ConversationKind::Comment, null))->toBe(15)
+        ->and(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage, null))->toBe($state === 'threads' ? 15 : 5)
         ->and(abs($nextSync->diffInMinutes(now()->addMinutes(15))))->toBeLessThan(2);
 })->with(['instagram', 'instagramFacebook', 'facebook', 'threads']);
 

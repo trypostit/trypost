@@ -300,7 +300,7 @@ test('a channel whose owner turned messages off is marked messages unavailable i
     $state = InboxSyncState::query()->where('social_account_id', $account->id)->sole();
     expect($state->last_error)->toBe(DeliveryError::MessagesUnavailable->value)
         ->and($state->consecutive_failures)->toBe(0)
-        ->and($state->next_sync_at->toDateTimeString())->toBe(now()->addMinutes(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage))->toDateTimeString());
+        ->and($state->next_sync_at->toDateTimeString())->toBe(now()->addMinutes(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage, null))->toDateTimeString());
     Exceptions::assertNothingReported();
 });
 

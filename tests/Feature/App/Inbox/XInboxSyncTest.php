@@ -427,7 +427,7 @@ test('a try again or a reconnect during the first direct message poll keeps the 
 
     $state = xSyncState($this->account, ConversationKind::DirectMessage);
     expect($state->cursor)->toBe('5003')
-        ->and($state->next_sync_at->equalTo(now()->addMinutes(SyncInboxAccount::pollMinutes($this->account, ConversationKind::DirectMessage))))->toBeTrue()
+        ->and($state->next_sync_at->equalTo(now()->addMinutes(SyncInboxAccount::pollMinutes($this->account, ConversationKind::DirectMessage, null))))->toBeTrue()
         ->and(InboxMessage::query()->where('social_account_id', $this->account->id)->orderBy('platform_message_id')->pluck('platform_message_id')->all())->toBe(['5001', '5002', '5003'])
         ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10])
         ->and(walletRefundedMicros())->toBe(8 * 10_000)
