@@ -63,12 +63,12 @@ function xSyncMentionsPage(array $tweets, ?string $nextToken = null): array
     ];
 }
 
-function xSyncDmEvent(string $id): array
+function xSyncDirectMessageEvent(string $id): array
 {
     return ['id' => $id, 'event_type' => 'MessageCreate', 'text' => "Hello {$id}", 'sender_id' => '9', 'dm_conversation_id' => '1-9', 'participant_ids' => ['1', '9'], 'created_at' => now()->subMinute()->toIso8601ZuluString()];
 }
 
-function xSyncDmPage(array $events, array $meta = []): array
+function xSyncDirectMessagePage(array $events, array $meta = []): array
 {
     return [
         'data' => $events,
@@ -106,8 +106,8 @@ test('a mentions poll moves its cursor to the newest post and the next poll read
 test('a direct message poll moves its cursor to the newest event', function (): void {
     InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::DirectMessage, 'cursor' => '5000']);
     Http::fake(["{$this->api}/dm_events*" => Http::sequence()
-        ->push(xSyncDmPage([xSyncDmEvent('5003')]))
-        ->push(xSyncDmPage([xSyncDmEvent('5003'), xSyncDmEvent('5002'), xSyncDmEvent('5001'), xSyncDmEvent('5000')]))]);
+        ->push(xSyncDirectMessagePage([xSyncDirectMessageEvent('5003')]))
+        ->push(xSyncDirectMessagePage([xSyncDirectMessageEvent('5003'), xSyncDirectMessageEvent('5002'), xSyncDirectMessageEvent('5001'), xSyncDirectMessageEvent('5000')]))]);
 
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::DirectMessage);
 
@@ -417,10 +417,10 @@ test('a try again or a reconnect during the first direct message poll keeps the 
         if (recordedRequests('/dm_events')->isEmpty()) {
             $makeDue($this->account);
 
-            return Http::response(xSyncDmPage([xSyncDmEvent('5003')]));
+            return Http::response(xSyncDirectMessagePage([xSyncDirectMessageEvent('5003')]));
         }
 
-        return Http::response(xSyncDmPage([xSyncDmEvent('5003'), xSyncDmEvent('5002'), xSyncDmEvent('5001')]));
+        return Http::response(xSyncDirectMessagePage([xSyncDirectMessageEvent('5003'), xSyncDirectMessageEvent('5002'), xSyncDirectMessageEvent('5001')]));
     }]);
 
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::DirectMessage);
@@ -478,8 +478,8 @@ test('a dead token on a later page stores what was read, keeps the cursor and ex
 })->with([
     'mentions' => [ConversationKind::Comment, '/users/1/mentions*', fn () => Http::sequence()->push(xSyncMentionsPage([xSyncMention('1002'), xSyncMention('1001')], 'page-2')), '900', 98 * 5_000 + 100 * 5_000, 2 * 5_000],
     'direct messages' => [ConversationKind::DirectMessage, '/dm_events*', fn () => Http::sequence()
-        ->push(xSyncDmPage([xSyncDmEvent('5002')]))
-        ->push(xSyncDmPage([xSyncDmEvent('5002'), xSyncDmEvent('5001')], ['next_token' => 'older'])), '5000', 9 * 10_000 + 100 * 10_000, 2 * 10_000],
+        ->push(xSyncDirectMessagePage([xSyncDirectMessageEvent('5002')]))
+        ->push(xSyncDirectMessagePage([xSyncDirectMessageEvent('5002'), xSyncDirectMessageEvent('5001')], ['next_token' => 'older'])), '5000', 9 * 10_000 + 100 * 10_000, 2 * 10_000],
 ]);
 
 test('a dead token on a root read stores the mentions already paid for, keeps the cursor and expires the channel', function (): void {
@@ -505,8 +505,8 @@ test('a dead token on a root read stores the mentions already paid for, keeps th
 test('direct messages refused after the first page store the messages already paid for and show messages as unavailable', function (): void {
     InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::DirectMessage, 'cursor' => '5000']);
     Http::fake(["{$this->api}/dm_events*" => Http::sequence()
-        ->push(xSyncDmPage([xSyncDmEvent('5002')]))
-        ->push(xSyncDmPage([xSyncDmEvent('5002'), xSyncDmEvent('5001')], ['next_token' => 'older']))
+        ->push(xSyncDirectMessagePage([xSyncDirectMessageEvent('5002')]))
+        ->push(xSyncDirectMessagePage([xSyncDirectMessageEvent('5002'), xSyncDirectMessageEvent('5001')], ['next_token' => 'older']))
         ->push(['title' => 'Forbidden'], 403)]);
 
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::DirectMessage);

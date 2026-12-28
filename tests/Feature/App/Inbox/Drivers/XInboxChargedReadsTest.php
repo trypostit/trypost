@@ -65,10 +65,10 @@ test('a charged inbox read keeps only the charge for the resources X returned', 
 test('a read that returns every resource held is not refunded', function (): void {
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(2))]);
 
-    xInboxReader()->read($this->channel, Operation::XDmEventRead, XBilledResourceType::DmEvent, 2, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, Operation::XDirectMessageEventRead, XBilledResourceType::DirectMessageEvent, 2, $this->mentionsUrl);
 
     $charge = walletCharges()->sole();
-    expect($charge->operation)->toBe(Operation::XDmEventRead)
+    expect($charge->operation)->toBe(Operation::XDirectMessageEventRead)
         ->and($charge->amount_micros)->toBe(-20_000)
         ->and($charge->fresh()->settled_at)->not->toBeNull()
         ->and(walletRefundedMicros())->toBe(0)
@@ -117,7 +117,7 @@ test('a resource paid for as a post is still charged as a direct message event',
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(1))]);
 
     xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 1, $this->mentionsUrl);
-    xInboxReader()->read($this->channel, Operation::XDmEventRead, XBilledResourceType::DmEvent, 1, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, Operation::XDirectMessageEventRead, XBilledResourceType::DirectMessageEvent, 1, $this->mentionsUrl);
 
     expect($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000 - 10_000)
         ->and(walletRefundedMicros())->toBe(0)

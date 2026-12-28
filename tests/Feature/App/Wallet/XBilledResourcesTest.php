@@ -34,7 +34,7 @@ test('claims only the ids not billed today', function () {
 test('keeps resource types apart', function () {
     claimXResources($this->wallet, ['1']);
 
-    expect(claimXResources($this->wallet, ['1'], XBilledResourceType::DmEvent))->toBe(['1']);
+    expect(claimXResources($this->wallet, ['1'], XBilledResourceType::DirectMessageEvent))->toBe(['1']);
 });
 
 test('bills again on the next UTC day', function () {

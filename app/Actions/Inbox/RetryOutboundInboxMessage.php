@@ -52,7 +52,7 @@ class RetryOutboundInboxMessage
     {
         return match (OutboundMessageKind::in($message->conversation)) {
             OutboundMessageKind::Reply => XPublishCost::segmentOperation($message->body),
-            OutboundMessageKind::DirectMessage => Operation::XDmCreate,
+            OutboundMessageKind::DirectMessage => Operation::XDirectMessageCreate,
         };
     }
 

@@ -283,7 +283,7 @@ test('a direct message is charged 0.015', function (): void {
     $charge = walletCharges()->sole();
     expect($message->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($message->platform_message_id)->toBe('801')
-        ->and($charge->operation)->toBe(Operation::XDmCreate)
+        ->and($charge->operation)->toBe(Operation::XDirectMessageCreate)
         ->and($charge->amount_micros)->toBe(-15_000)
         ->and($charge->settled_at)->not->toBeNull()
         ->and(walletRefunds())->toBeEmpty()
@@ -299,7 +299,7 @@ test('a direct message with a link is checked and charged as a direct message', 
     SendInboxDirectMessage::execute($this->directMessages, $this->user, 'See https://trypost.it');
 
     $charge = walletCharges()->sole();
-    expect($charge->operation)->toBe(Operation::XDmCreate)
+    expect($charge->operation)->toBe(Operation::XDirectMessageCreate)
         ->and($charge->amount_micros)->toBe(-15_000)
         ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(100_000 - 15_000)
@@ -313,7 +313,7 @@ test('an unanswered direct message keeps its charge', function (): void {
 
     $charge = walletCharges()->sole();
     expect($message->delivery_error)->toBe(DeliveryError::Unconfirmed)
-        ->and($charge->operation)->toBe(Operation::XDmCreate)
+        ->and($charge->operation)->toBe(Operation::XDirectMessageCreate)
         ->and($charge->unconfirmed_at)->not->toBeNull()
         ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
@@ -329,7 +329,7 @@ test('a direct message X answers with a server error or a timeout status keeps i
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->delivery_error)->toBe(DeliveryError::Unconfirmed)
         ->and($message->canRetry())->toBeFalse()
-        ->and($charge->operation)->toBe(Operation::XDmCreate)
+        ->and($charge->operation)->toBe(Operation::XDirectMessageCreate)
         ->and($charge->unconfirmed_at)->not->toBeNull()
         ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
@@ -344,7 +344,7 @@ test('a direct message that times out keeps its charge and cannot be retried for
     $charge = walletCharges()->sole();
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->delivery_error)->toBe(DeliveryError::Unconfirmed)
-        ->and($charge->operation)->toBe(Operation::XDmCreate)
+        ->and($charge->operation)->toBe(Operation::XDirectMessageCreate)
         ->and($charge->unconfirmed_at)->not->toBeNull()
         ->and($charge->settled_at)->toBeNull()
         ->and(walletRefunds())->toBeEmpty()
@@ -524,7 +524,7 @@ test('a refused direct message is refunded and can be retried', function (): voi
     $charge = walletCharges()->sole();
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->delivery_error)->toBe(DeliveryError::Failed)
-        ->and($charge->operation)->toBe(Operation::XDmCreate)
+        ->and($charge->operation)->toBe(Operation::XDirectMessageCreate)
         ->and($charge->settled_at)->not->toBeNull()
         ->and(walletRefunds()->sole()->refunded_transaction_id)->toBe($charge->id)
         ->and(walletRefunds()->sole()->amount_micros)->toBe(15_000)
@@ -555,7 +555,7 @@ test('a direct message that never reached X is refunded and its retry pays a sec
     $charges = walletCharges();
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($charges)->toHaveCount(2)
-        ->and($charges->pluck('operation')->unique()->all())->toBe([Operation::XDmCreate])
+        ->and($charges->pluck('operation')->unique()->all())->toBe([Operation::XDirectMessageCreate])
         ->and($charges->last()->attempt)->toBe(2)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -637,7 +637,7 @@ test('a failed direct message with a link is retried at the direct message price
     RetryOutboundInboxMessage::execute($message, $this->user);
 
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
-        ->and(walletCharges()->pluck('operation')->unique()->all())->toBe([Operation::XDmCreate])
+        ->and(walletCharges()->pluck('operation')->unique()->all())->toBe([Operation::XDirectMessageCreate])
         ->and(walletCharges()->last()->amount_micros)->toBe(-15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(0)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);

@@ -38,7 +38,7 @@ beforeEach(function (): void {
     $this->since = now()->subDays(30)->toImmutable();
 });
 
-function xDmEvent(string $id, array $overrides = []): array
+function xDirectMessageEvent(string $id, array $overrides = []): array
 {
     return [
         'id' => $id,
@@ -52,7 +52,7 @@ function xDmEvent(string $id, array $overrides = []): array
     ];
 }
 
-function xDmPage(array $events, array $meta = []): array
+function xDirectMessagePage(array $events, array $meta = []): array
 {
     return [
         'data' => $events,
@@ -64,13 +64,13 @@ function xDmPage(array $events, array $meta = []): array
     ];
 }
 
-function xDmUrl(): string
+function xDirectMessagesUrl(): string
 {
     return config('trypost.platforms.x.api').'/dm_events*';
 }
 
 test('no new message costs one probe the first time and nothing on the next poll the same day', function (): void {
-    Http::fake([xDmUrl() => Http::response(xDmPage([xDmEvent('5000')]))]);
+    Http::fake([xDirectMessagesUrl() => Http::response(xDirectMessagePage([xDirectMessageEvent('5000')]))]);
 
     $first = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
     $second = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, $first->cursor, $this->since);
@@ -82,7 +82,7 @@ test('no new message costs one probe the first time and nothing on the next poll
         ->and(recordedRequests('/dm_events')->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 1])
         ->and(recordedRequests('/dm_events')->first()['event_types'])->toBe('MessageCreate')
         ->and(recordedRequests('/dm_events')->first()['dm_event.fields'])->toBe('created_at,dm_conversation_id,sender_id,participant_ids,attachments,text')
-        ->and(walletCharges()->pluck('operation')->unique()->all())->toBe([Operation::XDmEventRead])
+        ->and(walletCharges()->pluck('operation')->unique()->all())->toBe([Operation::XDirectMessageEventRead])
         ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 1])
         ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
@@ -90,9 +90,9 @@ test('no new message costs one probe the first time and nothing on the next poll
 });
 
 test('new messages are read back to the cursor and charged once each', function (): void {
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5003')]))
-        ->push(xDmPage([xDmEvent('5003'), xDmEvent('5002'), xDmEvent('5001'), xDmEvent('5000')], ['next_token' => 'older']))]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5003')]))
+        ->push(xDirectMessagePage([xDirectMessageEvent('5003'), xDirectMessageEvent('5002'), xDirectMessageEvent('5001'), xDirectMessageEvent('5000')], ['next_token' => 'older']))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
     $message = $result->messages[0];
@@ -118,14 +118,14 @@ test('new messages are read back to the cursor and charged once each', function 
 
 test('a stored cursor after a long gap stops at the backfill window and leaves older messages out', function (): void {
     $this->account->forceFill(['x_inbox_enabled_at' => now()->subMonths(3)])->save();
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5003')]))
-        ->push(xDmPage([
-            xDmEvent('5003'),
-            xDmEvent('5002', ['created_at' => $this->since->subMinute()->toIso8601ZuluString()]),
-            xDmEvent('5001', ['created_at' => $this->since->subDay()->toIso8601ZuluString()]),
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5003')]))
+        ->push(xDirectMessagePage([
+            xDirectMessageEvent('5003'),
+            xDirectMessageEvent('5002', ['created_at' => $this->since->subMinute()->toIso8601ZuluString()]),
+            xDirectMessageEvent('5001', ['created_at' => $this->since->subDay()->toIso8601ZuluString()]),
         ], ['next_token' => 'older']))
-        ->push(xDmPage([xDmEvent('5000', ['created_at' => $this->since->subDays(2)->toIso8601ZuluString()])]))]);
+        ->push(xDirectMessagePage([xDirectMessageEvent('5000', ['created_at' => $this->since->subDays(2)->toIso8601ZuluString()])]))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '4000', $this->since);
 
@@ -139,9 +139,9 @@ test('a stored cursor after a long gap stops at the backfill window and leaves o
 
 test('a probe after a long gap whose newest message predates the backfill window reads nothing more and moves the cursor to it', function (): void {
     $this->account->forceFill(['x_inbox_enabled_at' => now()->subMonths(3)])->save();
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5003', ['created_at' => $this->since->subDay()->toIso8601ZuluString()])]))
-        ->push(xDmPage([xDmEvent('5003'), xDmEvent('5002')]))]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5003', ['created_at' => $this->since->subDay()->toIso8601ZuluString()])]))
+        ->push(xDirectMessagePage([xDirectMessageEvent('5003'), xDirectMessageEvent('5002')]))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '4000', $this->since);
 
@@ -154,12 +154,12 @@ test('a probe after a long gap whose newest message predates the backfill window
 });
 
 test('the first read stops at the moment the inbox was turned on', function (): void {
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5003')]))
-        ->push(xDmPage([
-            xDmEvent('5003'),
-            xDmEvent('5002', ['created_at' => $this->enabledAt->addMinute()->toIso8601ZuluString()]),
-            xDmEvent('5001', ['created_at' => $this->enabledAt->subMinutes(10)->toIso8601ZuluString()]),
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5003')]))
+        ->push(xDirectMessagePage([
+            xDirectMessageEvent('5003'),
+            xDirectMessageEvent('5002', ['created_at' => $this->enabledAt->addMinute()->toIso8601ZuluString()]),
+            xDirectMessageEvent('5001', ['created_at' => $this->enabledAt->subMinutes(10)->toIso8601ZuluString()]),
         ], ['next_token' => 'older']))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, null, $this->since);
@@ -174,10 +174,10 @@ test('the first read stops at the moment the inbox was turned on', function (): 
 });
 
 test('a first read whose newest message predates turning the inbox on reads nothing more', function (): void {
-    $old = fn (string $id): array => xDmEvent($id, ['created_at' => $this->enabledAt->subMinutes(10)->toIso8601ZuluString()]);
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([$old('5100')]))
-        ->push(xDmPage(collect(range(5100, 5001))->map(fn (int $id): array => $old((string) $id))->all(), ['next_token' => 'older']))]);
+    $old = fn (string $id): array => xDirectMessageEvent($id, ['created_at' => $this->enabledAt->subMinutes(10)->toIso8601ZuluString()]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([$old('5100')]))
+        ->push(xDirectMessagePage(collect(range(5100, 5001))->map(fn (int $id): array => $old((string) $id))->all(), ['next_token' => 'older']))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, null, $this->since);
 
@@ -191,9 +191,9 @@ test('a first read whose newest message predates turning the inbox on reads noth
 });
 
 test('one new message among old ones costs the probe and a small page', function (): void {
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5003')]))
-        ->push(xDmPage([xDmEvent('5003'), ...collect(range(5000, 4992))->map(fn (int $id): array => xDmEvent((string) $id))->all()], ['next_token' => 'older']))]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5003')]))
+        ->push(xDirectMessagePage([xDirectMessageEvent('5003'), ...collect(range(5000, 4992))->map(fn (int $id): array => xDirectMessageEvent((string) $id))->all()], ['next_token' => 'older']))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
 
@@ -208,10 +208,10 @@ test('one new message among old ones costs the probe and a small page', function
 });
 
 test('a small page of only new messages goes on with full pages', function (): void {
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5020')]))
-        ->push(xDmPage(collect(range(5020, 5011))->map(fn (int $id): array => xDmEvent((string) $id))->all(), ['next_token' => 'older']))
-        ->push(xDmPage(collect(range(5010, 5000))->map(fn (int $id): array => xDmEvent((string) $id))->all(), ['next_token' => 'oldest']))]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5020')]))
+        ->push(xDirectMessagePage(collect(range(5020, 5011))->map(fn (int $id): array => xDirectMessageEvent((string) $id))->all(), ['next_token' => 'older']))
+        ->push(xDirectMessagePage(collect(range(5010, 5000))->map(fn (int $id): array => xDirectMessageEvent((string) $id))->all(), ['next_token' => 'oldest']))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
 
@@ -227,9 +227,9 @@ test('a small page of only new messages goes on with full pages', function (): v
 });
 
 test('the channel\'s own messages are outbound', function (): void {
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5001', ['sender_id' => '1'])]))
-        ->push(xDmPage([xDmEvent('5001', ['sender_id' => '1']), xDmEvent('5000')]))]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5001', ['sender_id' => '1'])]))
+        ->push(xDirectMessagePage([xDirectMessageEvent('5001', ['sender_id' => '1']), xDirectMessageEvent('5000')]))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
     $message = $result->messages[0];
@@ -245,9 +245,9 @@ test('the channel\'s own messages are outbound', function (): void {
 
 test('group conversations are left out', function (): void {
     $group = ['dm_conversation_id' => '1580000000000000000', 'participant_ids' => ['1', '9', '8']];
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5002', $group)]))
-        ->push(xDmPage([xDmEvent('5002', $group), xDmEvent('5001'), xDmEvent('5000')]))]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5002', $group)]))
+        ->push(xDirectMessagePage([xDirectMessageEvent('5002', $group), xDirectMessageEvent('5001'), xDirectMessageEvent('5000')]))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
 
@@ -258,11 +258,11 @@ test('group conversations are left out', function (): void {
 });
 
 test('a group conversation is left out when x lists no participants', function (): void {
-    $group = xDmEvent('5002', ['dm_conversation_id' => '1580000000000000000']);
+    $group = xDirectMessageEvent('5002', ['dm_conversation_id' => '1580000000000000000']);
     unset($group['participant_ids']);
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([$group]))
-        ->push(xDmPage([$group, xDmEvent('5001'), xDmEvent('5000')]))]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([$group]))
+        ->push(xDirectMessagePage([$group, xDirectMessageEvent('5001'), xDirectMessageEvent('5000')]))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
 
@@ -279,8 +279,8 @@ test('a 429 is refunded and retried at the reset time', function (): void {
     Sleep::fake();
     $resetAt = now()->addMinutes(12)->startOfSecond();
     $limited = ['x-rate-limit-reset' => (string) $resetAt->getTimestamp()];
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5003')]))
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5003')]))
         ->push(['title' => 'Too Many Requests'], 429, $limited)
         ->push(['title' => 'Too Many Requests'], 429, $limited)
         ->push(['title' => 'Too Many Requests'], 429, $limited)]);
@@ -325,9 +325,9 @@ test('direct messages on x take 10,000 characters and have no reply window', fun
 test('a balance that runs out after the first page keeps the messages already paid for and the cursor where it was', function (): void {
     $this->freezeTime();
     setWalletBalanceThroughLedger($this->wallet, 200_000);
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5020')]))
-        ->push(xDmPage(collect(range(5020, 5011))->map(fn (int $id): array => xDmEvent((string) $id))->all(), ['next_token' => 'older']))]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5020')]))
+        ->push(xDirectMessagePage(collect(range(5020, 5011))->map(fn (int $id): array => xDirectMessageEvent((string) $id))->all(), ['next_token' => 'older']))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
 
@@ -346,9 +346,9 @@ test('a rate limit after the first page keeps the messages already paid for', fu
     Sleep::fake();
     $resetAt = now()->addMinutes(12)->startOfSecond();
     $limited = ['x-rate-limit-reset' => (string) $resetAt->getTimestamp()];
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([xDmEvent('5020')]))
-        ->push(xDmPage(collect(range(5020, 5011))->map(fn (int $id): array => xDmEvent((string) $id))->all(), ['next_token' => 'older']))
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5020')]))
+        ->push(xDirectMessagePage(collect(range(5020, 5011))->map(fn (int $id): array => xDirectMessageEvent((string) $id))->all(), ['next_token' => 'older']))
         ->push(['title' => 'Too Many Requests'], 429, $limited)
         ->push(['title' => 'Too Many Requests'], 429, $limited)
         ->push(['title' => 'Too Many Requests'], 429, $limited)]);
@@ -364,7 +364,7 @@ test('a rate limit after the first page keeps the messages already paid for', fu
 });
 
 test('the cursor never moves back when the newest message is older than it', function (): void {
-    Http::fake([xDmUrl() => Http::response(xDmPage([xDmEvent('5003')]))]);
+    Http::fake([xDirectMessagesUrl() => Http::response(xDirectMessagePage([xDirectMessageEvent('5003')]))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5005', $this->since);
 
@@ -377,7 +377,7 @@ test('the cursor never moves back when the newest message is older than it', fun
 });
 
 test('x refusing direct messages for good says messages are unavailable and refunds the read', function (): void {
-    Http::fake([xDmUrl() => Http::response(['title' => 'Forbidden', 'detail' => 'You are not permitted to use this endpoint.'], 403)]);
+    Http::fake([xDirectMessagesUrl() => Http::response(['title' => 'Forbidden', 'detail' => 'You are not permitted to use this endpoint.'], 403)]);
 
     expect(fn () => app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since))
         ->toThrow(DirectMessagesUnavailableException::class);
@@ -389,13 +389,13 @@ test('x refusing direct messages for good says messages are unavailable and refu
 });
 
 test('a direct message read stops after the newest event and eight pages, each charged on its own', function (): void {
-    $page = fn (int $from, int $count, ?string $next): array => xDmPage(
-        collect(range($from, $from - $count + 1))->map(fn (int $id): array => xDmEvent((string) $id))->all(),
+    $page = fn (int $from, int $count, ?string $next): array => xDirectMessagePage(
+        collect(range($from, $from - $count + 1))->map(fn (int $id): array => xDirectMessageEvent((string) $id))->all(),
         filled($next) ? ['next_token' => $next] : [],
     );
-    $sequence = Http::sequence()->push(xDmPage([xDmEvent('9000')]))->push($page(9000, 10, 'p1'));
+    $sequence = Http::sequence()->push(xDirectMessagePage([xDirectMessageEvent('9000')]))->push($page(9000, 10, 'p1'));
     collect(range(1, 8))->each(fn (int $index) => $sequence->push($page(8990 - ($index - 1) * 100, 100, "p{$index}1")));
-    Http::fake([xDmUrl() => $sequence]);
+    Http::fake([xDirectMessagesUrl() => $sequence]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '1000', $this->since);
 
@@ -408,16 +408,16 @@ test('a direct message read stops after the newest event and eight pages, each c
 });
 
 test('direct message media shows the photo url or the video preview, and media with neither is left out', function (): void {
-    $event = xDmEvent('5001', ['attachments' => ['media_keys' => ['3_photo', '7_video', '3_empty']]]);
-    $page = [...xDmPage([$event]), 'includes' => [
-        'users' => xDmPage([])['includes']['users'],
+    $event = xDirectMessageEvent('5001', ['attachments' => ['media_keys' => ['3_photo', '7_video', '3_empty']]]);
+    $page = [...xDirectMessagePage([$event]), 'includes' => [
+        'users' => xDirectMessagePage([])['includes']['users'],
         'media' => [
             ['media_key' => '3_photo', 'type' => 'photo', 'url' => 'https://pbs.example/photo.jpg'],
             ['media_key' => '7_video', 'type' => 'video', 'preview_image_url' => 'https://pbs.example/video.jpg'],
             ['media_key' => '3_empty', 'type' => 'video'],
         ],
     ]];
-    Http::fake([xDmUrl() => Http::sequence()->push(xDmPage([$event]))->push($page)]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()->push(xDirectMessagePage([$event]))->push($page)]);
 
     $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since)->messages[0];
 
@@ -428,9 +428,9 @@ test('direct message media shows the photo url or the video preview, and media w
 });
 
 test('a later page that fails keeps the messages already paid for, refunds the failed page and hands the failure back', function (Closure $fail, string $failure): void {
-    Http::fake([xDmUrl() => $fail(Http::sequence()
-        ->push(xDmPage([xDmEvent('5020')]))
-        ->push(xDmPage(collect(range(5020, 5011))->map(fn (int $id): array => xDmEvent((string) $id))->all(), ['next_token' => 'older'])))]);
+    Http::fake([xDirectMessagesUrl() => $fail(Http::sequence()
+        ->push(xDirectMessagePage([xDirectMessageEvent('5020')]))
+        ->push(xDirectMessagePage(collect(range(5020, 5011))->map(fn (int $id): array => xDirectMessageEvent((string) $id))->all(), ['next_token' => 'older'])))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
 
@@ -452,11 +452,11 @@ test('a later page that fails keeps the messages already paid for, refunds the f
 ]);
 
 test('a one to one event without participants takes the participant from the conversation id', function (): void {
-    $event = xDmEvent('5001', ['participant_ids' => null, 'sender_id' => '1']);
+    $event = xDirectMessageEvent('5001', ['participant_ids' => null, 'sender_id' => '1']);
     unset($event['participant_ids']);
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([$event]))
-        ->push(xDmPage([$event]))]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([$event]))
+        ->push(xDirectMessagePage([$event]))]);
 
     $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since)->messages[0];
 
@@ -467,10 +467,10 @@ test('a one to one event without participants takes the participant from the con
 });
 
 test('a two person conversation that does not include the channel is left out', function (): void {
-    $events = [xDmEvent('5002', ['dm_conversation_id' => '8-9', 'participant_ids' => ['8', '9']]), xDmEvent('5001')];
-    Http::fake([xDmUrl() => Http::sequence()
-        ->push(xDmPage([$events[0]]))
-        ->push(xDmPage($events))]);
+    $events = [xDirectMessageEvent('5002', ['dm_conversation_id' => '8-9', 'participant_ids' => ['8', '9']]), xDirectMessageEvent('5001')];
+    Http::fake([xDirectMessagesUrl() => Http::sequence()
+        ->push(xDirectMessagePage([$events[0]]))
+        ->push(xDirectMessagePage($events))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
 
@@ -482,7 +482,7 @@ test('a two person conversation that does not include the channel is left out', 
 test('a paid probe whose first page the balance cannot cover reads nothing more and keeps the cursor', function (): void {
     $this->freezeTime();
     setWalletBalanceThroughLedger($this->wallet, 50_000);
-    Http::fake([xDmUrl() => Http::sequence()->push(xDmPage([xDmEvent('5003')]))]);
+    Http::fake([xDirectMessagesUrl() => Http::sequence()->push(xDirectMessagePage([xDirectMessageEvent('5003')]))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
 
@@ -500,13 +500,13 @@ test('a paid probe whose first page is stopped by the switch or a limit reads no
     $this->freezeTime();
     $account = $this->account;
     $requests = 0;
-    Http::fake([xDmUrl() => function () use ($account, $afterProbe, $firstPage, &$requests) {
+    Http::fake([xDirectMessagesUrl() => function () use ($account, $afterProbe, $firstPage, &$requests) {
         $requests++;
 
         if ($requests === 1) {
             $afterProbe($account);
 
-            return Http::response(xDmPage([xDmEvent('5003')]));
+            return Http::response(xDirectMessagePage([xDirectMessageEvent('5003')]));
         }
 
         return $firstPage();
@@ -523,6 +523,6 @@ test('a paid probe whose first page is stopped by the switch or a limit reads no
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 })->with([
-    'the inbox turned off' => [fn (SocialAccount $account) => $account->forceFill(['x_inbox_enabled_at' => null])->save(), fn () => Http::response(xDmPage([xDmEvent('5003')])), false],
+    'the inbox turned off' => [fn (SocialAccount $account) => $account->forceFill(['x_inbox_enabled_at' => null])->save(), fn () => Http::response(xDirectMessagePage([xDirectMessageEvent('5003')])), false],
     'a rate limit' => [fn () => null, fn () => Http::response(['title' => 'Too Many Requests'], 429, ['x-rate-limit-reset' => (string) now()->addMinutes(15)->getTimestamp()]), true],
 ]);

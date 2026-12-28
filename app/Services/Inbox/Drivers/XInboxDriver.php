@@ -91,7 +91,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
     {
         return match ($kind) {
             ConversationKind::Comment, ConversationKind::Mention => Operation::XPostRead,
-            ConversationKind::DirectMessage => Operation::XDmEventRead,
+            ConversationKind::DirectMessage => Operation::XDirectMessageEventRead,
         };
     }
 
@@ -183,9 +183,9 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
 
         $id = $this->chargedInboxWrite(
             $account,
-            Operation::XDmCreate,
+            Operation::XDirectMessageCreate,
             $conversation,
-            "x-inbox-dm:{$conversation->id}:{$hash}",
+            "x-inbox-direct-message:{$conversation->id}:{$hash}",
             fn (): Response => $this->post($account, "/dm_conversations/with/{$participantId}/messages", ['text' => $text]),
             fn (Response $response): ?string => XResponseIds::at($response, 'data.dm_event_id'),
             $markAttempted,
@@ -443,8 +443,8 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
         try {
             return $this->chargedInboxRead(
                 $account,
-                Operation::XDmEventRead,
-                XBilledResourceType::DmEvent,
+                Operation::XDirectMessageEventRead,
+                XBilledResourceType::DirectMessageEvent,
                 $maxResults,
                 fn (): Response => $this->get($account, '/dm_events', [
                     'max_results' => $maxResults,

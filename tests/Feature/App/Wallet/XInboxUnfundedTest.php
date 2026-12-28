@@ -45,7 +45,7 @@ test('the settings tell the owner when the balance does not cover one inbox read
 test('with only direct messages on, the notice follows the newest event and the small first page a poll reads', function () {
     enableInboxOnlyFor(Platform::X, InboxTab::Messages);
     $this->channel->forceFill(['scopes' => SocialAccount::factory()->x()->withDirectMessageScopes()->make()->scopes])->save();
-    $neededMicros = Operation::XDmEventRead->costMicros(1 + 10);
+    $neededMicros = Operation::XDirectMessageEventRead->costMicros(1 + 10);
     setWalletBalanceThroughLedger($this->account->wallet, $neededMicros - 1);
 
     $this->actingAs($this->owner)

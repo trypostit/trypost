@@ -100,6 +100,6 @@ test('the inbox prices an X reply as the server charges it', function () {
 
 test('the inbox reads the X direct message price the server charges', function () {
     expect(XPublishPricesResource::make(null)->resolve()['direct_message_create_micros'])
-        ->toBe(Operation::XDmCreate->priceMicros())
+        ->toBe(Operation::XDirectMessageCreate->priceMicros())
         ->toBe(15_000);
 });

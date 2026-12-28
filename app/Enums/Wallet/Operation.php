@@ -12,8 +12,8 @@ enum Operation: string
     case XPostRead = 'x.post.read';
     case XUserRead = 'x.user.read';
     case XMediaMetadataCreate = 'x.media_metadata.create';
-    case XDmEventRead = 'x.dm_event.read';
-    case XDmCreate = 'x.dm.create';
+    case XDirectMessageEventRead = 'x.dm_event.read';
+    case XDirectMessageCreate = 'x.dm.create';
 
     public function priceMicros(): int
     {
@@ -23,8 +23,8 @@ enum Operation: string
             self::XPostRead => 5_000,
             self::XUserRead => 10_000,
             self::XMediaMetadataCreate => 5_000,
-            self::XDmEventRead => 10_000,
-            self::XDmCreate => 15_000,
+            self::XDirectMessageEventRead => 10_000,
+            self::XDirectMessageCreate => 15_000,
         };
     }
 
@@ -39,10 +39,10 @@ enum Operation: string
             self::XPostCreate,
             self::XPostCreateWithLink,
             self::XMediaMetadataCreate,
-            self::XDmCreate => true,
+            self::XDirectMessageCreate => true,
             self::XPostRead,
             self::XUserRead,
-            self::XDmEventRead => false,
+            self::XDirectMessageEventRead => false,
         };
     }
 
@@ -54,8 +54,8 @@ enum Operation: string
             self::XPostRead,
             self::XUserRead,
             self::XMediaMetadataCreate,
-            self::XDmEventRead,
-            self::XDmCreate => false,
+            self::XDirectMessageEventRead,
+            self::XDirectMessageCreate => false,
         };
     }
 

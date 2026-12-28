@@ -731,7 +731,7 @@ test('inbox writes the queue never settled are settled as paid, never refunded',
     $account = $this->channel->workspace->account;
     $this->travelTo($this->now->subMinutes(70));
     $reply = app(ChargeWallet::class)->execute($account, Operation::XPostCreate, 1, $message, $this->channel->workspace, idempotencyKey: "x-inbox-reply:{$message->id}:hash");
-    $directMessage = app(ChargeWallet::class)->execute($account, Operation::XDmCreate, 1, $conversation, $this->channel->workspace, idempotencyKey: "x-inbox-dm:{$conversation->id}:hash");
+    $directMessage = app(ChargeWallet::class)->execute($account, Operation::XDirectMessageCreate, 1, $conversation, $this->channel->workspace, idempotencyKey: "x-inbox-direct-message:{$conversation->id}:hash");
 
     expect(reconcileNow())->toBe(['settled' => 2, 'refunded' => 0, 'charged' => 0])
         ->and($reply->fresh()->settled_at)->not->toBeNull()
@@ -751,9 +751,9 @@ test('inbox writes left unanswered stay paid and inbox reads left unsettled are 
     $account = $this->channel->workspace->account;
     $this->travelTo($this->now->subMinutes(70));
     $reply = app(ChargeWallet::class)->execute($account, Operation::XPostCreate, 1, $message, $this->channel->workspace, idempotencyKey: "x-inbox-reply:{$message->id}:hash");
-    $directMessage = app(ChargeWallet::class)->execute($account, Operation::XDmCreate, 1, $conversation, $this->channel->workspace, idempotencyKey: "x-inbox-dm:{$conversation->id}:hash");
+    $directMessage = app(ChargeWallet::class)->execute($account, Operation::XDirectMessageCreate, 1, $conversation, $this->channel->workspace, idempotencyKey: "x-inbox-direct-message:{$conversation->id}:hash");
     $mentionsRead = app(ChargeWallet::class)->execute($account, Operation::XPostRead, 100, $this->channel, $this->channel->workspace);
-    $eventsRead = app(ChargeWallet::class)->execute($account, Operation::XDmEventRead, 10, $this->channel, $this->channel->workspace);
+    $eventsRead = app(ChargeWallet::class)->execute($account, Operation::XDirectMessageEventRead, 10, $this->channel, $this->channel->workspace);
     SettleWalletCharge::dispatchSync($reply, ChargeOutcome::Unconfirmed);
     SettleWalletCharge::dispatchSync($directMessage, ChargeOutcome::Unconfirmed);
 

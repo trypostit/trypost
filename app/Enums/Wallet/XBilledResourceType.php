@@ -7,5 +7,5 @@ namespace App\Enums\Wallet;
 enum XBilledResourceType: string
 {
     case Post = 'post';
-    case DmEvent = 'dm_event';
+    case DirectMessageEvent = 'dm_event';
 }

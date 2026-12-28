@@ -44,7 +44,7 @@ class SendInboxDirectMessage
             throw ValidationException::withMessages(['text' => self::tooLongMessage($limit, $account)]);
         }
 
-        AssertXInboxWrite::execute($account, Operation::XDmCreate, 'text');
+        AssertXInboxWrite::execute($account, Operation::XDirectMessageCreate, 'text');
 
         return QueueOutboundInboxMessage::directMessage($conversation, $user, $text);
     }

@@ -19,7 +19,7 @@ class XPublishPricesResource extends JsonResource
             'post_create_micros' => Operation::XPostCreate->priceMicros(),
             'post_create_with_link_micros' => Operation::XPostCreateWithLink->priceMicros(),
             'media_metadata_create_micros' => Operation::XMediaMetadataCreate->priceMicros(),
-            'direct_message_create_micros' => Operation::XDmCreate->priceMicros(),
+            'direct_message_create_micros' => Operation::XDirectMessageCreate->priceMicros(),
         ];
     }
 }
