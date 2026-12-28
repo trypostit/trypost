@@ -45,6 +45,8 @@ const props = defineProps<{
     canRetry: boolean;
     retrying: boolean;
     retryError?: string;
+    startsRun: boolean;
+    endsRun: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -190,6 +192,9 @@ const sharedPostLabelKey = computed((): string => {
 
     return 'inbox.direct_messages.content.shared_post';
 });
+const storyLabelKey = computed(
+    (): string => `inbox.direct_messages.content.${story.value?.type}`,
+);
 const storyTestId = computed(
     (): string => `inbox-direct-message-${story.value?.type.replace('_', '-')}`,
 );
@@ -221,10 +226,68 @@ const sentByName = computed((): string | null => {
 
     return props.message.sent_by?.name ?? null;
 });
-const rowClass = computed(() => ({
+const rowSpacingClass = computed((): string => {
+    if (props.startsRun) {
+        return 'mt-3';
+    }
+
+    return 'mt-0.5';
+});
+const bubbleRowClass = computed(() => ({
     'flex-row-reverse': isOutbound.value,
     'opacity-60': isSending.value,
 }));
+const metaClass = computed((): string => {
+    if (isOutbound.value) {
+        return 'items-end';
+    }
+
+    return 'items-start ps-10';
+});
+const showsAvatar = computed((): boolean => {
+    if (isOutbound.value) {
+        return false;
+    }
+
+    return props.endsRun;
+});
+const showsMeta = computed((): boolean => {
+    if (isSending.value || isFailed.value) {
+        return true;
+    }
+
+    return props.endsRun;
+});
+const showsStoryLine = computed((): boolean => {
+    if (isRemoved.value) {
+        return false;
+    }
+
+    return filled(story.value);
+});
+const showsBubble = computed((): boolean => {
+    if (isRemoved.value || isUnavailable.value) {
+        return true;
+    }
+
+    if (filled(sharedPost.value)) {
+        return true;
+    }
+
+    if (filled(attachment.value)) {
+        return true;
+    }
+
+    if (hasBody.value) {
+        return true;
+    }
+
+    if (showsMediaPending.value) {
+        return true;
+    }
+
+    return hasVisuals.value;
+});
 const columnClass = computed((): string => {
     if (isOutbound.value) {
         return 'items-end';
@@ -285,7 +348,7 @@ const bubbleClass = computed(() => {
     }
 
     if (isUnavailable.value) {
-        return 'bg-secondary px-3 py-2 text-foreground';
+        return 'border border-dashed border-border-strong px-3 py-2 text-muted-foreground';
     }
 
     if (isOutbound.value) {
@@ -325,208 +388,217 @@ const retryMessage = (): void => {
 
 <template>
     <div
-        class="flex min-w-0 gap-2"
-        :class="rowClass"
+        class="flex min-w-0 flex-col"
+        :class="rowSpacingClass"
         data-testid="inbox-direct-message-message"
         :data-direction="message.direction"
         :data-status="message.delivery_status"
         :data-message-id="message.id"
     >
-        <ChannelAvatar
-            v-if="!isOutbound"
-            :platform="platformValue"
-            :name="participantName"
-            :src="avatarSrc(message.author.avatar_url)"
-            :size="32"
-            :badge="false"
-            :reserve-space="false"
-            ring="card"
-            class="shrink-0 self-end"
-        />
-        <div
-            class="flex max-w-[70%] min-w-0 flex-col gap-1 max-md:max-w-[80%]"
-            :class="columnClass"
-        >
+        <div class="flex min-w-0 items-end gap-2" :class="bubbleRowClass">
+            <ChannelAvatar
+                v-if="showsAvatar"
+                :platform="platformValue"
+                :name="participantName"
+                :src="avatarSrc(message.author.avatar_url)"
+                :size="32"
+                :badge="false"
+                :reserve-space="false"
+                ring="card"
+                class="shrink-0"
+                data-testid="inbox-direct-message-avatar"
+            />
+            <span
+                v-else-if="!isOutbound"
+                class="size-8 shrink-0"
+                aria-hidden="true"
+            />
             <div
-                class="min-w-0 rounded-lg text-sm wrap-anywhere whitespace-pre-line max-md:text-base max-md:leading-6"
-                :class="bubbleClass"
-                data-testid="inbox-direct-message-bubble"
+                class="flex max-w-[70%] min-w-0 flex-col gap-1 max-md:max-w-[80%]"
+                :class="columnClass"
             >
                 <span
-                    v-if="isRemoved"
-                    class="text-muted-foreground italic"
-                    data-testid="inbox-direct-message-removed"
-                    >{{ $t('inbox.direct_messages.removed') }}</span
+                    v-if="showsStoryLine"
+                    class="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs leading-4.5 text-muted-foreground"
+                    :data-testid="storyTestId"
                 >
-                <template v-else>
-                    <span
-                        v-if="isUnavailable"
-                        class="flex flex-col whitespace-normal"
-                        data-testid="inbox-direct-message-unavailable"
-                    >
-                        <span class="font-emphasis text-foreground">{{
-                            $t(unavailableKeys.title)
-                        }}</span>
-                        <span class="text-sm text-muted-foreground">{{
-                            $t(unavailableKeys.body)
-                        }}</span>
+                    <span class="flex items-center gap-1">
+                        <IconHistory
+                            v-if="isStoryReply"
+                            class="size-3.5 shrink-0"
+                        />
+                        <IconAt v-else class="size-3.5 shrink-0" />
+                        {{ $t(storyLabelKey) }}
                     </span>
-                    <span
-                        v-if="sharedPost"
-                        class="flex w-60 max-w-full flex-col overflow-hidden rounded-lg border border-border bg-card whitespace-normal"
-                        :class="{
-                            'mb-1': !isCardOnly,
-                            'pb-2': hasSharedPostText,
-                        }"
-                        data-testid="inbox-direct-message-shared-post"
-                        :data-share-kind="sharedPostKind"
+                    <a
+                        v-if="storyUrl"
+                        :href="storyUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-primary-text hover:underline"
+                        >{{ $t('inbox.direct_messages.content.view_story') }}</a
                     >
-                        <button
-                            v-if="sharedVisual"
-                            type="button"
-                            :aria-label="$t('common.media_lightbox.open')"
-                            class="relative block cursor-zoom-in bg-muted"
-                            data-testid="inbox-direct-message-shared-post-thumbnail"
-                            @click="openSharedVisual"
-                        >
-                            <video
-                                v-if="isVideoThumbnail"
-                                :src="sharedVisual.url"
-                                class="block max-h-96 w-full object-cover"
-                                muted
-                                playsinline
-                                preload="metadata"
-                                @error="hideThumbnail"
-                            />
-                            <img
-                                v-else
-                                :src="sharedVisual.url"
-                                alt=""
-                                class="block h-auto max-h-96 w-full object-cover"
-                                data-testid="inbox-direct-message-shared-post-image"
-                                loading="lazy"
-                                @error="hideThumbnail"
-                            />
-                            <span
-                                v-if="isReel"
-                                class="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-black/60 text-white"
-                                data-testid="inbox-direct-message-shared-reel-badge"
-                            >
-                                <IconMovie
-                                    class="size-3.5"
-                                    :aria-label="
-                                        $t('inbox.direct_messages.content.shared_reel')
-                                    "
-                                />
-                            </span>
-                        </button>
-                        <span
-                            v-if="sharedPost.title"
-                            class="line-clamp-2 px-3 pt-2 text-sm text-foreground"
-                            >{{ sharedPost.title }}</span
-                        >
-                        <span
-                            v-else-if="!sharedVisual"
-                            class="px-3 pt-2 text-sm text-muted-foreground"
-                            >{{ $t(sharedPostLabelKey) }}</span
-                        >
-                        <a
-                            v-if="sharedPostUrl"
-                            :href="sharedPostUrl"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="flex items-center gap-1 px-3 pt-1 text-sm text-primary-text hover:underline"
-                            data-testid="inbox-direct-message-shared-post-link"
-                        >
-                            <IconExternalLink class="size-3.5 shrink-0" />
-                            {{
-                                $t('inbox.message.open_on', {
-                                    network: getPlatformLabel(platformValue),
-                                })
-                            }}
-                        </a>
-                    </span>
+                </span>
+                <div
+                    v-if="showsBubble"
+                    class="min-w-0 rounded-2xl text-sm wrap-anywhere whitespace-pre-line max-md:text-base max-md:leading-6"
+                    :class="bubbleClass"
+                    data-testid="inbox-direct-message-bubble"
+                >
                     <span
-                        v-if="story"
-                        class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-4.5 text-muted-foreground"
-                        :class="{ 'mb-1': hasBody }"
-                        :data-testid="storyTestId"
+                        v-if="isRemoved"
+                        class="text-muted-foreground italic"
+                        data-testid="inbox-direct-message-removed"
+                        >{{ $t('inbox.direct_messages.removed') }}</span
                     >
-                        <span class="flex items-center gap-1">
-                            <IconHistory
-                                v-if="isStoryReply"
-                                class="size-3.5 shrink-0"
-                            />
-                            <IconAt v-else class="size-3.5 shrink-0" />
-                            {{ $t(`inbox.direct_messages.content.${story.type}`) }}
+                    <template v-else>
+                        <span
+                            v-if="isUnavailable"
+                            class="flex flex-col whitespace-normal"
+                            data-testid="inbox-direct-message-unavailable"
+                        >
+                            <span class="font-emphasis text-foreground">{{
+                                $t(unavailableKeys.title)
+                            }}</span>
+                            <span class="text-sm text-muted-foreground">{{
+                                $t(unavailableKeys.body)
+                            }}</span>
                         </span>
-                        <a
-                            v-if="storyUrl"
-                            :href="storyUrl"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="text-primary-text hover:underline"
-                            >{{ $t('inbox.direct_messages.content.view_story') }}</a
+                        <span
+                            v-if="sharedPost"
+                            class="flex w-60 max-w-full flex-col overflow-hidden rounded-2xl border border-border bg-card whitespace-normal"
+                            :class="{
+                                'mb-1': !isCardOnly,
+                                'pb-2': hasSharedPostText,
+                            }"
+                            data-testid="inbox-direct-message-shared-post"
+                            :data-share-kind="sharedPostKind"
                         >
-                    </span>
-                    <component
-                        :is="attachmentTag"
-                        v-if="attachment"
-                        :href="attachmentUrl"
-                        :target="attachmentTarget"
-                        :rel="attachmentRel"
-                        class="flex items-center gap-1.5 text-primary-text hover:underline"
-                        data-testid="inbox-direct-message-attachment"
-                    >
-                        <IconPaperclip class="size-4 shrink-0" />
-                        {{ attachmentLabel($t) }}
-                    </component>
-                    <InboxLinkedText
-                        v-if="hasBody"
-                        :text="bodyText"
-                        :class="{ block: story }"
-                    />
-                    <span
-                        v-if="showsMediaPending"
-                        class="mt-1 block size-40 animate-pulse rounded-lg bg-muted"
-                        :class="{ 'pt-1': hasBody }"
-                        role="status"
-                        :aria-label="$t('common.loading')"
-                        data-testid="inbox-direct-message-media-pending"
-                    />
-                    <span
-                        v-if="hasVisuals"
-                        class="mt-1 flex flex-wrap gap-2"
-                        :class="{ 'pt-1': hasBody }"
-                    >
-                        <button
-                            v-for="(item, index) in visuals"
-                            :key="`${index}-${item.url}`"
-                            type="button"
-                            :aria-label="$t('common.media_lightbox.open')"
-                            class="block size-40 cursor-zoom-in overflow-hidden rounded-lg bg-muted"
-                            data-testid="inbox-direct-message-media"
-                            @click="openLightbox(index)"
+                            <button
+                                v-if="sharedVisual"
+                                type="button"
+                                :aria-label="$t('common.media_lightbox.open')"
+                                class="relative block cursor-zoom-in bg-muted"
+                                data-testid="inbox-direct-message-shared-post-thumbnail"
+                                @click="openSharedVisual"
+                            >
+                                <video
+                                    v-if="isVideoThumbnail"
+                                    :src="sharedVisual.url"
+                                    class="block max-h-96 w-full object-cover"
+                                    muted
+                                    playsinline
+                                    preload="metadata"
+                                    @error="hideThumbnail"
+                                />
+                                <img
+                                    v-else
+                                    :src="sharedVisual.url"
+                                    alt=""
+                                    class="block h-auto max-h-96 w-full object-cover"
+                                    data-testid="inbox-direct-message-shared-post-image"
+                                    loading="lazy"
+                                    @error="hideThumbnail"
+                                />
+                                <span
+                                    v-if="isReel"
+                                    class="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-black/60 text-white"
+                                    data-testid="inbox-direct-message-shared-reel-badge"
+                                >
+                                    <IconMovie
+                                        class="size-3.5"
+                                        :aria-label="
+                                            $t(
+                                                'inbox.direct_messages.content.shared_reel',
+                                            )
+                                        "
+                                    />
+                                </span>
+                            </button>
+                            <span
+                                v-if="sharedPost.title"
+                                class="line-clamp-2 px-3 pt-2 text-sm text-foreground"
+                                >{{ sharedPost.title }}</span
+                            >
+                            <span
+                                v-else-if="!sharedVisual"
+                                class="px-3 pt-2 text-sm text-muted-foreground"
+                                >{{ $t(sharedPostLabelKey) }}</span
+                            >
+                            <a
+                                v-if="sharedPostUrl"
+                                :href="sharedPostUrl"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="flex items-center gap-1 px-3 pt-1 text-sm text-primary-text hover:underline"
+                                data-testid="inbox-direct-message-shared-post-link"
+                            >
+                                <IconExternalLink class="size-3.5 shrink-0" />
+                                {{
+                                    $t('inbox.message.open_on', {
+                                        network:
+                                            getPlatformLabel(platformValue),
+                                    })
+                                }}
+                            </a>
+                        </span>
+                        <component
+                            :is="attachmentTag"
+                            v-if="attachment"
+                            :href="attachmentUrl"
+                            :target="attachmentTarget"
+                            :rel="attachmentRel"
+                            class="flex items-center gap-1.5 text-primary-text hover:underline"
+                            data-testid="inbox-direct-message-attachment"
                         >
-                            <img
-                                v-if="showsVisualImage(item)"
-                                :src="visualSource(item)"
-                                alt=""
-                                class="size-full object-cover"
-                                data-testid="inbox-direct-message-media-image"
-                                loading="lazy"
-                            />
-                            <video
-                                v-else
-                                :src="item.url"
-                                class="size-full object-cover"
-                                muted
-                                preload="metadata"
-                            />
-                        </button>
-                    </span>
-                </template>
+                            <IconPaperclip class="size-4 shrink-0" />
+                            {{ attachmentLabel($t) }}
+                        </component>
+                        <InboxLinkedText v-if="hasBody" :text="bodyText" />
+                        <span
+                            v-if="showsMediaPending"
+                            class="mt-1 block size-40 animate-pulse rounded-lg bg-muted"
+                            :class="{ 'pt-1': hasBody }"
+                            role="status"
+                            :aria-label="$t('common.loading')"
+                            data-testid="inbox-direct-message-media-pending"
+                        />
+                        <span
+                            v-if="hasVisuals"
+                            class="mt-1 flex flex-wrap gap-2"
+                            :class="{ 'pt-1': hasBody }"
+                        >
+                            <button
+                                v-for="(item, index) in visuals"
+                                :key="`${index}-${item.url}`"
+                                type="button"
+                                :aria-label="$t('common.media_lightbox.open')"
+                                class="block size-40 cursor-zoom-in overflow-hidden rounded-lg bg-muted"
+                                data-testid="inbox-direct-message-media"
+                                @click="openLightbox(index)"
+                            >
+                                <img
+                                    v-if="showsVisualImage(item)"
+                                    :src="visualSource(item)"
+                                    alt=""
+                                    class="size-full object-cover"
+                                    data-testid="inbox-direct-message-media-image"
+                                    loading="lazy"
+                                />
+                                <video
+                                    v-else
+                                    :src="item.url"
+                                    class="size-full object-cover"
+                                    muted
+                                    preload="metadata"
+                                />
+                            </button>
+                        </span>
+                    </template>
+                </div>
             </div>
+        </div>
+        <div class="flex min-w-0 flex-col gap-1" :class="metaClass">
             <span
                 v-if="hasReactions"
                 class="-mt-2 flex items-center gap-1 rounded-full border border-border bg-card px-1.5 text-sm leading-6"
@@ -547,7 +619,9 @@ const retryMessage = (): void => {
                 </span>
             </span>
             <span
-                class="flex items-center gap-1 text-xs leading-4.5 text-muted-foreground"
+                v-if="showsMeta"
+                class="mt-1 flex items-center gap-1 text-xs leading-4.5 text-muted-foreground"
+                data-testid="inbox-direct-message-meta"
             >
                 <IconLoader
                     v-if="isSending"
@@ -563,7 +637,11 @@ const retryMessage = (): void => {
                 >
                 <span v-if="sentByName"
                     >·
-                    {{ $t('inbox.direct_messages.sent_by', { name: sentByName }) }}</span
+                    {{
+                        $t('inbox.direct_messages.sent_by', {
+                            name: sentByName,
+                        })
+                    }}</span
                 >
             </span>
             <div

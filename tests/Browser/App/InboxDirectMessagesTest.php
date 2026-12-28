@@ -12,6 +12,7 @@ use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
+use App\Models\User;
 use App\Support\Inbox\InboxMediaSlots;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
@@ -806,4 +807,38 @@ test('a long link stays inside its bubble on a phone and opens in a new tab', fu
         ->assertAttribute('@inbox-message-link', 'target', '_blank')
         ->assertAttribute('@inbox-message-link', 'rel', 'noopener noreferrer')
         ->assertNoJavaScriptErrors();
+});
+
+test('messages group into runs with one picture and one time line each', function () {
+    $start = InboxMessage::query()->where('platform_message_id', 'm1')->value('platform_created_at');
+    $teammate = User::factory()->create();
+    $message = fn (int $minutes): InboxMessage => InboxMessage::factory()->for($this->dm, 'conversation')->create([
+        'social_account_id' => $this->account->id,
+        'platform_created_at' => $start->addMinutes($minutes),
+    ]);
+    $reply = fn (int $minutes, User $user, DeliveryStatus $status = DeliveryStatus::Sent): InboxMessage => InboxMessage::factory()->outbound()->for($this->dm, 'conversation')->create([
+        'social_account_id' => $this->account->id,
+        'platform_created_at' => $start->addMinutes($minutes),
+        'sent_by_user_id' => $user->id,
+        'delivery_status' => $status,
+    ]);
+
+    $message(1);
+    $endsFirstRun = $message(2);
+    $afterGap = $message(8);
+    $reply(9, $this->user);
+    $endsOwnReplies = $reply(10, $this->user);
+    $reply(11, $teammate);
+    $failed = $reply(12, $teammate, DeliveryStatus::Failed);
+    $sending = $reply(13, $teammate, DeliveryStatus::Sending);
+    $endsTeammateReplies = $reply(14, $teammate);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1440, 900);
+
+    waitForCount($page, '@inbox-direct-message-message', 10);
+    expect(elementsMap($page, '@inbox-direct-message-message:has(@inbox-direct-message-avatar)', 'element.dataset.messageId'))
+        ->toEqualCanonicalizing([$endsFirstRun->id, $afterGap->id])
+        ->and(elementsMap($page, '@inbox-direct-message-message:has(@inbox-direct-message-meta)', 'element.dataset.messageId'))
+        ->toEqualCanonicalizing([$endsFirstRun->id, $afterGap->id, $endsOwnReplies->id, $failed->id, $sending->id, $endsTeammateReplies->id]);
+    $page->assertNoJavaScriptErrors();
 });

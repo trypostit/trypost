@@ -1,10 +1,11 @@
+import dayjs from '@/dayjs';
 import { blank, filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import {
     INBOX_STORY_CONTENT_TYPES,
     InboxDirectMessageContentType,
-    type InboxDirectMessageContent,
     type InboxDirectMessage,
+    type InboxDirectMessageContent,
     type InboxStoryContent,
 } from '@/types/app/inbox';
 import { Platform, type PlatformValue } from '@/types/platform';
@@ -148,4 +149,63 @@ export const directMessagePreviewKey = (
     }
 
     return 'inbox.direct_messages.attachment';
+};
+
+const RUN_GAP_MINUTES = 5;
+
+const senderId = (message: InboxDirectMessage): string | null => {
+    if (filled(message.sent_by)) {
+        return message.sent_by.id;
+    }
+
+    return null;
+};
+
+const continuesRun = (
+    previous: InboxDirectMessage | undefined,
+    message: InboxDirectMessage | undefined,
+): boolean => {
+    if (!filled(previous)) {
+        return false;
+    }
+
+    if (!filled(message)) {
+        return false;
+    }
+
+    if (previous.direction !== message.direction) {
+        return false;
+    }
+
+    if (senderId(previous) !== senderId(message)) {
+        return false;
+    }
+
+    if (
+        blank(previous.platform_created_at) ||
+        blank(message.platform_created_at)
+    ) {
+        return false;
+    }
+
+    return (
+        dayjs(message.platform_created_at).diff(
+            dayjs(previous.platform_created_at),
+            'minute',
+        ) < RUN_GAP_MINUTES
+    );
+};
+
+export const startsRun = (
+    messages: InboxDirectMessage[],
+    index: number,
+): boolean => {
+    return !continuesRun(messages[index - 1], messages[index]);
+};
+
+export const endsRun = (
+    messages: InboxDirectMessage[],
+    index: number,
+): boolean => {
+    return !continuesRun(messages[index], messages[index + 1]);
 };
