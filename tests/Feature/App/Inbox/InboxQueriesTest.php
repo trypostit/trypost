@@ -16,6 +16,9 @@ use App\Enums\Inbox\StatusFilter;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     setInboxNetworksEnabled(true);
@@ -101,6 +104,26 @@ test('the page of a comment the filtered list hides is null', function () {
     expect(ListInboxMessages::pageOf($this->workspace, $unanswered, $answeredComment->id))->toBeNull()
         ->and(ListInboxMessages::pageOf($this->workspace, $unanswered, $openComment->id))->toBe(1);
 });
+
+test('the page of a comment matches its place in the list in every sort without reading the whole list', function (Sort $sort) {
+    config(['app.pagination.default' => 2]);
+    $busier = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id]);
+    $sameTime = now()->subMinutes(30)->startOfSecond();
+    InboxMessage::factory()->count(3)->for($busier, 'conversation')->create(['platform_created_at' => $sameTime]);
+    InboxMessage::factory()->for($this->open, 'conversation')->create(['platform_created_at' => $sameTime]);
+    RecountInboxConversation::execute($busier);
+    RecountInboxConversation::execute($this->open);
+    $filters = inboxFilters(['status' => StatusFilter::All->value, 'sort' => $sort->value]);
+    $listed = ListInboxMessages::execute($this->workspace, $filters)->pluck('inbox_messages.id')->values();
+    $queries = collect();
+    DB::listen(fn (QueryExecuted $query) => $queries->push($query->sql));
+
+    $pages = $listed->map(fn (string $id): ?int => ListInboxMessages::pageOf($this->workspace, $filters, $id))->all();
+
+    expect($listed)->toHaveCount(6)
+        ->and($pages)->toBe([1, 1, 2, 2, 3, 3])
+        ->and($queries->filter(fn (string $sql): bool => Str::contains(Str::lower($sql), 'count(*)')))->toHaveCount(6);
+})->with([Sort::UnansweredFirst, Sort::Newest, Sort::Oldest]);
 
 test('the date range excludes older conversations', function () {
     $old = InboxConversation::factory()->create([
