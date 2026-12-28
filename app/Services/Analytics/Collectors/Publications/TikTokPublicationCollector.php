@@ -12,12 +12,15 @@ use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\TikTok\ApiError;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\SocialAccount;
+use App\Services\Analytics\Collectors\Concerns\ReadsTikTokErrors;
 use App\Support\Analytics\InvalidPublicationCursor;
 use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 
 class TikTokPublicationCollector extends AbstractPublicationHistoryCollector
 {
+    use ReadsTikTokErrors;
+
     private const PAGE_SIZE = 20;
 
     private const FIELDS = 'id,title,video_description,create_time,duration,cover_image_url,share_url';
@@ -40,7 +43,7 @@ class TikTokPublicationCollector extends AbstractPublicationHistoryCollector
             $payload,
             hasCursor: $cursor !== null,
         );
-        $error = ApiError::fromResponse($response);
+        $error = $this->tikTokError($response);
 
         if (filled($error)) {
             if (filled($cursor) && $error === ApiError::InvalidParams && InvalidPublicationCursor::matches($response)) {

@@ -8,13 +8,15 @@ use App\Dto\Analytics\PublicationMetricObservation;
 use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\SocialAccount\GatedFeature;
-use App\Enums\TikTok\ApiError;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsPublication;
+use App\Services\Analytics\Collectors\Concerns\ReadsTikTokErrors;
 use Carbon\CarbonImmutable;
 
 class TikTokPublicationMetricsCollector extends AbstractPublicationMetricsCollector
 {
+    use ReadsTikTokErrors;
+
     public function collect(AnalyticsPublication $publication, CarbonImmutable $date): PublicationMetricObservation
     {
         $account = $this->account($publication);
@@ -25,7 +27,7 @@ class TikTokPublicationMetricsCollector extends AbstractPublicationMetricsCollec
             config('trypost.platforms.tiktok.api').'/video/query/?fields=id,view_count,like_count,comment_count,share_count',
             ['filters' => ['video_ids' => [$videoId]]],
         );
-        $error = ApiError::fromResponse($response);
+        $error = $this->tikTokError($response);
 
         if (filled($error)) {
             throw new AnalyticsCollectionException($error->collectionError(), 'TikTok video metrics query rejected the request.');
