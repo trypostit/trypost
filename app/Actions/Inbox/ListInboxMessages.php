@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Inbox;
 
 use App\Dto\Inbox\InboxFilters;
+use App\Dto\Inbox\InboxSortKey;
 use App\Enums\Inbox\Sort;
 use App\Enums\Inbox\StatusFilter;
 use App\Models\InboxConversation;
@@ -30,13 +31,13 @@ class ListInboxMessages
             match ($filters->status) {
                 StatusFilter::All => null,
                 StatusFilter::Unanswered => $messages->open(),
-                StatusFilter::Answered => $messages->whereNotNull('answered_at'),
+                StatusFilter::Answered => $messages->answered(),
                 StatusFilter::Resolved => $messages->whereNotNull('resolved_at'),
             };
         };
 
         $query = InboxMessage::query()
-            ->whereNull('parent_id')
+            ->roots()
             ->notRemoved()
             ->inbound()
             ->where(fn (Builder $thread) => $thread->where($matches)->orWhereHas('threadMessages', $matches))
@@ -64,14 +65,14 @@ class ListInboxMessages
     {
         $message = InboxMessage::query()->find($messageId, ['id', 'root_id']);
 
-        if (! $message) {
+        if (blank($message)) {
             return null;
         }
 
         $list = self::execute($workspace, $filters)->setEagerLoads([])->reorder();
         $root = (clone $list)->whereKey($message->threadRootId())->first(['inbox_messages.id', 'inbox_messages.inbox_conversation_id', 'inbox_messages.platform_created_at']);
 
-        if (! $root) {
+        if (blank($root)) {
             return null;
         }
 
@@ -84,28 +85,28 @@ class ListInboxMessages
      * The list's order as comparisons against one row: a row sorts before it
      * when it wins on a key and ties on every key before that one.
      *
-     * @param  list<array{0: string|Builder<InboxConversation>, 1: string, 2: mixed}>  $keys
+     * @param  list<InboxSortKey>  $keys
      */
     private static function listedBefore(Builder $query, array $keys): void
     {
-        collect($keys)->each(fn (array $key, int $index) => $query->orWhere(function (Builder $wins) use ($keys, $key, $index): void {
-            collect($keys)->take($index)->each(fn (array $tie) => $wins->where($tie[0], '=', $tie[2]));
-            $wins->where($key[0], $key[1], $key[2]);
+        collect($keys)->each(fn (InboxSortKey $key, int $index) => $query->orWhere(function (Builder $wins) use ($keys, $key, $index): void {
+            collect($keys)->take($index)->each(fn (InboxSortKey $tie) => $wins->where($tie->column, '=', $tie->value));
+            $wins->where($key->column, $key->operator, $key->value);
         }));
     }
 
     /**
-     * @return list<array{0: string|Builder<InboxConversation>, 1: string, 2: mixed}>
+     * @return list<InboxSortKey>
      */
     private static function sortKeys(Sort $sort, InboxMessage $root): array
     {
-        $newer = ['inbox_messages.platform_created_at', '>', $root->platform_created_at];
-        $tieBreak = ['inbox_messages.id', '>', $root->id];
+        $newer = new InboxSortKey('inbox_messages.platform_created_at', '>', $root->platform_created_at);
+        $tieBreak = new InboxSortKey('inbox_messages.id', '>', $root->id);
 
         return match ($sort) {
-            Sort::UnansweredFirst => [[self::conversationOpenCount(), '>', $root->conversation()->value('open_count')], $newer, $tieBreak],
+            Sort::UnansweredFirst => [new InboxSortKey(self::conversationOpenCount(), '>', $root->conversation()->value('open_count')), $newer, $tieBreak],
             Sort::Newest => [$newer, $tieBreak],
-            Sort::Oldest => [['inbox_messages.platform_created_at', '<', $root->platform_created_at], $tieBreak],
+            Sort::Oldest => [new InboxSortKey('inbox_messages.platform_created_at', '<', $root->platform_created_at), $tieBreak],
         };
     }
 
