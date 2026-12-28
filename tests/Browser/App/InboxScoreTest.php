@@ -35,7 +35,7 @@ test('the comment score sits next to the title, colored by its level, and opens 
 
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
-    waitForText($page, '@inbox-score-summary', __('inbox.score.badge', ['score' => 85]));
+    waitForText($page, '@inbox-score-summary', __('inbox.score.badge', ['score' => '85/100']));
     waitForState($page, '@inbox-score-badge', inViewport());
     waitForLayout($page, '@inbox-score-badge', '@header-title', 'a.left >= b.right && a.top < b.bottom && a.bottom > b.top');
     $page->assertAttribute('@inbox-score-pie', 'data-percent', '85');
@@ -47,11 +47,12 @@ test('the comment score sits next to the title, colored by its level, and opens 
     $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_all'))
         ->assertSeeIn('@inbox-score-value', '85')
         ->assertSeeIn('@inbox-score-level', __('inbox.score.levels.community_champion'))
+        ->assertSeeIn('@inbox-score-meaning', __('inbox.score.summary.community_champion'))
         ->assertSeeIn('@inbox-score-metric-response_rate', __('inbox.score.metrics.response_rate'))
         ->assertSeeIn('@inbox-score-metric-response_rate', '70%')
         ->assertSeeIn('@inbox-score-metric-response_speed', '100%')
         ->assertSeeIn('@inbox-score-metric-consistency', '100%')
-        ->assertSeeIn('@inbox-score-basis', trans_choice('inbox.score.basis', 10, ['answered' => 7, 'count' => 10]))
+        ->assertSeeIn('@inbox-score-basis', trans_choice('inbox.score.basis', 10, ['answered' => 7, 'count' => 10, 'days' => 7]))
         ->assertMissing('@inbox-score-empty');
     waitForState($page, '@inbox-score-basis', inViewport());
 
@@ -65,7 +66,7 @@ test('the popover names the channel picked in the filter or whose own inbox this
 
     $page = visit($route === 'filter' ? route('app.inbox.index', ['channels' => [$account->id]]) : route('app.channels.inbox', $account));
 
-    waitForText($page, '@inbox-score-summary', __('inbox.score.badge', ['score' => 85]));
+    waitForText($page, '@inbox-score-summary', __('inbox.score.badge', ['score' => '85/100']));
     $page->click('@inbox-score-badge');
     waitForState($page, '@inbox-score-popover', inViewport());
     $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_channel', ['channel' => $account->display_name ?: $account->username]))

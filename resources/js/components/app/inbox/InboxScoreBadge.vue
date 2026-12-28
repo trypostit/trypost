@@ -2,15 +2,15 @@
 import { computed } from 'vue';
 
 import ProgressPie from '@/components/app/ProgressPie.vue';
+import TransSlots from '@/components/app/TransSlots.vue';
 import { Badge } from '@/components/ui/badge';
+import type { BadgeVariant } from '@/components/ui/badge';
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
-import date from '@/date';
-import dayjs from '@/dayjs';
 import { filled } from '@/lib/helpers';
 import type {
     InboxChannel,
@@ -26,12 +26,26 @@ const props = defineProps<{
 
 const METRICS = ['response_rate', 'response_speed', 'consistency'] as const;
 
-const LEVEL_STROKE_CLASSES: Record<InboxScoreLevel, string> = {
-    getting_started: 'stroke-destructive',
-    finding_your_voice: 'stroke-warning',
-    replying_regularly: 'stroke-warning',
-    conversing_consistently: 'stroke-success',
-    community_champion: 'stroke-success',
+type Tone = 'low' | 'medium' | 'high';
+
+const LEVEL_TONES: Record<InboxScoreLevel, Tone> = {
+    getting_started: 'low',
+    finding_your_voice: 'medium',
+    replying_regularly: 'medium',
+    conversing_consistently: 'high',
+    community_champion: 'high',
+};
+
+const TONE_STROKE_CLASSES: Record<Tone, string> = {
+    low: 'stroke-destructive',
+    medium: 'stroke-warning',
+    high: 'stroke-success',
+};
+
+const TONE_BADGE_VARIANTS: Record<Tone, BadgeVariant> = {
+    low: 'destructive-subtle',
+    medium: 'warning',
+    high: 'success',
 };
 
 type Metric = (typeof METRICS)[number];
@@ -71,16 +85,6 @@ const channelName = computed((): string => {
     return selectedChannel.value.username;
 });
 
-const localDay = (instant: string): string =>
-    dayjs(instant).tz(props.score.timezone).format('YYYY-MM-DD');
-
-const period = computed(() =>
-    date.formatDayMonthYearRange({
-        start: localDay(props.score.starts_at),
-        end: localDay(props.score.ends_at),
-    }),
-);
-
 type Translate = (key: string, replacements?: Record<string, string>) => string;
 type TranslateChoice = (
     key: string,
@@ -88,26 +92,21 @@ type TranslateChoice = (
     replacements?: Record<string, string>,
 ) => string;
 
-const summary = (translate: Translate): string =>
-    translate('inbox.score.badge', { score: String(props.score.score) });
-
 const metricValue = (metric: Metric, translate: Translate): string =>
     translate('inbox.score.percent', { value: String(props.score[metric]) });
 
-const basis = (translateChoice: TranslateChoice): string => {
-    const answered = translateChoice(
-        'inbox.score.basis',
-        props.score.comments_count,
-        {
-            answered: String(props.score.answered_count),
-            count: String(props.score.comments_count),
-        },
-    );
+const basis = (translateChoice: TranslateChoice): string =>
+    translateChoice('inbox.score.basis', props.score.comments_count, {
+        answered: String(props.score.answered_count),
+        count: String(props.score.comments_count),
+        days: String(props.score.window_days),
+    });
 
-    return `${answered} · ${period.value}`;
-};
+const tone = computed(() => LEVEL_TONES[props.score.level]);
 
-const pieStrokeClass = computed(() => LEVEL_STROKE_CLASSES[props.score.level]);
+const pieStrokeClass = computed(() => TONE_STROKE_CLASSES[tone.value]);
+
+const levelBadgeVariant = computed(() => TONE_BADGE_VARIANTS[tone.value]);
 </script>
 
 <template>
@@ -123,9 +122,17 @@ const pieStrokeClass = computed(() => LEVEL_STROKE_CLASSES[props.score.level]);
                     :stroke-class="pieStrokeClass"
                     test-id="inbox-score-pie"
                 />
-                <span class="truncate" data-testid="inbox-score-summary">{{
-                    summary($t)
-                }}</span>
+                <TransSlots
+                    :message="$t('inbox.score.badge')"
+                    class="truncate"
+                    data-testid="inbox-score-summary"
+                >
+                    <template #score>
+                        <span class="font-emphasis text-foreground tabular-nums"
+                            >{{ score.score }}/100</span
+                        >
+                    </template>
+                </TransSlots>
             </button>
         </PopoverTrigger>
 
@@ -136,48 +143,52 @@ const pieStrokeClass = computed(() => LEVEL_STROKE_CLASSES[props.score.level]);
             data-testid="inbox-score-popover"
         >
             <div>
-                <div class="px-4 py-3">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <p
-                                class="text-xs text-muted-foreground"
-                                data-testid="inbox-score-title"
+                <div class="flex flex-col gap-2 px-4 py-3">
+                    <p
+                        class="truncate text-xs text-muted-foreground"
+                        data-testid="inbox-score-title"
+                    >
+                        {{ $t(scopeKey, { channel: channelName }) }}
+                    </p>
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="flex items-baseline gap-1">
+                            <span
+                                class="font-heading text-3xl leading-8 font-medium text-foreground tabular-nums"
+                                data-testid="inbox-score-value"
+                                >{{ score.score }}</span
                             >
-                                {{ $t(scopeKey, { channel: channelName }) }}
-                            </p>
-                            <p class="flex items-baseline gap-1">
-                                <span
-                                    class="font-heading text-2xl leading-8 font-medium text-foreground tabular-nums"
-                                    data-testid="inbox-score-value"
-                                    >{{ score.score }}</span
-                                >
-                                <span class="text-sm text-muted-foreground"
-                                    >/100</span
-                                >
-                            </p>
-                        </div>
+                            <span class="text-sm text-muted-foreground"
+                                >/100</span
+                            >
+                        </p>
                         <Badge
-                            variant="secondary"
-                            class="shrink-0"
+                            :variant="levelBadgeVariant"
+                            class="h-5 shrink-0 px-2"
                             data-testid="inbox-score-level"
                         >
                             {{ $t(`inbox.score.levels.${score.level}`) }}
                         </Badge>
                     </div>
-                    <Progress :model-value="score.score" class="mt-3 h-1.5" />
+                    <p
+                        class="text-sm text-foreground"
+                        data-testid="inbox-score-meaning"
+                    >
+                        {{ $t(`inbox.score.summary.${score.level}`) }}
+                    </p>
                 </div>
 
                 <div
-                    class="flex flex-col gap-3 border-t border-border px-4 py-3"
+                    class="flex flex-col gap-4 border-t border-border px-4 py-3"
                 >
                     <div
                         v-for="metric in METRICS"
                         :key="metric"
+                        class="flex flex-col gap-1.5"
                         :data-testid="`inbox-score-metric-${metric}`"
                     >
                         <div class="flex items-center justify-between gap-2">
                             <span
-                                class="truncate text-sm text-muted-foreground"
+                                class="truncate text-sm font-emphasis text-foreground"
                                 >{{ $t(`inbox.score.metrics.${metric}`) }}</span
                             >
                             <span
@@ -187,11 +198,11 @@ const pieStrokeClass = computed(() => LEVEL_STROKE_CLASSES[props.score.level]);
                         </div>
                         <Progress
                             :model-value="score[metric]"
-                            class="mt-1.5 h-1"
+                            class="h-1.5"
                             :aria-label="$t(`inbox.score.metrics.${metric}`)"
                         />
                         <p
-                            class="mt-1.5 text-xs leading-4.5 text-muted-foreground"
+                            class="text-xs leading-4.5 text-muted-foreground"
                             :data-testid="`inbox-score-about-${metric}`"
                         >
                             {{ $t(`inbox.score.about.${metric}`) }}
@@ -199,12 +210,14 @@ const pieStrokeClass = computed(() => LEVEL_STROKE_CLASSES[props.score.level]);
                     </div>
                 </div>
 
-                <p
-                    class="border-t border-border px-4 py-3 text-xs text-muted-foreground"
-                    data-testid="inbox-score-basis"
+                <div
+                    class="flex flex-col gap-0.5 border-t border-border px-4 py-3 text-xs leading-4.5 text-muted-foreground"
                 >
-                    {{ basis($tChoice) }}
-                </p>
+                    <p data-testid="inbox-score-basis">
+                        {{ basis($tChoice) }}
+                    </p>
+                    <p>{{ $t('inbox.score.not_counted') }}</p>
+                </div>
             </div>
         </PopoverContent>
     </Popover>
