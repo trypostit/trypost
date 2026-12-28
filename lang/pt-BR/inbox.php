@@ -166,6 +166,7 @@ return [
         'messages_unavailable_title' => ':name não está compartilhando as mensagens com o TryPost',
         'title_comments' => 'Não conseguimos carregar os comentários de :name',
         'title_reviews' => 'Não conseguimos carregar as avaliações de :name',
+        'messages_unavailable_instagram' => 'Para ver e responder as mensagens, ative Permitir acesso às mensagens no app do Instagram: Configurações → Mensagens e respostas ao story → Controles de mensagens → Ferramentas conectadas.',
         'title_mentions' => 'Não conseguimos carregar as menções de :name',
         'title_messages' => 'Não conseguimos carregar as mensagens de :name',
         'try_again' => 'Tentar de novo',

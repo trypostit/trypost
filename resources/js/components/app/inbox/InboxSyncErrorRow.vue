@@ -10,6 +10,7 @@ import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { inboxWriteOptions } from '@/lib/app/inbox/reload';
 import { store as syncChannel } from '@/routes/app/inbox/channel-sync';
 import type { InboxChannel, InboxSyncError } from '@/types/app/inbox';
+import { Platform } from '@/types/platform';
 
 const props = defineProps<{
     channel: InboxChannel;
@@ -19,6 +20,11 @@ const props = defineProps<{
 const emit = defineEmits<{
     dismiss: [channel: InboxChannel, error: InboxSyncError];
 }>();
+
+const INSTAGRAM_PLATFORMS: string[] = [
+    Platform.Instagram,
+    Platform.InstagramFacebook,
+];
 
 const { canManageAccounts, canPublishDirectly } = useWorkspaceAbilities();
 const { reconnect } = useInboxReconnect();
@@ -34,6 +40,15 @@ const isMessagesUnavailable = computed(
 const isPermissionMissing = computed(
     () => props.error.sync_error === 'permission_missing',
 );
+
+/** Instagram only shares messages once the account turns it on in the app, so the row says where. */
+const showsInstagramHowTo = computed((): boolean => {
+    if (!isMessagesUnavailable.value) {
+        return false;
+    }
+
+    return INSTAGRAM_PLATFORMS.includes(props.channel.platform);
+});
 
 /** Messages turned off on the network come back from its settings, not from reconnecting. */
 const canReconnect = computed((): boolean => {
@@ -91,6 +106,13 @@ const dismissNotice = (): void => {
             :data-testid="`inbox-sync-error-reason-${channel.id}`"
         >
             {{ $t(reasonKey) }}
+        </p>
+        <p
+            v-if="showsInstagramHowTo"
+            class="mt-0.5 text-xs text-muted-foreground"
+            :data-testid="`inbox-sync-error-how-to-${channel.id}`"
+        >
+            {{ $t('inbox.sync_error.messages_unavailable_instagram') }}
         </p>
         <template #actions>
             <Button

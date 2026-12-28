@@ -64,6 +64,8 @@ test('a channel not sharing its messages says how to turn them on, on the Messag
         ->assertSeeIn("@inbox-sync-error-reason-{$this->account->id}", __('inbox.notices.reasons.messages_unavailable'))
         ->assertMissing("@inbox-sync-error-reconnect-{$this->account->id}")
         ->assertVisible("@inbox-sync-error-dismiss-{$this->account->id}");
+    waitForState($page, "@inbox-sync-error-how-to-{$this->account->id}", inViewport());
+    $page->assertSeeIn("@inbox-sync-error-how-to-{$this->account->id}", __('inbox.sync_error.messages_unavailable_instagram'));
 
     $page->click('@inbox-tab-comments');
     waitForCondition($page, "!location.search.includes('tab=messages')");
@@ -95,6 +97,7 @@ test('comments that keep failing to load say so on the Comments tab with when th
     waitForState($page, $row, inViewport());
     $page->assertAttribute($row, 'data-category', 'failing')
         ->assertSeeIn("@inbox-sync-error-reason-{$this->account->id}", __('inbox.notices.reasons.failing'))
+        ->assertMissing("@inbox-sync-error-how-to-{$this->account->id}")
         ->assertVisible("@inbox-sync-error-reconnect-{$this->account->id}");
 
     $page->click('@inbox-tab-messages');

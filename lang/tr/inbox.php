@@ -166,6 +166,7 @@ return [
         'messages_unavailable_title' => ':name mesajlarını TryPost ile paylaşmıyor',
         'title_comments' => ':name yorumlarını yükleyemedik',
         'title_reviews' => ':name değerlendirmelerini yükleyemedik',
+        'messages_unavailable_instagram' => 'Mesajlarını görüp yanıtlamak için Instagram uygulamasında Mesajlara erişime izin ver seçeneğini aç: Ayarlar → Mesajlar ve hikaye yanıtları → Mesaj kontrolleri → Bağlı araçlar.',
         'title_mentions' => ':name bahsetmelerini yükleyemedik',
         'title_messages' => ':name mesajlarını yükleyemedik',
         'try_again' => 'Tekrar dene',

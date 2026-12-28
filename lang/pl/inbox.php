@@ -166,6 +166,7 @@ return [
         'messages_unavailable_title' => 'Kanał :name nie udostępnia wiadomości TryPost',
         'title_comments' => 'Nie udało się wczytać komentarzy kanału :name',
         'title_reviews' => 'Nie udało się wczytać opinii kanału :name',
+        'messages_unavailable_instagram' => 'Aby zobaczyć wiadomości tego kanału i na nie odpowiadać, włącz Zezwalaj na dostęp do wiadomości w aplikacji Instagram: Ustawienia → Wiadomości i odpowiedzi na relacje → Ustawienia wiadomości → Połączone narzędzia.',
         'title_mentions' => 'Nie udało się wczytać wzmianek kanału :name',
         'title_messages' => 'Nie udało się wczytać wiadomości kanału :name',
         'try_again' => 'Spróbuj ponownie',

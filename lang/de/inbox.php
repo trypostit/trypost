@@ -166,6 +166,7 @@ return [
         'messages_unavailable_title' => ':name teilt seine Nachrichten nicht mit TryPost',
         'title_comments' => 'Wir konnten die Kommentare von :name nicht laden',
         'title_reviews' => 'Wir konnten die Bewertungen von :name nicht laden',
+        'messages_unavailable_instagram' => 'Um seine Nachrichten zu sehen und zu beantworten, aktiviere in der Instagram-App „Zugriff auf Nachrichten erlauben“: Einstellungen → Nachrichten und Story-Antworten → Nachrichtensteuerung → Verbundene Tools.',
         'title_mentions' => 'Wir konnten die Erwähnungen von :name nicht laden',
         'title_messages' => 'Wir konnten die Nachrichten von :name nicht laden',
         'try_again' => 'Erneut versuchen',

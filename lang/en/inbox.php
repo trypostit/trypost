@@ -166,6 +166,7 @@ return [
         'messages_unavailable_title' => ':name isn\'t sharing its messages with TryPost',
         'title_comments' => 'We couldn\'t load :name\'s comments',
         'title_reviews' => 'We couldn\'t load :name\'s reviews',
+        'messages_unavailable_instagram' => 'To see and reply to its messages, turn on Allow access to messages in the Instagram app: Settings → Messages and story replies → Message controls → Connected tools.',
         'title_mentions' => 'We couldn\'t load :name\'s mentions',
         'title_messages' => 'We couldn\'t load :name\'s messages',
         'try_again' => 'Try again',

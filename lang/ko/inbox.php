@@ -166,6 +166,7 @@ return [
         'messages_unavailable_title' => ':name이(가) TryPost와 메시지를 공유하지 않고 있습니다',
         'title_comments' => ':name의 댓글을 불러오지 못했습니다',
         'title_reviews' => ':name의 리뷰를 불러오지 못했습니다',
+        'messages_unavailable_instagram' => '메시지를 보고 답장하려면 Instagram 앱에서 메시지 액세스 허용을 켜세요: 설정 → 메시지 및 스토리 답장 → 메시지 제어 → 연결된 도구.',
         'title_mentions' => ':name의 멘션을 불러오지 못했습니다',
         'title_messages' => ':name의 메시지를 불러오지 못했습니다',
         'try_again' => '다시 시도',

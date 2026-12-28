@@ -166,6 +166,7 @@ return [
         'messages_unavailable_title' => ':name deelt de berichten niet met TryPost',
         'title_comments' => 'We konden de reacties van :name niet laden',
         'title_reviews' => 'We konden de reviews van :name niet laden',
+        'messages_unavailable_instagram' => 'Om de berichten te zien en te beantwoorden, zet je Toegang tot berichten toestaan aan in de Instagram-app: Instellingen → Berichten en antwoorden op verhalen → Berichtinstellingen → Gekoppelde tools.',
         'title_mentions' => 'We konden de vermeldingen van :name niet laden',
         'title_messages' => 'We konden de berichten van :name niet laden',
         'try_again' => 'Opnieuw proberen',
