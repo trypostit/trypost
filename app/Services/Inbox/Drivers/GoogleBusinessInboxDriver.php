@@ -10,6 +10,7 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentMessage;
+use App\Enums\GoogleBusiness\ReviewReplyState as GoogleReviewReplyState;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -119,7 +120,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsReplies
             platformMessageId: "{$name}/reply",
             platformUrl: $review->platform_url,
             platformCreatedAt: NetworkTime::parseOrNow($updatedAt),
-            reviewReplyState: ReviewReplyState::fromGoogle(data_get($reply, 'reviewReplyState')) ?? ReviewReplyState::Pending,
+            reviewReplyState: ReviewReplyState::fromGoogle(GoogleReviewReplyState::fromApi(data_get($reply, 'reviewReplyState')), whenUnspecified: ReviewReplyState::Pending),
         );
     }
 
@@ -306,7 +307,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsReplies
             platformUrl: $subject->url,
             platformCreatedAt: CarbonImmutable::parse((string) (data_get($review, 'reviewReply.updateTime') ?? data_get($review, 'updateTime'))),
             meta: Arr::where(['policy_violation' => data_get($review, 'reviewReply.policyViolation')], fn (mixed $value): bool => filled($value)),
-            reviewReplyState: ReviewReplyState::fromGoogle(data_get($review, 'reviewReply.reviewReplyState')) ?? ReviewReplyState::Approved,
+            reviewReplyState: ReviewReplyState::fromGoogle(GoogleReviewReplyState::fromApi(data_get($review, 'reviewReply.reviewReplyState')), whenUnspecified: ReviewReplyState::Approved),
         );
     }
 

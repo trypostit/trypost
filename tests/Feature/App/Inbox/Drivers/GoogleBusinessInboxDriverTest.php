@@ -113,6 +113,25 @@ test('an anonymous or rating-only review still maps', function () {
         ->and($result->messages[0]->rating)->toBe(5);
 });
 
+test('a review reply in a state Google added later reads as approved on a poll and pending once sent', function () {
+    $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
+    $review = InboxMessage::factory()->for($conversation, 'conversation')->create([
+        'platform_message_id' => "{$this->location}/reviews/r1",
+        'platform_message_hash' => PlatformIdHash::of("{$this->location}/reviews/r1"),
+    ]);
+    $newState = ['comment' => 'Thanks!', 'updateTime' => inboxTime('11:00')->toIso8601ZuluString(), 'reviewReplyState' => 'A_STATE_GOOGLE_ADDS_LATER'];
+    Http::fake([
+        "{$this->api}/{$this->location}/reviews/r1/reply" => Http::response($newState),
+        "{$this->api}/{$this->location}/reviews*" => Http::response(['reviews' => [googleReview('r1', inboxTime('10:00')->toIso8601ZuluString(), $newState)]]),
+    ]);
+
+    $polled = app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, inboxDay(-4)->toIso8601ZuluString(), $this->since);
+    $sent = app(GoogleBusinessInboxDriver::class)->reply($this->account, $review, 'Thanks!');
+
+    expect($polled->messages[1]->reviewReplyState)->toBe(ReviewReplyState::Approved)
+        ->and($sent->reviewReplyState)->toBe(ReviewReplyState::Pending);
+});
+
 test('a reply puts the review reply and comes back pending', function () {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
     $review = InboxMessage::factory()->for($conversation, 'conversation')->create([

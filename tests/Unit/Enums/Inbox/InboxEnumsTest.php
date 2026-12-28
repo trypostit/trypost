@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\GoogleBusiness\ReviewReplyState as GoogleReviewReplyState;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\ReviewReplyState;
 use App\Enums\Inbox\ScoreLevel;
@@ -21,14 +22,22 @@ test('each score band ends where the next begins', function (int $score, ScoreLe
     [100, ScoreLevel::CommunityChampion],
 ]);
 
-test('a Google review reply state maps to ours, and an unknown one to none', function (?string $google, ?ReviewReplyState $state) {
-    expect(ReviewReplyState::fromGoogle($google))->toBe($state);
+test('a Google review reply state maps to ours, and an unspecified one to the state its caller knows', function (GoogleReviewReplyState $google, ReviewReplyState $state) {
+    expect(ReviewReplyState::fromGoogle($google, whenUnspecified: ReviewReplyState::Approved))->toBe($state);
 })->with([
-    ['PENDING', ReviewReplyState::Pending],
-    ['APPROVED', ReviewReplyState::Approved],
-    ['REJECTED', ReviewReplyState::Rejected],
-    ['REVIEW_REPLY_STATE_UNSPECIFIED', null],
-    [null, null],
+    [GoogleReviewReplyState::Pending, ReviewReplyState::Pending],
+    [GoogleReviewReplyState::Approved, ReviewReplyState::Approved],
+    [GoogleReviewReplyState::Rejected, ReviewReplyState::Rejected],
+    [GoogleReviewReplyState::Unspecified, ReviewReplyState::Approved],
+]);
+
+test('a missing or unknown Google review reply state reads as unspecified', function (mixed $value, GoogleReviewReplyState $state) {
+    expect(GoogleReviewReplyState::fromApi($value))->toBe($state);
+})->with([
+    ['PENDING', GoogleReviewReplyState::Pending],
+    ['REVIEW_REPLY_STATE_UNSPECIFIED', GoogleReviewReplyState::Unspecified],
+    ['A_STATE_GOOGLE_ADDS_LATER', GoogleReviewReplyState::Unspecified],
+    [null, GoogleReviewReplyState::Unspecified],
 ]);
 
 test('each date range starts that long ago', function (InboxDateRange $range, string $since) {
