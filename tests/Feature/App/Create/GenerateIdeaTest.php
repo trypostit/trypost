@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Support\AiPromptRules;
 use Illuminate\Auth\Access\Response as AuthResponse;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Prompts\AgentPrompt;
@@ -156,13 +157,16 @@ test('an empty title from the model fails with a message', function () {
     expect(Idea::count())->toBe(0);
 });
 
-test('a failing provider returns a translated bad gateway', function (Throwable $failure) {
+test('a failing provider is reported and returns a translated bad gateway', function (Throwable $failure) {
+    Exceptions::fake();
     IdeaGenerator::fake([fn () => throw $failure]);
 
     $this->actingAs($this->user)
         ->postJson(route('app.create.ideas.generate'), generateIdeaPayload())
         ->assertStatus(Response::HTTP_BAD_GATEWAY)
         ->assertJsonPath('message', __('create.ideas.errors.generate_failed'));
+
+    Exceptions::assertReported($failure::class);
 })->with([
     'overloaded' => fn () => new ProviderOverloadedException('overloaded'),
     'connection' => fn () => new ConnectionException('timeout'),

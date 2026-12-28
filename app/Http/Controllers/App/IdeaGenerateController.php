@@ -30,7 +30,9 @@ class IdeaGenerateController extends Controller
                 audience: $request->validated('audience'),
                 notes: $request->validated('notes'),
             );
-        } catch (AiException|RequestException|ConnectionException) {
+        } catch (AiException|RequestException|ConnectionException $exception) {
+            report($exception);
+
             $idea = null;
         }
 
