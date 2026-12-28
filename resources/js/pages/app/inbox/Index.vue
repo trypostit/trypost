@@ -46,6 +46,7 @@ import {
     InboxView,
     type InboxChannel,
     type InboxChannelNotice,
+    InboxChannelNoticeType,
     type InboxFilters as InboxFiltersData,
     type InboxMessage,
     type InboxPageProps,
@@ -156,17 +157,17 @@ const channelsWithoutMessageAccess = computed((): InboxChannel[] => {
 
 const reconnectNotices = computed((): InboxChannelNotice[] => [
     ...channelsWithoutInboxAccess.value.map((channel) => ({
-        type: 'reconnect' as const,
+        type: InboxChannelNoticeType.Reconnect,
         channel,
         reason: props.filters.tab,
     })),
     ...channelsWithoutMentionAccess.value.map((channel) => ({
-        type: 'reconnect' as const,
+        type: InboxChannelNoticeType.Reconnect,
         channel,
         reason: InboxReconnectReason.Mentions,
     })),
     ...channelsWithoutMessageAccess.value.map((channel) => ({
-        type: 'reconnect' as const,
+        type: InboxChannelNoticeType.Reconnect,
         channel,
         reason: InboxReconnectReason.MessageAccess,
     })),
@@ -181,7 +182,7 @@ const channelNotices = computed((): InboxChannelNotice[] => {
     const syncErrorNotices = channelsWithSyncError.value
         .filter(({ channel }) => !reconnectingIds.includes(channel.id))
         .map(({ channel, error }) => ({
-            type: 'sync_error' as const,
+            type: InboxChannelNoticeType.SyncError,
             channel,
             error,
         }));

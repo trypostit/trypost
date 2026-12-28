@@ -417,14 +417,28 @@ export interface InboxSyncError extends InboxSyncState {
     sync_error: InboxSyncErrorCategory;
 }
 
+export const InboxChannelNoticeType = {
+    Reconnect: 'reconnect',
+    SyncError: 'sync_error',
+} as const;
+
+export type InboxChannelNoticeType =
+    (typeof InboxChannelNoticeType)[keyof typeof InboxChannelNoticeType];
+
+export interface InboxReconnectNotice {
+    type: typeof InboxChannelNoticeType.Reconnect;
+    channel: InboxChannel;
+    reason: InboxReconnectReason;
+}
+
+export interface InboxSyncErrorNotice {
+    type: typeof InboxChannelNoticeType.SyncError;
+    channel: InboxChannel;
+    error: InboxSyncError;
+}
+
 /** What a channel's notice above the inbox asks: to reconnect it, or to look at why its sync stopped. */
-export type InboxChannelNotice =
-    | {
-          type: 'reconnect';
-          channel: InboxChannel;
-          reason: InboxReconnectReason;
-      }
-    | { type: 'sync_error'; channel: InboxChannel; error: InboxSyncError };
+export type InboxChannelNotice = InboxReconnectNotice | InboxSyncErrorNotice;
 
 export interface InboxFilterChannel {
     id: string;

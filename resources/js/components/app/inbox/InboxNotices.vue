@@ -18,14 +18,14 @@ import { inboxChannelName } from '@/lib/app/inbox/channels';
 import { reconnectLineKey, syncErrorTitleKey } from '@/lib/app/inbox/notices';
 import { blank, filled } from '@/lib/helpers';
 import { channelName } from '@/types/app/channel';
-import type {
-    InboxChannel,
-    InboxChannelNotice,
-    InboxSyncError,
-    InboxTab,
+import {
+    type InboxChannel,
+    type InboxChannelNotice,
+    InboxChannelNoticeType,
+    type InboxReconnectNotice,
+    type InboxSyncError,
+    type InboxTab,
 } from '@/types/app/inbox';
-
-type ReconnectNotice = Extract<InboxChannelNotice, { type: 'reconnect' }>;
 
 interface NoticeLine {
     key: string;
@@ -48,9 +48,10 @@ const { canManageAccounts } = useWorkspaceAbilities();
 const { reconnect } = useInboxReconnect();
 const { avatarSrc } = useAvatarFallback();
 
-const isReconnectNotice = (
+const isInboxReconnectNotice = (
     notice: InboxChannelNotice,
-): notice is ReconnectNotice => notice.type === 'reconnect';
+): notice is InboxReconnectNotice =>
+    notice.type === InboxChannelNoticeType.Reconnect;
 
 const singleNotice = computed((): InboxChannelNotice | null => {
     if (props.notices.length !== 1) {
@@ -60,14 +61,14 @@ const singleNotice = computed((): InboxChannelNotice | null => {
     return props.notices[0];
 });
 
-const singleReconnect = computed((): ReconnectNotice | null => {
+const singleReconnect = computed((): InboxReconnectNotice | null => {
     const notice = singleNotice.value;
 
     if (!filled(notice)) {
         return null;
     }
 
-    if (!isReconnectNotice(notice)) {
+    if (!isInboxReconnectNotice(notice)) {
         return null;
     }
 
@@ -105,7 +106,7 @@ const hiddenAvatarCount = computed(() => props.notices.length - MAX_AVATARS);
 
 const hasHiddenAvatars = computed(() => hiddenAvatarCount.value > 0);
 
-const singleReconnectKey = (notice: ReconnectNotice): string => {
+const singleReconnectKey = (notice: InboxReconnectNotice): string => {
     if (!canManageAccounts.value) {
         return 'inbox.notices.reconnect_one_member';
     }
@@ -114,7 +115,7 @@ const singleReconnectKey = (notice: ReconnectNotice): string => {
 };
 
 const singleNoticeKey = (notice: InboxChannelNotice): string => {
-    if (isReconnectNotice(notice)) {
+    if (isInboxReconnectNotice(notice)) {
         return singleReconnectKey(notice);
     }
 
@@ -122,7 +123,7 @@ const singleNoticeKey = (notice: InboxChannelNotice): string => {
 };
 
 const manyKey = (): string => {
-    if (!props.notices.every(isReconnectNotice)) {
+    if (!props.notices.every(isInboxReconnectNotice)) {
         return 'inbox.notices.attention_many';
     }
 
@@ -227,7 +228,7 @@ const dismiss = (channel: InboxChannel, error: InboxSyncError): void => {
                         :key="notice.channel.id"
                     >
                         <InboxReconnectRow
-                            v-if="isReconnectNotice(notice)"
+                            v-if="isInboxReconnectNotice(notice)"
                             :channel="notice.channel"
                         />
                         <InboxSyncErrorRow
