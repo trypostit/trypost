@@ -101,13 +101,13 @@ class ChargeXRead
         $billed = XBilledResources::paidOn($wallet, $settlement->resourceType, $readAt);
         $paidIds = $billed->unpaid($this->billableIds($charge, $response));
 
-        if ($this->settleOn($charge, collect($paidIds)->count(), ['type' => $settlement->resourceType->value, 'ids' => $paidIds])) {
+        if ($this->settleOn($charge, collect($paidIds)->count(), $billed->record($paidIds))) {
             $billed->rememberAfterCommit($paidIds);
         }
     }
 
     /**
-     * @param  array{type: string, ids: list<string>}|array{}  $paidXResources
+     * @param  array{type: string, ids: list<string>, day: string}|array{}  $paidXResources
      */
     private function settleOn(WalletTransaction $charge, int $billedCount, array $paidXResources = []): bool
     {

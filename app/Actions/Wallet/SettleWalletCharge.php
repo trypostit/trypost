@@ -16,7 +16,7 @@ class SettleWalletCharge
     public function __construct(private RecordWalletEntry $recordWalletEntry) {}
 
     /**
-     * @param  array{type: string, ids: list<string>}|array{}  $paidXResources
+     * @param  array{type: string, ids: list<string>, day: string}|array{}  $paidXResources
      */
     public function execute(
         WalletTransaction $charge,
@@ -60,7 +60,7 @@ class SettleWalletCharge
     }
 
     /**
-     * @param  array{type: string, ids: list<string>}|array{}  $paidXResources
+     * @param  array{type: string, ids: list<string>, day: string}|array{}  $paidXResources
      * @return array{meta?: array<string, mixed>}
      */
     private function paidXResourcesMeta(WalletTransaction $charge, array $paidXResources): array

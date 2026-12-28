@@ -15,6 +15,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\XBilledResources;
+use Illuminate\Cache\ArrayStore;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -61,7 +62,7 @@ function unpaidXPosts(Wallet $wallet, array $ids, XBilledResourceType $type = XB
 test('the ids a read paid for are written on its charge', function () {
     $charge = readXPosts($this->channel, ['1', '2', '2']);
 
-    expect($charge->meta)->toBe(['x_resources' => ['type' => 'post', 'ids' => ['1', '2']]])
+    expect($charge->meta)->toBe(['x_resources' => ['type' => 'post', 'ids' => ['1', '2'], 'day' => now('UTC')->toDateString()]])
         ->and($charge->settled_at)->not->toBeNull()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 2 * Operation::XPostRead->priceMicros())
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -157,4 +158,49 @@ test('settling a charge refuses any other change to its meta', function () {
         ->toThrow(LogicException::class)
         ->and(fn () => $charge->fresh()->update(['meta' => ['source' => 'test', 'x_resources' => ['type' => 'post', 'ids' => ['1']]]]))
         ->toThrow(LogicException::class);
+});
+
+test('a failing cache counts as empty and is never written, so a re-read the same UTC day is still refunded', function () {
+    Cache::extend('failing', fn () => Cache::repository(new class extends ArrayStore
+    {
+        public function get($key): mixed
+        {
+            throw new RuntimeException('The cache is down.');
+        }
+
+        public function put($key, $value, $seconds): bool
+        {
+            throw new RuntimeException('The cache is down.');
+        }
+    }));
+    config()->set(['cache.stores.failing' => ['driver' => 'failing'], 'cache.default' => 'failing']);
+
+    readXPosts($this->channel, ['1', '2']);
+    $charge = readXPosts($this->channel, ['1', '2', '3']);
+
+    expect(data_get($charge->meta, 'x_resources.ids'))->toBe(['3'])
+        ->and(walletRefunds()->last()->amount_micros)->toBe(2 * Operation::XPostRead->priceMicros())
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 3 * Operation::XPostRead->priceMicros())
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a charge held just before midnight for a read sent after it records the ids under the new day', function () {
+    $this->travelTo(now('UTC')->addDay()->startOfDay()->subSecond());
+    $charge = app(ChargeWallet::class)->execute($this->wallet->account, Operation::XPostRead, 3, $this->channel, $this->channel->workspace);
+    $this->travelTo(now('UTC')->addSeconds(2));
+
+    WalletLock::run($this->wallet->id, function (Wallet $wallet) use ($charge): void {
+        $billed = XBilledResources::paidOn($wallet, XBilledResourceType::Post, now());
+        app(SettleWalletCharge::class)->execute($charge, ChargeOutcome::Partial, 1, paidXResources: $billed->record(['1']));
+    });
+    Cache::flush();
+
+    expect(data_get($charge->fresh()->meta, 'x_resources.day'))->toBe(now('UTC')->toDateString())
+        ->and(unpaidXPosts($this->wallet, ['1']))->toBe([])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - Operation::XPostRead->priceMicros())
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+
+    $this->travelTo(now('UTC')->subDay());
+
+    expect(unpaidXPosts($this->wallet, ['1']))->toBe(['1']);
 });

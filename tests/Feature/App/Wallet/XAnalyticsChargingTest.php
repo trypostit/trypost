@@ -112,7 +112,7 @@ test('a metrics read of a post with two reply polls charges three posts and refu
         ->and($charge->amount_micros)->toBe(-15_000)
         ->and($charge->chargeable->is($publication))->toBeTrue()
         ->and($charge->workspace_id)->toBe($this->channel->workspace_id)
-        ->and($charge->meta)->toBe(['x_resources' => ['type' => 'post', 'ids' => ['2117330256323379666', '2117330256323379667']]])
+        ->and($charge->meta)->toBe(['x_resources' => ['type' => 'post', 'ids' => ['2117330256323379666', '2117330256323379667'], 'day' => now('UTC')->toDateString()]])
         ->and($charge->fresh()->settled_at)->not->toBeNull()
         ->and(walletRefundedMicros())->toBe(5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
@@ -135,8 +135,8 @@ test('a metrics read of a single post charges one post read and refunds it when 
         ->and(walletRefundedMicros())->toBe($refundedMicros)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 })->with([
-    'returned' => [fn () => Http::response(['data' => ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200, 'like_count' => 4]]]), 0, ['x_resources' => ['type' => 'post', 'ids' => ['2117330256323379666']]]],
-    'deleted' => [fn () => Http::response(['errors' => [['type' => 'https://api.twitter.com/2/problems/resource-not-found', 'resource_id' => '2117330256323379666']]]), 5_000, ['x_resources' => ['type' => 'post', 'ids' => []]]],
+    'returned' => [fn () => Http::response(['data' => ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200, 'like_count' => 4]]]), 0, fn (): array => ['x_resources' => ['type' => 'post', 'ids' => ['2117330256323379666'], 'day' => now('UTC')->toDateString()]]],
+    'deleted' => [fn () => Http::response(['errors' => [['type' => 'https://api.twitter.com/2/problems/resource-not-found', 'resource_id' => '2117330256323379666']]]), 5_000, fn (): array => ['x_resources' => ['type' => 'post', 'ids' => [], 'day' => now('UTC')->toDateString()]]],
     'X error' => [fn () => Http::response([], 503), 5_000, null],
 ]);
 
