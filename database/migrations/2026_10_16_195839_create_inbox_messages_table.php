@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Post\Origin;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -21,7 +22,7 @@ return new class extends Migration
             $table->uuid('parent_id')->nullable()->index();
             $table->uuid('root_id')->nullable()->index();
             $table->string('direction', 16);
-            $table->string('origin', 16)->default('network');
+            $table->string('origin', 16)->default(Origin::Network->value);
             $table->foreignUuid('sent_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('delivery_status', 16)->nullable();
             $table->string('delivery_error')->nullable();
