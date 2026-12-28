@@ -1,3 +1,5 @@
+import { transform } from '@/lib/helpers';
+
 export interface CannedResponse {
     id: string;
     name: string;
@@ -12,65 +14,49 @@ export interface CannedResponsePerson {
 export const CANNED_RESPONSE_NAME_MAX_LENGTH = 100;
 export const CANNED_RESPONSE_CONTENT_MAX_LENGTH = 1000;
 
-export const CANNED_RESPONSE_VARIABLES = ['name', 'first_name', 'username'] as const;
+export const CANNED_RESPONSE_VARIABLES = [
+    'name',
+    'first_name',
+    'username',
+] as const;
 
 export type CannedResponseVariable = (typeof CANNED_RESPONSE_VARIABLES)[number];
 
-import { filled } from '@/lib/helpers';
+const PLACEHOLDER = /\{(\w+)\}/g;
 
-const stripAt = (username: string | null): string => {
-    if (!filled(username)) {
-        return '';
-    }
+const handleOf = (username: string | null): string =>
+    transform(username, (value) => value.trim().replace(/^@+/, ''), '');
 
-    return username.trim().replace(/^@+/, '');
-};
+const firstWordOf = (name: string): string => name.split(' ')[0];
 
-const trimmedName = (name: string | null): string => {
-    if (!filled(name)) {
-        return '';
-    }
-
-    return name.trim();
-};
-
-const orUsername = (value: string, username: string): string => {
-    if (filled(value)) {
-        return value;
-    }
-
-    return username;
-};
-
-/**
- * The value each variable takes for the person being answered: the full
- * name, its first word, and the handle without "@". A missing name falls
- * back to the handle; with neither the variable is left empty.
- */
-export const cannedResponseValues = (
+/** A missing name falls back to the handle; with neither the variable is left empty. */
+const variableValues = (
     person: CannedResponsePerson,
-): Record<CannedResponseVariable, string> => {
-    const username = stripAt(person.username);
-    const name = trimmedName(person.name);
+): Record<string, string> => {
+    const handle = handleOf(person.username);
+    const name = transform(person.name, (value) => value.trim(), handle);
 
     return {
-        name: orUsername(name, username),
-        first_name: orUsername(name.split(/\s+/)[0] ?? '', username),
-        username,
+        name,
+        first_name: firstWordOf(name),
+        username: handle,
     };
 };
 
-/** The canned response's text with {name}, {first_name} and {username} filled in. */
+/** The canned response's text with {name}, {first_name} and {username} filled in; any other braces stay as typed. */
 export const fillCannedResponse = (
     content: string,
     person: CannedResponsePerson,
 ): string => {
-    const values = cannedResponseValues(person);
+    const values = variableValues(person);
 
-    return content.replace(
-        /\{(name|first_name|username)\}/g,
-        (_match, variable: CannedResponseVariable) => values[variable],
-    );
+    return content.replace(PLACEHOLDER, (placeholder, variable: string) => {
+        if (!Object.hasOwn(values, variable)) {
+            return placeholder;
+        }
+
+        return values[variable];
+    });
 };
 
 /**
