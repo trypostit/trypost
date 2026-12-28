@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\ListInboxConversations;
+use App\Actions\Inbox\ListInboxPosts;
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
+use App\Enums\SocialAccount\Platform;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
 use App\Models\InboxConversation;
@@ -109,6 +111,13 @@ test('all posts leaves out drafts, other workspaces and channels without comment
     Post::factory()->forAccount(SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]))->published()->create();
 
     expect(array_column(allPostsRows(), 'post_id'))->toBe([$this->commented->id, $this->quiet->id]);
+});
+
+test('all posts leaves out a network whose comments are off, and never opens its post', function () {
+    enableInboxOnlyFor(Platform::Bluesky, InboxTab::Messages);
+
+    expect(array_column(allPostsRows(), 'post_id'))->toBe([])
+        ->and(ListInboxPosts::forPost($this->workspace, $this->quiet->id))->toBeNull();
 });
 
 test('all posts pages with the app page size in a fixed number of queries', function () {

@@ -7,6 +7,7 @@ use App\Actions\Inbox\CountOpenInboxMessages;
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
@@ -120,6 +121,23 @@ test('with comments on and messages off, a channel that granted messages syncs a
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->kind === ConversationKind::Comment);
     Queue::assertNotPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->kind !== ConversationKind::Comment);
     $this->actingAs($user->fresh())->get(route('app.inbox.conversations.show', $message))->assertNotFound();
+});
+
+test('with comments on and messages off, the direct messages of that network are left out of the counts and lists', function () {
+    enableInboxOnlyFor(Platform::Instagram, InboxTab::Comments);
+    $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
+    $workspace = $account->workspace;
+    collect([ConversationKind::Comment, ConversationKind::DirectMessage])->each(function (ConversationKind $kind) use ($account): void {
+        $conversation = InboxConversation::factory()->create(['workspace_id' => $account->workspace_id, 'social_account_id' => $account->id, 'kind' => $kind]);
+        InboxMessage::factory()->create(['inbox_conversation_id' => $conversation->id, 'social_account_id' => $account->id]);
+        RecountInboxConversation::execute($conversation);
+    });
+
+    expect(CountOpenInboxMessages::forSidebar($workspace)['channels'])->toBe([$account->id => 1])
+        ->and(CountOpenInboxMessages::inTab($workspace, InboxTab::Messages, InboxDateRange::DEFAULT, ChannelSelection::every())['total'])->toBe(0)
+        ->and(CountOpenInboxMessages::inTab($workspace, InboxTab::Comments, InboxDateRange::DEFAULT, ChannelSelection::every())['total'])->toBe(1)
+        ->and(InboxConversation::query()->visibleInTab($workspace, InboxTab::Messages)->exists())->toBeFalse()
+        ->and(InboxConversation::query()->visibleInTab($workspace, InboxTab::Comments)->exists())->toBeTrue();
 });
 
 test('with only messages on, the channel subscribes to webhooks once its messages are backfilled', function () {
