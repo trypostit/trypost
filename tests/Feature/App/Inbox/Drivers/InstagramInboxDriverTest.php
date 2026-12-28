@@ -254,6 +254,19 @@ test('a webhook comment on a known post makes no request', function () {
     Http::assertNothingSent();
 });
 
+test('a webhook comment on media whose publication a disconnect left unlinked is the channel own, with no request', function () {
+    analyticsPublicationFor($this->account, ['social_account_id' => null, 'social_account_key' => fake()->uuid(), 'remote_id' => '18000000000000001']);
+    Http::preventStrayRequests();
+    Http::fake();
+
+    $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(), 1760600000);
+
+    expect($events->messages)->toHaveCount(1)
+        ->and($events->messages[0]->kind)->toBe(ConversationKind::Comment)
+        ->and($events->messages[0]->subject->platformId)->toBe('18000000000000001');
+    Http::assertNothingSent();
+});
+
 test('a webhook reply keeps its top-level parent', function () {
     storeKnownInstagramSubject($this->account);
 

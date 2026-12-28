@@ -15,6 +15,7 @@ use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\AnalyticsPublication;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
@@ -296,4 +297,14 @@ test('a polled mention in a reply under a published post of the channel is left 
     $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, (string) json_encode(['watermark' => 1760000000]), inboxDay(-30));
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['m2']);
+});
+
+test('a polled mention in a reply under a post TryPost published, before analytics read it, is left to comments', function () {
+    Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => 'own-root']);
+    Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [threadsMention('m1', isReply: true, root: 'own-root'), threadsMention('m2', isReply: true, root: 'foreign-root')]])]);
+
+    $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, (string) json_encode(['watermark' => 1760000000]), inboxDay(-30));
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['m2'])
+        ->and(AnalyticsPublication::query()->count())->toBe(0);
 });
