@@ -11,6 +11,8 @@ use App\Http\Controllers\App\CanvaController;
 use App\Http\Controllers\App\ChangelogEntryReactionController;
 use App\Http\Controllers\App\ChangelogEntryViewController;
 use App\Http\Controllers\App\ChannelController;
+use App\Http\Controllers\App\ChannelInboxController;
+use App\Http\Controllers\App\ChannelInboxListController;
 use App\Http\Controllers\App\ChannelPostingScheduleController;
 use App\Http\Controllers\App\ChannelQueueController;
 use App\Http\Controllers\App\ChannelXAnalyticsController;
@@ -282,9 +284,9 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
         ->name('app.channels.insights.download');
     Route::get('channels/{account}/settings', [ChannelController::class, 'settings'])->name('app.channels.settings');
     Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
-        Route::get('channels/{account}/inbox', [InboxConversationController::class, 'channel'])->name('app.channels.inbox');
-        Route::get('channels/{account}/inbox/list', [InboxListController::class, 'channel'])->name('app.channels.inbox.list');
-        Route::get('channels/{account}/inbox/conversations/{conversation}', [InboxConversationController::class, 'showInChannel'])
+        Route::get('channels/{account}/inbox', [ChannelInboxController::class, 'index'])->name('app.channels.inbox');
+        Route::get('channels/{account}/inbox/list', [ChannelInboxListController::class, 'index'])->name('app.channels.inbox.list');
+        Route::get('channels/{account}/inbox/conversations/{conversation}', [ChannelInboxController::class, 'show'])
             ->whereUuid('conversation')
             ->name('app.channels.inbox.conversations.show');
     });
