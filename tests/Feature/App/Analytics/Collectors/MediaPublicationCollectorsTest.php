@@ -288,6 +288,18 @@ test('tiktok reads an error code it does not document on its video list as malfo
         && $exception->getMessage() === 'TikTok video list failed with a_code_tiktok_adds_later');
 });
 
+test('tiktok reads a video list whose error code is empty or ok as no error', function (string $code) {
+    $account = SocialAccount::factory()->create([
+        'platform' => Platform::TikTok,
+        'scopes' => ['video.list'],
+    ]);
+    Http::fake(['*' => Http::response(['data' => ['videos' => [], 'cursor' => 0, 'has_more' => false], 'error' => ['code' => $code, 'message' => '']])]);
+
+    $page = app(TikTokPublicationCollector::class)->page($account, null, CarbonImmutable::now('UTC')->subYear());
+
+    expect($page->publications)->toBe([]);
+})->with(['empty' => [''], 'ok' => ['ok']]);
+
 test('tiktok reads at most twenty videos and marks expiring covers', function () {
     Http::fake(['*' => Http::response(['data' => [
         'videos' => [[
