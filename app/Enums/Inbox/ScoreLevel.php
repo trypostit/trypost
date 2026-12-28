@@ -22,12 +22,22 @@ enum ScoreLevel: string
 
     public static function fromScore(int $score): self
     {
-        return match (true) {
-            $score <= self::GETTING_STARTED_UP_TO => self::GettingStarted,
-            $score <= self::FINDING_YOUR_VOICE_UP_TO => self::FindingYourVoice,
-            $score <= self::REPLYING_REGULARLY_UP_TO => self::ReplyingRegularly,
-            $score <= self::CONVERSING_CONSISTENTLY_UP_TO => self::ConversingConsistently,
-            default => self::CommunityChampion,
-        };
+        if ($score <= self::GETTING_STARTED_UP_TO) {
+            return self::GettingStarted;
+        }
+
+        if ($score <= self::FINDING_YOUR_VOICE_UP_TO) {
+            return self::FindingYourVoice;
+        }
+
+        if ($score <= self::REPLYING_REGULARLY_UP_TO) {
+            return self::ReplyingRegularly;
+        }
+
+        if ($score <= self::CONVERSING_CONSISTENTLY_UP_TO) {
+            return self::ConversingConsistently;
+        }
+
+        return self::CommunityChampion;
     }
 }
