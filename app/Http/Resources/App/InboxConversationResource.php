@@ -21,10 +21,6 @@ class InboxConversationResource extends JsonResource
     {
         $user = $request->user() ?? Auth::user();
 
-        if (! $user) {
-            return false;
-        }
-
         $key = "inbox.publishes_directly.{$this->resource->workspace_id}";
 
         if (! $request->attributes->has($key)) {

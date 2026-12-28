@@ -54,6 +54,7 @@ test('a direct message conversation says whether every message the person wrote 
     UpsertInboxMessage::execute($account, incomingDirectMessage('m2', at: now()->subMinutes(30)));
     $conversation = InboxConversation::query()->where('social_account_id', $account->id)->sole();
     $filters = inboxFilters(['tab' => InboxTab::Messages->value, 'status' => 'all']);
+    $this->actingAs($account->workspace->owner);
 
     expect(InboxConversationResource::make(ShowInboxConversation::execute($conversation->fresh()))->resolve()['is_resolved'])->toBeFalse();
 
