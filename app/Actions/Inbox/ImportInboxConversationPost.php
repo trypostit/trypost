@@ -52,13 +52,28 @@ class ImportInboxConversationPost
             ImportExternalPostMedia::dispatch($created);
         }
 
-        $postId = $created ?? AnalyticsPublication::query()->whereKey($publication->id)->value('post_id') ?? LinkInboxConversationPost::postOf($account, $remoteId);
+        $postId = self::postIdFor($account, $publication, $remoteId, $created);
 
         if (blank($postId)) {
             throw new InboxPostUnavailableException("The post {$remoteId} could not be imported yet.");
         }
 
         return (string) $postId;
+    }
+
+    private static function postIdFor(SocialAccount $account, AnalyticsPublication $publication, string $remoteId, ?string $created): ?string
+    {
+        if (filled($created)) {
+            return $created;
+        }
+
+        $linked = AnalyticsPublication::query()->whereKey($publication->id)->value('post_id');
+
+        if (filled($linked)) {
+            return (string) $linked;
+        }
+
+        return LinkInboxConversationPost::postOf($account, $remoteId);
     }
 
     private static function publication(SocialAccount $account, string $remoteId, IncomingSubject $subject): AnalyticsPublication
