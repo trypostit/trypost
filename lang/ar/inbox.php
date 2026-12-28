@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 return [
     'title' => 'صندوق الوارد',
-    'views' => [
-        'label' => 'عرض صندوق الوارد',
-        'post' => 'حسب المنشور',
-        'list' => 'قائمة',
-    ],
     'tabs' => [
         'comments' => 'التعليقات',
         'mentions' => 'الإشارات',
@@ -118,9 +113,7 @@ return [
         'send' => 'إرسال الرد',
     ],
     'list' => [
-        'answered_recently' => '{1} الردود على التعليقات خلال آخر 7 أيام: :count|[0,*] الردود على التعليقات خلال آخر 7 أيام: :count',
         'caught_up_title' => 'لا شيء بانتظارك! 🎉',
-        'caught_up_description' => 'سنخبرك عند وصول تعليقات جديدة.',
         'answered_recently_reviews' => '{1} الردود على التقييمات خلال آخر 7 أيام: :count|[0,*] الردود على التقييمات خلال آخر 7 أيام: :count',
         'caught_up_description_reviews' => 'سنخبرك عند وصول تقييمات جديدة.',
     ],

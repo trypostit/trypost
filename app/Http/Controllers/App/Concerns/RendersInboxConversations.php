@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\App\Concerns;
 
 use App\Actions\Inbox\BuildInboxPageProps;
-use App\Actions\Inbox\ListConversationThreads;
 use App\Actions\Inbox\ListInboxPosts;
 use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\InboxFilters;
@@ -35,11 +34,17 @@ trait RendersInboxConversations
         $this->authorize('createPost', $workspace);
 
         if ($filters->tab === InboxTab::Messages && ! BuildInboxPageProps::areDirectMessagesEnabled($workspace, $filters)) {
-            return $this->inboxRedirect('app.inbox.index', Arr::except($request->query(), ['tab', 'open_conversation', BuildInboxPageProps::DIRECT_MESSAGES_PAGE_NAME]), $filters);
+            return $this->inboxRedirect(Arr::except($request->query(), ['tab', 'open_conversation', BuildInboxPageProps::DIRECT_MESSAGES_PAGE_NAME]), $filters);
         }
 
-        if ($filters->tab === InboxTab::Mentions || ($filters->tab === InboxTab::Comments && $this->isReviewOnly($workspace, $filters->channels))) {
-            return $this->inboxRedirect('app.inbox.list.index', Arr::except($request->query(), ['open_conversation', 'conversation_around', ListConversationThreads::PAGE_NAME]), $filters);
+        if ($this->listsMessages($workspace, $filters)) {
+            return Inertia::render('app/inbox/Index', BuildInboxPageProps::forList(
+                $request->user(),
+                $workspace,
+                $filters,
+                $request->validated('list_around'),
+                $request->liveConversationId(),
+            ));
         }
 
         return Inertia::render('app/inbox/Index', BuildInboxPageProps::forPosts(
@@ -120,7 +125,7 @@ trait RendersInboxConversations
      */
     private function listRedirect(InboxConversation $conversation, array $query, InboxFilters $filters): RedirectResponse
     {
-        return $this->inboxRedirect('app.inbox.list.index', [
+        return $this->inboxRedirect([
             ...$query,
             'channels' => [$conversation->social_account_id],
             'status' => StatusFilter::All->value,
@@ -152,10 +157,19 @@ trait RendersInboxConversations
     }
 
     /**
-     * By post lists comments only, so channels that all have reviews only,
-     * or a workspace whose inbox channels all have reviews only, open the
-     * List view, wherever the link came from.
+     * By post lists comments only, so mentions, and channels that all have
+     * reviews only (or a workspace whose inbox channels all do), show their
+     * messages as cards instead.
      */
+    private function listsMessages(Workspace $workspace, InboxFilters $filters): bool
+    {
+        return match ($filters->tab) {
+            InboxTab::Mentions => true,
+            InboxTab::Comments => $this->isReviewOnly($workspace, $filters->channels),
+            InboxTab::Messages => false,
+        };
+    }
+
     private function isReviewOnly(Workspace $workspace, ChannelSelection $channels): bool
     {
         $drivers = app(InboxDrivers::class);

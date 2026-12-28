@@ -98,19 +98,7 @@ const caughtUpDescriptionKey = computed((): string => {
         return 'inbox.mentions.caught_up_description';
     }
 
-    if (props.mode === 'reviews') {
-        return 'inbox.list.caught_up_description_reviews';
-    }
-
-    return 'inbox.list.caught_up_description';
-});
-
-const repliedRecentlyKey = computed((): string => {
-    if (props.mode === 'reviews') {
-        return 'inbox.list.answered_recently_reviews';
-    }
-
-    return 'inbox.list.answered_recently';
+    return 'inbox.list.caught_up_description_reviews';
 });
 </script>
 
@@ -136,9 +124,13 @@ const repliedRecentlyKey = computed((): string => {
             <span class="flex min-w-0 items-center gap-2">
                 <IconChartBar class="size-4 shrink-0 text-muted-foreground" />
                 <span class="truncate">{{
-                    $tChoice(repliedRecentlyKey, answeredRecentlyCount, {
-                        count: String(answeredRecentlyCount),
-                    })
+                    $tChoice(
+                        'inbox.list.answered_recently_reviews',
+                        answeredRecentlyCount,
+                        {
+                            count: String(answeredRecentlyCount),
+                        },
+                    )
                 }}</span>
             </span>
             <span

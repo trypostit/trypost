@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 return [
     'title' => 'Gelen kutusu',
-    'views' => [
-        'label' => 'Gelen kutusu görünümü',
-        'post' => 'Gönderiye göre',
-        'list' => 'Liste',
-    ],
     'tabs' => [
         'comments' => 'Yorumlar',
         'mentions' => 'Bahsetmeler',
@@ -118,9 +113,7 @@ return [
         'send' => 'Yanıtı gönder',
     ],
     'list' => [
-        'answered_recently' => '{1} Son 7 günde :count yorumu yanıtladın|[0,*] Son 7 günde :count yorumu yanıtladın',
         'caught_up_title' => 'Her şey yolunda! 🎉',
-        'caught_up_description' => 'Yeni yorumlar geldiğinde sana haber vereceğiz.',
         'answered_recently_reviews' => '{1} Son 7 günde :count yorumu yanıtladın|[0,*] Son 7 günde :count yorumu yanıtladın',
         'caught_up_description_reviews' => 'Yeni değerlendirmeler geldiğinde sana haber vereceğiz.',
     ],

@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 return [
     'title' => 'Inbox',
-    'views' => [
-        'label' => 'Inbox view',
-        'post' => 'By post',
-        'list' => 'List',
-    ],
     'tabs' => [
         'comments' => 'Comments',
         'mentions' => 'Mentions',
@@ -118,9 +113,7 @@ return [
         'send' => 'Send reply',
     ],
     'list' => [
-        'answered_recently' => "{1} You've replied to :count comment within the last 7 days|[0,*] You've replied to :count comments within the last 7 days",
         'caught_up_title' => "You're all caught up! 🎉",
-        'caught_up_description' => "We'll let you know when new comments appear.",
         'answered_recently_reviews' => "{1} You've replied to :count review within the last 7 days|[0,*] You've replied to :count reviews within the last 7 days",
         'caught_up_description_reviews' => "We'll let you know when new reviews appear.",
     ],

@@ -11,7 +11,6 @@ import InboxDirectMessageConversation from '@/components/app/inbox/InboxDirectMe
 import InboxEmptyState from '@/components/app/inbox/InboxEmptyState.vue';
 import InboxFeed from '@/components/app/inbox/InboxFeed.vue';
 import InboxFilters from '@/components/app/inbox/InboxFilters.vue';
-import InboxHeader from '@/components/app/inbox/InboxHeader.vue';
 import InboxListeningState from '@/components/app/inbox/InboxListeningState.vue';
 import InboxMentionsAvailability from '@/components/app/inbox/InboxMentionsAvailability.vue';
 import InboxNotices from '@/components/app/inbox/InboxNotices.vue';
@@ -25,17 +24,14 @@ import { useInboxSyncErrors } from '@/composables/app/inbox/useInboxSyncErrors';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { channelShowsInTab, syncErrorInTab } from '@/lib/app/inbox/channels';
 import {
-    commentsView,
     conversationUrl,
     DEFAULT_INBOX_FILTERS,
     postCardKey,
     inboxPostUrl,
-    inboxViewUrl,
     isDirectConversation,
     isInboxFiltered,
     isPostConversation,
     isSamePostCard,
-    rememberCommentsView,
     rememberedPosts,
     rememberPosts,
 } from '@/lib/app/inbox/filters';
@@ -72,15 +68,6 @@ const isMentionsTab = computed(() => props.filters.tab === 'mentions');
 
 const isMessagesView = computed(() => props.view === 'messages');
 
-/** By post and List only exist for comments. */
-const showsViewToggle = computed((): boolean => {
-    if (isMentionsTab.value || isMessagesView.value) {
-        return false;
-    }
-
-    return !isReviewOnlyScope.value;
-});
-
 const showsMentionsAvailability = computed((): boolean => {
     if (!isMentionsTab.value) {
         return false;
@@ -90,18 +77,6 @@ const showsMentionsAvailability = computed((): boolean => {
 });
 
 const isFiltered = computed(() => isInboxFiltered(props.filters));
-
-
-/** The channels the filters keep: the picked ones, or every channel when none is picked. */
-const channelsInScope = (channelIds: string[]): InboxChannel[] => {
-    if (blank(channelIds)) {
-        return props.inboxChannels;
-    }
-
-    return props.inboxChannels.filter((channel) =>
-        channelIds.includes(channel.id),
-    );
-};
 
 const canSync = (channel: InboxChannel): boolean => {
     if (!channel.has_inbox_comment_access) {
@@ -363,24 +338,6 @@ onMounted(() => {
     }
 });
 
-const hasOnlyReviews = (channel: InboxChannel): boolean => {
-    if (!channel.kinds.includes('review')) {
-        return false;
-    }
-
-    return !channel.kinds.includes('comment');
-};
-
-const isReviewOnly = (channelIds: string[]): boolean => {
-    const scope = channelsInScope(channelIds);
-
-    if (blank(scope)) {
-        return false;
-    }
-
-    return scope.every(hasOnlyReviews);
-};
-
 const scopedChannelIds = computed((): string[] => {
     if (filled(props.filters.channel)) {
         return [props.filters.channel];
@@ -403,18 +360,6 @@ const selectedPlatform = computed((): PlatformValue | null => {
     return [...platforms][0];
 });
 
-const isReviewOnlyScope = computed(() => isReviewOnly(scopedChannelIds.value));
-
-watch(
-    () => [props.view, showsViewToggle.value] as const,
-    ([view, showsToggle]) => {
-        if (showsToggle && props.filters.tab === 'comments') {
-            rememberCommentsView(view);
-        }
-    },
-    { immediate: true },
-);
-
 watch(
     () => [props.view, props.filters.posts] as const,
     ([view, posts]) => {
@@ -425,32 +370,16 @@ watch(
     { immediate: true },
 );
 
-const isBackOnComments = (changed: InboxFiltersData): boolean => {
+/** Comments open By post, unless the server shows the cards of a review channel instead. */
+const leavesForComments = (changed: InboxFiltersData): boolean => {
     if (changed.tab !== 'comments') {
         return false;
     }
 
-    return props.filters.tab !== 'comments';
-};
-
-const opensReviewOnlyPosts = (
-    view: InboxView,
-    filters: InboxFiltersData,
-): boolean => {
-    if (view !== 'post' || blank(filters.channels)) {
-        return false;
-    }
-
-    return isReviewOnly(filters.channels);
+    return props.view !== 'post';
 };
 
 const applyFilters = (view: InboxView, filters: InboxFiltersData): void => {
-    if (opensReviewOnlyPosts(view, filters)) {
-        router.get(inboxViewUrl('list', filters));
-
-        return;
-    }
-
     applyInboxFilters(view, filters, {
         onStart: () => {
             isApplyingFilters.value = true;
@@ -462,8 +391,8 @@ const applyFilters = (view: InboxView, filters: InboxFiltersData): void => {
 };
 
 const changeFilters = (changed: InboxFiltersData): void => {
-    if (isBackOnComments(changed)) {
-        applyFilters(commentsView(), { ...changed, posts: rememberedPosts() });
+    if (leavesForComments(changed)) {
+        applyFilters('post', { ...changed, posts: rememberedPosts() });
 
         return;
     }
@@ -686,11 +615,7 @@ const feedMode = computed((): InboxFeedMode => {
         return 'mentions';
     }
 
-    if (isReviewOnlyScope.value) {
-        return 'reviews';
-    }
-
-    return 'comments';
+    return 'reviews';
 });
 
 const answeredRecentlyCountOrZero = computed(
@@ -746,13 +671,6 @@ const selectNextConversation = (): void => {
                 </div>
             </HeaderTitle>
         </template>
-        <template v-if="showsViewToggle" #header-actions>
-            <InboxHeader
-                :view="view"
-                :filters="filters"
-                class="max-md:hidden"
-            />
-        </template>
 
         <div
             v-if="!hasInboxChannels"
@@ -790,13 +708,6 @@ const selectNextConversation = (): void => {
                         :channel-ids="scopedChannelIds"
                         :conversation-id="bulkResolveConversationId"
                         :tab="filters.tab"
-                    />
-                </template>
-                <template v-if="showsViewToggle" #view>
-                    <InboxHeader
-                        :view="view"
-                        :filters="filters"
-                        class="md:hidden"
                     />
                 </template>
             </InboxFilters>

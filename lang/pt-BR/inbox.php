@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 return [
     'title' => 'Caixa de entrada',
-    'views' => [
-        'label' => 'Visualização da caixa de entrada',
-        'post' => 'Por post',
-        'list' => 'Lista',
-    ],
     'tabs' => [
         'comments' => 'Comentários',
         'mentions' => 'Menções',
@@ -118,9 +113,7 @@ return [
         'send' => 'Enviar resposta',
     ],
     'list' => [
-        'answered_recently' => '{1} Você respondeu a :count comentário nos últimos 7 dias|[0,*] Você respondeu a :count comentários nos últimos 7 dias',
         'caught_up_title' => 'Tudo em dia! 🎉',
-        'caught_up_description' => 'Avisamos você quando chegarem novos comentários.',
         'answered_recently_reviews' => '{1} Você respondeu a :count avaliação nos últimos 7 dias|[0,*] Você respondeu a :count avaliações nos últimos 7 dias',
         'caught_up_description_reviews' => 'Avisamos você quando chegarem novas avaliações.',
     ],

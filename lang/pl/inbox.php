@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 return [
     'title' => 'Skrzynka',
-    'views' => [
-        'label' => 'Widok skrzynki',
-        'post' => 'Według postów',
-        'list' => 'Lista',
-    ],
     'tabs' => [
         'comments' => 'Komentarze',
         'mentions' => 'Wzmianki',
@@ -118,9 +113,7 @@ return [
         'send' => 'Wyślij odpowiedź',
     ],
     'list' => [
-        'answered_recently' => '{1} Odpowiedzi na komentarze z ostatnich 7 dni: :count|[0,*] Odpowiedzi na komentarze z ostatnich 7 dni: :count',
         'caught_up_title' => 'Wszystko ogarnięte! 🎉',
-        'caught_up_description' => 'Damy znać, gdy pojawią się nowe komentarze.',
         'answered_recently_reviews' => '{1} Odpowiedzi na opinie z ostatnich 7 dni: :count|[0,*] Odpowiedzi na opinie z ostatnich 7 dni: :count',
         'caught_up_description_reviews' => 'Damy znać, gdy pojawią się nowe opinie.',
     ],

@@ -18,7 +18,7 @@ export type InboxTab = (typeof INBOX_TABS)[number];
 export type InboxReconnectReason =
     'comments' | 'mentions' | 'messages' | 'message_access';
 
-export type InboxFeedMode = 'comments' | 'mentions' | 'reviews';
+export type InboxFeedMode = 'mentions' | 'reviews';
 
 export const INBOX_CONVERSATION_KINDS = [
     'comment',

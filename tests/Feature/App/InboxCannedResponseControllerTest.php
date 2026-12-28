@@ -171,14 +171,14 @@ test('the inbox page carries the canned responses as a once prop for members who
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
     InboxCannedResponse::factory()->create();
 
-    $this->actingAs($this->user->fresh())->get(route('app.inbox.list.index'))
+    $this->actingAs($this->user->fresh())->get(route('app.inbox.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('cannedResponses', [['id' => $cannedResponse->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']]));
 
     $member = workspaceMember($this->workspace, 'approval');
 
-    $this->actingAs($member)->get(route('app.inbox.list.index'))
+    $this->actingAs($member)->get(route('app.inbox.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('cannedResponses', []));
 });
 

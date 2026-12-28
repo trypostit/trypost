@@ -192,8 +192,8 @@ test('a post of another workspace is never opened', function () {
             ->where('isConversationOpened', false));
 });
 
-test('the list view ignores all posts and keeps to commented posts', function () {
-    $this->actingAs($this->user)->get(route('app.inbox.list.index', ['posts' => 'all']))
+test('the mentions tab ignores all posts and keeps to commented posts', function () {
+    $this->actingAs($this->user)->get(route('app.inbox.index', ['tab' => 'mentions', 'posts' => 'all']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.posts', 'commented'));
 });
 

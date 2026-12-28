@@ -216,10 +216,6 @@ test('the inbox pages carry the linked post without a query per conversation', f
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('conversations.data.0.post.created_by', 'Paula Writer')
             ->where('conversation.post.created_by', 'Paula Writer'));
-    $this->actingAs($this->user)->get(route('app.inbox.list.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('messages.data.0.conversation.post_id', $post->id)
-            ->where('messages.data.0.conversation.post.created_by', 'Paula Writer'));
 
     $countQueries = function (): int {
         $queries = 0;

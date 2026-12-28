@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 return [
     'title' => 'Boîte de réception',
-    'views' => [
-        'label' => 'Affichage de la boîte de réception',
-        'post' => 'Par post',
-        'list' => 'Liste',
-    ],
     'tabs' => [
         'comments' => 'Commentaires',
         'mentions' => 'Mentions',
@@ -118,9 +113,7 @@ return [
         'send' => 'Envoyer la réponse',
     ],
     'list' => [
-        'answered_recently' => '{1} Tu as répondu à :count commentaire ces 7 derniers jours|[0,*] Tu as répondu à :count commentaires ces 7 derniers jours',
         'caught_up_title' => 'Tu es à jour ! 🎉',
-        'caught_up_description' => 'On te prévient dès que de nouveaux commentaires arrivent.',
         'answered_recently_reviews' => '{1} Tu as répondu à :count avis ces 7 derniers jours|[0,*] Tu as répondu à :count avis ces 7 derniers jours',
         'caught_up_description_reviews' => 'On te prévient dès que de nouveaux avis arrivent.',
     ],

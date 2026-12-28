@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 return [
     'title' => 'Bandeja de entrada',
-    'views' => [
-        'label' => 'Vista de la bandeja',
-        'post' => 'Por publicación',
-        'list' => 'Lista',
-    ],
     'tabs' => [
         'comments' => 'Comentarios',
         'mentions' => 'Menciones',
@@ -118,9 +113,7 @@ return [
         'send' => 'Enviar respuesta',
     ],
     'list' => [
-        'answered_recently' => '{1} Respondiste :count comentario en los últimos 7 días|[0,*] Respondiste :count comentarios en los últimos 7 días',
         'caught_up_title' => '¡Estás al día! 🎉',
-        'caught_up_description' => 'Te avisaremos cuando lleguen comentarios nuevos.',
         'answered_recently_reviews' => '{1} Respondiste :count reseña en los últimos 7 días|[0,*] Respondiste :count reseñas en los últimos 7 días',
         'caught_up_description_reviews' => 'Te avisaremos cuando lleguen reseñas nuevas.',
     ],

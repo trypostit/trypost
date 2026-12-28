@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 return [
     'title' => '收件箱',
-    'views' => [
-        'label' => '收件箱视图',
-        'post' => '按帖子',
-        'list' => '列表',
-    ],
     'tabs' => [
         'comments' => '评论',
         'mentions' => '提及',
@@ -118,9 +113,7 @@ return [
         'send' => '发送回复',
     ],
     'list' => [
-        'answered_recently' => '{1} 最近 7 天你回复了 :count 条评论|[0,*] 最近 7 天你回复了 :count 条评论',
         'caught_up_title' => '全部处理完毕！🎉',
-        'caught_up_description' => '有新评论时我们会通知你。',
         'answered_recently_reviews' => '{1} 最近 7 天你回复了 :count 条评价|[0,*] 最近 7 天你回复了 :count 条评价',
         'caught_up_description_reviews' => '有新评价时我们会通知你。',
     ],

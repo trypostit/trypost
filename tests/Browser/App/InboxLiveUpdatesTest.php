@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -97,14 +98,15 @@ test('a reply sent right before resolving the comment is stored and the comment 
     $page->assertNoJavaScriptErrors();
 });
 
-test('resolving a card in the List view keeps every page loaded and updates the card in place', function () {
+test('resolving a mention card keeps every page loaded and updates the card in place', function () {
     config()->set('app.pagination.default', 2);
-    createSecondInboxConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour()]);
-    createSecondInboxConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2)]);
+    $this->conversation->update(['kind' => ConversationKind::Mention]);
+    createSecondInboxConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour(), 'kind' => ConversationKind::Mention]);
+    createSecondInboxConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2), 'kind' => ConversationKind::Mention]);
     InboxMessage::query()->where('inbox_conversation_id', '!=', $this->conversation->id)->get()
         ->each(fn (InboxMessage $message, int $index) => $message->update(['platform_created_at' => now()->subHours($index + 1)]));
 
-    $page = visit(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest']));
+    $page = visit(route('app.inbox.index', ['tab' => 'mentions', 'status' => 'all', 'sort' => 'newest']));
 
     waitForCount($page, '@inbox-comment-card', 3);
 
@@ -119,24 +121,26 @@ test('resolving a card in the List view keeps every page loaded and updates the 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull();
 });
 
-test('a conversation that was not loaded joins the top of the List view without starting it over', function () {
+test('a conversation that was not loaded joins the top of the mentions without starting them over', function () {
     config()->set('app.pagination.default', 2);
-    createSecondInboxConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour()]);
-    createSecondInboxConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2)]);
+    $this->conversation->update(['kind' => ConversationKind::Mention]);
+    createSecondInboxConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour(), 'kind' => ConversationKind::Mention]);
+    createSecondInboxConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2), 'kind' => ConversationKind::Mention]);
     InboxMessage::query()->where('inbox_conversation_id', '!=', $this->conversation->id)->get()
         ->each(fn (InboxMessage $message, int $index) => $message->update(['platform_created_at' => now()->subHours($index + 1)]));
 
-    $page = visit(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest']));
+    $page = visit(route('app.inbox.index', ['tab' => 'mentions', 'status' => 'all', 'sort' => 'newest']));
 
     waitForCount($page, '@inbox-comment-card', 3);
 
     watchMatches($page, '@inbox-comment-card', 'cards');
     $fresh = createSecondInboxConversation($this->conversation, 'Fresh post');
+    $fresh->update(['kind' => ConversationKind::Mention]);
     InboxMessage::query()->where('inbox_conversation_id', $fresh->id)->update(['platform_created_at' => now()->addMinute()]);
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id]);
 
     waitForText($page, '@inbox-comment-card:first-child', 'Fresh post');
-    waitForState($page, '@inbox-comments-count', "element.textContent.trim() === '4'");
+    waitForState($page, '@inbox-mentions-count', "element.textContent.trim() === '4'");
     $page->assertCount('@inbox-comment-card', 4)->assertNoJavaScriptErrors();
     expect(watchedMatches($page, 'cards')['fewest'])->toBe(3);
 });
@@ -225,16 +229,18 @@ test('an instagram-only filter keeps full post cards that show their text', func
 });
 
 test('news from another tab only refreshes the counts and leaves the list as it is', function () {
-    $page = visit(route('app.inbox.list.index'));
+    $this->conversation->update(['kind' => ConversationKind::Mention]);
+    $page = visit(route('app.inbox.index', ['tab' => 'mentions']));
 
     waitForCount($page, '@inbox-comment-card', 1);
     $other = createSecondInboxConversation($this->conversation, 'Elsewhere');
-    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'mention', 'channel_id' => $other->social_account_id]);
-    waitForState($page, '@inbox-comments-count', "element.textContent.trim() === '2'");
+    $other->update(['kind' => ConversationKind::Mention]);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'comment', 'channel_id' => $other->social_account_id]);
+    waitForState($page, '@inbox-mentions-count', "element.textContent.trim() === '2'");
     letPageRun($page, 500);
     $page->assertCount('@inbox-comment-card', 1)->assertDontSeeIn('@inbox-feed', 'Elsewhere');
 
-    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'comment', 'channel_id' => $other->social_account_id]);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'mention', 'channel_id' => $other->social_account_id]);
     waitForText($page, '@inbox-feed', 'Elsewhere');
     $page->assertCount('@inbox-comment-card', 2)->assertNoJavaScriptErrors();
 });
@@ -248,7 +254,8 @@ test('news from a channel outside the filter only refreshes the counts', functio
         'token_expires_at' => null,
     ]);
 
-    $page = visit(route('app.inbox.list.index', ['channels' => [$channel->id]]));
+    $this->conversation->update(['kind' => ConversationKind::Mention]);
+    $page = visit(route('app.inbox.index', ['tab' => 'mentions', 'channels' => [$channel->id]]));
 
     waitForCount($page, '@inbox-comment-card', 1);
     waitForState($page, '@sidebar-inbox-count', "element.textContent.trim() === '1'");
@@ -258,10 +265,11 @@ test('news from a channel outside the filter only refreshes the counts', functio
         'workspace_id' => $channel->workspace_id,
         'subject_text' => 'Elsewhere',
         'last_message_at' => now(),
+        'kind' => ConversationKind::Mention,
     ]);
     InboxMessage::factory()->for($other, 'conversation')->create(['body' => 'From the other channel', 'platform_created_at' => now()]);
     RecountInboxConversation::execute($other);
-    broadcastToPage($page, "workspace.{$channel->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'comment', 'channel_id' => $otherChannel->id]);
+    broadcastToPage($page, "workspace.{$channel->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'mention', 'channel_id' => $otherChannel->id]);
 
     waitForState($page, '@sidebar-inbox-count', "element.textContent.trim() === '2'");
     letPageRun($page, 500);
@@ -303,8 +311,9 @@ test('news without a conversation reloads the lists and counts and keeps the ope
     $page->assertSeeIn('@inbox-subject-card', 'My launch post')->assertNoJavaScriptErrors();
 });
 
-test('news about a card already loaded in the List view updates that card in place', function () {
-    $page = visit(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest']));
+test('news about a mention card already loaded updates that card in place', function () {
+    $this->conversation->update(['kind' => ConversationKind::Mention]);
+    $page = visit(route('app.inbox.index', ['tab' => 'mentions', 'status' => 'all', 'sort' => 'newest']));
 
     waitForCount($page, '@inbox-comment-card', 1);
     watchMatches($page, '@inbox-comment-card', 'cards');
@@ -315,7 +324,7 @@ test('news about a card already loaded in the List view updates that card in pla
         'platform_created_at' => now()->addSeconds(5),
     ]);
     RecountInboxConversation::execute($this->conversation);
-    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'mention', 'channel_id' => $this->conversation->social_account_id]);
 
     waitForText($page, "@inbox-comment-card-{$this->comment->id}", 'Answered from the app');
     $page->assertCount('@inbox-comment-card', 1)->assertNoJavaScriptErrors();

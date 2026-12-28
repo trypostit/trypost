@@ -185,18 +185,6 @@ test('clicking a linked post card opens its details too', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a linked post in the list view opens its details', function (int $width) {
-    $post = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => 'My launch post']);
-    $this->conversation->forceFill(['post_id' => $post->id])->save();
-
-    $page = visit(route('app.inbox.list.index'))->resize($width, 900);
-
-    waitForState($page, '@inbox-subject-card', inViewport());
-    $page->assertAttribute('@inbox-subject-card', 'data-linked', 'true')->click('@inbox-subject-card');
-    waitForState($page, "@post-details-actions-{$post->id}", inViewport());
-    $page->assertNoJavaScriptErrors();
-})->with(['desktop' => 1280, 'mobile' => 390]);
-
 test('our replies say discreetly whether they were sent from TryPost or from the network', function () {
     $fromTryPost = InboxMessage::factory()->for($this->conversation, 'conversation')->create([
         'direction' => MessageDirection::Outbound,
@@ -359,23 +347,6 @@ test('the arrow keys at the ends of the reply move it between the open comments'
     $page->keys('@inbox-reply-input', 'ArrowUp');
     waitForText($page, '@inbox-replying-to', '@second.bsky.social');
     waitForState($page, '@inbox-reply-input', "element.value === '@second.bsky.social hi'");
-    $page->assertNoJavaScriptErrors();
-});
-
-test('the list view shows a post once over a run of its comments and again when the post changes', function () {
-    $this->comment->update(['platform_created_at' => now()->subMinutes(60)]);
-    InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Second on launch', 'platform_created_at' => now()->subMinutes(30)]);
-    RecountInboxConversation::execute($this->conversation);
-    $other = createSecondInboxConversation($this->conversation, 'Another post');
-    $other->messages()->update(['platform_created_at' => now()->subMinutes(90)]);
-    RecountInboxConversation::execute($other);
-
-    $page = visit(route('app.inbox.list.index', ['sort' => 'newest']));
-
-    waitForCount($page, '@inbox-comment-card', 3);
-    waitForCount($page, '@inbox-subject-card', 2);
-    expect(elementsMap($page, '@inbox-comment-card', "element.querySelector('[data-testid=\"inbox-subject-card\"]')?.textContent.includes('Another post') ?? null"))
-        ->toBe([false, null, true]);
     $page->assertNoJavaScriptErrors();
 });
 

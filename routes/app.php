@@ -12,7 +12,6 @@ use App\Http\Controllers\App\ChangelogEntryReactionController;
 use App\Http\Controllers\App\ChangelogEntryViewController;
 use App\Http\Controllers\App\ChannelController;
 use App\Http\Controllers\App\ChannelInboxController;
-use App\Http\Controllers\App\ChannelInboxListController;
 use App\Http\Controllers\App\ChannelPostingScheduleController;
 use App\Http\Controllers\App\ChannelQueueController;
 use App\Http\Controllers\App\ChannelXAnalyticsController;
@@ -31,7 +30,6 @@ use App\Http\Controllers\App\InboxCannedResponseController;
 use App\Http\Controllers\App\InboxChannelSyncController;
 use App\Http\Controllers\App\InboxConversationController;
 use App\Http\Controllers\App\InboxConversationMessageController;
-use App\Http\Controllers\App\InboxListController;
 use App\Http\Controllers\App\InboxMessageController;
 use App\Http\Controllers\App\InboxReplyController;
 use App\Http\Controllers\App\InboxResolutionController;
@@ -216,7 +214,6 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
 
     Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
         Route::get('inbox', [InboxConversationController::class, 'index'])->name('app.inbox.index');
-        Route::get('inbox/list', [InboxListController::class, 'index'])->name('app.inbox.list.index');
         Route::get('inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])
             ->whereUuid('conversation')
             ->name('app.inbox.conversations.show');
@@ -281,7 +278,6 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::get('channels/{account}/settings', [ChannelController::class, 'settings'])->name('app.channels.settings');
     Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
         Route::get('channels/{account}/inbox', [ChannelInboxController::class, 'index'])->name('app.channels.inbox');
-        Route::get('channels/{account}/inbox/list', [ChannelInboxListController::class, 'index'])->name('app.channels.inbox.list');
         Route::get('channels/{account}/inbox/conversations/{conversation}', [ChannelInboxController::class, 'show'])
             ->whereUuid('conversation')
             ->name('app.channels.inbox.conversations.show');
