@@ -66,8 +66,10 @@ return [
         'empty_description' => '누군가 게시물에 댓글을 달면 여기에 표시돼요.',
         'empty_all_title' => '아직 게시된 게시물이 없어요',
         'empty_all_description' => '채널에 게시한 게시물이 여기에 표시돼요.',
-        'show_all' => '댓글이 없는 게시물까지 모두 보기',
-        'show_commented' => '댓글이 있는 게시물만 보기',
+        'filter' => [
+            'commented' => '댓글 있음',
+            'all' => '모든 게시물',
+        ],
         'no_comments' => '아직 댓글 없음',
         'show' => '게시물 보기',
         'hide' => '게시물 숨기기',

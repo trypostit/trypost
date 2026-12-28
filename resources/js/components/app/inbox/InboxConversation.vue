@@ -87,7 +87,7 @@ const isDividerAfter = (index: number): boolean =>
 
 <template>
     <div
-        class="relative mx-auto flex w-full max-w-[725px] flex-col gap-4 pb-10"
+        class="relative mx-auto flex w-full max-w-[757px] flex-col gap-4 pb-10"
         data-testid="inbox-conversation"
     >
         <InboxSubjectCard :conversation="conversation" />

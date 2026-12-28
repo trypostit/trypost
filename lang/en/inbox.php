@@ -66,8 +66,10 @@ return [
         'empty_description' => 'When people comment on your posts, the posts show up here.',
         'empty_all_title' => 'No published posts yet',
         'empty_all_description' => 'Posts you publish on your channels show up here.',
-        'show_all' => 'Show all posts, including those with no comments',
-        'show_commented' => 'Show only posts with comments',
+        'filter' => [
+            'commented' => 'With comments',
+            'all' => 'All posts',
+        ],
         'no_comments' => 'No comments yet',
         'show' => 'Show posts',
         'hide' => 'Hide posts',

@@ -66,8 +66,10 @@ return [
         'empty_description' => 'Biri gönderilerine yorum yaptığında gönderiler burada görünür.',
         'empty_all_title' => 'Henüz yayınlanan gönderi yok',
         'empty_all_description' => 'Kanallarında yayınladığın gönderiler burada görünür.',
-        'show_all' => 'Yorumu olmayanlar dahil tüm gönderileri göster',
-        'show_commented' => 'Yalnızca yorumlu gönderileri göster',
+        'filter' => [
+            'commented' => 'Yorumlu',
+            'all' => 'Tüm gönderiler',
+        ],
         'no_comments' => 'Henüz yorum yok',
         'show' => 'Gönderileri göster',
         'hide' => 'Gönderileri gizle',

@@ -66,8 +66,10 @@ return [
         'empty_description' => 'Saat ada yang mengomentari postinganmu, postingan itu muncul di sini.',
         'empty_all_title' => 'Belum ada postingan yang terbit',
         'empty_all_description' => 'Postingan yang kamu terbitkan di channel-mu muncul di sini.',
-        'show_all' => 'Tampilkan semua postingan, termasuk yang belum ada komentar',
-        'show_commented' => 'Tampilkan hanya postingan yang dikomentari',
+        'filter' => [
+            'commented' => 'Dikomentari',
+            'all' => 'Semua postingan',
+        ],
         'no_comments' => 'Belum ada komentar',
         'show' => 'Tampilkan postingan',
         'hide' => 'Sembunyikan postingan',

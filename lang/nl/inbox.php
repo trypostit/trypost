@@ -66,8 +66,10 @@ return [
         'empty_description' => 'Zodra iemand op je posts reageert, verschijnen ze hier.',
         'empty_all_title' => 'Nog geen gepubliceerde posts',
         'empty_all_description' => 'Posts die je op je kanalen publiceert, verschijnen hier.',
-        'show_all' => 'Alle posts tonen, ook zonder opmerkingen',
-        'show_commented' => 'Alleen posts met opmerkingen tonen',
+        'filter' => [
+            'commented' => 'Met opmerkingen',
+            'all' => 'Alle posts',
+        ],
         'no_comments' => 'Nog geen opmerkingen',
         'show' => 'Posts tonen',
         'hide' => 'Posts verbergen',

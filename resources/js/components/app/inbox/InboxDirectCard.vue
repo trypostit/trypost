@@ -3,7 +3,6 @@ import { IconCheck } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
-import PlatformLogo from '@/components/PlatformLogo.vue';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
@@ -79,10 +78,10 @@ const previewKey = computed((): string => {
 
 const cardClass = computed((): string => {
     if (props.selected) {
-        return 'border-primary-text';
+        return 'bg-accent';
     }
 
-    return 'border-border-strong hover:bg-accent/40';
+    return 'hover:bg-muted';
 });
 
 const ariaCurrent = computed((): 'true' | undefined => {
@@ -137,34 +136,18 @@ const selectCard = (): void => {
 <template>
     <button
         type="button"
-        class="flex w-full flex-col gap-2 rounded-lg border bg-card px-3 py-2 text-start transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        class="flex w-full rounded-lg px-3 py-2.5 text-start transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         :class="cardClass"
         :aria-current="ariaCurrent"
         :data-testid="`inbox-direct-message-card-${conversation.id}`"
         @click="selectCard"
     >
-        <span class="flex h-4 w-full min-w-0 items-center gap-1">
-            <PlatformLogo
-                v-if="platform"
-                :platform="platform"
-                :size="16"
-                class="rounded-md"
-                :class="{ 'opacity-60 grayscale': isAnswered }"
-            />
-            <span
-                class="truncate text-xs leading-3 font-medium max-md:text-sm max-md:leading-3.5"
-                :class="textClass"
-                >{{ conversation.channel.username }}</span
-            >
-        </span>
-
-        <span class="flex w-full min-w-0 items-center gap-2">
+        <span class="flex w-full min-w-0 items-center gap-3">
             <ChannelAvatar
                 :platform="platform"
                 :name="participantName"
                 :src="avatarSrc(conversation.participant.avatar_url)"
-                :size="32"
-                :badge="false"
+                :size="40"
                 :reserve-space="false"
                 ring="card"
                 :class="{ 'opacity-60': isAnswered }"

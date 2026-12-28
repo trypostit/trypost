@@ -66,8 +66,10 @@ return [
         'empty_description' => 'Sobald jemand deine Posts kommentiert, erscheinen sie hier.',
         'empty_all_title' => 'Noch keine veröffentlichten Posts',
         'empty_all_description' => 'Posts, die du auf deinen Kanälen veröffentlichst, erscheinen hier.',
-        'show_all' => 'Alle Posts anzeigen, auch ohne Kommentare',
-        'show_commented' => 'Nur Posts mit Kommentaren anzeigen',
+        'filter' => [
+            'commented' => 'Mit Kommentaren',
+            'all' => 'Alle Posts',
+        ],
         'no_comments' => 'Noch keine Kommentare',
         'show' => 'Posts anzeigen',
         'hide' => 'Posts ausblenden',

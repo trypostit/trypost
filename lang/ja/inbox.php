@@ -66,8 +66,10 @@ return [
         'empty_description' => '投稿にコメントが付くと、ここに表示されます。',
         'empty_all_title' => '公開済みの投稿はまだありません',
         'empty_all_description' => 'チャンネルで公開した投稿がここに表示されます。',
-        'show_all' => 'コメントのない投稿も含めてすべて表示',
-        'show_commented' => 'コメントのある投稿だけを表示',
+        'filter' => [
+            'commented' => 'コメントあり',
+            'all' => 'すべての投稿',
+        ],
         'no_comments' => 'コメントはまだありません',
         'show' => '投稿を表示',
         'hide' => '投稿を隠す',

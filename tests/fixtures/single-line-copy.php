@@ -190,6 +190,8 @@ return [
     'inbox.resolve_menu.messages_older' => 25,
     'inbox.resolve_menu.messages_conversation' => 27,
     'inbox.posts.title' => 13,
+    'inbox.posts.filter.commented' => 15,
+    'inbox.posts.filter.all' => 15,
     'inbox.posts.no_comments' => 22,
     'inbox.direct_messages.title' => 14,
     'inbox.direct_messages.shared_link' => 24,

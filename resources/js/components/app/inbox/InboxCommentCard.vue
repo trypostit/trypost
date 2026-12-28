@@ -197,8 +197,6 @@ const hasMenu = computed((): boolean => {
 });
 
 const cardClass = computed(() => ({
-    'border-foreground/30 shadow-sm': filled(replyTarget.value),
-    'border-border-strong': !replyTarget.value,
     'cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring':
         props.canReply,
 }));
@@ -338,7 +336,7 @@ const moveReplyTarget = (direction: -1 | 1): void => {
 <template>
     <div class="min-w-0" :data-testid="`inbox-comment-card-${root.id}`">
         <article
-            class="min-w-0 overflow-hidden rounded-xl border bg-card transition-control"
+            class="min-w-0 overflow-hidden rounded-xl border border-border-strong bg-card transition-control"
             :class="cardClass"
             :tabindex="cardTabindex"
             role="group"

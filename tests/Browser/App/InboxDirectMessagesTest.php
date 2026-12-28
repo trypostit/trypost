@@ -465,7 +465,7 @@ test('the open button names the network it opens the conversation on', function 
         ->assertNoJavaScriptErrors();
 });
 
-test('on desktop the conversation fills the pane with the header on top, the composer at the bottom, both lines inset like the tabs, and only the messages scrolling', function () {
+test('on desktop the conversation is a card inset in the pane, its header and composer lines running from one side of the card to the other, and only the messages scrolling', function () {
     collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("m{$minute}", direction: $minute % 3 === 0 ? MessageDirection::Outbound : MessageDirection::Inbound, at: now()->subMinutes(60 - $minute))));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -474,12 +474,14 @@ test('on desktop the conversation fills the pane with the header on top, the com
 
     waitForState($page, '@inbox-direct-message-input', inViewport());
     waitForLayout($page, '@inbox-direct-message-pane', '@inbox-messages', 'Math.abs(a.right - b.right) <= 1 && Math.abs(a.bottom - b.bottom) <= 1');
-    waitForLayout($page, '@inbox-direct-message-thread', '@inbox-direct-message-pane', 'Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1');
-    waitForLayout($page, '@inbox-direct-message-messages', '@inbox-direct-message-pane', 'Math.abs(a.right - b.right) <= 1');
-    waitForLayout($page, '@inbox-direct-message-header', '@inbox-filters', 'Math.abs(a.right - b.right) <= 1');
-    waitForLayout($page, '@inbox-direct-message-header', '@inbox-direct-message-pane', 'Math.abs(a.top - b.top) <= 1');
-    waitForLayout($page, '@inbox-direct-message-composer-bar', '@inbox-filters', 'Math.abs(a.right - b.right) <= 1');
-    waitForLayout($page, '@inbox-direct-message-composer-bar', '@inbox-direct-message-pane', 'Math.abs(a.bottom - b.bottom) <= 1 && a.bottom <= window.innerHeight');
+    waitForLayout($page, '@inbox-direct-message-thread', '@inbox-direct-message-pane', 'a.left - b.left >= 19 && b.right - a.right >= 31 && a.top - b.top >= 15 && b.bottom - a.bottom >= 15');
+    waitForLayout($page, '@inbox-direct-message-thread', '@inbox-direct-message-list', 'a.left - b.right >= 19');
+    waitForState($page, '@inbox-direct-message-list', "getComputedStyle(element).borderInlineEndWidth === '0px'");
+    waitForLayout($page, '@inbox-direct-message-thread', '@inbox-filters', 'a.right <= b.right + 1');
+    waitForState($page, '@inbox-direct-message-thread', "getComputedStyle(element).borderTopWidth === '1px' && getComputedStyle(element).boxShadow === 'none'");
+    waitForLayout($page, '@inbox-direct-message-messages', '@inbox-direct-message-thread', 'Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1');
+    waitForLayout($page, '@inbox-direct-message-header', '@inbox-direct-message-thread', 'Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1 && Math.abs(a.top - b.top) <= 1');
+    waitForLayout($page, '@inbox-direct-message-composer-bar', '@inbox-direct-message-thread', 'Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1 && Math.abs(a.bottom - b.bottom) <= 1 && a.bottom <= window.innerHeight');
     waitForLayout($page, '@inbox-direct-message-header', '@inbox-direct-message-messages', 'a.bottom <= b.top + 1');
     waitForLayout($page, '@inbox-direct-message-messages', '@inbox-direct-message-composer-bar', 'a.bottom <= b.top + 1');
     waitForCondition($page, 'document.scrollingElement.scrollHeight <= window.innerHeight');

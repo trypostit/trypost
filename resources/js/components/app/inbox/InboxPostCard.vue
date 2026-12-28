@@ -111,10 +111,10 @@ const answeredPercentage = computed(() =>
 
 const cardClass = computed((): string => {
     if (props.selected) {
-        return 'border-primary-text';
+        return 'bg-accent';
     }
 
-    return 'border-border-strong hover:bg-accent/40';
+    return 'hover:bg-muted';
 });
 
 const ariaCurrent = computed((): 'true' | undefined => {
@@ -149,7 +149,7 @@ const selectCard = (): void => {
 <template>
     <button
         type="button"
-        class="flex w-full flex-col gap-2 rounded-lg border bg-card px-3 py-2 text-start transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        class="flex w-full flex-col gap-2 rounded-lg px-3 py-2.5 text-start transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         :class="cardClass"
         :aria-current="ariaCurrent"
         :aria-description="$t(statusLabel.key, statusLabel.replacements)"
@@ -173,7 +173,7 @@ const selectCard = (): void => {
                     >
                 </span>
                 <span
-                    class="line-clamp-2 h-10 min-w-0 text-sm wrap-anywhere max-md:h-12 max-md:text-base max-md:leading-6"
+                    class="line-clamp-2 min-w-0 text-sm wrap-anywhere max-md:text-base max-md:leading-6"
                     :class="textClass"
                     >{{ conversation.subject.text }}</span
                 >

@@ -66,8 +66,10 @@ return [
         'empty_description' => '有人评论你的帖子后，帖子会显示在这里。',
         'empty_all_title' => '还没有已发布的帖子',
         'empty_all_description' => '你在频道上发布的帖子会显示在这里。',
-        'show_all' => '显示所有帖子，包括没有评论的帖子',
-        'show_commented' => '只显示有评论的帖子',
+        'filter' => [
+            'commented' => '有评论',
+            'all' => '所有帖子',
+        ],
         'no_comments' => '暂无评论',
         'show' => '显示帖子',
         'hide' => '隐藏帖子',

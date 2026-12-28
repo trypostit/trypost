@@ -347,240 +347,247 @@ onMounted(scrollToBottom);
 </script>
 
 <template>
-    <div
-        class="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col"
-        data-testid="inbox-direct-message-thread"
-    >
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col md:py-4 md:ps-5 md:pe-8">
         <div
-            class="mx-4 flex h-16 min-w-0 shrink-0 items-center gap-3 border-b border-border bg-card md:ms-0 md:me-8 md:ps-8"
-            data-testid="inbox-direct-message-header"
+            class="flex min-h-0 w-full min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-xl md:border md:border-border-strong"
+            data-testid="inbox-direct-message-thread"
         >
-            <Button
-                variant="ghost"
-                size="icon"
-                class="-ms-2 shrink-0 md:hidden"
-                :aria-label="$t('inbox.direct_messages.back')"
-                data-testid="inbox-back"
-                @click="goBack"
+            <div
+                class="flex h-16 min-w-0 shrink-0 items-center gap-3 border-b border-border-strong max-md:mx-4 md:px-4"
+                data-testid="inbox-direct-message-header"
             >
-                <IconArrowLeft class="size-4 rtl:-scale-x-100" />
-            </Button>
-            <ChannelAvatar
-                :platform="platform"
-                :name="participantName"
-                :src="avatarSrc(conversation.participant.avatar_url)"
-                :size="40"
-                :reserve-space="false"
-                ring="card"
-            />
-            <div class="flex min-w-0 flex-1 flex-col">
-                <span
-                    class="truncate text-base leading-6 font-emphasis text-foreground"
-                    data-testid="inbox-direct-message-participant"
-                    >{{ participantName }}</span
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    class="-ms-2 shrink-0 md:hidden"
+                    :aria-label="$t('inbox.direct_messages.back')"
+                    data-testid="inbox-back"
+                    @click="goBack"
                 >
-                <span
-                    class="flex min-w-0 items-center gap-1.5 text-sm leading-5 text-muted-foreground"
-                >
+                    <IconArrowLeft class="size-4 rtl:-scale-x-100" />
+                </Button>
+                <ChannelAvatar
+                    :platform="platform"
+                    :name="participantName"
+                    :src="avatarSrc(conversation.participant.avatar_url)"
+                    :size="40"
+                    :reserve-space="false"
+                    ring="card"
+                />
+                <div class="flex min-w-0 flex-1 flex-col">
                     <span
-                        v-if="conversation.participant.username"
-                        class="truncate"
-                        >@{{ conversation.participant.username }}</span
+                        class="truncate text-base leading-6 font-emphasis text-foreground"
+                        data-testid="inbox-direct-message-participant"
+                        >{{ participantName }}</span
                     >
-                    <template v-if="channelHandle">
+                    <span
+                        class="flex min-w-0 items-center gap-1.5 text-sm leading-5 text-muted-foreground"
+                    >
                         <span
                             v-if="conversation.participant.username"
-                            class="shrink-0"
-                            aria-hidden="true"
-                            >·</span
+                            class="truncate"
+                            >@{{ conversation.participant.username }}</span
                         >
-                        <span
-                            class="truncate text-xs"
-                            data-testid="inbox-direct-message-via"
-                            >{{
-                                $t('inbox.direct_messages.via_channel', {
-                                    channel: channelHandle,
-                                })
-                            }}</span
-                        >
-                    </template>
-                </span>
-            </div>
-            <div class="flex shrink-0 items-center gap-1">
-                <InboxTooltip
-                    v-if="canReply"
-                    :label="$t(resolveLabelKey)"
-                    :disabled="showsResolveLabel"
-                >
-                    <Button
-                        variant="outline"
-                        class="max-md:size-9 max-md:px-0"
-                        :class="{ 'text-success-text': isResolved }"
-                        :loading="isPending(resolvePendingKey)"
-                        :aria-label="$t(resolveLabelKey)"
-                        :data-resolved="resolvedAttribute"
-                        data-testid="inbox-direct-message-resolve"
-                        @click="toggleResolvedState"
+                        <template v-if="channelHandle">
+                            <span
+                                v-if="conversation.participant.username"
+                                class="shrink-0"
+                                aria-hidden="true"
+                                >·</span
+                            >
+                            <span
+                                class="truncate text-xs"
+                                data-testid="inbox-direct-message-via"
+                                >{{
+                                    $t('inbox.direct_messages.via_channel', {
+                                        channel: channelHandle,
+                                    })
+                                }}</span
+                            >
+                        </template>
+                    </span>
+                </div>
+                <div class="flex shrink-0 items-center gap-1">
+                    <InboxTooltip
+                        v-if="canReply"
+                        :label="$t(resolveLabelKey)"
+                        :disabled="showsResolveLabel"
                     >
-                        <IconCircleCheckFilled
-                            v-if="isResolved"
-                            class="size-4"
-                        />
-                        <IconCircleCheck
-                            v-else
-                            class="size-4 text-muted-foreground"
-                        />
-                        <span class="max-md:sr-only">{{
-                            $t(resolveButtonKey)
-                        }}</span>
-                    </Button>
-                </InboxTooltip>
-                <InboxTooltip
-                    v-if="subjectUrl"
-                    :label="
-                        $t('inbox.message.open_on', { network: networkLabel })
-                    "
-                >
-                    <Button
-                        as="a"
-                        :href="subjectUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        variant="outline"
-                        class="max-md:size-9 max-md:px-0"
-                        :aria-label="
+                        <Button
+                            variant="outline"
+                            class="max-md:size-9 max-md:px-0"
+                            :class="{ 'text-success-text': isResolved }"
+                            :loading="isPending(resolvePendingKey)"
+                            :aria-label="$t(resolveLabelKey)"
+                            :data-resolved="resolvedAttribute"
+                            data-testid="inbox-direct-message-resolve"
+                            @click="toggleResolvedState"
+                        >
+                            <IconCircleCheckFilled
+                                v-if="isResolved"
+                                class="size-4"
+                            />
+                            <IconCircleCheck
+                                v-else
+                                class="size-4 text-muted-foreground"
+                            />
+                            <span class="max-md:sr-only">{{
+                                $t(resolveButtonKey)
+                            }}</span>
+                        </Button>
+                    </InboxTooltip>
+                    <InboxTooltip
+                        v-if="subjectUrl"
+                        :label="
                             $t('inbox.message.open_on', {
                                 network: networkLabel,
                             })
                         "
-                        data-testid="inbox-direct-message-open"
                     >
-                        <IconExternalLink class="size-4" />
-                        <span class="max-md:sr-only">{{
-                            $t('inbox.message.open_on', {
-                                network: networkLabel,
-                            })
-                        }}</span>
-                    </Button>
-                </InboxTooltip>
+                        <Button
+                            as="a"
+                            :href="subjectUrl"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            variant="outline"
+                            class="max-md:size-9 max-md:px-0"
+                            :aria-label="
+                                $t('inbox.message.open_on', {
+                                    network: networkLabel,
+                                })
+                            "
+                            data-testid="inbox-direct-message-open"
+                        >
+                            <IconExternalLink class="size-4" />
+                            <span class="max-md:sr-only">{{
+                                $t('inbox.message.open_on', {
+                                    network: networkLabel,
+                                })
+                            }}</span>
+                        </Button>
+                    </InboxTooltip>
+                </div>
             </div>
-        </div>
 
-        <div
-            ref="scroller"
-            class="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain"
-            data-testid="inbox-direct-message-messages"
-            @scroll.passive="updatePinnedToBottom"
-        >
-            <InfiniteScroll
-                data="directMessages"
-                items-element="#inbox-direct-message-message-items"
-                :params="{ data: { open_conversation: conversation.id } }"
-                reverse
-                preserve-url
+            <div
+                ref="scroller"
+                class="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain"
+                data-testid="inbox-direct-message-messages"
+                @scroll.passive="updatePinnedToBottom"
+            >
+                <InfiniteScroll
+                    data="directMessages"
+                    items-element="#inbox-direct-message-message-items"
+                    :params="{ data: { open_conversation: conversation.id } }"
+                    reverse
+                    preserve-url
+                >
+                    <div
+                        id="inbox-direct-message-message-items"
+                        ref="items"
+                        class="flex flex-col px-4 pb-4"
+                    >
+                        <template
+                            v-for="group in messagesByDay"
+                            :key="group.day"
+                        >
+                            <p
+                                class="mt-6 mb-2 text-center text-xs leading-4.5 font-medium text-muted-foreground"
+                                role="separator"
+                            >
+                                {{ group.label }}
+                            </p>
+                            <InboxDirectBubble
+                                v-for="(message, index) in group.messages"
+                                :key="message.id"
+                                :message="message"
+                                :starts-run="startsRun(group.messages, index)"
+                                :ends-run="endsRun(group.messages, index)"
+                                :platform="conversation.channel.platform"
+                                :participant-name="participantName"
+                                :can-retry="canRetryMessage(message)"
+                                :retrying="isSending(message.id)"
+                                :retry-error="errorFor(message.id)"
+                                @retry="retryMessage"
+                            />
+                        </template>
+                    </div>
+                    <template #next="{ loading }">
+                        <TableLoadMore v-if="loading" />
+                    </template>
+                </InfiniteScroll>
+            </div>
+
+            <div
+                v-if="showsComposerBar"
+                class="flex max-h-[40%] shrink-0 flex-col gap-2 overflow-y-auto border-t border-border-strong py-4 max-md:mx-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] md:px-4"
+                data-testid="inbox-direct-message-composer-bar"
             >
                 <div
-                    id="inbox-direct-message-message-items"
-                    ref="items"
-                    class="flex flex-col px-4 pb-4 md:px-8"
+                    v-if="isWindowClosed"
+                    class="flex flex-col gap-1"
+                    data-testid="inbox-direct-message-window"
+                    data-state="closed"
                 >
-                    <template v-for="group in messagesByDay" :key="group.day">
-                        <p
-                            class="mt-6 mb-2 text-center text-xs leading-4.5 font-medium text-muted-foreground"
-                            role="separator"
-                        >
-                            {{ group.label }}
-                        </p>
-                        <InboxDirectBubble
-                            v-for="(message, index) in group.messages"
-                            :key="message.id"
-                            :message="message"
-                            :starts-run="startsRun(group.messages, index)"
-                            :ends-run="endsRun(group.messages, index)"
-                            :platform="conversation.channel.platform"
-                            :participant-name="participantName"
-                            :can-retry="canRetryMessage(message)"
-                            :retrying="isSending(message.id)"
-                            :retry-error="errorFor(message.id)"
-                            @retry="retryMessage"
-                        />
-                    </template>
-                </div>
-                <template #next="{ loading }">
-                    <TableLoadMore v-if="loading" />
-                </template>
-            </InfiniteScroll>
-        </div>
-
-        <div
-            v-if="showsComposerBar"
-            class="mx-4 flex max-h-[40%] shrink-0 flex-col gap-2 overflow-y-auto border-t border-border bg-card py-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] md:ms-0 md:me-8 md:ps-8"
-            data-testid="inbox-direct-message-composer-bar"
-        >
-            <div
-                v-if="isWindowClosed"
-                class="flex flex-col gap-1"
-                data-testid="inbox-direct-message-window"
-                data-state="closed"
-            >
-                <p class="text-sm font-medium text-foreground">
-                    {{
-                        $t('inbox.direct_messages.window_closed_title', {
-                            person: participantHandle,
-                        })
-                    }}
-                </p>
-                <p class="text-sm text-muted-foreground">
-                    {{
-                        windowCopy(
-                            'inbox.direct_messages.window_closed_description',
-                            $t,
-                            $tChoice,
-                        )
-                    }}
-                </p>
-            </div>
-            <InboxReplyReconnect
-                v-else-if="reconnectChannel"
-                :channel="reconnectChannel"
-            />
-            <template v-else-if="showsComposer">
-                <InboxTooltip
-                    v-if="isWindowOpen"
-                    :label="
-                        windowCopy(
-                            'inbox.direct_messages.window_tooltip',
-                            $t,
-                            $tChoice,
-                        )
-                    "
-                    side="top"
-                >
-                    <p
-                        class="ms-10 inline-flex w-fit items-center gap-1 text-xs leading-4.5 text-muted-foreground"
-                        tabindex="0"
-                        data-testid="inbox-direct-message-window"
-                        data-state="open"
-                    >
-                        <IconClock
-                            class="size-3.5 shrink-0"
-                            aria-hidden="true"
-                        />
+                    <p class="text-sm font-medium text-foreground">
                         {{
-                            $t('inbox.direct_messages.window_open', {
-                                time: date.formatMonthDayTime(
-                                    conversation.reply_window_ends_at,
-                                ),
+                            $t('inbox.direct_messages.window_closed_title', {
+                                person: participantHandle,
                             })
                         }}
                     </p>
-                </InboxTooltip>
-                <InboxDirectComposer
-                    :conversation="conversation"
-                    :channel="channel"
-                    @sent="scrollToBottom"
+                    <p class="text-sm text-muted-foreground">
+                        {{
+                            windowCopy(
+                                'inbox.direct_messages.window_closed_description',
+                                $t,
+                                $tChoice,
+                            )
+                        }}
+                    </p>
+                </div>
+                <InboxReplyReconnect
+                    v-else-if="reconnectChannel"
+                    :channel="reconnectChannel"
                 />
-            </template>
+                <template v-else-if="showsComposer">
+                    <InboxTooltip
+                        v-if="isWindowOpen"
+                        :label="
+                            windowCopy(
+                                'inbox.direct_messages.window_tooltip',
+                                $t,
+                                $tChoice,
+                            )
+                        "
+                        side="top"
+                    >
+                        <p
+                            class="ms-10 inline-flex w-fit items-center gap-1 text-xs leading-4.5 text-muted-foreground"
+                            tabindex="0"
+                            data-testid="inbox-direct-message-window"
+                            data-state="open"
+                        >
+                            <IconClock
+                                class="size-3.5 shrink-0"
+                                aria-hidden="true"
+                            />
+                            {{
+                                $t('inbox.direct_messages.window_open', {
+                                    time: date.formatMonthDayTime(
+                                        conversation.reply_window_ends_at,
+                                    ),
+                                })
+                            }}
+                        </p>
+                    </InboxTooltip>
+                    <InboxDirectComposer
+                        :conversation="conversation"
+                        :channel="channel"
+                        @sent="scrollToBottom"
+                    />
+                </template>
+            </div>
         </div>
     </div>
 </template>

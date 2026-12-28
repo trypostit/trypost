@@ -608,16 +608,8 @@ const selectAdjacentConversation = (direction: -1 | 1): void => {
 
 const isAllPosts = computed(() => props.filters.posts === 'all');
 
-const toggleAllPosts = (): void => {
-    changeFilters({ ...props.filters, posts: otherPostsFilter() });
-};
-
-const otherPostsFilter = (): InboxPostsFilter => {
-    if (isAllPosts.value) {
-        return 'commented';
-    }
-
-    return 'all';
+const changePostsFilter = (posts: InboxPostsFilter): void => {
+    changeFilters({ ...props.filters, posts });
 };
 
 const hasNoDirectConversations = computed(() => blank(conversationList.value));
@@ -859,7 +851,7 @@ const selectNextConversation = (): void => {
                     />
                     <template v-else>
                         <InboxDirectList
-                            class="w-full shrink-0 px-4 max-md:min-h-0 max-md:flex-1 md:w-[300px] md:border-e md:border-border md:ps-8 md:pe-4"
+                            class="w-full shrink-0 px-4 max-md:min-h-0 max-md:flex-1 md:w-[312px] md:ps-8 md:pe-3"
                             :class="{
                                 'max-md:hidden': showsConversationOnMobile,
                             }"
@@ -877,7 +869,7 @@ const selectNextConversation = (): void => {
                         >
                             <InboxNotices
                                 v-if="showsNoticesInPane"
-                                class="mt-4 shrink-0 md:ms-8 md:me-8"
+                                class="mt-4 shrink-0 md:ms-5 md:me-8"
                                 :tab="filters.tab"
                                 :notices="channelNotices"
                                 @dismiss="syncErrors.dismiss"
@@ -903,24 +895,25 @@ const selectNextConversation = (): void => {
                     <template v-if="showsPostsColumn">
                         <InboxPostList
                             ref="postList"
-                            class="w-full shrink-0 px-4 max-md:min-h-0 max-md:flex-1 md:w-[300px] md:border-e md:border-border md:ps-8 md:pe-4"
+                            class="w-full shrink-0 px-4 max-md:min-h-0 max-md:flex-1 md:w-[312px] md:ps-8 md:pe-3"
                             :class="{ 'max-md:hidden': !isPostsPanelOpen }"
                             :conversations="postConversations"
                             :selected="postConversation"
                             :shows-all-posts="isAllPosts"
+                            bordered
                             @select="selectConversation"
-                            @toggle-all-posts="toggleAllPosts"
+                            @change-posts-filter="changePostsFilter"
                             @collapse="togglePostsPanel"
                         />
                         <div
                             ref="conversationColumn"
                             data-testid="inbox-conversation-column"
-                            class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 md:block md:px-8"
+                            class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 md:block md:ps-5 md:pe-8"
                             :class="{ 'max-md:hidden': isPostsPanelOpen }"
                         >
                             <InboxNotices
                                 v-if="showsNoticesInPane"
-                                class="mx-auto mb-4 w-full max-w-[725px]"
+                                class="mx-auto mb-4 w-full max-w-[757px]"
                                 :tab="filters.tab"
                                 :notices="channelNotices"
                                 @dismiss="syncErrors.dismiss"

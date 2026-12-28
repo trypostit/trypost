@@ -273,7 +273,19 @@ test('a new comment brings its post to the top of a newest-first list on its own
     expect(watchedMatches($page, 'posts')['fewest'])->toBe(count($loaded));
 });
 
-test('the posts column buttons explain themselves above them, inside the viewport', function (int $width) {
+function pickInboxPostsFilter(mixed $page, string $filter): void
+{
+    waitForState($page, '@inbox-all-posts', inViewport());
+    $page->click('@inbox-all-posts');
+    waitForOpen($page, '@inbox-posts-filter-menu');
+    waitForState($page, '@inbox-posts-filter-menu', inViewport());
+    waitForState($page, "@inbox-posts-filter-{$filter}", inViewport());
+    $page->click("@inbox-posts-filter-{$filter}");
+    waitForGone($page, '@inbox-posts-filter-menu');
+    waitForText($page, '@inbox-all-posts', __("inbox.posts.filter.{$filter}"));
+}
+
+test('the posts filter names the current option and opens both options under it, inside the viewport', function (int $width) {
     createSecondInboxConversation($this->conversation);
 
     $page = visit(route('app.inbox.index'))->resize($width, 844);
@@ -283,13 +295,17 @@ test('the posts column buttons explain themselves above them, inside the viewpor
         $page->click('@inbox-posts-show');
     }
 
-    foreach (['@inbox-all-posts' => __('inbox.posts.show_all')] as $button => $label) {
-        waitForState($page, $button, inViewport());
-        $page->hover($button);
-        waitForText($page, '@inbox-tooltip:not([data-state="closed"])', $label);
-        waitForState($page, '@inbox-tooltip:not([data-state="closed"])', inViewport());
-        waitForLayout($page, '@inbox-tooltip:not([data-state="closed"])', $button, 'a.bottom <= b.top');
-    }
+    waitForState($page, '@inbox-all-posts', inViewport());
+    waitForText($page, '@inbox-all-posts', __('inbox.posts.filter.commented'));
+    $page->click('@inbox-all-posts');
+    waitForOpen($page, '@inbox-posts-filter-menu');
+    waitForState($page, '@inbox-posts-filter-menu', inViewport());
+    waitForLayout($page, '@inbox-posts-filter-menu', '@inbox-all-posts', 'a.top >= b.bottom');
+    waitForText($page, '@inbox-posts-filter-commented', __('inbox.posts.filter.commented'));
+    waitForText($page, '@inbox-posts-filter-all', __('inbox.posts.filter.all'));
+    waitForState($page, '@inbox-posts-filter-commented', inViewport());
+    waitForState($page, '@inbox-posts-filter-all', inViewport());
+    waitForLayout($page, '@inbox-all-posts', '@inbox-post-list', 'a.left >= b.left && a.right <= b.right + 1');
 
     $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
@@ -301,18 +317,14 @@ test('show all posts lists a post without comments and opens it with an empty st
 
     $page = visit(route('app.inbox.index'));
 
-    waitForState($page, '@inbox-all-posts', "element.getAttribute('aria-pressed') === 'false'");
-    $page->assertMissing($card)->click('@inbox-all-posts');
+    waitForText($page, '@inbox-all-posts', __('inbox.posts.filter.commented'));
+    $page->assertMissing($card);
+    pickInboxPostsFilter($page, 'all');
 
-    waitForState($page, '@inbox-all-posts', "element.getAttribute('aria-pressed') === 'true'");
     waitForCondition($page, "new URLSearchParams(location.search).get('posts') === 'all'");
     waitFor($page, $card);
     $page->assertSeeIn($card, 'Quiet launch')
         ->assertSeeIn("[data-testid=\"inbox-post-card-post-{$quiet->id}\"] [data-testid=\"inbox-post-card-no-comments\"]", __('inbox.posts.no_comments'));
-
-    $page->hover('@inbox-conversation');
-    $page->hover('@inbox-all-posts');
-    waitForText($page, '@inbox-tooltip', __('inbox.posts.show_commented'));
 
     $page->click($card);
     waitForState($page, $card, "element.getAttribute('aria-current') === 'true'");
@@ -324,11 +336,10 @@ test('show all posts lists a post without comments and opens it with an empty st
         ->assertScript("new URLSearchParams(location.search).get('post')", $quiet->id);
 
     $page = visit(route('app.inbox.index', ['posts' => 'all']));
-    waitForState($page, '@inbox-all-posts', "element.getAttribute('aria-pressed') === 'true'");
+    waitForText($page, '@inbox-all-posts', __('inbox.posts.filter.all'));
     waitFor($page, $card);
 
-    $page->click('@inbox-all-posts');
-    waitForState($page, '@inbox-all-posts', "element.getAttribute('aria-pressed') === 'false'");
+    pickInboxPostsFilter($page, 'commented');
     waitForGone($page, $card);
     $page->assertScript("new URLSearchParams(location.search).has('posts')", false)
         ->assertVisible("@inbox-post-card-{$this->conversation->id}")
@@ -344,8 +355,7 @@ test('show all posts on mobile opens a post without comments with its empty stat
 
     waitForState($page, '@inbox-posts-show', inViewport());
     $page->click('@inbox-posts-show');
-    waitForState($page, '@inbox-all-posts', inViewport());
-    $page->click('@inbox-all-posts');
+    pickInboxPostsFilter($page, 'all');
 
     waitForState($page, $card, inViewport());
     $page->click($card);
@@ -370,7 +380,7 @@ test('show all posts is left out of the list view and comes back on by post', fu
 
     $page->click('@inbox-view-post');
     waitForPath($page, route('app.inbox.index', absolute: false));
-    waitForState($page, '@inbox-all-posts', "element.getAttribute('aria-pressed') === 'true'");
+    waitForText($page, '@inbox-all-posts', __('inbox.posts.filter.all'));
     $page->assertNoJavaScriptErrors();
 });
 
@@ -1105,5 +1115,6 @@ test('the posts column scrolls right up to its divider', function () {
 
     waitFor($page, '@inbox-post-items-scroller');
     waitForLayout($page, '@inbox-post-items-scroller', '@inbox-post-list', 'Math.abs(a.right - b.right) <= 1');
+    waitForState($page, '@inbox-post-list', "getComputedStyle(element).borderInlineEndWidth === '1px'");
     $page->assertNoJavaScriptErrors();
 });

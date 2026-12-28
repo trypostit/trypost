@@ -66,8 +66,10 @@ return [
         'empty_description' => 'När någon kommenterar dina inlägg visas inläggen här.',
         'empty_all_title' => 'Inga publicerade inlägg än',
         'empty_all_description' => 'Inlägg som du publicerar i dina kanaler visas här.',
-        'show_all' => 'Visa alla inlägg, även de utan kommentarer',
-        'show_commented' => 'Visa bara inlägg med kommentarer',
+        'filter' => [
+            'commented' => 'Med kommentarer',
+            'all' => 'Alla inlägg',
+        ],
         'no_comments' => 'Inga kommentarer än',
         'show' => 'Visa inlägg',
         'hide' => 'Dölj inlägg',

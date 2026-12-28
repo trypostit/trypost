@@ -66,8 +66,10 @@ return [
         'empty_description' => 'Quando alguém comentar seus posts, eles aparecem aqui.',
         'empty_all_title' => 'Ainda não há posts publicados',
         'empty_all_description' => 'Os posts que você publicar nos seus canais aparecem aqui.',
-        'show_all' => 'Mostrar todos os posts, inclusive os sem comentários',
-        'show_commented' => 'Mostrar só os posts com comentários',
+        'filter' => [
+            'commented' => 'Com comentários',
+            'all' => 'Todos os posts',
+        ],
         'no_comments' => 'Sem comentários ainda',
         'show' => 'Mostrar posts',
         'hide' => 'Ocultar posts',

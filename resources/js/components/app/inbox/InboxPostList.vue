@@ -1,52 +1,58 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
 import {
+    IconCheck,
+    IconChevronDown,
     IconLayoutSidebarLeftCollapse,
     IconMessages,
-    IconStack2,
 } from '@tabler/icons-vue';
 import { computed, useTemplateRef } from 'vue';
 
 import EmptyState from '@/components/app/EmptyState.vue';
+import InboxListHeader from '@/components/app/inbox/InboxListHeader.vue';
 import InboxPostCard from '@/components/app/inbox/InboxPostCard.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { TableLoadMore } from '@/components/ui/table';
 import { postCardKey, isSamePostCard } from '@/lib/app/inbox/filters';
 import { blank } from '@/lib/helpers';
-import type { InboxPostConversation } from '@/types/app/inbox';
+import { INBOX_POSTS_FILTERS } from '@/types/app/inbox';
+import type {
+    InboxPostConversation,
+    InboxPostsFilter,
+} from '@/types/app/inbox';
 
 const props = defineProps<{
     conversations: InboxPostConversation[];
     selected: InboxPostConversation | null;
     showsAllPosts: boolean;
+    bordered?: boolean;
 }>();
 
 const emit = defineEmits<{
     select: [conversation: InboxPostConversation];
-    toggleAllPosts: [];
+    changePostsFilter: [filter: InboxPostsFilter];
     collapse: [];
 }>();
 
 const isEmpty = computed(() => blank(props.conversations));
 
-const allPostsTooltipKey = computed((): string => {
+const postsFilter = computed((): InboxPostsFilter => {
     if (props.showsAllPosts) {
-        return 'inbox.posts.show_commented';
+        return 'all';
     }
 
-    return 'inbox.posts.show_all';
+    return 'commented';
 });
 
-const allPostsClass = computed((): string => {
-    if (props.showsAllPosts) {
-        return 'bg-primary-selected text-primary-text hover:bg-primary-selected';
-    }
-
-    return 'text-muted-foreground';
-});
-
-const allPostsPressed = computed((): string => String(props.showsAllPosts));
+const isSelectedFilter = (filter: InboxPostsFilter): boolean =>
+    filter === postsFilter.value;
 
 const emptyTitleKey = computed((): string => {
     if (props.showsAllPosts) {
@@ -68,8 +74,8 @@ const selectConversation = (conversation: InboxPostConversation): void => {
     emit('select', conversation);
 };
 
-const toggleAllPosts = (): void => {
-    emit('toggleAllPosts');
+const changePostsFilter = (filter: InboxPostsFilter): void => {
+    emit('changePostsFilter', filter);
 };
 
 const collapseList = (): void => {
@@ -89,43 +95,58 @@ defineExpose({ loadMore });
 </script>
 
 <template>
-    <div class="flex min-h-0 flex-col" data-testid="inbox-post-list">
-        <div class="flex h-12 shrink-0 items-center justify-between gap-2">
-            <h2 class="text-sm font-medium text-foreground max-md:text-base">
-                {{ $t('inbox.posts.title') }}
-            </h2>
-            <div class="flex items-center gap-1">
-                <InboxTooltip :label="$t(allPostsTooltipKey)">
+    <div
+        class="flex min-h-0 flex-col"
+        :class="{ 'md:border-e md:border-border-strong': bordered }"
+        data-testid="inbox-post-list"
+    >
+        <InboxListHeader :title="$t('inbox.posts.title')">
+            <DropdownMenu>
+                <DropdownMenuTrigger as-child>
                     <Button
                         variant="ghost"
-                        size="icon"
-                        class="size-6 rounded-full"
-                        :class="allPostsClass"
-                        :aria-label="$t('inbox.posts.show_all')"
-                        :aria-pressed="allPostsPressed"
+                        size="sm"
+                        class="shrink-0 data-[state=open]:bg-accent"
                         data-testid="inbox-all-posts"
-                        @click="toggleAllPosts"
                     >
-                        <IconStack2 class="size-4" />
+                        {{ $t(`inbox.posts.filter.${postsFilter}`) }}
+                        <IconChevronDown class="size-4 text-muted-foreground" />
                     </Button>
-                </InboxTooltip>
-                <InboxTooltip :label="$t('inbox.posts.hide')">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        class="size-6 rounded-full text-muted-foreground md:hidden"
-                        :aria-label="$t('inbox.posts.hide')"
-                        aria-expanded="true"
-                        data-testid="inbox-posts-hide"
-                        @click="collapseList"
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                    align="end"
+                    data-testid="inbox-posts-filter-menu"
+                >
+                    <DropdownMenuItem
+                        v-for="filter in INBOX_POSTS_FILTERS"
+                        :key="filter"
+                        :data-testid="`inbox-posts-filter-${filter}`"
+                        @select="changePostsFilter(filter)"
                     >
-                        <IconLayoutSidebarLeftCollapse
-                            class="size-4 rtl:-scale-x-100"
+                        <IconCheck
+                            class="size-4"
+                            :class="{ invisible: !isSelectedFilter(filter) }"
                         />
-                    </Button>
-                </InboxTooltip>
-            </div>
-        </div>
+                        {{ $t(`inbox.posts.filter.${filter}`) }}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            <InboxTooltip :label="$t('inbox.posts.hide')">
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    class="size-6 rounded-full text-muted-foreground md:hidden"
+                    :aria-label="$t('inbox.posts.hide')"
+                    aria-expanded="true"
+                    data-testid="inbox-posts-hide"
+                    @click="collapseList"
+                >
+                    <IconLayoutSidebarLeftCollapse
+                        class="size-4 rtl:-scale-x-100"
+                    />
+                </Button>
+            </InboxTooltip>
+        </InboxListHeader>
 
         <EmptyState
             v-if="isEmpty"
@@ -138,7 +159,7 @@ defineExpose({ loadMore });
 
         <div
             v-else
-            class="-me-4 min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain pe-4 pb-4"
+            class="-me-4 min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain pe-4 pb-4 md:-me-3 md:pe-3"
             data-testid="inbox-post-items-scroller"
         >
             <InfiniteScroll
@@ -147,7 +168,7 @@ defineExpose({ loadMore });
                 items-element="#inbox-post-items"
                 preserve-url
             >
-                <ul id="inbox-post-items" class="flex flex-col gap-2">
+                <ul id="inbox-post-items" class="flex flex-col gap-1">
                     <li
                         v-for="conversation in conversations"
                         :key="postCardKey(conversation)"

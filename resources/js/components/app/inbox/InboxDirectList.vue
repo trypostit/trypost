@@ -2,6 +2,7 @@
 import { InfiniteScroll } from '@inertiajs/vue3';
 
 import InboxDirectCard from '@/components/app/inbox/InboxDirectCard.vue';
+import InboxListHeader from '@/components/app/inbox/InboxListHeader.vue';
 import { TableLoadMore } from '@/components/ui/table';
 import type { InboxDirectConversation } from '@/types/app/inbox';
 
@@ -21,16 +22,10 @@ const selectConversation = (conversation: InboxDirectConversation): void => {
 
 <template>
     <div class="flex min-h-0 flex-col" data-testid="inbox-direct-message-list">
-        <div
-            class="mb-4 flex h-16 shrink-0 items-center border-b border-border md:-me-4 md:pe-4"
-        >
-            <h2 class="text-sm font-medium text-foreground max-md:text-base">
-                {{ $t('inbox.direct_messages.title') }}
-            </h2>
-        </div>
+        <InboxListHeader :title="$t('inbox.direct_messages.title')" />
 
         <div
-            class="relative -me-4 min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain pe-4 pb-4"
+            class="-me-4 min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain pe-4 pb-4 md:-me-3 md:pe-3"
             data-testid="inbox-direct-message-items-scroller"
         >
             <InfiniteScroll
@@ -38,7 +33,7 @@ const selectConversation = (conversation: InboxDirectConversation): void => {
                 items-element="#inbox-direct-message-items"
                 preserve-url
             >
-                <ul id="inbox-direct-message-items" class="flex flex-col gap-2">
+                <ul id="inbox-direct-message-items" class="flex flex-col gap-1">
                     <li
                         v-for="conversation in conversations"
                         :key="conversation.id"

@@ -66,8 +66,10 @@ return [
         'empty_description' => 'Quando qualcuno commenta i tuoi post, li trovi qui.',
         'empty_all_title' => 'Ancora nessun post pubblicato',
         'empty_all_description' => 'I post che pubblichi sui tuoi canali compaiono qui.',
-        'show_all' => 'Mostra tutti i post, anche quelli senza commenti',
-        'show_commented' => 'Mostra solo i post con commenti',
+        'filter' => [
+            'commented' => 'Con commenti',
+            'all' => 'Tutti i post',
+        ],
         'no_comments' => 'Ancora nessun commento',
         'show' => 'Mostra post',
         'hide' => 'Nascondi post',

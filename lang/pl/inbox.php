@@ -66,8 +66,10 @@ return [
         'empty_description' => 'Gdy ktoś skomentuje Twoje posty, pojawią się tutaj.',
         'empty_all_title' => 'Brak opublikowanych postów',
         'empty_all_description' => 'Tu pojawią się posty opublikowane na Twoich kanałach.',
-        'show_all' => 'Pokaż wszystkie posty, także bez komentarzy',
-        'show_commented' => 'Pokaż tylko posty z komentarzami',
+        'filter' => [
+            'commented' => 'Z komentarzami',
+            'all' => 'Wszystkie posty',
+        ],
         'no_comments' => 'Brak komentarzy',
         'show' => 'Pokaż posty',
         'hide' => 'Ukryj posty',

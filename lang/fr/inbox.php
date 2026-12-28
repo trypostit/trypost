@@ -66,8 +66,10 @@ return [
         'empty_description' => "Dès qu'on commente tes posts, ils s'affichent ici.",
         'empty_all_title' => 'Aucun post publié pour l’instant',
         'empty_all_description' => 'Les posts que tu publies sur tes canaux s’affichent ici.',
-        'show_all' => 'Afficher tous les posts, y compris ceux sans commentaire',
-        'show_commented' => 'Afficher seulement les posts commentés',
+        'filter' => [
+            'commented' => 'Commentés',
+            'all' => 'Tous les posts',
+        ],
         'no_comments' => 'Aucun commentaire',
         'show' => 'Afficher les posts',
         'hide' => 'Masquer les posts',
