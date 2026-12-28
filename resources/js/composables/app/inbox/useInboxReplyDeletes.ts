@@ -3,6 +3,7 @@ import { reactive } from 'vue';
 import { toast } from 'vue-sonner';
 
 import { inboxMessageWriteOptions } from '@/lib/app/inbox/reload';
+import { filled } from '@/lib/helpers';
 import { destroy as destroyReply } from '@/routes/app/inbox/replies';
 
 const deleting = reactive<Record<string, boolean>>({});
@@ -27,7 +28,7 @@ export const useInboxReplyDeletes = () => {
                     onError: (errors) => {
                         const message = Object.values(errors)[0];
 
-                        if (message) {
+                        if (filled(message)) {
                             toast.error(message);
                         }
                     },

@@ -44,7 +44,17 @@ export const hasSharedPostPreview = (
     return filled(content.title);
 };
 
-const REEL_URL = /\/reels?\//;
+const REEL_PATH_SEGMENTS = ['reel', 'reels'];
+
+const isReelUrl = (url: string): boolean => {
+    try {
+        return new URL(url).pathname
+            .split('/')
+            .some((segment) => REEL_PATH_SEGMENTS.includes(segment));
+    } catch {
+        return false;
+    }
+};
 
 export const isSharedReel = (content: InboxDirectMessageContent): boolean => {
     if (content.type !== InboxDirectMessageContentType.SharedPost) {
@@ -55,7 +65,7 @@ export const isSharedReel = (content: InboxDirectMessageContent): boolean => {
         return true;
     }
 
-    return REEL_URL.test(content.url ?? '');
+    return isReelUrl(content.url);
 };
 
 const isEmptyMessage = (message: InboxDirectMessage): boolean => {
@@ -101,13 +111,15 @@ export const isUnavailableMessage = (message: InboxDirectMessage): boolean => {
     return blank(content.url);
 };
 
+const ONLY_LINK = /^https?:\/\/\S+$/i;
+
 export const isOnlyLink = (body: string | null | undefined): boolean =>
-    /^https?:\/\/\S+$/i.test((body ?? '').trim());
+    ONLY_LINK.test((body ?? '').trim());
 
 export const isStoryContent = (
     content: InboxDirectMessageContent | null | undefined,
 ): content is InboxStoryContent => {
-    if (!content) {
+    if (!filled(content)) {
         return false;
     }
 
@@ -128,7 +140,7 @@ export const directMessagePreviewKey = (
 ): string => {
     const content = message.content;
 
-    if (message.removed_at) {
+    if (filled(message.removed_at)) {
         return 'inbox.direct_messages.removed';
     }
 

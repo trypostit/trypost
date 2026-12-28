@@ -12,11 +12,11 @@ import {
 } from '@/lib/app/inbox/reload';
 import { isInbound } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
-import type {
+import {
     InboxConversationKind,
-    InboxFilters,
-    InboxListedConversation,
-    InboxMessage,
+    type InboxFilters,
+    type InboxListedConversation,
+    type InboxMessage,
     InboxTab,
     InboxView,
 } from '@/types/app/inbox';
@@ -29,9 +29,12 @@ interface InboxUpdatedEvent {
 }
 
 const TAB_KINDS: Record<InboxTab, InboxConversationKind[]> = {
-    comments: ['comment', 'review'],
-    mentions: ['mention'],
-    messages: ['direct_message'],
+    [InboxTab.Comments]: [
+        InboxConversationKind.Comment,
+        InboxConversationKind.Review,
+    ],
+    [InboxTab.Mentions]: [InboxConversationKind.Mention],
+    [InboxTab.Messages]: [InboxConversationKind.DirectMessage],
 };
 
 const isChannelOnScreen = (
@@ -57,7 +60,7 @@ const isOnScreen = (
         return false;
     }
 
-    if (!payload.channel_id) {
+    if (!filled(payload.channel_id)) {
         return true;
     }
 
@@ -97,7 +100,7 @@ export const useInboxRealtime = (options: {
     const openConversationQuery = (
         openId: string | null,
     ): Record<string, string> => {
-        if (openId) {
+        if (filled(openId)) {
             return { open_conversation: openId };
         }
 
@@ -142,11 +145,11 @@ export const useInboxRealtime = (options: {
     const isAboutOpenConversation = (payload: InboxUpdatedEvent): boolean => {
         const selected = options.conversation();
 
-        if (!selected) {
+        if (!filled(selected)) {
             return false;
         }
 
-        if (selected.id) {
+        if (filled(selected.id)) {
             return payload.conversation_id === selected.id;
         }
 
@@ -161,13 +164,13 @@ export const useInboxRealtime = (options: {
         view: InboxView,
         openId: string | null,
     ): void => {
-        if (view === 'post') {
+        if (view === InboxView.Post) {
             reloadSelectedPost(openId);
 
             return;
         }
 
-        if (view === 'messages' && openId) {
+        if (view === InboxView.Messages && openId) {
             reloadOpenConversation(openId);
         }
     };
@@ -177,7 +180,7 @@ export const useInboxRealtime = (options: {
         conversationId: string,
         postId: string | null,
     ): void => {
-        if (view === 'list') {
+        if (view === InboxView.List) {
             reloadListConversation(conversationId);
 
             return;
@@ -215,7 +218,7 @@ export const useInboxRealtime = (options: {
     }, RELOAD_DELAY_MS);
 
     useWorkspaceEcho<InboxUpdatedEvent>('.inbox.updated', (payload) => {
-        if (!payload.conversation_id) {
+        if (!filled(payload.conversation_id)) {
             needsFullReload = true;
         } else if (isOnScreen(payload, options.filters())) {
             needsOpenConversationReload ||= isAboutOpenConversation(payload);

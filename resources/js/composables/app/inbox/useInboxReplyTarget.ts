@@ -62,7 +62,7 @@ export const useInboxReplyTarget = (threads: Ref<InboxCommentThread[]>) => {
         const list = openComments.value;
         const next = list[nextTargetIndex(list, direction)];
 
-        if (next) {
+        if (filled(next)) {
             chooseReplyTarget(next);
         }
     };

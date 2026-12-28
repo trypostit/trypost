@@ -1,7 +1,7 @@
 import { computed, type Ref } from 'vue';
 
 import { byteLength, characterCount } from '@/lib/app/characters';
-import type { InboxTextLengthUnit } from '@/types/app/inbox';
+import { InboxTextLengthUnit } from '@/types/app/inbox';
 
 const COUNTER_THRESHOLD = 0.9;
 
@@ -12,7 +12,9 @@ export const useInboxTextLength = (
     maxLength: Ref<number>,
     unit: Ref<InboxTextLengthUnit | null | undefined>,
 ) => {
-    const countsBytes = computed(() => unit.value === 'bytes');
+    const countsBytes = computed(
+        () => unit.value === InboxTextLengthUnit.Bytes,
+    );
 
     const length = computed((): number => {
         if (countsBytes.value) {

@@ -1,5 +1,7 @@
 import { reactive } from 'vue';
 
+import { filled } from '@/lib/helpers';
+
 const failed = reactive(new Set<string>());
 const checked = new Set<string>();
 
@@ -10,7 +12,7 @@ const checked = new Set<string>();
  */
 export const useAvatarFallback = () => {
     const avatarSrc = (url: string | null | undefined): string | null => {
-        if (!url || failed.has(url)) {
+        if (!filled(url) || failed.has(url)) {
             return null;
         }
 

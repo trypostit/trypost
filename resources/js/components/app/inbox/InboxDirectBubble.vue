@@ -65,7 +65,7 @@ const platformValue = computed((): string => props.platform ?? '');
 const isOutbound = computed(() => isOutboundMessage(props.message));
 const isSending = computed(() => props.message.delivery_status === 'sending');
 const isFailed = computed(() => props.message.delivery_status === 'failed');
-const isRemoved = computed(() => Boolean(props.message.removed_at));
+const isRemoved = computed(() => filled(props.message.removed_at));
 const media = computed(() => props.message.media ?? []);
 const content = computed(() => props.message.content ?? null);
 const unavailableKeys = computed(() => unavailableMessageKeys(props.platform));
@@ -206,7 +206,8 @@ const storyLabelKey = computed(
     (): string => `inbox.direct_messages.content.${story.value?.type}`,
 );
 const storyTestId = computed(
-    (): string => `inbox-direct-message-${story.value?.type.replace('_', '-')}`,
+    (): string =>
+        `inbox-direct-message-${story.value?.type.replaceAll('_', '-')}`,
 );
 const attachmentTag = computed((): string => {
     if (attachmentUrl.value) {

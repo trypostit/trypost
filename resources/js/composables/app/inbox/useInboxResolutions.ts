@@ -7,12 +7,13 @@ import {
     inboxReloadOptions,
     inboxWriteOptions,
 } from '@/lib/app/inbox/reload';
+import { filled } from '@/lib/helpers';
 import {
     destroy as destroyResolution,
     store as storeResolution,
 } from '@/routes/app/inbox/resolutions';
-import type {
-    InboxMessage,
+import {
+    type InboxMessage,
     InboxResolveScope,
     InboxTab,
 } from '@/types/app/inbox';
@@ -26,7 +27,7 @@ const pendingCallbacks = (key: string) => ({
     onError: (errors: Record<string, string>) => {
         const message = Object.values(errors)[0];
 
-        if (message) {
+        if (filled(message)) {
             toast.error(message);
         }
     },
@@ -35,11 +36,16 @@ const pendingCallbacks = (key: string) => ({
     },
 });
 
+type BulkResolveScope = Exclude<
+    InboxResolveScope,
+    typeof InboxResolveScope.Message | typeof InboxResolveScope.Thread
+>;
+
 const resolutionVisitOptions = (
-    scope: Exclude<InboxResolveScope, 'message' | 'thread'>,
+    scope: BulkResolveScope,
     callbacks: ReturnType<typeof pendingCallbacks>,
 ) => {
-    if (scope === 'conversation') {
+    if (scope === InboxResolveScope.Conversation) {
         return inboxWriteOptions(callbacks);
     }
 
@@ -60,7 +66,7 @@ export const useInboxResolutions = () => {
             return;
         }
 
-        if (message.resolved_at) {
+        if (filled(message.resolved_at)) {
             router.delete(
                 destroyResolution.url(message.id),
                 inboxMessageWriteOptions(
@@ -74,7 +80,7 @@ export const useInboxResolutions = () => {
 
         router.post(
             storeResolution.url(),
-            { scope: 'thread', message_id: message.id },
+            { scope: InboxResolveScope.Thread, message_id: message.id },
             inboxMessageWriteOptions(message.id, pendingCallbacks(message.id)),
         );
     };
@@ -85,7 +91,7 @@ export const useInboxResolutions = () => {
      * change at once.
      */
     const resolveMany = (
-        scope: Exclude<InboxResolveScope, 'message' | 'thread'>,
+        scope: BulkResolveScope,
         target: {
             conversationId?: string;
             channelIds?: string[];
@@ -106,7 +112,7 @@ export const useInboxResolutions = () => {
                 scope,
                 conversation_id: target.conversationId ?? null,
                 channels: target.channelIds ?? [],
-                tab: target.tab ?? 'comments',
+                tab: target.tab ?? InboxTab.Comments,
             },
             resolutionVisitOptions(scope, callbacks),
         );

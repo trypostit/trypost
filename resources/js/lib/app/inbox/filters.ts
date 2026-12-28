@@ -3,22 +3,27 @@ import { inbox as channelInboxIndex } from '@/routes/app/channels';
 import { show as channelInboxConversation } from '@/routes/app/channels/inbox/conversations';
 import { index as inboxIndex } from '@/routes/app/inbox';
 import { show as showConversation } from '@/routes/app/inbox/conversations';
-import type {
-    InboxDirectConversation,
-    InboxFilters,
-    InboxListedConversation,
-    InboxPostConversation,
+import {
+    InboxConversationKind,
+    InboxDateRange,
+    type InboxDirectConversation,
+    type InboxFilters,
+    type InboxListedConversation,
+    type InboxPostConversation,
     InboxPostsFilter,
+    InboxSort,
+    InboxStatusFilter,
+    InboxTab,
     InboxView,
 } from '@/types/app/inbox';
 
 export const DEFAULT_INBOX_FILTERS: InboxFilters = {
     channels: [],
-    status: 'all',
-    sort: 'unanswered_first',
-    range: '7d',
-    tab: 'comments',
-    posts: 'commented',
+    status: InboxStatusFilter.All,
+    sort: InboxSort.UnansweredFirst,
+    range: InboxDateRange.Last7Days,
+    tab: InboxTab.Comments,
+    posts: InboxPostsFilter.Commented,
 };
 
 export const inboxQuery = (
@@ -64,18 +69,18 @@ export const rememberPosts = (posts: InboxPostsFilter): void => {
 export const rememberedPosts = (): InboxPostsFilter => lastPosts;
 
 const showsAllPosts = (view: InboxView, filters: InboxFilters): boolean => {
-    if (view !== 'post') {
+    if (view !== InboxView.Post) {
         return false;
     }
 
-    return filters.tab === 'comments';
+    return filters.tab === InboxTab.Comments;
 };
 
 export const inboxPageUrl = (
     filters: InboxFilters,
     query: Record<string, string | string[]> = {},
 ): string => {
-    if (filters.channel) {
+    if (filled(filters.channel)) {
         return channelInboxIndex.url(filters.channel, { query });
     }
 
@@ -88,7 +93,7 @@ export const conversationUrl = (
 ): string => {
     const query = inboxQuery(filters);
 
-    if (filters.channel) {
+    if (filled(filters.channel)) {
         return channelInboxConversation.url(
             { account: filters.channel, conversation: conversationId },
             { query },
@@ -107,7 +112,7 @@ export const isSamePostCard = (
     item: { id: string | null; post_id: string | null },
     other: { id: string | null; post_id: string | null } | null,
 ): boolean => {
-    if (!other) {
+    if (!filled(other)) {
         return false;
     }
 
@@ -135,7 +140,7 @@ const appliedFilters = (
         return filters;
     }
 
-    return { ...filters, posts: 'commented' };
+    return { ...filters, posts: InboxPostsFilter.Commented };
 };
 
 export const filterVisitQuery = (
@@ -147,11 +152,11 @@ export const filterVisitQuery = (
 export const isDirectConversation = (
     item: InboxListedConversation,
 ): item is InboxDirectConversation => {
-    return item.kind === 'direct_message';
+    return item.kind === InboxConversationKind.DirectMessage;
 };
 
 export const isPostConversation = (
     item: InboxListedConversation,
 ): item is InboxPostConversation => {
-    return item.kind !== 'direct_message';
+    return item.kind !== InboxConversationKind.DirectMessage;
 };

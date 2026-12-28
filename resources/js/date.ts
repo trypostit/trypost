@@ -79,7 +79,6 @@ const yearUnlessCurrent = (
         ? {}
         : { year: 'numeric' };
 
-/** Resolve scheduled local datetime for platform previews, else now. */
 const monthDayFormat = (year: number): Intl.DateTimeFormatOptions => {
     if (year === userNow().year()) {
         return { month: 'short', day: 'numeric' };
@@ -88,6 +87,17 @@ const monthDayFormat = (year: number): Intl.DateTimeFormatOptions => {
     return { month: 'short', day: 'numeric', year: 'numeric' };
 };
 
+const localMonthDayTime = (value: string): string => {
+    const instant = localized(value);
+    const day = new Intl.DateTimeFormat(
+        activeLocale.value,
+        monthDayFormat(instant.year()),
+    ).format(instant.toDate());
+
+    return `${day}, ${instant.format(timeToken())}`;
+};
+
+/** Resolve scheduled local datetime for platform previews, else now. */
 const resolvePreviewPostedAt = (postedAt?: string | null) => {
     if (postedAt) {
         const parsed = localized(postedAt);
@@ -180,15 +190,9 @@ export default {
             return '—';
         }
 
-        const instant = localized(
+        return localMonthDayTime(
             dayjs.utc(date).tz(getUserTimezone()).format('YYYY-MM-DDTHH:mm:ss'),
         );
-        const day = new Intl.DateTimeFormat(
-            activeLocale.value,
-            monthDayFormat(instant.year()),
-        ).format(instant.toDate());
-
-        return `${day}, ${instant.format(timeToken())}`;
     },
 
     formatDateShort(date: string | null | undefined) {
@@ -216,16 +220,7 @@ export default {
      * A local datetime as short month + day + clock time ("Oct 1, 00:47"), with
      * the year only when it is not the current one.
      */
-    formatLocalMonthDayTime(value: string): string {
-        const instant = localized(value);
-        const day = new Intl.DateTimeFormat(activeLocale.value, {
-            month: 'short',
-            day: 'numeric',
-            ...(instant.year() === userNow().year() ? {} : { year: 'numeric' }),
-        }).format(instant.toDate());
-
-        return `${day}, ${instant.format(timeToken())}`;
-    },
+    formatLocalMonthDayTime: localMonthDayTime,
 
     /**
      * Weekday + month + day of a UTC instant in an explicit time zone, in the
@@ -284,10 +279,7 @@ export default {
      * The period compared with `current`, without the year when it falls in
      * the same one: "18 – 24 Oct" next to "25 – 31 Oct 2026".
      */
-    formatComparedRange(
-        range: DateRange,
-        current: DateRange,
-    ): string {
+    formatComparedRange(range: DateRange, current: DateRange): string {
         if (!withinYearOf(range, current)) {
             return dayMonthYearRange(range);
         }
@@ -506,7 +498,8 @@ export default {
             .tz(getUserTimezone())
             .locale(activeLocale.value.toLowerCase())
             .format(`L ${timeToken()}`)
-            .replace(/[/-]/g, '.');
+            .replaceAll('/', '.')
+            .replaceAll('-', '.');
     },
 
     /** The signed-in user's time zone (`users.timezone`), never the browser's. */

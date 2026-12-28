@@ -1,14 +1,16 @@
-import type {
-    InboxChannel,
+import {
+    type InboxChannel,
+    InboxConversationKind,
     InboxReconnectReason,
-    InboxSyncError,
-    InboxTab,
+    type InboxSyncError,
+    InboxSyncErrorCategory,
+    type InboxTab,
 } from '@/types/app/inbox';
 import { Platform } from '@/types/platform';
 
 /** Reviews read as their own word on a channel that has no comments. */
 const syncErrorNoun = (error: InboxSyncError, tab: InboxTab): string => {
-    if (error.kind === 'review') {
+    if (error.kind === InboxConversationKind.Review) {
         return 'reviews';
     }
 
@@ -19,7 +21,7 @@ export const syncErrorTitleKey = (
     error: InboxSyncError,
     tab: InboxTab,
 ): string => {
-    if (error.sync_error === 'messages_unavailable') {
+    if (error.sync_error === InboxSyncErrorCategory.MessagesUnavailable) {
         return 'inbox.sync_error.messages_unavailable_title';
     }
 
@@ -39,11 +41,14 @@ export const reconnectLineKey = (
     channel: InboxChannel,
     reason: InboxReconnectReason,
 ): string => {
-    if (reason === 'message_access') {
+    if (reason === InboxReconnectReason.MessageAccess) {
         return messageAccessLineKey(channel);
     }
 
-    if (reason === 'comments' && channel.platform === Platform.GoogleBusiness) {
+    if (
+        reason === InboxReconnectReason.Comments &&
+        channel.platform === Platform.GoogleBusiness
+    ) {
         return 'inbox.notices.reconnect_one.reviews';
     }
 

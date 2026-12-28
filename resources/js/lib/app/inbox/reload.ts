@@ -7,14 +7,15 @@ import {
     isSamePostCard,
 } from '@/lib/app/inbox/filters';
 import { blank, filled } from '@/lib/helpers';
-import type {
-    InboxFilters,
-    InboxListedConversation,
-    InboxMessage,
-    InboxPageProp,
-    InboxScrollProp,
+import {
+    type InboxFilters,
+    type InboxListedConversation,
+    type InboxMessage,
+    type InboxPageProp,
+    type InboxScrollProp,
     InboxSort,
-    InboxView,
+    InboxStatusFilter,
+    type InboxView,
 } from '@/types/app/inbox';
 
 /** A prop of the inbox page, or the shared sidebar counts it reloads with them. */
@@ -116,7 +117,7 @@ const aroundOpenConversationReloadOptions = (conversationId: string) => ({
 export const inboxReloadOptions = () => {
     const conversationId = openConversationId();
 
-    if (conversationId) {
+    if (filled(conversationId)) {
         return aroundOpenConversationReloadOptions(conversationId);
     }
 
@@ -154,7 +155,7 @@ export const reloadListMessage = (messageId: string): void => {
         onSuccess: (page) => {
             const isFiltered =
                 (page.props.filters as InboxFilters | undefined)?.status !==
-                'all';
+                InboxStatusFilter.All;
 
             if (
                 before &&
@@ -209,7 +210,7 @@ const writeOptions = (
                 reloadInboxCounts();
             }
 
-            if (conversationId) {
+            if (filled(conversationId)) {
                 if (openConversationId() === conversationId) {
                     reloadOpenConversation(conversationId, messageId);
                 }
@@ -294,7 +295,7 @@ const isNewer = (
     row: InboxListedConversation,
     before: InboxListedConversation | null,
 ): boolean => {
-    if (!before) {
+    if (!filled(before)) {
         return true;
     }
 
@@ -311,11 +312,11 @@ const goesToTop = (
         return false;
     }
 
-    if (sort === 'newest') {
+    if (sort === InboxSort.Newest) {
         return true;
     }
 
-    if (sort === 'unanswered_first') {
+    if (sort === InboxSort.UnansweredFirst) {
         return row.open_count > 0;
     }
 
@@ -342,8 +343,8 @@ export const placeConversationRow = (
     filters: Pick<InboxFilters, 'sort' | 'status'>,
     hasMore: boolean,
 ): InboxListedConversation[] => {
-    if (!row) {
-        if (before && filters.status !== 'all') {
+    if (!filled(row)) {
+        if (filled(before) && filters.status !== InboxStatusFilter.All) {
             return withoutRow(rows, before);
         }
 
@@ -354,7 +355,7 @@ export const placeConversationRow = (
         return [row, ...withoutRow(rows, row)];
     }
 
-    if (before) {
+    if (filled(before)) {
         return rows.map((candidate) => {
             if (isSamePostCard(candidate, row)) {
                 return row;
@@ -442,11 +443,14 @@ export const placeListCards = (
     const kept = messages.flatMap((message) => {
         const card = returned.get(message.id);
 
-        if (card) {
+        if (filled(card)) {
             return [card];
         }
 
-        if (isCardOf(message, conversationId) && filters.status !== 'all') {
+        if (
+            isCardOf(message, conversationId) &&
+            filters.status !== InboxStatusFilter.All
+        ) {
             return [];
         }
 
@@ -457,7 +461,7 @@ export const placeListCards = (
         return kept;
     }
 
-    if (filters.sort !== 'oldest') {
+    if (filters.sort !== InboxSort.Oldest) {
         return [...fresh, ...kept];
     }
 

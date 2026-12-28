@@ -1,9 +1,9 @@
 import { blank, filled } from '@/lib/helpers';
-import type {
-    InboxChannel,
+import {
+    type InboxChannel,
     InboxConversationKind,
-    InboxSyncError,
-    InboxSyncState,
+    type InboxSyncError,
+    type InboxSyncState,
     InboxTab,
 } from '@/types/app/inbox';
 import { Platform } from '@/types/platform';
@@ -36,11 +36,11 @@ export const channelShowsInTab = (
     channel: InboxChannel,
     tab: InboxTab,
 ): boolean => {
-    if (tab === 'mentions') {
+    if (tab === InboxTab.Mentions) {
         return filled(channel.mentions);
     }
 
-    if (tab === 'messages') {
+    if (tab === InboxTab.Messages) {
         return filled(channel.direct_messages);
     }
 
@@ -48,10 +48,10 @@ export const channelShowsInTab = (
 };
 
 const KIND_TABS: Record<InboxConversationKind, InboxTab> = {
-    comment: 'comments',
-    review: 'comments',
-    mention: 'mentions',
-    direct_message: 'messages',
+    [InboxConversationKind.Comment]: InboxTab.Comments,
+    [InboxConversationKind.Review]: InboxTab.Comments,
+    [InboxConversationKind.Mention]: InboxTab.Mentions,
+    [InboxConversationKind.DirectMessage]: InboxTab.Messages,
 };
 
 const isSyncErrorOfTab = (state: InboxSyncState, tab: InboxTab): boolean => {
