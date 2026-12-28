@@ -8,6 +8,7 @@ use App\Models\InboxMessage;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
+    $this->travelTo(now('UTC')->startOfDay()->addHours(12));
     Queue::fake();
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
