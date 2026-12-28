@@ -74,7 +74,7 @@ test('Not now hides the banner', function () {
 });
 
 test('comments that keep failing to load say so on the Comments tab with when they last loaded', function () {
-    createInboxSyncState($this->account, ConversationKind::Comment, ['consecutive_failures' => SyncError::FAILING_AFTER_ATTEMPTS]);
+    createInboxSyncState($this->account, ConversationKind::Comment, ['consecutive_failures' => InboxSyncState::FAILING_AFTER_ATTEMPTS]);
     $banner = "@inbox-sync-error-{$this->account->id}";
 
     $page = visit(route('app.inbox.index'));

@@ -18,6 +18,8 @@ class InboxSyncState extends Model
     /** @use HasFactory<InboxSyncStateFactory> */
     use HasFactory, HasUuids;
 
+    public const int FAILING_AFTER_ATTEMPTS = 3;
+
     protected $fillable = [
         'social_account_id', 'kind', 'cursor', 'backfilled_at', 'last_synced_at', 'next_sync_at',
         'webhook_subscribed_at', 'last_webhook_at', 'last_error', 'sync_error', 'consecutive_failures',
@@ -88,7 +90,7 @@ class InboxSyncState extends Model
             return $this->sync_error;
         }
 
-        if ($this->consecutive_failures >= SyncError::FAILING_AFTER_ATTEMPTS) {
+        if ($this->consecutive_failures >= self::FAILING_AFTER_ATTEMPTS) {
             return SyncError::Failing;
         }
 
