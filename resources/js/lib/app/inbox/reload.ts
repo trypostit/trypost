@@ -1,3 +1,4 @@
+import type { Page } from '@inertiajs/core';
 import { router, usePage } from '@inertiajs/vue3';
 import { toRaw } from 'vue';
 
@@ -389,6 +390,27 @@ const conversationRow = (
     );
 };
 
+const filtersOf = (page: Page): string => JSON.stringify(page.props.filters);
+
+/**
+ * A live reload is read with the filters of the moment it starts. When a filter
+ * visit lands while it is in flight, the list it would place into is another
+ * one, so its result is dropped; the filter visit already read that list.
+ */
+const placedUnlessFiltersChanged = (
+    place: (page: Page) => void,
+): ((page: Page) => void) => {
+    const startedWith = filtersOf(usePage());
+
+    return (page) => {
+        if (filtersOf(page) !== startedWith) {
+            return;
+        }
+
+        place(page);
+    };
+};
+
 /**
  * Reads the row of a conversation that changed and puts it in the list
  * without starting the list over (By post and Messages).
@@ -402,7 +424,7 @@ export const reloadConversationRow = (
         data: { live_conversation: conversationId },
         preserveUrl: true,
         ...cancelsPreviousReload(`row-${conversationId}`),
-        onSuccess: (page) => {
+        onSuccess: placedUnlessFiltersChanged((page) => {
             const filters = page.props.filters as InboxFilters;
             const row =
                 (page.props
@@ -416,7 +438,7 @@ export const reloadConversationRow = (
                 (rows: InboxListedConversation[]) =>
                     placeConversationRow(rows, before, row, filters, hasMore),
             );
-        },
+        }),
     });
 };
 
@@ -478,7 +500,7 @@ export const reloadListConversation = (conversationId: string): void => {
         data: { live_conversation: conversationId },
         preserveUrl: true,
         ...cancelsPreviousReload(`cards-${conversationId}`),
-        onSuccess: (page) => {
+        onSuccess: placedUnlessFiltersChanged((page) => {
             const filters = page.props.filters as InboxFilters;
             const cards =
                 (page.props.liveMessages as InboxMessage[] | undefined) ?? [];
@@ -493,7 +515,7 @@ export const reloadListConversation = (conversationId: string): void => {
                     hasMore,
                 ),
             );
-        },
+        }),
     });
 };
 
