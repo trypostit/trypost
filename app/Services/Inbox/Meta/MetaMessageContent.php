@@ -57,13 +57,13 @@ class MetaMessageContent
         $share = data_get($detail, 'shares.data.0');
 
         $content = match (true) {
-            (bool) data_get($detail, 'is_unsupported', false) => DirectMessageContent::Unsupported->toMeta(),
-            filled(data_get($detail, 'story.mention')) => DirectMessageContent::StoryMention->toMeta(['url' => data_get($detail, 'story.mention.link')]),
-            filled(data_get($detail, 'story.reply_to')) => DirectMessageContent::StoryReply->toMeta(['url' => data_get($detail, 'story.reply_to.link')]),
-            filled(data_get($share, 'link')) => DirectMessageContent::SharedPost->toMeta(['url' => data_get($share, 'link'), 'title' => data_get($share, 'name') ?? data_get($share, 'description')]),
-            filled($share) => DirectMessageContent::Unsupported->toMeta(),
-            filled($file) => DirectMessageContent::Attachment->toMeta(['url' => data_get($file, 'file_url'), 'title' => data_get($file, 'name')]),
-            $unmapped && $media->isEmpty() => DirectMessageContent::Unsupported->toMeta(),
+            (bool) data_get($detail, 'is_unsupported', false) => self::content(DirectMessageContent::Unsupported),
+            filled(data_get($detail, 'story.mention')) => self::content(DirectMessageContent::StoryMention, ['url' => data_get($detail, 'story.mention.link')]),
+            filled(data_get($detail, 'story.reply_to')) => self::content(DirectMessageContent::StoryReply, ['url' => data_get($detail, 'story.reply_to.link')]),
+            filled(data_get($share, 'link')) => self::content(DirectMessageContent::SharedPost, ['url' => data_get($share, 'link'), 'title' => data_get($share, 'name') ?? data_get($share, 'description')]),
+            filled($share) => self::content(DirectMessageContent::Unsupported),
+            filled($file) => self::content(DirectMessageContent::Attachment, ['url' => data_get($file, 'file_url'), 'title' => data_get($file, 'name')]),
+            $unmapped && $media->isEmpty() => self::content(DirectMessageContent::Unsupported),
             default => null,
         };
 
@@ -86,21 +86,30 @@ class MetaMessageContent
         $file = self::ofTypes($attachments, self::WEBHOOK_FILE_TYPES);
 
         $content = match (true) {
-            (bool) data_get($message, 'is_unsupported', false) => DirectMessageContent::Unsupported->toMeta(),
-            filled($mention) => DirectMessageContent::StoryMention->toMeta(['url' => data_get($mention, 'payload.url')]),
-            filled(data_get($message, 'reply_to.story')) => DirectMessageContent::StoryReply->toMeta(['url' => data_get($message, 'reply_to.story.url')]),
-            filled($post) => DirectMessageContent::SharedPost->toMeta([
+            (bool) data_get($message, 'is_unsupported', false) => self::content(DirectMessageContent::Unsupported),
+            filled($mention) => self::content(DirectMessageContent::StoryMention, ['url' => data_get($mention, 'payload.url')]),
+            filled(data_get($message, 'reply_to.story')) => self::content(DirectMessageContent::StoryReply, ['url' => data_get($message, 'reply_to.story.url')]),
+            filled($post) => self::content(DirectMessageContent::SharedPost, [
                 'title' => data_get($post, 'payload.title'),
                 'thumbnail_url' => data_get($post, 'payload.url'),
                 'thumbnail_type' => data_get(self::WEBHOOK_POST_TYPES, data_get($post, 'type')),
             ]),
-            filled($link) => DirectMessageContent::SharedPost->toMeta(['url' => data_get($link, 'payload.url'), 'title' => data_get($link, 'payload.title')]),
-            filled($file) => DirectMessageContent::Attachment->toMeta(['url' => data_get($file, 'payload.url')]),
-            $attachments->isNotEmpty() && $media->isEmpty() => DirectMessageContent::Unsupported->toMeta(),
+            filled($link) => self::content(DirectMessageContent::SharedPost, ['url' => data_get($link, 'payload.url'), 'title' => data_get($link, 'payload.title')]),
+            filled($file) => self::content(DirectMessageContent::Attachment, ['url' => data_get($file, 'payload.url')]),
+            $attachments->isNotEmpty() && $media->isEmpty() => self::content(DirectMessageContent::Unsupported),
             default => null,
         };
 
         return new MetaMessageParts($media->all(), $content);
+    }
+
+    /**
+     * @param  array{url?: string|null, title?: string|null, thumbnail_url?: string|null, thumbnail_type?: string|null}  $fields
+     * @return array{type: string, url?: string, title?: string, thumbnail_url?: string, thumbnail_type?: string}
+     */
+    private static function content(DirectMessageContent $type, array $fields = []): array
+    {
+        return Arr::where(['type' => $type->value, ...$fields], fn (mixed $value): bool => filled($value));
     }
 
     /**
