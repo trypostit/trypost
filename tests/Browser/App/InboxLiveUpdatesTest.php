@@ -27,6 +27,25 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
+/**
+ * Keeps the props each Inertia partial reload asks for as
+ * `window.__inboxPartialReloads`, one list of keys per request.
+ */
+function recordInboxPartialReloads(mixed $page): void
+{
+    $page->script(<<<'JS'
+        (() => {
+            const prototype = XMLHttpRequest.prototype;
+            const { setRequestHeader } = prototype;
+            window.__inboxPartialReloads = [];
+            prototype.setRequestHeader = function (name, value) {
+                if (String(name).toLowerCase() === 'x-inertia-partial-data') window.__inboxPartialReloads.push(String(value).split(','));
+                return setRequestHeader.call(this, name, value);
+            };
+        })();
+    JS);
+}
+
 function outboundBodies(): array
 {
     return InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->pluck('body')->all();
@@ -218,6 +237,38 @@ test('news from another tab only refreshes the counts and leaves the list as it 
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'comment', 'channel_id' => $other->social_account_id]);
     waitForText($page, '@inbox-feed', 'Elsewhere');
     $page->assertCount('@inbox-comment-card', 2)->assertNoJavaScriptErrors();
+});
+
+test('news from a channel outside the filter only refreshes the counts', function () {
+    $channel = $this->conversation->socialAccount;
+    $otherChannel = SocialAccount::factory()->create([
+        'workspace_id' => $channel->workspace_id,
+        'platform' => $channel->platform,
+        'scopes' => $channel->scopes,
+        'token_expires_at' => null,
+    ]);
+
+    $page = visit(route('app.inbox.list.index', ['channels' => [$channel->id]]));
+
+    waitForCount($page, '@inbox-comment-card', 1);
+    waitForState($page, '@sidebar-inbox-count', "element.textContent.trim() === '1'");
+    recordInboxPartialReloads($page);
+    $other = InboxConversation::factory()->create([
+        'social_account_id' => $otherChannel->id,
+        'workspace_id' => $channel->workspace_id,
+        'subject_text' => 'Elsewhere',
+        'last_message_at' => now(),
+    ]);
+    InboxMessage::factory()->for($other, 'conversation')->create(['body' => 'From the other channel', 'platform_created_at' => now()]);
+    RecountInboxConversation::execute($other);
+    broadcastToPage($page, "workspace.{$channel->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'comment', 'channel_id' => $otherChannel->id]);
+
+    waitForState($page, '@sidebar-inbox-count', "element.textContent.trim() === '2'");
+    letPageRun($page, 500);
+    expect($page->script("window.__inboxPartialReloads.some((keys) => keys.includes('liveMessages'))"))->toBeFalse();
+    $page->assertCount('@inbox-comment-card', 1)
+        ->assertDontSeeIn('@inbox-feed', 'From the other channel')
+        ->assertNoJavaScriptErrors();
 });
 
 test('the first comment on an open post that had none shows in place', function () {
