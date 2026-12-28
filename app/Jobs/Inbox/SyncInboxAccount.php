@@ -297,13 +297,13 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             return false;
         }
 
-        if (RateLimiter::tooManyAttempts($guard['key'], $guard['limit']->maxAttempts)) {
-            $state->forceFill(['next_sync_at' => now()->addSeconds(max(1, RateLimiter::availableIn($guard['key'])))])->save();
+        if (RateLimiter::tooManyAttempts(data_get($guard, 'key'), data_get($guard, 'limit.maxAttempts'))) {
+            $state->forceFill(['next_sync_at' => now()->addSeconds(max(1, RateLimiter::availableIn(data_get($guard, 'key'))))])->save();
 
             return true;
         }
 
-        RateLimiter::hit($guard['key'], $guard['limit']->decaySeconds);
+        RateLimiter::hit(data_get($guard, 'key'), data_get($guard, 'limit.decaySeconds'));
 
         return false;
     }
@@ -313,7 +313,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         $guard = AnalyticsRateLimits::sharedHostGuard($account);
 
         if ($guard) {
-            app(HostRequests::class)->count($guard['host']);
+            app(HostRequests::class)->count(data_get($guard, 'host'));
         }
     }
 
@@ -327,7 +327,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         $sent = app(HostRequests::class)->stop();
 
         if ($guard && $sent > 1) {
-            RateLimiter::increment($guard['key'], $guard['limit']->decaySeconds, $sent - 1);
+            RateLimiter::increment(data_get($guard, 'key'), data_get($guard, 'limit.decaySeconds'), $sent - 1);
         }
     }
 

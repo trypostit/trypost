@@ -78,7 +78,7 @@ class MetaMessageContent
         $attachments = collect((array) data_get($message, 'attachments', []));
         $media = $attachments
             ->filter(fn (mixed $attachment): bool => Arr::exists(self::WEBHOOK_MEDIA_TYPES, (string) data_get($attachment, 'type')) && filled(data_get($attachment, 'payload.url')))
-            ->map(fn (array $attachment): IncomingMedia => new IncomingMedia(MediaType::from(self::WEBHOOK_MEDIA_TYPES[data_get($attachment, 'type')]), (string) data_get($attachment, 'payload.url'), null))
+            ->map(fn (array $attachment): IncomingMedia => new IncomingMedia(MediaType::from(data_get(self::WEBHOOK_MEDIA_TYPES, data_get($attachment, 'type'))), (string) data_get($attachment, 'payload.url'), null))
             ->values();
         $mention = self::ofTypes($attachments, ['story_mention']);
         $post = self::ofTypes($attachments, collect(self::WEBHOOK_POST_TYPES)->keys()->all());
@@ -92,7 +92,7 @@ class MetaMessageContent
             filled($post) => DirectMessageContent::SharedPost->toMeta([
                 'title' => data_get($post, 'payload.title'),
                 'thumbnail_url' => data_get($post, 'payload.url'),
-                'thumbnail_type' => self::WEBHOOK_POST_TYPES[data_get($post, 'type')],
+                'thumbnail_type' => data_get(self::WEBHOOK_POST_TYPES, data_get($post, 'type')),
             ]),
             filled($link) => DirectMessageContent::SharedPost->toMeta(['url' => data_get($link, 'payload.url'), 'title' => data_get($link, 'payload.title')]),
             filled($file) => DirectMessageContent::Attachment->toMeta(['url' => data_get($file, 'payload.url')]),
@@ -162,7 +162,7 @@ class MetaMessageContent
             ->flatMap(fn (mixed $reaction): array => collect((array) data_get($reaction, 'users', []))
                 ->map(fn (mixed $user): array => ['emoji' => (string) data_get($reaction, 'emoji'), 'user_id' => (string) data_get($user, 'id')])
                 ->all())
-            ->filter(fn (array $reaction): bool => filled($reaction['emoji']))
+            ->filter(fn (array $reaction): bool => filled(data_get($reaction, 'emoji')))
             ->values()
             ->all();
     }

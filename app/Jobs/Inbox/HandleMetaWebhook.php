@@ -366,11 +366,11 @@ class HandleMetaWebhook implements ShouldQueue
 
         foreach ($routed as $route) {
             try {
-                $this->store($route['account'], $route['events']);
+                $this->store(data_get($route, 'account'), data_get($route, 'events'));
                 $stored++;
             } catch (PlatformUnavailableException|QueryException|DeadlockException|ConnectionException $exception) {
                 $outage = $exception;
-                $unavailable[] = $route['account']->id;
+                $unavailable[] = data_get($route, 'account.id');
             }
         }
 
@@ -406,10 +406,10 @@ class HandleMetaWebhook implements ShouldQueue
             $shown = [];
 
             foreach ($events as $event) {
-                $result = $event['read']($account);
-                $messages = [...$messages, ...collect($result->messages)->map(fn (IncomingMessage $message): IncomingMessage => $message->withObservedAt($event['at']))->all()];
+                $result = data_get($event, 'read')($account);
+                $messages = [...$messages, ...collect($result->messages)->map(fn (IncomingMessage $message): IncomingMessage => $message->withObservedAt(data_get($event, 'at')))->all()];
                 $removed = [...$removed, ...$result->removedIds];
-                $reactions = [...$reactions, ...collect($result->reactions)->map(fn (InboxReaction $reaction): InboxReaction => $reaction->withObservedAt($event['at']))->all()];
+                $reactions = [...$reactions, ...collect($result->reactions)->map(fn (InboxReaction $reaction): InboxReaction => $reaction->withObservedAt(data_get($event, 'at')))->all()];
                 $hidden = [...$hidden, ...$result->hiddenIds];
                 $shown = [...$shown, ...$result->shownIds];
             }

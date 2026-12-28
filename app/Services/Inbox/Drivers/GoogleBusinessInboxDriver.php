@@ -73,8 +73,8 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsReplies
             ?? throw new PlatformUnavailableException('This Google Business Profile channel has no location.');
         $stopAt = NetworkTime::parse($cursor) ?? $since;
 
-        $reviews = $this->withFreshToken($account, fn (): Collection => $this->reviews($account, $location['id'], $stopAt));
-        $reviews = $reviews->concat($this->withFreshToken($account, fn (): Collection => $this->pendingReviews($account, $location['id'], $reviews)));
+        $reviews = $this->withFreshToken($account, fn (): Collection => $this->reviews($account, data_get($location, 'id'), $stopAt));
+        $reviews = $reviews->concat($this->withFreshToken($account, fn (): Collection => $this->pendingReviews($account, data_get($location, 'id'), $reviews)));
 
         $newest = $reviews
             ->map(fn (array $review): ?string => data_get($review, 'updateTime'))
