@@ -36,7 +36,8 @@ test('the comment score sits next to the title, colored by its level, and opens 
 
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
-    waitForText($page, '@inbox-score-summary', __('inbox.score.badge', ['score' => '85/100']));
+    waitForText($page, '@inbox-score-summary', '85/100');
+    waitForState($page, '@inbox-score-badge', "element.getAttribute('aria-label') === ".json_encode(__('inbox.score.badge', ['score' => '85/100'])));
     waitForState($page, '@inbox-score-badge', inViewport());
     waitForLayout($page, '@inbox-score-badge', '@header-title', 'a.left >= b.right && a.top < b.bottom && a.bottom > b.top');
     $page->assertAttribute('@inbox-score-pie', 'data-percent', '85');
@@ -67,20 +68,20 @@ test('the popover names the channel picked in the filter or whose own inbox this
 
     $page = visit($route === 'filter' ? route('app.inbox.index', ['channels' => [$account->id]]) : route('app.channels.inbox', $account));
 
-    waitForText($page, '@inbox-score-summary', __('inbox.score.badge', ['score' => '85/100']));
+    waitForText($page, '@inbox-score-summary', '85/100');
     $page->click('@inbox-score-badge');
     waitForState($page, '@inbox-score-popover', inViewport());
     $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_channel', ['channel' => $account->display_name ?: $account->username]))
         ->assertNoJavaScriptErrors();
 })->with(['filter', 'channel page']);
 
-test('a low score is drawn in the destructive color and named as just getting started', function () {
+test('a low score is drawn in the brand color, never as an error, and named as just getting started', function () {
     InboxMessage::factory()->for($this->conversation, 'conversation')->count(10)->create(['platform_created_at' => now()->subMinutes(30)]);
     RecountInboxConversation::execute($this->conversation);
 
     $page = visit(route('app.inbox.index'));
 
-    waitForState($page, '@inbox-score-pie circle', "element.classList.contains('stroke-destructive')");
+    waitForState($page, '@inbox-score-pie circle', "element.classList.contains('stroke-primary')");
     $page->click('@inbox-score-badge');
     waitForState($page, '@inbox-score-popover', inViewport());
     $page->assertSeeIn('@inbox-score-level', __('inbox.score.levels.getting_started'))->assertNoJavaScriptErrors();

@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 
 import ProgressPie from '@/components/app/ProgressPie.vue';
-import TransSlots from '@/components/app/TransSlots.vue';
 import { Badge } from '@/components/ui/badge';
 import type { BadgeVariant } from '@/components/ui/badge';
 import {
@@ -37,14 +36,14 @@ const LEVEL_TONES: Record<InboxScoreLevel, Tone> = {
 };
 
 const TONE_STROKE_CLASSES: Record<Tone, string> = {
-    low: 'stroke-destructive',
-    medium: 'stroke-warning',
+    low: 'stroke-primary',
+    medium: 'stroke-primary',
     high: 'stroke-success',
 };
 
 const TONE_BADGE_VARIANTS: Record<Tone, BadgeVariant> = {
-    low: 'destructive-subtle',
-    medium: 'warning',
+    low: 'secondary',
+    medium: 'secondary',
     high: 'success',
 };
 
@@ -91,6 +90,9 @@ type TranslateChoice = (
 const metricValue = (metric: Metric, translate: Translate): string =>
     translate('inbox.score.percent', { value: String(props.score[metric]) });
 
+const scoreLabel = (translate: Translate): string =>
+    translate('inbox.score.badge', { score: `${props.score.score}/100` });
+
 const basis = (translateChoice: TranslateChoice): string =>
     translateChoice('inbox.score.basis', props.score.comments_count, {
         answered: String(props.score.answered_count),
@@ -110,7 +112,8 @@ const levelBadgeVariant = computed(() => TONE_BADGE_VARIANTS[tone.value]);
         <PopoverTrigger as-child>
             <button
                 type="button"
-                class="flex max-w-full min-w-0 items-center gap-1 rounded-md text-sm text-muted-foreground transition-control hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring data-[state=open]:text-foreground"
+                class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-2.5 text-sm transition-control hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring data-[state=open]:bg-accent"
+                :aria-label="scoreLabel($t)"
                 data-testid="inbox-score-badge"
             >
                 <ProgressPie
@@ -118,17 +121,12 @@ const levelBadgeVariant = computed(() => TONE_BADGE_VARIANTS[tone.value]);
                     :stroke-class="pieStrokeClass"
                     test-id="inbox-score-pie"
                 />
-                <TransSlots
-                    :message="$t('inbox.score.badge')"
-                    class="truncate"
-                    data-testid="inbox-score-summary"
+                <span class="tabular-nums" data-testid="inbox-score-summary"
+                    ><span class="font-emphasis text-foreground">{{
+                        score.score
+                    }}</span
+                    ><span class="text-muted-foreground">/100</span></span
                 >
-                    <template #score>
-                        <span class="font-emphasis text-foreground tabular-nums"
-                            >{{ score.score }}/100</span
-                        >
-                    </template>
-                </TransSlots>
             </button>
         </PopoverTrigger>
 
