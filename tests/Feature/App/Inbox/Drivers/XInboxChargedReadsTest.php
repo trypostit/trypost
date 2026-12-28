@@ -11,7 +11,6 @@ use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\SettleWalletCharge as SettleWalletChargeJob;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
-use App\Models\XBilledResource;
 use App\Services\Inbox\Drivers\Concerns\ChargesXInboxReads;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -41,6 +40,14 @@ function xInboxReader(): object
     };
 }
 
+/**
+ * @return list<string>
+ */
+function xPaidResourceIds(): array
+{
+    return walletCharges()->flatMap(fn (WalletTransaction $charge): array => data_get($charge->meta, 'x_resources.ids', []))->sort()->values()->all();
+}
+
 function xInboxPosts(int $count, int $offset = 0): array
 {
     return ['data' => collect(range(1, $count))->map(fn (int $index): array => ['id' => (string) (1_900_000 + $offset + $index)])->all()];
@@ -58,7 +65,7 @@ test('a charged inbox read keeps only the charge for the resources X returned', 
         ->and($charge->fresh()->settled_at)->not->toBeNull()
         ->and(walletRefundedMicros())->toBe(97 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
-        ->and(XBilledResource::query()->where('wallet_id', $this->wallet->id)->count())->toBe(3)
+        ->and(xPaidResourceIds())->toBe(['1900001', '1900002', '1900003'])
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
@@ -133,7 +140,7 @@ test('a read that throws is refunded in full and rethrown', function (): void {
     expect(walletCharges()->sole()->fresh()->settled_at)->not->toBeNull()
         ->and(walletRefundedMicros())->toBe(500_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
-        ->and(XBilledResource::query()->count())->toBe(0)
+        ->and(xPaidResourceIds())->toBe([])
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
@@ -149,7 +156,7 @@ test('a read that throws keeps its own exception when the refund fails too, and 
 
     expect(walletCharges()->sole()->fresh()->settled_at)->toBeNull()
         ->and(walletRefundedMicros())->toBe(0)
-        ->and(XBilledResource::query()->count())->toBe(0)
+        ->and(xPaidResourceIds())->toBe([])
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 500_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -190,7 +197,7 @@ test('with the wallet off the read is sent and nothing is charged', function ():
     Http::assertSentCount(1);
     expect($response->json('data'))->toHaveCount(3)
         ->and(walletCharges())->toBeEmpty()
-        ->and(XBilledResource::query()->count())->toBe(0)
+        ->and(xPaidResourceIds())->toBe([])
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -200,7 +207,7 @@ test('a read that returns more resources than it held claims only the ones it pa
 
     xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 3, $this->mentionsUrl);
 
-    expect(XBilledResource::query()->orderBy('resource_id')->pluck('resource_id')->all())->toBe(['1900001', '1900002', '1900003'])
+    expect(xPaidResourceIds())->toBe(['1900001', '1900002', '1900003'])
         ->and(walletCharges()->sole()->fresh()->settled_at)->not->toBeNull()
         ->and(walletRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
@@ -212,21 +219,21 @@ test('a settlement that fails leaves no resource claimed, keeps the answer and q
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(3))]);
     $this->mock(SettleWalletCharge::class)
         ->shouldReceive('execute')
-        ->with(Mockery::any(), ChargeOutcome::Partial, 3)
+        ->with(Mockery::any(), ChargeOutcome::Partial, 3, null, false, ['type' => 'post', 'ids' => ['1900001', '1900002', '1900003']])
         ->andThrow(new RuntimeException('Settlement failed.'));
 
     $response = xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);
 
     Queue::assertPushed(SettleWalletChargeJob::class, fn (SettleWalletChargeJob $job): bool => $job->outcome === ChargeOutcome::Partial && $job->returnedQuantity === 3);
     expect($response->json('data'))->toHaveCount(3)
-        ->and(XBilledResource::query()->count())->toBe(0)
+        ->and(xPaidResourceIds())->toBe([])
         ->and(walletCharges()->sole()->fresh()->settled_at)->toBeNull()
         ->and(walletRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 500_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a read sent just before midnight and settled after it is recorded on the day it was sent', function (): void {
+test('a read sent just before midnight and settled after it is paid on the day it was sent', function (): void {
     $sentAt = now('UTC')->addDay()->startOfDay()->subSecond();
     $this->travelTo($sentAt);
     Http::fake([$this->mentionsUrl => function () use ($sentAt) {
@@ -236,9 +243,10 @@ test('a read sent just before midnight and settled after it is recorded on the d
     }]);
 
     xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 1, $this->mentionsUrl);
+    xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 1, $this->mentionsUrl);
 
-    expect(XBilledResource::query()->sole()->billed_on->toDateString())->toBe($sentAt->toDateString())
+    expect(xPaidResourceIds())->toBe(['1900001', '1900001'])
         ->and(walletRefundedMicros())->toBe(0)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

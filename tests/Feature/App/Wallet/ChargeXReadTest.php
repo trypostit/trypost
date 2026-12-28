@@ -29,7 +29,7 @@ test('a read whose settlement fails at once still returns its answer and is sett
     {
         public static bool $failed = false;
 
-        public function execute(WalletTransaction $charge, ChargeOutcome $outcome, int $returnedQuantity = 0, ?string $xPostId = null, bool $skipsIfResent = false): bool
+        public function execute(WalletTransaction $charge, ChargeOutcome $outcome, int $returnedQuantity = 0, ?string $xPostId = null, bool $skipsIfResent = false, array $paidXResources = []): bool
         {
             if (! self::$failed) {
                 self::$failed = true;
@@ -37,7 +37,7 @@ test('a read whose settlement fails at once still returns its answer and is sett
                 throw new RuntimeException('Deadlock.');
             }
 
-            return parent::execute($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent);
+            return parent::execute($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent, $paidXResources);
         }
     });
 

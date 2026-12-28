@@ -48,7 +48,6 @@ use App\Models\WebhookLog;
 use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 use App\Models\WorkspaceSignature;
-use App\Models\XBilledResource;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Services\PostHogService;
 use App\Socialite\DiscordProvider;
@@ -206,7 +205,6 @@ class AppServiceProvider extends ServiceProvider
             'workspaceLabel' => WorkspaceLabel::class,
             'savedReply' => SavedReply::class,
             'workspaceSignature' => WorkspaceSignature::class,
-            'xBilledResource' => XBilledResource::class,
         ]);
     }
 

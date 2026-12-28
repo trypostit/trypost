@@ -2,83 +2,159 @@
 
 declare(strict_types=1);
 
-use App\Console\Commands\Wallet\PruneXBilledResources;
+use App\Actions\Wallet\ChargeWallet;
+use App\Actions\Wallet\ChargeXRead;
+use App\Actions\Wallet\SettleWalletCharge;
+use App\Dto\Wallet\XReadSettlement;
+use App\Enums\Wallet\ChargeOutcome;
+use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\XBilledResourceType;
-use App\Models\Account;
+use App\Jobs\Wallet\CheckWalletBalance;
+use App\Models\SocialAccount;
 use App\Models\Wallet;
-use App\Models\XBilledResource;
+use App\Models\WalletTransaction;
 use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\XBilledResources;
-use Illuminate\Console\Scheduling\Event;
-use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-function claimXResources(Wallet $wallet, array $ids, XBilledResourceType $type = XBilledResourceType::Post): array
-{
-    return WalletLock::run($wallet->id, fn (Wallet $locked): array => XBilledResources::claimUnbilled($locked, $type, $ids, now()));
-}
-
 beforeEach(function () {
-    $this->wallet = Account::factory()->create()->wallet;
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
+    Queue::fake([CheckWalletBalance::class]);
+    $this->channel = SocialAccount::factory()->x()->create();
+    $this->wallet = fundWalletThroughLedger($this->channel->workspace->account->wallet, 1_000_000);
 });
 
-test('claims only the ids not billed today', function () {
-    expect(claimXResources($this->wallet, ['1', '2']))->toBe(['1', '2'])
-        ->and(claimXResources($this->wallet, ['2', '3']))->toBe(['3'])
-        ->and(claimXResources($this->wallet, ['3', '3', '4']))->toBe(['4'])
-        ->and(claimXResources($this->wallet, []))->toBe([])
-        ->and(XBilledResource::query()->count())->toBe(4);
+/**
+ * @param  list<string>  $ids
+ */
+function readXPosts(SocialAccount $channel, array $ids, XBilledResourceType $type = XBilledResourceType::Post): WalletTransaction
+{
+    $url = 'https://api.x.test/tweets/'.Str::uuid();
+    Http::fake([$url => Http::response(['data' => collect($ids)->map(fn (string $id): array => ['id' => $id])->all()])]);
+
+    app(ChargeXRead::class)->send(
+        $channel,
+        $type->readOperation(),
+        3,
+        $channel,
+        fn (): Response => Http::get($url),
+        XReadSettlement::onResources($type),
+    );
+
+    return walletCharges()->last()->fresh();
+}
+
+/**
+ * @param  list<string>  $ids
+ * @return list<string>
+ */
+function unpaidXPosts(Wallet $wallet, array $ids, XBilledResourceType $type = XBilledResourceType::Post): array
+{
+    return WalletLock::run($wallet->id, fn (Wallet $locked): array => XBilledResources::paidOn($locked, $type, now())->unpaid($ids));
+}
+
+test('the ids a read paid for are written on its charge', function () {
+    $charge = readXPosts($this->channel, ['1', '2', '2']);
+
+    expect($charge->meta)->toBe(['x_resources' => ['type' => 'post', 'ids' => ['1', '2']]])
+        ->and($charge->settled_at)->not->toBeNull()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 2 * Operation::XPostRead->priceMicros())
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('settling a charge adds its x resources to the meta it already had', function () {
+    $charge = app(ChargeWallet::class)->execute($this->wallet->account, Operation::XPostRead, 1, $this->channel, $this->channel->workspace, ['source' => 'test']);
+
+    app(SettleWalletCharge::class)->execute($charge, ChargeOutcome::Succeeded, paidXResources: ['type' => 'post', 'ids' => ['1']]);
+
+    expect($charge->fresh()->meta)->toEqual(['source' => 'test', 'x_resources' => ['type' => 'post', 'ids' => ['1']]])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - Operation::XPostRead->priceMicros())
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a re-read the same UTC day pays only for the ids not paid yet', function () {
+    readXPosts($this->channel, ['1', '2']);
+    $charge = readXPosts($this->channel, ['2', '3']);
+
+    expect(data_get($charge->meta, 'x_resources.ids'))->toBe(['3'])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 3 * Operation::XPostRead->priceMicros())
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a lost cache is rebuilt from the charges and never charges twice', function () {
+    readXPosts($this->channel, ['1', '2']);
+    Cache::flush();
+    $charge = readXPosts($this->channel, ['1', '2']);
+
+    expect(data_get($charge->meta, 'x_resources.ids'))->toBe([])
+        ->and(walletRefunds()->last()->amount_micros)->toBe(3 * Operation::XPostRead->priceMicros())
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 2 * Operation::XPostRead->priceMicros())
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a cache written before a later charge still counts that charge', function () {
+    readXPosts($this->channel, ['1']);
+    $staleCache = Cache::get("wallet:{$this->wallet->id}:x-paid:post:".now('UTC')->toDateString());
+    readXPosts($this->channel, ['2']);
+    Cache::put("wallet:{$this->wallet->id}:x-paid:post:".now('UTC')->toDateString(), $staleCache, now('UTC')->endOfDay());
+
+    $charge = readXPosts($this->channel, ['1', '2']);
+
+    expect($staleCache['ids'])->toBe(['1'])
+        ->and(data_get($charge->meta, 'x_resources.ids'))->toBe([])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 2 * Operation::XPostRead->priceMicros())
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a read on the next UTC day is charged again', function () {
+    readXPosts($this->channel, ['1']);
+    $this->travelTo(now('UTC')->addDay()->startOfDay()->addMinute());
+    $charge = readXPosts($this->channel, ['1']);
+
+    expect(data_get($charge->meta, 'x_resources.ids'))->toBe(['1'])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 2 * Operation::XPostRead->priceMicros())
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a read on the next UTC day is charged again after the cache is lost', function () {
+    readXPosts($this->channel, ['1']);
+    $this->travelTo(now('UTC')->addDay()->startOfDay()->addMinute());
+    Cache::flush();
+
+    expect(unpaidXPosts($this->wallet, ['1']))->toBe(['1']);
 });
 
 test('keeps resource types apart', function () {
-    claimXResources($this->wallet, ['1']);
+    readXPosts($this->channel, ['1']);
+    Cache::flush();
 
-    expect(claimXResources($this->wallet, ['1'], XBilledResourceType::DirectMessageEvent))->toBe(['1']);
-});
-
-test('bills again on the next UTC day', function () {
-    claimXResources($this->wallet, ['2']);
-
-    $this->travelTo(now('UTC')->addDay()->startOfDay());
-
-    expect(claimXResources($this->wallet, ['2']))->toBe(['2']);
+    expect(unpaidXPosts($this->wallet, ['1'], XBilledResourceType::DirectMessageEvent))->toBe(['1'])
+        ->and(unpaidXPosts($this->wallet, ['1']))->toBe([]);
 });
 
 test('keeps wallets apart', function () {
-    claimXResources($this->wallet, ['1']);
+    readXPosts($this->channel, ['1']);
+    $other = SocialAccount::factory()->x()->create()->workspace->account->wallet;
 
-    expect(claimXResources(Account::factory()->create()->wallet, ['1']))->toBe(['1']);
+    expect(unpaidXPosts($other, ['1']))->toBe(['1']);
 });
 
-test('refuses to claim outside a transaction', function () {
+test('refuses to read outside a transaction', function () {
     DB::shouldReceive('transactionLevel')->once()->andReturn(0);
 
-    XBilledResources::claimUnbilled($this->wallet, XBilledResourceType::Post, ['1'], now());
+    XBilledResources::paidOn($this->wallet, XBilledResourceType::Post, now());
 })->throws(LogicException::class);
 
-test('prune removes rows older than two days', function () {
-    $this->travelTo(now('UTC')->subDays(3));
-    claimXResources($this->wallet, ['old']);
-    $this->travelBack();
-    $this->travelTo(now('UTC')->subDays(2));
-    claimXResources($this->wallet, ['kept']);
-    $this->travelBack();
+test('settling a charge refuses any other change to its meta', function () {
+    $charge = app(ChargeWallet::class)->execute($this->wallet->account, Operation::XPostRead, 1, $this->channel, $this->channel->workspace, ['source' => 'test']);
 
-    $this->artisan(PruneXBilledResources::class)->assertSuccessful();
-
-    expect(XBilledResource::query()->pluck('resource_id')->all())->toBe(['kept']);
-});
-
-test('the prune runs daily only while the wallet is on', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn (Event $event): bool => Str::contains((string) $event->command, 'wallets:prune-x-billed-resources'));
-
-    expect($event->expression)->toBe('0 0 * * *');
-
-    config(['trypost.wallet.enabled' => true]);
-    expect($event->filtersPass(app()))->toBeTrue();
-
-    config(['trypost.wallet.enabled' => false]);
-    expect($event->filtersPass(app()))->toBeFalse();
+    expect(fn () => $charge->update(['settled_at' => now(), 'meta' => ['source' => 'other', 'x_resources' => ['type' => 'post', 'ids' => ['1']]]]))
+        ->toThrow(LogicException::class)
+        ->and(fn () => $charge->fresh()->update(['meta' => ['source' => 'test', 'x_resources' => ['type' => 'post', 'ids' => ['1']]]]))
+        ->toThrow(LogicException::class);
 });

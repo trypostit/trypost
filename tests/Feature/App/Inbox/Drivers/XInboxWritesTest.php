@@ -182,7 +182,7 @@ test('a refused reply whose refund fails at once still says why and is refunded 
     {
         public static bool $failed = false;
 
-        public function execute(WalletTransaction $charge, ChargeOutcome $outcome, int $returnedQuantity = 0, ?string $xPostId = null, bool $skipsIfResent = false): bool
+        public function execute(WalletTransaction $charge, ChargeOutcome $outcome, int $returnedQuantity = 0, ?string $xPostId = null, bool $skipsIfResent = false, array $paidXResources = []): bool
         {
             if (! self::$failed) {
                 self::$failed = true;
@@ -190,7 +190,7 @@ test('a refused reply whose refund fails at once still says why and is refunded 
                 throw new RuntimeException('Deadlock.');
             }
 
-            return parent::execute($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent);
+            return parent::execute($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent, $paidXResources);
         }
     });
 
