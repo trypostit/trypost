@@ -56,6 +56,29 @@ test('a conversation opens under its own channel only', function () {
     $this->actingAs($this->user)->get(route('app.channels.inbox.conversations.show', [$this->channel, $this->other]))->assertNotFound();
 });
 
+test('a channel conversation link of another workspace the user belongs to switches to it and opens on that channel', function () {
+    $other = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
+    $other->members()->attach($this->user->id, membershipPivot('admin'));
+    $this->workspace->members()->syncWithoutDetaching([$this->user->id => membershipPivot('admin')]);
+    $this->user->update(['current_workspace_id' => $other->id]);
+    $link = route('app.channels.inbox.conversations.show', [$this->channel, $this->conversation]);
+
+    $this->actingAs($this->user)->get($link)->assertRedirect($link);
+
+    expect($this->user->fresh()->current_workspace_id)->toBe($this->workspace->id);
+
+    $this->actingAs($this->user->fresh())->get($link)
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.channel', $this->channel->id)->where('conversation.id', $this->conversation->id));
+});
+
+test('the channel list view on the messages tab goes to that channel inbox', function () {
+    $channel = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->user)->get(route('app.channels.inbox.list', [$channel, 'tab' => 'messages']))
+        ->assertRedirect(route('app.channels.inbox', [$channel, 'tab' => 'messages']));
+});
+
 test('a channel without an inbox or of another workspace has no inbox page', function (Closure $channel) {
     $this->actingAs($this->user)->get(route('app.channels.inbox', $channel($this->workspace)))->assertNotFound();
 })->with([
