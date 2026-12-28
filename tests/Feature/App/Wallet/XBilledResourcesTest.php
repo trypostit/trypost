@@ -204,3 +204,18 @@ test('a charge held just before midnight for a read sent after it records the id
 
     expect(unpaidXPosts($this->wallet, ['1']))->toBe(['1']);
 });
+
+test('a charge settled up to a minute before the cache was written still counts, one settled earlier is left to the cache', function (int $secondsBefore, array $unpaid) {
+    $checkedAt = now('UTC')->addDay()->startOfDay()->addHours(12);
+    $this->travelTo($checkedAt->subSeconds($secondsBefore));
+    $charge = app(ChargeWallet::class)->execute($this->wallet->account, Operation::XPostRead, 1, $this->channel, $this->channel->workspace);
+    app(SettleWalletCharge::class)->execute($charge, ChargeOutcome::Succeeded, paidXResources: ['type' => 'post', 'ids' => ['9'], 'day' => $checkedAt->toDateString()]);
+    $this->travelTo($checkedAt);
+    Cache::put("wallet:{$this->wallet->id}:x-paid:post:{$checkedAt->toDateString()}", ['ids' => [], 'checked_at' => $checkedAt->getTimestamp()], $checkedAt->endOfDay());
+
+    expect(unpaidXPosts($this->wallet, ['9']))->toBe($unpaid)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'thirty seconds before' => [30, []],
+    'ninety seconds before' => [90, ['9']],
+]);
