@@ -1,16 +1,8 @@
 <script setup lang="ts">
-import {
-    IconAccessPoint,
-    IconInfoCircle,
-    IconPencil,
-    IconPlus,
-} from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
-import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
-import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
-import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
+import EmptyState from '@/components/app/EmptyState.vue';
+import InboxListeningIllustration from '@/components/app/inbox/InboxListeningIllustration.vue';
 import { blank, filled } from '@/lib/helpers';
 import type { InboxChannel, InboxTab } from '@/types/app/inbox';
 
@@ -19,6 +11,48 @@ const props = defineProps<{
     backfillDays: number;
     tab: InboxTab;
 }>();
+
+type CopyKeys = { title: string; description: string };
+
+const LISTENING_KEYS: Record<InboxTab, CopyKeys> = {
+    comments: {
+        title: 'inbox.listening.title',
+        description: 'inbox.listening.description',
+    },
+    mentions: {
+        title: 'inbox.mentions.listening_title',
+        description: 'inbox.mentions.listening_description',
+    },
+    messages: {
+        title: 'inbox.direct_messages.listening_title',
+        description: 'inbox.direct_messages.listening_description',
+    },
+};
+
+const RECONNECT_KEYS: Record<InboxTab, CopyKeys> = {
+    comments: {
+        title: 'inbox.listening.waiting_title',
+        description: 'inbox.listening.waiting_description',
+    },
+    mentions: {
+        title: 'inbox.mentions.waiting_title',
+        description: 'inbox.mentions.waiting_description',
+    },
+    messages: {
+        title: 'inbox.direct_messages.waiting_title',
+        description: 'inbox.direct_messages.waiting_description',
+    },
+};
+
+const REVIEW_KEYS: CopyKeys = {
+    title: 'inbox.listening.reviews_title',
+    description: 'inbox.listening.reviews_description',
+};
+
+const REVIEW_RECONNECT_KEYS: CopyKeys = {
+    title: 'inbox.listening.reviews_waiting_title',
+    description: 'inbox.listening.reviews_waiting_description',
+};
 
 /**
  * Comments on channels that only have reviews (Google Business Profile):
@@ -43,42 +77,6 @@ const isReviewsOnly = computed((): boolean => {
 
     return props.channels.every(hasOnlyReviews);
 });
-
-/** The copy of the tab the state stands for: comments, reviews, mentions or messages. */
-const copyKeys = computed(() => {
-    if (props.tab === 'messages') {
-        return {
-            title: 'inbox.direct_messages.listening_title',
-            description: 'inbox.direct_messages.listening_description',
-            how: 'inbox.direct_messages.how_description',
-        };
-    }
-
-    if (isReviewsOnly.value) {
-        return {
-            title: 'inbox.listening.reviews_title',
-            description: 'inbox.listening.reviews_description',
-            how: 'inbox.listening.reviews_how_description',
-        };
-    }
-
-    if (props.tab === 'mentions') {
-        return {
-            title: 'inbox.mentions.listening_title',
-            description: 'inbox.mentions.listening_description',
-            how: 'inbox.mentions.how_description',
-        };
-    }
-
-    return {
-        title: 'inbox.listening.title',
-        description: 'inbox.listening.description',
-        how: 'inbox.listening.how_description',
-    };
-});
-
-const { canManageAccounts } = useWorkspaceAbilities();
-const { open: openConnectDialog } = useConnectChannelDialog();
 
 const listensForMentions = (channel: InboxChannel): boolean => {
     if (!filled(channel.mentions)) {
@@ -112,133 +110,42 @@ const isListened = (channel: InboxChannel): boolean => {
     return true;
 };
 
-const listenedChannels = computed(() => props.channels.filter(isListened));
+const isListening = computed((): boolean => props.channels.some(isListened));
 
-const hasListenedChannels = computed(() => filled(listenedChannels.value));
-
-const channelName = (channel: InboxChannel): string => {
-    if (filled(channel.display_name)) {
-        return channel.display_name;
+const copyKeys = computed((): CopyKeys => {
+    if (isReviewsOnly.value && isListening.value) {
+        return REVIEW_KEYS;
     }
 
-    return channel.username;
-};
+    if (isReviewsOnly.value) {
+        return REVIEW_RECONNECT_KEYS;
+    }
 
-const postSomethingNew = (): void => {
-    openPostComposer({
-        socialAccountIds: listenedChannels.value.map((channel) => channel.id),
-    });
-};
+    if (isListening.value) {
+        return LISTENING_KEYS[props.tab];
+    }
 
-const connectMoreChannels = (): void => {
-    openConnectDialog();
-};
+    return RECONNECT_KEYS[props.tab];
+});
+
+const testId = computed((): string => {
+    if (isListening.value) {
+        return 'inbox-listening';
+    }
+
+    return 'inbox-listening-reconnect';
+});
 </script>
 
 <template>
-    <div
-        class="mx-auto flex w-full max-w-[500px] flex-col items-center px-4 py-12 text-center"
-        data-testid="inbox-listening"
+    <EmptyState
+        :title="$t(copyKeys.title)"
+        :description="$t(copyKeys.description, { days: String(backfillDays) })"
+        description-class="min-h-10.5"
+        :data-testid="testId"
     >
-        <div
-            class="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground"
-        >
-            <IconAccessPoint
-                class="size-6"
-                stroke-width="1.75"
-                aria-hidden="true"
-            />
-        </div>
-        <h3 class="mt-4 font-heading text-base font-medium text-foreground">
-            {{ $t(copyKeys.title) }}
-        </h3>
-        <p class="mt-1 max-w-xs text-sm text-muted-foreground">
-            {{ $t(copyKeys.description) }}
-        </p>
-
-        <div
-            v-if="hasListenedChannels"
-            class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs leading-4.5 text-muted-foreground"
-            data-testid="inbox-listening-channels"
-        >
-            <span>{{ $t('inbox.listening.channels') }}</span>
-            <span
-                v-for="channel in listenedChannels"
-                :key="channel.id"
-                class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card py-0.5 ps-0.5 pe-2 text-foreground"
-            >
-                <ChannelAvatar
-                    :platform="channel.platform"
-                    :name="channelName(channel)"
-                    :src="channel.avatar_url"
-                    :size="20"
-                    ring="card"
-                />
-                {{ channel.username }}
-            </span>
-        </div>
-
-        <p class="mt-10 text-xs leading-4.5 text-muted-foreground">
-            {{ $t('inbox.listening.meantime') }}
-        </p>
-        <div class="mt-3 flex w-full flex-col gap-3 text-start">
-            <button
-                v-if="!isReviewsOnly"
-                type="button"
-                class="flex w-full gap-2 rounded-lg border border-border bg-card p-4 text-start transition-control hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                data-testid="inbox-listening-post"
-                @click="postSomethingNew"
-            >
-                <IconPencil
-                    class="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <span class="flex min-w-0 flex-col gap-1">
-                    <span class="text-sm font-medium text-foreground">{{
-                        $t('inbox.listening.post_title')
-                    }}</span>
-                    <span class="text-xs leading-4.5 text-muted-foreground">{{
-                        $t('inbox.listening.post_description')
-                    }}</span>
-                </span>
-            </button>
-            <button
-                v-if="canManageAccounts"
-                type="button"
-                class="flex w-full gap-2 rounded-lg border border-border bg-card p-4 text-start transition-control hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                data-testid="inbox-listening-connect"
-                @click="connectMoreChannels"
-            >
-                <IconPlus
-                    class="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <span class="flex min-w-0 flex-col gap-1">
-                    <span class="text-sm font-medium text-foreground">{{
-                        $t('inbox.listening.connect_title')
-                    }}</span>
-                    <span class="text-xs leading-4.5 text-muted-foreground">{{
-                        $t('inbox.listening.connect_description')
-                    }}</span>
-                </span>
-            </button>
-            <div
-                class="flex gap-2 rounded-lg bg-muted p-4"
-                data-testid="inbox-listening-how"
-            >
-                <IconInfoCircle
-                    class="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <span class="flex min-w-0 flex-col gap-1">
-                    <span class="text-sm font-medium text-foreground">{{
-                        $t('inbox.listening.how_title')
-                    }}</span>
-                    <span class="text-xs leading-4.5 text-muted-foreground">{{
-                        $t(copyKeys.how, { days: String(backfillDays) })
-                    }}</span>
-                </span>
-            </div>
-        </div>
-    </div>
+        <template #illustration>
+            <InboxListeningIllustration :tab="tab" />
+        </template>
+    </EmptyState>
 </template>

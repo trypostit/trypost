@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Deferred, Head, router, usePage } from '@inertiajs/vue3';
 import { IconMessages } from '@tabler/icons-vue';
-import { createReusableTemplate, useMediaQuery } from '@vueuse/core';
+import { useMediaQuery } from '@vueuse/core';
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 
 import InboxBulkResolveMenu from '@/components/app/inbox/InboxBulkResolveMenu.vue';
@@ -54,6 +54,7 @@ import type {
     InboxDirectMessage,
     InboxFeedMode,
     InboxPostsFilter,
+    InboxScored,
     InboxView,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
@@ -61,8 +62,6 @@ import type { PlatformValue } from '@/types/platform';
 const props = defineProps<InboxPageProps>();
 
 const conversationColumn = useTemplateRef<HTMLElement>('conversationColumn');
-
-const [DefineNotices, ReuseNotices] = createReusableTemplate();
 
 const isPostView = computed(() => props.view === 'post');
 
@@ -79,14 +78,6 @@ const showsViewToggle = computed((): boolean => {
     return !isReviewOnlyScope.value;
 });
 
-const showsHeaderActions = computed((): boolean => {
-    if (!props.hasInboxChannels) {
-        return false;
-    }
-
-    return showsViewToggle.value;
-});
-
 const showsMentionsAvailability = computed((): boolean => {
     if (!isMentionsTab.value) {
         return false;
@@ -96,6 +87,15 @@ const showsMentionsAvailability = computed((): boolean => {
 });
 
 const isFiltered = computed(() => isInboxFiltered(props.filters));
+
+/** The score shows only once there is one: an unscored window shows nothing. */
+const scoredInboxScore = computed((): InboxScored | null => {
+    if (!props.inboxScore || props.inboxScore.score === null) {
+        return null;
+    }
+
+    return props.inboxScore;
+});
 
 /** The channels the filters keep: the picked ones, or every channel when none is picked. */
 const channelsInScope = (channelIds: string[]): InboxChannel[] => {
@@ -622,25 +622,13 @@ const otherPostsFilter = (): InboxPostsFilter => {
 
 const hasNoDirectConversations = computed(() => blank(conversationList.value));
 
-/** Without a list of conversations the notices sit above the empty state; with one they open the list. */
-const showsMessageNoticesAbove = computed((): boolean => {
-    if (!hasBanners.value) {
-        return false;
-    }
-
-    if (!props.hasConversations) {
+/** By post keeps its posts column while it has something to list; otherwise the empty state takes the page, as in List and Messages. */
+const showsPostsColumn = computed((): boolean => {
+    if (filled(postConversations.value) || filled(postConversation.value)) {
         return true;
     }
 
-    return hasNoDirectConversations.value;
-});
-
-const messagesLayoutClass = computed((): string => {
-    if (showsMessageNoticesAbove.value) {
-        return '';
-    }
-
-    return 'md:flex-row';
+    return isAllPosts.value;
 });
 
 const showsFilteredListEmpty = computed((): boolean => {
@@ -704,29 +692,31 @@ const selectNextConversation = (): void => {
     <AppLayout full-width>
         <template #header>
             <HeaderTitle :icon="IconMessages">
-                <h1
-                    class="truncate font-heading text-xl leading-tight font-medium text-foreground"
-                    data-testid="header-title"
-                >
-                    {{ $t('inbox.title') }}
-                </h1>
-                <Deferred v-if="hasInboxChannels" data="inboxScore">
-                    <template #fallback>
-                        <Skeleton
-                            class="mt-1 h-4 w-28"
-                            data-testid="inbox-score-skeleton"
+                <div class="flex min-w-0 items-center gap-2">
+                    <h1
+                        class="truncate font-heading text-xl leading-tight font-medium text-foreground"
+                        data-testid="header-title"
+                    >
+                        {{ $t('inbox.title') }}
+                    </h1>
+                    <Deferred v-if="hasInboxChannels" data="inboxScore">
+                        <template #fallback>
+                            <Skeleton
+                                class="h-4 w-28"
+                                data-testid="inbox-score-skeleton"
+                            />
+                        </template>
+                        <InboxScoreBadge
+                            v-if="scoredInboxScore"
+                            :score="scoredInboxScore"
+                            :channels="inboxChannels"
+                            :channel-ids="scopedChannelIds"
                         />
-                    </template>
-                    <InboxScoreBadge
-                        v-if="inboxScore"
-                        :score="inboxScore"
-                        :channels="inboxChannels"
-                        :channel-ids="scopedChannelIds"
-                    />
-                </Deferred>
+                    </Deferred>
+                </div>
             </HeaderTitle>
         </template>
-        <template v-if="showsHeaderActions" #header-actions>
+        <template v-if="showsViewToggle" #header-actions>
             <InboxHeader
                 :view="view"
                 :filters="filters"
@@ -736,10 +726,20 @@ const selectNextConversation = (): void => {
 
         <div
             v-if="!hasInboxChannels"
-            class="flex h-full min-w-0 flex-1 flex-col gap-6 px-4 pt-2 pb-10 md:px-8"
+            class="flex min-h-0 min-w-0 flex-1 flex-col"
             data-testid="inbox-page"
         >
-            <InboxEmptyState :filtered="false" />
+            <InboxFilters
+                :filters="filters"
+                :channels="inboxChannels"
+                :filter-channels="filterChannels"
+                :tabs="visibleTabs"
+                shows-tabs-only
+                @change="changeFilters"
+            />
+            <div class="flex min-h-0 flex-1 flex-col" data-testid="inbox-panes">
+                <InboxEmptyState :filtered="false" :tab="filters.tab" />
+            </div>
         </div>
 
         <div
@@ -771,13 +771,13 @@ const selectNextConversation = (): void => {
                 </template>
             </InboxFilters>
 
-            <DefineNotices>
-                <InboxNotices
-                    :tab="filters.tab"
-                    :notices="channelNotices"
-                    @dismiss="syncErrors.dismiss"
-                />
-            </DefineNotices>
+            <InboxNotices
+                v-if="hasBanners"
+                class="mx-4 mt-4 shrink-0 md:mx-8"
+                :tab="filters.tab"
+                :notices="channelNotices"
+                @dismiss="syncErrors.dismiss"
+            />
 
             <div
                 class="flex min-h-0 flex-1 flex-col transition-opacity"
@@ -790,23 +790,16 @@ const selectNextConversation = (): void => {
                     class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-8"
                     data-testid="inbox-list"
                 >
-                    <ReuseNotices v-if="hasBanners" class="pt-4" />
                     <InboxMentionsAvailability :networks="mentionNetworks" />
                 </div>
 
                 <div
                     v-else-if="isMessagesView"
-                    class="flex min-h-0 flex-1 flex-col"
-                    :class="messagesLayoutClass"
+                    class="flex min-h-0 flex-1 flex-col md:flex-row"
                     data-testid="inbox-messages"
                 >
-                    <ReuseNotices
-                        v-if="showsMessageNoticesAbove"
-                        class="px-4 pt-4 md:px-8"
-                    />
                     <InboxListeningState
                         v-if="!hasConversations"
-                        class="flex-1 px-4 md:px-8"
                         :channels="inboxChannels"
                         :backfill-days="backfillDays"
                         tab="messages"
@@ -816,7 +809,6 @@ const selectNextConversation = (): void => {
                         :filtered="true"
                         tab="messages"
                         :resettable="isFiltered"
-                        class="px-4 pt-10 md:px-8"
                         @reset="resetFilters"
                     />
                     <template v-else>
@@ -828,11 +820,7 @@ const selectNextConversation = (): void => {
                             :conversations="directMessageConversations"
                             :selected-id="selectedConversationId"
                             @select="selectConversation"
-                        >
-                            <template v-if="hasBanners" #notices>
-                                <ReuseNotices class="mb-4" />
-                            </template>
-                        </InboxDirectList>
+                        />
                         <div
                             ref="conversationColumn"
                             class="flex min-h-0 min-w-0 flex-1 flex-col"
@@ -859,61 +847,73 @@ const selectNextConversation = (): void => {
                     class="flex min-h-0 flex-1 flex-col md:flex-row"
                     data-testid="inbox-by-post"
                 >
-                    <InboxPostList
-                        ref="postList"
-                        class="w-full shrink-0 px-4 max-md:min-h-0 max-md:flex-1 md:w-[300px] md:border-e md:border-border md:ps-8 md:pe-4"
-                        :class="{ 'max-md:hidden': !isPostsPanelOpen }"
-                        :conversations="postConversations"
-                        :selected="postConversation"
-                        :shows-all-posts="isAllPosts"
-                        @select="selectConversation"
-                        @toggle-all-posts="toggleAllPosts"
-                        @collapse="togglePostsPanel"
+                    <template v-if="showsPostsColumn">
+                        <InboxPostList
+                            ref="postList"
+                            class="w-full shrink-0 px-4 max-md:min-h-0 max-md:flex-1 md:w-[300px] md:border-e md:border-border md:ps-8 md:pe-4"
+                            :class="{ 'max-md:hidden': !isPostsPanelOpen }"
+                            :conversations="postConversations"
+                            :selected="postConversation"
+                            :shows-all-posts="isAllPosts"
+                            @select="selectConversation"
+                            @toggle-all-posts="toggleAllPosts"
+                            @collapse="togglePostsPanel"
+                        />
+                        <div
+                            ref="conversationColumn"
+                            data-testid="inbox-conversation-column"
+                            class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 md:block md:px-8"
+                            :class="{ 'max-md:hidden': isPostsPanelOpen }"
+                        >
+                            <template v-if="postConversation">
+                                <InboxPostNavigator
+                                    v-if="!isPostsPanelOpen"
+                                    class="me-10 md:hidden"
+                                    :conversation="postConversation"
+                                    :has-previous="hasPreviousConversation"
+                                    :has-next="hasNextConversation"
+                                    @show-posts="togglePostsPanel"
+                                    @previous="selectPreviousConversation"
+                                    @next="selectNextConversation"
+                                />
+                                <InboxConversation
+                                    :key="conversationKey"
+                                    :conversation="postConversation"
+                                    :threads="conversationThreadList"
+                                    :channel="conversationChannel"
+                                    :can-reply="canReply"
+                                    :new-message-ids="newMessageIds"
+                                    :hides-status-line-on-mobile="
+                                        !isPostsPanelOpen
+                                    "
+                                />
+                            </template>
+                            <InboxListeningState
+                                v-else-if="!hasConversations"
+                                :channels="inboxChannels"
+                                :backfill-days="backfillDays"
+                                tab="comments"
+                            />
+                            <InboxEmptyState
+                                v-else
+                                :filtered="true"
+                                :resettable="isFiltered"
+                                @reset="resetFilters"
+                            />
+                        </div>
+                    </template>
+                    <InboxListeningState
+                        v-else-if="!hasConversations"
+                        :channels="inboxChannels"
+                        :backfill-days="backfillDays"
+                        tab="comments"
                     />
-                    <div
-                        ref="conversationColumn"
-                        data-testid="inbox-conversation-column"
-                        class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 md:block md:px-8"
-                        :class="{ 'max-md:hidden': isPostsPanelOpen }"
-                    >
-                        <ReuseNotices
-                            v-if="hasBanners"
-                            class="mx-auto w-full max-w-[725px] md:mb-4"
-                        />
-                        <template v-if="postConversation">
-                            <InboxPostNavigator
-                                v-if="!isPostsPanelOpen"
-                                class="me-10 md:hidden"
-                                :conversation="postConversation"
-                                :has-previous="hasPreviousConversation"
-                                :has-next="hasNextConversation"
-                                @show-posts="togglePostsPanel"
-                                @previous="selectPreviousConversation"
-                                @next="selectNextConversation"
-                            />
-                            <InboxConversation
-                                :key="conversationKey"
-                                :conversation="postConversation"
-                                :threads="conversationThreadList"
-                                :channel="conversationChannel"
-                                :can-reply="canReply"
-                                :new-message-ids="newMessageIds"
-                                :hides-status-line-on-mobile="!isPostsPanelOpen"
-                            />
-                        </template>
-                        <InboxListeningState
-                            v-else-if="!hasConversations"
-                            :channels="inboxChannels"
-                            :backfill-days="backfillDays"
-                            tab="comments"
-                        />
-                        <InboxEmptyState
-                            v-else
-                            :filtered="true"
-                            :resettable="isFiltered"
-                            @reset="resetFilters"
-                        />
-                    </div>
+                    <InboxEmptyState
+                        v-else
+                        :filtered="true"
+                        :resettable="isFiltered"
+                        @reset="resetFilters"
+                    />
                 </div>
 
                 <div
@@ -921,10 +921,6 @@ const selectNextConversation = (): void => {
                     class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
                     data-testid="inbox-list"
                 >
-                    <ReuseNotices
-                        v-if="hasBanners"
-                        class="mx-auto w-full max-w-[757px] px-4 pt-6 md:px-0"
-                    />
                     <InboxListeningState
                         v-if="!hasConversations"
                         :channels="inboxChannels"

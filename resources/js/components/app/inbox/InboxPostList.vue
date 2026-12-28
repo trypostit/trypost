@@ -7,7 +7,7 @@ import {
 } from '@tabler/icons-vue';
 import { computed, useTemplateRef } from 'vue';
 
-import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
+import EmptyState from '@/components/app/EmptyState.vue';
 import InboxPostCard from '@/components/app/inbox/InboxPostCard.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
@@ -127,17 +127,18 @@ defineExpose({ loadMore });
             </div>
         </div>
 
-        <FilterEmptyState
+        <EmptyState
             v-if="isEmpty"
             :icon="IconMessages"
             :title="$t(emptyTitleKey)"
             :description="$t(emptyDescriptionKey)"
-            test-id="inbox-posts-empty"
+            class="p-6"
+            data-testid="inbox-posts-empty"
         />
 
         <div
             v-else
-            class="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain pb-4"
+            class="-me-4 min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain pe-4 pb-4"
             data-testid="inbox-post-items-scroller"
         >
             <InfiniteScroll

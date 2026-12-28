@@ -106,7 +106,10 @@ const reasonFor = (
 
     if (tab === 'messages') {
         if (!filled(channel.direct_messages)) {
-            return { key: 'inbox.direct_messages.unsupported_channel', params: network };
+            return {
+                key: 'inbox.direct_messages.unsupported_channel',
+                params: network,
+            };
         }
 
         if (channel.direct_messages.has_access) {
@@ -292,7 +295,7 @@ const statusFilterLabel = (translate: Translate): string =>
                 :key="item.tab"
                 type="button"
                 :aria-current="tabAriaCurrent(item)"
-                class="group relative inline-flex h-[45px] shrink-0 items-center gap-2 px-2 text-sm font-medium transition-control after:absolute after:inset-x-0.5 after:-bottom-px after:h-px after:bg-primary-text after:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-[current=page]:after:opacity-100"
+                class="group relative inline-flex h-[45px] shrink-0 items-center gap-2 px-2 text-sm font-medium transition-control after:absolute after:inset-x-0.5 after:-bottom-px after:h-px after:bg-primary-text after:opacity-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:after:opacity-100"
                 :class="tabClass(item)"
                 :data-testid="`inbox-tab-${item.tab}`"
                 @click="selectTab(item.tab)"

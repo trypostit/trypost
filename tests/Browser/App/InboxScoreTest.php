@@ -30,15 +30,16 @@ function seedScoredComments(InboxConversation $conversation): void
     RecountInboxConversation::execute($conversation);
 }
 
-test('the comment score sits under the title and opens its breakdown inside the viewport', function (int $width) {
+test('the comment score sits next to the title, colored by its level, and opens its breakdown inside the viewport', function (int $width) {
     seedScoredComments($this->conversation);
 
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
     waitForText($page, '@inbox-score-summary', __('inbox.score.badge', ['score' => 85]));
     waitForState($page, '@inbox-score-badge', inViewport());
-    waitForLayout($page, '@inbox-score-badge', '@header-title', 'a.top >= b.bottom && a.left === b.left');
+    waitForLayout($page, '@inbox-score-badge', '@header-title', 'a.left >= b.right && a.top < b.bottom && a.bottom > b.top');
     $page->assertAttribute('@inbox-score-pie', 'data-percent', '85');
+    waitForState($page, '@inbox-score-pie circle', "element.classList.contains('stroke-success')");
     $page->click('@inbox-score-badge');
 
     waitForState($page, '@inbox-score-popover', inViewport());
@@ -54,9 +55,8 @@ test('the comment score sits under the title and opens its breakdown inside the 
         ->assertMissing('@inbox-score-empty');
     waitForState($page, '@inbox-score-basis', inViewport());
 
-    $page->hover('@inbox-score-about-response_speed');
-    waitForText($page, '@inbox-score-about-response_speed-content', __('inbox.score.about.response_speed'));
-    $page->assertNoJavaScriptErrors();
+    $page->assertSeeIn('@inbox-score-about-response_speed', __('inbox.score.about.response_speed'))
+        ->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
 test('the popover names the channel picked in the filter or whose own inbox this is', function (string $route) {
@@ -72,20 +72,15 @@ test('the popover names the channel picked in the filter or whose own inbox this
         ->assertNoJavaScriptErrors();
 })->with(['filter', 'channel page']);
 
-test('without comments this week the badge has no score and the popover says why', function () {
+test('without comments this week the header shows no score at all', function () {
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subDays(10)]);
     RecountInboxConversation::execute($this->conversation);
 
     $page = visit(route('app.inbox.index'))->resize(390, 844);
 
-    waitForText($page, '@inbox-score-summary', __('inbox.score.badge_empty'));
-    $page->assertAttribute('@inbox-score-pie', 'data-percent', '0');
-    $page->click('@inbox-score-badge');
-    waitForState($page, '@inbox-score-empty', inViewport());
-    waitForState($page, '@inbox-score-popover', 'element.getBoundingClientRect().width === 320');
-    $page->assertSeeIn('@inbox-score-basis', __('inbox.score.empty'))
-        ->assertMissing('@inbox-score-value')
-        ->assertMissing('@inbox-score-level')
-        ->assertSeeIn('@inbox-score-metric-response_rate', '—')
+    waitFor($page, '@header-title');
+    waitForGone($page, '@inbox-score-skeleton');
+    $page->assertMissing('@inbox-score-badge')
+        ->assertMissing('@inbox-score-pie')
         ->assertNoJavaScriptErrors();
 });

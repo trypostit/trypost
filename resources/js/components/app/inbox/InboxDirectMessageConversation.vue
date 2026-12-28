@@ -24,6 +24,7 @@ import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import dayjs from '@/dayjs';
+import { endsRun, startsRun } from '@/lib/app/inbox/directMessages';
 import { byCreatedAt, isInbound } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
@@ -105,8 +106,11 @@ const messageDay = (message: InboxDirectMessage): string => {
 };
 
 const messagesByDay = computed(() => {
-    const groups: { day: string; label: string; messages: InboxDirectMessage[] }[] =
-        [];
+    const groups: {
+        day: string;
+        label: string;
+        messages: InboxDirectMessage[];
+    }[] = [];
 
     messagesOldestFirst.value.forEach((message) => {
         const day = messageDay(message);
@@ -348,13 +352,13 @@ onMounted(scrollToBottom);
         data-testid="inbox-direct-message-thread"
     >
         <div
-            class="flex h-16 min-w-0 shrink-0 items-center gap-3 border-b border-border bg-card px-4 max-md:ps-2 md:px-8"
+            class="mx-4 flex h-16 min-w-0 shrink-0 items-center gap-3 border-b border-border bg-card md:ms-0 md:me-8 md:ps-8"
             data-testid="inbox-direct-message-header"
         >
             <Button
                 variant="ghost"
                 size="icon"
-                class="shrink-0 md:hidden"
+                class="-ms-2 shrink-0 md:hidden"
                 :aria-label="$t('inbox.direct_messages.back')"
                 data-testid="inbox-back"
                 @click="goBack"
@@ -478,19 +482,21 @@ onMounted(scrollToBottom);
                 <div
                     id="inbox-direct-message-message-items"
                     ref="items"
-                    class="flex flex-col gap-3 px-4 py-4 md:px-6"
+                    class="flex flex-col px-4 pb-4 md:px-8"
                 >
                     <template v-for="group in messagesByDay" :key="group.day">
                         <p
-                            class="text-center text-xs leading-4.5 text-muted-foreground"
+                            class="mt-6 mb-2 text-center text-xs leading-4.5 font-medium text-muted-foreground"
                             role="separator"
                         >
                             {{ group.label }}
                         </p>
                         <InboxDirectBubble
-                            v-for="message in group.messages"
+                            v-for="(message, index) in group.messages"
                             :key="message.id"
                             :message="message"
+                            :starts-run="startsRun(group.messages, index)"
+                            :ends-run="endsRun(group.messages, index)"
                             :platform="conversation.channel.platform"
                             :participant-name="participantName"
                             :can-retry="canRetryMessage(message)"
@@ -508,7 +514,7 @@ onMounted(scrollToBottom);
 
         <div
             v-if="showsComposerBar"
-            class="flex max-h-[40%] shrink-0 flex-col gap-2 overflow-y-auto border-t border-border bg-card p-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))]"
+            class="mx-4 flex max-h-[40%] shrink-0 flex-col gap-2 overflow-y-auto border-t border-border bg-card py-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] md:ms-0 md:me-8 md:ps-8"
             data-testid="inbox-direct-message-composer-bar"
         >
             <div
@@ -542,7 +548,11 @@ onMounted(scrollToBottom);
                 <InboxTooltip
                     v-if="isWindowOpen"
                     :label="
-                        windowCopy('inbox.direct_messages.window_tooltip', $t, $tChoice)
+                        windowCopy(
+                            'inbox.direct_messages.window_tooltip',
+                            $t,
+                            $tChoice,
+                        )
                     "
                     side="top"
                 >

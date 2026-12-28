@@ -201,7 +201,7 @@ test('try again sends the same failed reply instead of a new one', function () {
     Queue::assertPushed(SendOutboundInboxMessage::class);
 });
 
-test('the first use shows only the empty state when no inbox channel is connected', function () {
+test('with no inbox channel connected the tabs stay and each tab shows its connect state', function () {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();
     SocialAccount::query()->delete();
@@ -209,10 +209,20 @@ test('the first use shows only the empty state when no inbox channel is connecte
     $page = visit(route('app.inbox.index'));
 
     waitFor($page, '@inbox-empty');
-    $page->assertVisible('@inbox-empty-illustration')
-        ->assertMissing('@inbox-view-list')
-        ->assertMissing('@inbox-view-post')
-        ->assertMissing('@inbox-filters')
+    $page->assertVisible('@inbox-filters')
+        ->assertVisible('@inbox-tab-comments')
+        ->assertVisible('@inbox-tab-mentions')
+        ->assertVisible('@inbox-tab-messages')
+        ->assertVisible('@inbox-listening-illustration-comments')
+        ->assertVisible('@inbox-empty-connect')
+        ->assertMissing('@inbox-filters-menu')
+        ->assertMissing('@inbox-status-filter');
+    waitForLayout($page, '@inbox-empty', '@inbox-filters', 'a.top >= b.bottom');
+
+    $page->click('@inbox-tab-messages');
+    waitFor($page, '@inbox-listening-illustration-messages');
+    $page->assertSeeIn('@inbox-empty', __('inbox.empty.messages_title'))
+        ->assertVisible('@inbox-tab-comments')
         ->assertNoJavaScriptErrors();
 });
 
@@ -225,9 +235,8 @@ test('a connected channel without comments shows the listening state inside the 
     waitFor($page, '@inbox-listening');
     $page->assertVisible('@inbox-view-list')
         ->assertVisible('@inbox-filters')
-        ->assertVisible('@inbox-posts-empty')
-        ->assertVisible('@inbox-listening-post')
-        ->assertVisible('@inbox-listening-channels')
+        ->assertMissing('@inbox-post-list')
+        ->assertVisible('@inbox-listening-illustration-comments')
         ->assertMissing('@inbox-empty')
         ->assertNoJavaScriptErrors();
 
@@ -502,15 +511,21 @@ test('an expired channel keeps its conversations and shows the reconnect banner'
         ->assertNoJavaScriptErrors();
 });
 
-test('the notices scroll with the list and line up with its cards', function () {
+test('the notices sit under the tabs at their width in every view', function (string $route, array $query, int $width) {
     $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
 
-    $page = visit(route('app.inbox.list.index', ['status' => 'all']))->resize(1440, 900);
+    $page = visit(route($route, $query))->resize($width, 900);
 
-    waitFor($page, '@inbox-list @inbox-notices');
-    waitForLayout($page, '@inbox-notices', '@inbox-feed', 'Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1');
+    waitFor($page, '@inbox-notices');
+    waitForLayout($page, '@inbox-notices', '@inbox-filters', 'Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1 && a.top >= b.bottom');
+    waitForLayout($page, '@inbox-notices', '@inbox-panes', 'a.bottom <= b.top');
     $page->assertNoJavaScriptErrors();
-});
+})->with([
+    'by post' => ['app.inbox.index', ['status' => 'all']],
+    'list' => ['app.inbox.list.index', ['status' => 'all']],
+    'mentions' => ['app.inbox.list.index', ['tab' => 'mentions']],
+    'messages' => ['app.inbox.index', ['tab' => 'messages']],
+])->with(['desktop' => 1440, 'mobile' => 390]);
 
 test('a channel that must be reconnected offers to reconnect instead of a reply box', function () {
     $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
@@ -697,7 +712,9 @@ test('a Threads channel without the mentions permission shows the mentions recon
 test('the mentions tab listens before the first mention arrives', function () {
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitForState($page, '@inbox-listening', inViewport());
-    $page->assertSeeIn('@inbox-listening', __('inbox.mentions.listening_title'))->assertNoJavaScriptErrors();
+    $page->assertSeeIn('@inbox-listening', __('inbox.mentions.listening_title'))
+        ->assertVisible('@inbox-listening-illustration-mentions')
+        ->assertNoJavaScriptErrors();
 });
 
 test('the mentions tab says when every mention is handled and when filters match none', function () {
@@ -1070,4 +1087,12 @@ test('the view toggle shows no tooltip on a wide screen, where its label shows',
     $desktop->hover('@inbox-view-list');
     letPageRun($desktop, 800);
     $desktop->assertMissing('@inbox-tooltip')->assertNoJavaScriptErrors();
+});
+
+test('the posts column scrolls right up to its divider', function () {
+    $page = visit(route('app.inbox.index'))->resize(1440, 900);
+
+    waitFor($page, '@inbox-post-items-scroller');
+    waitForLayout($page, '@inbox-post-items-scroller', '@inbox-post-list', 'Math.abs(a.right - b.right) <= 1');
+    $page->assertNoJavaScriptErrors();
 });

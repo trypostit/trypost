@@ -158,7 +158,8 @@ test('on mobile the thread opens full screen and back returns to the list', func
     $page->click("@inbox-direct-message-card-{$this->conversation->id}");
     waitForState($page, '@inbox-back', inViewport());
     waitForState($page, '@inbox-direct-message-input', inViewport());
-    waitForLayout($page, '@inbox-direct-message-header', '@inbox-direct-message-pane', 'Math.abs(a.top - b.top) <= 1 && Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1');
+    waitForLayout($page, '@inbox-direct-message-header', '@inbox-direct-message-pane', 'Math.abs(a.top - b.top) <= 1');
+    waitForLayout($page, '@inbox-direct-message-header', '@inbox-filters', 'Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1');
     waitForLayout($page, '@inbox-direct-message-composer-bar', '@inbox-direct-message-pane', 'Math.abs(a.bottom - b.bottom) <= 1 && a.bottom <= window.innerHeight');
     waitForCondition($page, 'document.scrollingElement.scrollHeight <= window.innerHeight');
     waitForState($page, '@inbox-direct-message-list', 'element.getBoundingClientRect().height === 0');
@@ -277,7 +278,8 @@ test('the Messages tab listens before the first message arrives', function () {
 
     waitForState($page, '@inbox-listening', inViewport());
     $page->assertSeeIn('@inbox-listening', __('inbox.direct_messages.listening_title'))
-        ->assertVisible('@inbox-listening-channels')
+        ->assertSeeIn('@inbox-listening', __('inbox.direct_messages.listening_description', ['days' => config('trypost.inbox.backfill_days')]))
+        ->assertVisible('@inbox-listening-illustration-messages')
         ->assertNoJavaScriptErrors();
 });
 
@@ -452,7 +454,7 @@ test('the open button names the network it opens the conversation on', function 
         ->assertNoJavaScriptErrors();
 });
 
-test('on desktop the conversation fills the pane with the header on top, the composer at the bottom and only the messages scrolling', function () {
+test('on desktop the conversation fills the pane with the header on top, the composer at the bottom, both lines inset like the tabs, and only the messages scrolling', function () {
     collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("m{$minute}", direction: $minute % 3 === 0 ? MessageDirection::Outbound : MessageDirection::Inbound, at: now()->subMinutes(60 - $minute))));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -463,8 +465,10 @@ test('on desktop the conversation fills the pane with the header on top, the com
     waitForLayout($page, '@inbox-direct-message-pane', '@inbox-messages', 'Math.abs(a.right - b.right) <= 1 && Math.abs(a.bottom - b.bottom) <= 1');
     waitForLayout($page, '@inbox-direct-message-thread', '@inbox-direct-message-pane', 'Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1');
     waitForLayout($page, '@inbox-direct-message-messages', '@inbox-direct-message-pane', 'Math.abs(a.right - b.right) <= 1');
-    waitForLayout($page, '@inbox-direct-message-header', '@inbox-direct-message-pane', 'Math.abs(a.top - b.top) <= 1 && Math.abs(a.right - b.right) <= 1');
-    waitForLayout($page, '@inbox-direct-message-composer-bar', '@inbox-direct-message-pane', 'Math.abs(a.bottom - b.bottom) <= 1 && Math.abs(a.right - b.right) <= 1 && a.bottom <= window.innerHeight');
+    waitForLayout($page, '@inbox-direct-message-header', '@inbox-filters', 'Math.abs(a.right - b.right) <= 1');
+    waitForLayout($page, '@inbox-direct-message-header', '@inbox-direct-message-pane', 'Math.abs(a.top - b.top) <= 1');
+    waitForLayout($page, '@inbox-direct-message-composer-bar', '@inbox-filters', 'Math.abs(a.right - b.right) <= 1');
+    waitForLayout($page, '@inbox-direct-message-composer-bar', '@inbox-direct-message-pane', 'Math.abs(a.bottom - b.bottom) <= 1 && a.bottom <= window.innerHeight');
     waitForLayout($page, '@inbox-direct-message-header', '@inbox-direct-message-messages', 'a.bottom <= b.top + 1');
     waitForLayout($page, '@inbox-direct-message-messages', '@inbox-direct-message-composer-bar', 'a.bottom <= b.top + 1');
     waitForCondition($page, 'document.scrollingElement.scrollHeight <= window.innerHeight');
@@ -840,5 +844,13 @@ test('messages group into runs with one picture and one time line each', functio
         ->toEqualCanonicalizing([$endsFirstRun->id, $afterGap->id])
         ->and(elementsMap($page, '@inbox-direct-message-message:has(@inbox-direct-message-meta)', 'element.dataset.messageId'))
         ->toEqualCanonicalizing([$endsFirstRun->id, $afterGap->id, $endsOwnReplies->id, $failed->id, $sending->id, $endsTeammateReplies->id]);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the conversation list scrolls right up to its divider', function () {
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1440, 900);
+
+    waitFor($page, '@inbox-direct-message-items-scroller');
+    waitForLayout($page, '@inbox-direct-message-items-scroller', '@inbox-direct-message-list', 'Math.abs(a.right - b.right) <= 1');
     $page->assertNoJavaScriptErrors();
 });

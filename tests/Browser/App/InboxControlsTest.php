@@ -94,16 +94,30 @@ test('resetting the filters of a channel inbox stays on that channel', function 
     $page->assertPathIs($channelInbox)->assertNoJavaScriptErrors();
 });
 
-test('connect more channels in the listening state opens the connect dialog', function () {
+test('the listening state offers no action of its own', function () {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();
 
     $page = visit(route('app.inbox.index'));
 
-    waitForState($page, '@inbox-listening-connect', inViewport());
-    $page->click('@inbox-listening-connect');
-    waitForState($page, '@connect-channel-dialog', inViewport());
-    $page->assertNoJavaScriptErrors();
+    waitFor($page, '@inbox-listening');
+    $page->assertSeeIn('@inbox-listening', __('inbox.listening.title'))
+        ->assertMissing('@inbox-listening button')
+        ->assertNoJavaScriptErrors();
+});
+
+test('when every channel of the inbox needs reconnecting the empty state asks to reconnect instead of listening', function () {
+    InboxMessage::query()->delete();
+    InboxConversation::query()->delete();
+    $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForText($page, '@inbox-listening-reconnect', __('inbox.listening.waiting_title'));
+    $page->assertSeeIn('@inbox-listening-reconnect', __('inbox.listening.waiting_description'))
+        ->assertMissing('@inbox-listening')
+        ->assertMissing('@inbox-listening-reconnect button')
+        ->assertNoJavaScriptErrors();
 });
 
 test('connect a channel in the first-use state opens the connect dialog', function () {
@@ -296,20 +310,4 @@ test('the copy link button of a reply copies that reply, shows it was copied and
     $page->assertSeeIn('@inbox-replying-to', '@fan.bsky.social');
     waitForState($page, $copy, "element.dataset.copied === 'false'");
     $page->assertNoJavaScriptErrors();
-});
-
-test('post something new opens the composer on the channels the inbox listens to', function () {
-    InboxMessage::query()->delete();
-    InboxConversation::query()->delete();
-    $listened = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
-    $expired = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'status' => Status::TokenExpired]);
-
-    $page = visit(route('app.inbox.index'));
-
-    waitForState($page, '@inbox-listening-post', inViewport());
-    $page->click('@inbox-listening-post');
-    waitForOpen($page, '@post-composer-dialog');
-    waitFor($page, "@composer-account-{$this->conversation->social_account_id}");
-    waitFor($page, "@composer-account-{$listened->id}");
-    $page->assertMissing("@composer-account-{$expired->id}")->assertNoJavaScriptErrors();
 });

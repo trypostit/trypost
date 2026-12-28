@@ -3,7 +3,7 @@ import { IconMessages, IconPlus } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import EmptyState from '@/components/app/EmptyState.vue';
-import InboxEmptyIllustration from '@/components/app/inbox/InboxEmptyIllustration.vue';
+import InboxListeningIllustration from '@/components/app/inbox/InboxListeningIllustration.vue';
 import { Button } from '@/components/ui/button';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
@@ -41,12 +41,32 @@ const filteredTitleKey = computed((): string => {
     return 'inbox.empty.filtered_title';
 });
 
+const TITLE_KEYS: Record<InboxTab, string> = {
+    comments: 'inbox.empty.title',
+    mentions: 'inbox.empty.mentions_title',
+    messages: 'inbox.empty.messages_title',
+};
+
+const DESCRIPTION_KEYS: Record<InboxTab, string> = {
+    comments: 'inbox.empty.description',
+    mentions: 'inbox.empty.mentions_description',
+    messages: 'inbox.empty.messages_description',
+};
+
+const MEMBER_DESCRIPTION_KEYS: Record<InboxTab, string> = {
+    comments: 'inbox.empty.member_description',
+    mentions: 'inbox.empty.mentions_member_description',
+    messages: 'inbox.empty.messages_member_description',
+};
+
+const titleKey = computed((): string => TITLE_KEYS[props.tab]);
+
 const descriptionKey = computed((): string => {
     if (canManageAccounts.value) {
-        return 'inbox.empty.description';
+        return DESCRIPTION_KEYS[props.tab];
     }
 
-    return 'inbox.empty.member_description';
+    return MEMBER_DESCRIPTION_KEYS[props.tab];
 });
 
 const connectChannel = (): void => {
@@ -74,12 +94,13 @@ const connectChannel = (): void => {
     </EmptyState>
     <EmptyState
         v-else
-        :title="$t('inbox.empty.title')"
+        :title="$t(titleKey)"
         :description="$t(descriptionKey)"
+        description-class="min-h-16"
         data-testid="inbox-empty"
     >
         <template #illustration>
-            <InboxEmptyIllustration />
+            <InboxListeningIllustration :tab="tab" />
         </template>
         <template v-if="canManageAccounts" #action>
             <Button data-testid="inbox-empty-connect" @click="connectChannel">

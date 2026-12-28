@@ -51,7 +51,7 @@ const optionClass = (key: InboxView): string => {
 
 <template>
     <nav
-        class="inline-flex h-8 items-center gap-1 rounded-lg border border-border-strong bg-card p-0.5"
+        class="inline-flex h-8 items-center gap-1 rounded-lg border border-border-strong bg-card p-[3px]"
         :aria-label="$t('inbox.views.label')"
     >
         <InboxTooltip

@@ -22,7 +22,7 @@ const selectConversation = (conversation: InboxDirectConversation): void => {
 <template>
     <div class="flex min-h-0 flex-col" data-testid="inbox-direct-message-list">
         <div
-            class="-mx-4 mb-4 flex h-16 shrink-0 items-center border-b border-border px-4 md:-ms-8 md:ps-8"
+            class="mb-4 flex h-16 shrink-0 items-center border-b border-border md:-me-4 md:pe-4"
         >
             <h2 class="text-sm font-medium text-foreground max-md:text-base">
                 {{ $t('inbox.direct_messages.title') }}
@@ -30,9 +30,9 @@ const selectConversation = (conversation: InboxDirectConversation): void => {
         </div>
 
         <div
-            class="relative min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain pb-4"
+            class="relative -me-4 min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain pe-4 pb-4"
+            data-testid="inbox-direct-message-items-scroller"
         >
-            <slot name="notices" />
             <InfiniteScroll
                 data="conversations"
                 items-element="#inbox-direct-message-items"

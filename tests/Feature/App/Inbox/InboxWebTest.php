@@ -261,7 +261,20 @@ test('a workspace without an inbox channel gets the first-use state', function (
         ->assertInertia(fn ($page) => $page
             ->where('hasInboxChannels', false)
             ->where('hasConversations', false)
-            ->where('inboxChannels', []));
+            ->where('inboxChannels', [])
+            ->where('visibleTabs', [['tab' => 'comments', 'count' => 0], ['tab' => 'mentions', 'count' => 0], ['tab' => 'messages', 'count' => 0]]));
+});
+
+test('a workspace without an inbox channel still opens the messages tab', function () {
+    $workspace = Workspace::factory()->create();
+    $owner = $workspace->owner;
+    $owner->update(['current_workspace_id' => $workspace->id]);
+
+    $this->actingAs($owner)->get(route('app.inbox.index', ['tab' => 'messages']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('hasInboxChannels', false)
+            ->where('filters.tab', 'messages'));
 });
 
 test('a connected channel without comments yet keeps the inbox layout', function () {

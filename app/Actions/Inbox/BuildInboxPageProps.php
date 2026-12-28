@@ -348,7 +348,15 @@ class BuildInboxPageProps
     {
         $platforms = app(InboxDrivers::class)->networkValuesFor(ConversationKind::DirectMessage);
 
-        if (blank($platforms) || ! $workspace->socialAccounts()->whereIn('platform', $platforms)->exists()) {
+        if (blank($platforms)) {
+            return false;
+        }
+
+        if ($workspace->socialAccounts()->whereIn('platform', $platforms)->exists()) {
+            return self::scopeHas($filters, ConversationKind::DirectMessage);
+        }
+
+        if ($workspace->socialAccounts()->onInboxNetworks()->exists()) {
             return false;
         }
 

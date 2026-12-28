@@ -5,6 +5,7 @@ defineProps<{
     icon?: Component;
     title: string;
     description?: string;
+    descriptionClass?: string;
 }>();
 </script>
 
@@ -25,7 +26,11 @@ defineProps<{
         <h3 class="mb-1 font-heading text-base font-medium text-foreground">
             {{ title }}
         </h3>
-        <p v-if="description" class="max-w-xs text-sm text-muted-foreground">
+        <p
+            v-if="description"
+            class="max-w-xs text-sm text-muted-foreground"
+            :class="descriptionClass"
+        >
             {{ description }}
         </p>
         <div v-if="$slots.action" class="mt-6 flex gap-2">
