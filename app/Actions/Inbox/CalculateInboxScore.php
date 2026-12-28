@@ -28,6 +28,16 @@ class CalculateInboxScore
     /** @var array{rate: float, speed: float, consistency: float} */
     public const array WEIGHTS = ['rate' => 0.5, 'speed' => 0.3, 'consistency' => 0.2];
 
+    public const int FEW_COMMENTS = 5;
+
+    public const int FEW_COMMENTS_RATE_CAP = 20;
+
+    public const int SOME_COMMENTS = 10;
+
+    public const int SOME_COMMENTS_RATE_CAP = 60;
+
+    public const int FULL_RATE = 100;
+
     /**
      * How the workspace answers its comments and reviews over the last seven
      * days of the user's time zone (today included): response rate, capped
@@ -107,15 +117,12 @@ class CalculateInboxScore
         Cache::increment(self::versionKey($workspaceId));
     }
 
-    /**
-     * Few comments cap the response rate: 20% for 1 to 4, 60% for 5 to 9.
-     */
     public static function rateCap(int $commentsCount): int
     {
         return match (true) {
-            $commentsCount < 5 => 20,
-            $commentsCount < 10 => 60,
-            default => 100,
+            $commentsCount < self::FEW_COMMENTS => self::FEW_COMMENTS_RATE_CAP,
+            $commentsCount < self::SOME_COMMENTS => self::SOME_COMMENTS_RATE_CAP,
+            default => self::FULL_RATE,
         };
     }
 

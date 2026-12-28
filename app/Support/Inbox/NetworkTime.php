@@ -20,6 +20,7 @@ class NetworkTime
         return CarbonImmutable::parse((string) $value);
     }
 
+    /** Mixed: a node of a decoded network payload, like parse(). */
     public static function parseOrNow(mixed $value): CarbonImmutable
     {
         return self::parse($value) ?? CarbonImmutable::now();

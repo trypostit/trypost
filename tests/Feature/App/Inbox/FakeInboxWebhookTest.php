@@ -14,6 +14,7 @@ use App\Models\SocialAccount;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
 
 beforeEach(function () {
     setInboxNetworksEnabled(true);
@@ -27,7 +28,7 @@ beforeEach(function () {
 /**
  * @param  array<string, mixed>  $graph
  */
-function forwardFakeWebhooks(mixed $test, array $graph = []): void
+function forwardFakeWebhooks(TestCase $test, array $graph = []): void
 {
     Http::fake([
         route('webhooks.meta.store') => function (Request $request) use ($test) {

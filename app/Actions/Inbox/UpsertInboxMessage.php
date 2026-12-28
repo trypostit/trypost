@@ -232,11 +232,13 @@ class UpsertInboxMessage
         return $values;
     }
 
+    /** Mixed: a decoded JSON column, or the typed reply target that casts to one. */
     private static function sameJson(mixed $stored, mixed $incoming): bool
     {
         return self::sortedKeys($stored) === self::sortedKeys($incoming);
     }
 
+    /** Mixed: any node of a decoded JSON column. */
     private static function sortedKeys(mixed $value): mixed
     {
         if ($value instanceof ReplyTarget) {
