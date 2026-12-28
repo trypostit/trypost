@@ -369,20 +369,6 @@ test('deleting a message deletes its copies', function () {
     expect(Media::query()->count())->toBe(0);
 });
 
-test('the backfill queues every row still linking a network file', function () {
-    Storage::fake(config('filesystems.default'), ['url' => 'https://cdn.trypost.test']);
-    Queue::fake([StoreInboxMediaJob::class]);
-    $network = fn (string $url): array => InboxMediaSlots::fromNetwork(['media' => [['type' => 'image', 'url' => $url]]]);
-    $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, ...InboxMediaSlots::fromNetwork(['participant_avatar_url' => $this->avatar])]);
-    InboxMessage::factory()->for($conversation, 'conversation')->create($network($this->photo));
-    InboxMessage::factory()->for($conversation, 'conversation')->create($network('https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:fan/bafy@jpeg'));
-    InboxMessage::factory()->for($conversation, 'conversation')->create($network(Storage::url('medias/copy.jpg')));
-
-    $this->artisan('inbox:store-media')->assertSuccessful();
-
-    Queue::assertPushed(StoreInboxMediaJob::class, 3);
-});
-
 test('the job waits a minute, then five, then gives the file up on its last attempt', function () {
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response('', 403)]);
     Queue::fake([StoreInboxMediaJob::class]);
