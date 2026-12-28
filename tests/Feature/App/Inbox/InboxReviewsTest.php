@@ -8,6 +8,7 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentMessage;
+use App\Enums\GoogleBusiness\PolicyViolation;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
@@ -278,15 +279,11 @@ test('every documented policy violation has a reason', function () {
     ];
 
     expect($documented)->toHaveCount(43)
-        ->and(array_keys(ReviewRejectionReason::GOOGLE_VALUES))->toEqualCanonicalizing($documented);
-
-    foreach ($documented as $violation) {
-        expect(ReviewRejectionReason::GOOGLE_VALUES)->toHaveKey($violation);
-    }
+        ->and(collect(PolicyViolation::cases())->map(fn (PolicyViolation $violation): string => $violation->value)->all())->toEqualCanonicalizing($documented);
 });
 
 test('fake engagement reads as a policy refusal', function () {
-    expect(ReviewRejectionReason::fromGoogle('FAKE_ENGAGEMENT'))->toBe(ReviewRejectionReason::Policy);
+    expect(PolicyViolation::FakeEngagement->rejectionReason())->toBe(ReviewRejectionReason::Policy);
 });
 
 test('a reply that is not rejected carries no reason', function () {

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Resources\Api;
 
 use App\Actions\Inbox\DeleteInboxReply;
+use App\Enums\GoogleBusiness\PolicyViolation;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
-use App\Enums\Inbox\ReviewRejectionReason;
 use App\Enums\Inbox\ReviewReplyState;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
@@ -85,7 +85,7 @@ class InboxMessageResource extends JsonResource
             return null;
         }
 
-        return ReviewRejectionReason::fromGoogle($this->policy_violation)->message();
+        return PolicyViolation::fromApi($this->policy_violation)->rejectionReason()->message();
     }
 
     /** @return array{id: string, name: string}|null */
