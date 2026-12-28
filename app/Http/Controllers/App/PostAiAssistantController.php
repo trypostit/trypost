@@ -48,7 +48,9 @@ class PostAiAssistantController extends Controller
                     ? $workspace->socialAccounts()->find($request->input('social_account_id'))
                     : null,
             );
-        } catch (AiException|RequestException|ConnectionException) {
+        } catch (AiException|RequestException|ConnectionException $exception) {
+            report($exception);
+
             return response()->json(['message' => __('posts.composer.assistant_error')], Response::HTTP_BAD_GATEWAY);
         }
 
