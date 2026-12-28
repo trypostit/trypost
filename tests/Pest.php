@@ -1275,6 +1275,34 @@ function waitForState(mixed $page, string $selector, string $expression, int $se
 }
 
 /**
+ * Wait until the elements matching the selector have kept the same text and
+ * place for half a second, so a measure is not taken halfway through an
+ * animation or a resize.
+ */
+function waitForStill(mixed $page, string $selector): void
+{
+    $selector = jsSelector($selector);
+
+    waitForCondition($page, <<<JS
+        ((elements) => {
+            const now = JSON.stringify(elements.map((element) => {
+                const { left, top, width } = element.getBoundingClientRect();
+
+                return [element.textContent, left, top, width].map(String);
+            }));
+
+            if (elements.length === 0 || window.__still?.value !== now) {
+                window.__still = { value: now, since: performance.now() };
+
+                return false;
+            }
+
+            return performance.now() - window.__still.since > 500;
+        })([...document.querySelectorAll({$selector})])
+    JS);
+}
+
+/**
  * Keeps the element matching the selector as `window.__remembered[$name]`, so
  * a later wait can tell whether the page still shows that same element
  * (`element === window.__remembered.<name>`) or replaced it.

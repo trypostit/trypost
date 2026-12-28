@@ -22,45 +22,27 @@ export const axisBucketLabel = (
     return date.formatMonthDay(bucket.start);
 };
 
-export const compactAxisLabels = (
-    buckets: { start: string }[],
-    indexes: number[],
+const PERIOD_UNITS: Record<BucketResolution, 'month' | 'year'> = {
+    daily: 'month',
+    weekly: 'month',
+    monthly: 'year',
+};
+
+/** A bucket's label on a narrow axis: the month (or a month's year) only when it differs from the label before it. */
+export const compactBucketLabel = (
+    bucket: { start: string },
+    before: { start: string } | undefined,
     resolution: BucketResolution,
-): Map<number, string> => {
-    const labels = new Map<number, string>();
-    const unit = resolution === 'monthly' ? 'YYYY' : 'YYYY-MM';
-    const shown = indexes
-        .map((index) => ({ index, bucket: buckets[index] }))
-        .filter((tick): tick is { index: number; bucket: { start: string } } =>
-            Boolean(tick.bucket),
-        );
-    const periods = shown.map(({ bucket }) => dayjs(bucket.start).format(unit));
-    const spansPeriods = new Set(periods).size > 1;
+): string => {
+    if (!before || !dayjs(bucket.start).isSame(before.start, PERIOD_UNITS[resolution])) {
+        return axisBucketLabel(bucket, resolution);
+    }
 
-    shown.forEach(({ index, bucket }, position) => {
-        const marked =
-            spansPeriods && periods[position] !== periods[position - 1];
+    if (resolution === 'monthly') {
+        return date.formatShortMonth(dayjs(bucket.start).month() + 1);
+    }
 
-        if (resolution === 'monthly') {
-            labels.set(
-                index,
-                marked
-                    ? monthLabel(bucket.start)
-                    : date.formatShortMonth(dayjs(bucket.start).month() + 1),
-            );
-
-            return;
-        }
-
-        labels.set(
-            index,
-            marked
-                ? date.formatMonthDay(bucket.start)
-                : date.formatDayOfMonth(bucket.start),
-        );
-    });
-
-    return labels;
+    return date.formatDayOfMonth(bucket.start);
 };
 
 export const bucketRangeLabel = (

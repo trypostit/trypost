@@ -134,10 +134,7 @@ export const linearTicks = (start: number, stop: number, count: number): number[
 export const evenDates = (count: number): number[] =>
     linearTicks(0, count - 1, Math.min(count, CHART.maxDates)).filter((tick) => Number.isInteger(tick));
 
-/**
- * The days the channel chart dates, as its page axis does: d3's ticks over the
- * axis' `[-0.5, count - 0.5]` domain, keeping the whole days only.
- */
+/** The days the channel chart's card dates: d3's ticks over a `[-0.5, count - 0.5]` domain, keeping the whole days only. */
 export const comboDates = (count: number): number[] =>
     linearTicks(-0.5, count - 0.5, Math.min(count, CHART.maxDates)).filter((tick) => Number.isInteger(tick));
 

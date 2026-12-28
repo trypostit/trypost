@@ -12,6 +12,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
 
 /**
@@ -321,71 +322,119 @@ test('on a phone the presets wrap and the mode toggle sits under the legend', fu
         ->assertNoJavaScriptErrors();
 });
 
-const METRICS_X_TICKS = <<<'JS'
-    (() => {
-        const chart = document.querySelector('[data-testid="insights-metrics-chart"]').getBoundingClientRect();
-        const ticks = [...document.querySelectorAll('[data-testid="insights-metrics-x-tick"]')]
-            .map((tick) => ({ label: tick.textContent.trim(), box: tick.querySelector('text').getBoundingClientRect() }))
-            .filter((tick) => tick.label !== '')
-            .sort((a, b) => a.box.left - b.box.left);
-
-        return {
-            labels: ticks.map((tick) => tick.label),
-            overlapping: ticks.some((tick, index) => index > 0 && ticks[index - 1].box.right > tick.box.left),
-            clipped: ticks.some((tick) => tick.box.left < chart.left || tick.box.right > chart.right),
-        };
-    })()
-JS;
-
-function waitForSettledXAxis(mixed $page): void
+/**
+ * The labels of one of the metrics chart's axes, in page order, once they stop moving.
+ *
+ * @return Collection<int, array{label: string, left: float, right: float, clipped: bool}>
+ */
+function metricsAxisLabels(mixed $page, string $axis): Collection
 {
-    waitFor($page, '@insights-metrics-x-tick');
-    waitForCondition($page, <<<'JS'
+    $labels = "@insights-metrics-{$axis}-tick text";
+    waitFor($page, $labels);
+    waitForWebFonts($page);
+    waitForStill($page, $labels);
+
+    return collect(elementsMap($page, $labels, <<<'JS'
         (() => {
-            const now = JSON.stringify([...document.querySelectorAll('[data-testid="insights-metrics-x-tick"]')]
-                .map((tick) => [tick.textContent.trim(), Math.round(tick.getBoundingClientRect().left)]));
+            const box = element.getBoundingClientRect();
+            const chart = element.ownerSVGElement.getBoundingClientRect();
 
-            if (window.__xAxis?.value !== now) {
-                window.__xAxis = { value: now, since: Date.now() };
-
-                return false;
-            }
-
-            return Date.now() - window.__xAxis.since > 800;
+            return { label: element.textContent, left: box.left, right: box.right, clipped: box.left < chart.left || box.right > chart.right || box.bottom > chart.bottom };
         })()
-    JS);
+    JS))->sortBy('left')->values();
 }
 
-test('on a phone the date axis shows evenly spaced short labels that do not overlap', function () {
-    $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
-    waitForSettledXAxis($page);
+function expectReadableDates(mixed $page): Collection
+{
+    $dates = metricsAxisLabels($page, 'x');
+    $overlapping = $dates->sliding(2)->filter(fn (Collection $pair): bool => data_get($pair->first(), 'right') > data_get($pair->last(), 'left'));
 
-    $page->assertScript(METRICS_X_TICKS.'.labels.length >= 4', true)
-        ->assertScript(METRICS_X_TICKS.'.overlapping', false)
-        ->assertScript(METRICS_X_TICKS.'.clipped', false)
-        ->assertScript(METRICS_X_TICKS.'.labels.some((label) => /^\d+$/.test(label))', true)
-        ->assertNoJavaScriptErrors();
+    expect($overlapping->all())->toBe([])
+        ->and($dates->where('clipped', true)->all())->toBe([]);
+
+    return $dates->pluck('label');
+}
+
+function showOnlyFollowers(mixed $page): void
+{
+    waitFor($page, '@insights-metric-menu');
+    $page->click('@insights-metric-menu');
+    waitFor($page, '@insights-metric-option-followers');
+    $page->click('@insights-metric-option-followers');
+    waitForGone($page, '@insights-metrics-right-axis');
+}
+
+test('on a phone the date axis names the month once and then the days', function () {
+    $today = CarbonImmutable::today('UTC');
+    $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
+    $dates = expectReadableDates($page);
+
+    expect($dates->count())->toBeGreaterThanOrEqual(4)
+        ->and($dates->first())->toBe($today->subDays(29)->format('j M'))
+        ->and($dates->last())->toStartWith($today->format('j'))
+        ->and($dates->filter(fn (string $label): bool => ctype_digit($label)))->not->toBeEmpty();
+
+    $page->assertNoJavaScriptErrors();
 });
 
-test('on a wide screen the date axis keeps month and day labels', function () {
-    $page = visit(route('app.channels.insights', $this->instagram));
-    waitForSettledXAxis($page);
+test('on a phone a range inside one month still names the month', function () {
+    $start = CarbonImmutable::today('UTC')->subMonthNoOverflow()->startOfMonth()->addDays(4);
+    $page = visit(route('app.channels.insights', [
+        $this->instagram,
+        'start' => $start->toDateString(),
+        'end' => $start->addDays(14)->toDateString(),
+    ]))->resize(390, 844);
 
-    $page->assertScript(METRICS_X_TICKS.'.labels.length >= 5', true)
-        ->assertScript(METRICS_X_TICKS.'.labels.length <= 8', true)
-        ->assertScript(METRICS_X_TICKS.'.overlapping', false)
-        ->assertScript(METRICS_X_TICKS.'.labels.every((label) => /\D/.test(label))', true)
-        ->assertNoJavaScriptErrors();
+    expect(expectReadableDates($page)->first())->toBe($start->format('j M'));
+});
+
+test('on a wide screen every date keeps its month', function () {
+    $page = visit(route('app.channels.insights', $this->instagram));
+    $dates = expectReadableDates($page);
+
+    expect($dates->count())->toBeBetween(5, 8)
+        ->and($dates->filter(fn (string $label): bool => ctype_digit($label)))->toBeEmpty();
+
+    $page->assertNoJavaScriptErrors();
 });
 
 test('a short range labels every day on the date axis', function () {
     $page = visit(route('app.channels.insights', [$this->instagram, 'range' => '7d']));
-    waitForSettledXAxis($page);
 
-    $page->assertScript(METRICS_X_TICKS.'.labels.length', 7)
-        ->assertScript(METRICS_X_TICKS.'.overlapping', false)
-        ->assertNoJavaScriptErrors();
+    expect(expectReadableDates($page))->toHaveCount(7);
 });
+
+test('the last date is not cut off when no metric uses the right axis', function (int $width) {
+    $today = CarbonImmutable::today('UTC');
+    $page = visit(route('app.channels.insights', [
+        $this->instagram,
+        'start' => $today->subDays(89)->toDateString(),
+        'end' => $today->toDateString(),
+    ]))->resize($width, 844);
+    showOnlyFollowers($page);
+
+    expect(expectReadableDates($page)->last())->toStartWith($today->format('j'));
+})->with(['phone' => 390, 'desktop' => 1280]);
+
+test('the months of the growth rate do not overlap', function (string $locale, int $width) {
+    $this->user->update(['locale' => $locale]);
+    $page = visit(route('app.channels.insights', $this->instagram))->resize($width, 844);
+    waitFor($page, '@insights-preset-follower_growth_rate');
+    $page->click('@insights-preset-follower_growth_rate');
+    waitForGone($page, '@insights-metrics-right-axis');
+
+    expect(expectReadableDates($page)->count())->toBeGreaterThanOrEqual(4);
+})->with(['phone' => ['ru', 390], 'tablet' => ['ru', 812], 'desktop' => ['en', 1280]]);
+
+test('on a phone the value labels are not cut off', function (int $followers) {
+    AnalyticsAccountDailySnapshot::query()->update(['followers_count' => $followers]);
+    AnalyticsAccountDailySnapshot::query()->where('date', CarbonImmutable::today('UTC')->toDateString())->update(['followers_count' => (int) ($followers * 1.001) + 10]);
+    $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
+
+    expect(metricsAxisLabels($page, 'left')->where('clipped', true)->all())->toBe([])
+        ->and(metricsAxisLabels($page, 'right')->where('clipped', true)->all())->toBe([])
+        ->and(expectReadableDates($page)->count())->toBeGreaterThanOrEqual(4);
+})->with(['hundreds' => 420, 'long numbers' => 1234567, 'millions' => 48000000]);
 
 test('the column chooser hides and adds columns and remembers the choice', function () {
     $page = visit(route('app.channels.insights', $this->instagram));

@@ -22,6 +22,7 @@ import {
     numericTick,
 } from '@/components/ui/chart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
+import { useTickLabelWidth } from '@/composables/app/insights/useTickLabelWidth';
 import {
     AXIS_STEPS,
     axisDomain,
@@ -33,8 +34,8 @@ import {
     type ChartMode,
     type SeriesSpec,
 } from '@/lib/app/channelMetrics';
-import { axisBucketLabel, compactAxisLabels } from '@/lib/bucketLabels';
-import { evenTickIndexes, tickCountFor } from '@/lib/chartTicks';
+import { fittingTickIndexes } from '@/lib/app/chartTicks';
+import { axisBucketLabel, compactBucketLabel } from '@/lib/bucketLabels';
 import type {
     ChannelMetricSeries,
     MetricSeriesPoint,
@@ -208,19 +209,9 @@ const axisTickAttributes = (axis: SeriesSpec['axis']): Record<string, Record<str
     [VisAxisSelectors.tick]: { 'data-testid': `insights-metrics-${axis}-tick` },
 });
 
-const xTick = numericTick((tick): string => {
-    const index = Math.round(tick);
-    const point = shownPoints.value[index];
-
-    if (!point) {
-        return '';
-    }
-
-    return (
-        compactLabels.value?.get(index) ??
-        axisBucketLabel(point, props.series.resolution)
-    );
-});
+const xTick = numericTick(
+    (tick): string => xLabels.value.get(Math.round(tick)) ?? '',
+);
 
 const xTickAttributes = {
     [VisAxisSelectors.tick]: { 'data-testid': 'insights-metrics-x-tick' },
@@ -259,64 +250,77 @@ const barAttributes = {
 const groupedBarAttributes = {
     [VisGroupedBarSelectors.bar]: { 'data-testid': 'insights-metrics-bar' },
 };
-/** Room for an axis' tick labels, and the plain edge on the right when no metric uses that axis. */
-const MARGIN = { top: 12, bottom: 28, axis: 56, minAxis: 32, edge: 12 };
-
+const MARGIN = { top: 12, bottom: 28, axis: 56, edge: 12 };
+/** Unovis draws a value label this far from the plot: its tick size (6) and padding (8). */
+const TICK_LABEL_OFFSET = 14;
+const LABEL_EDGE = 2;
 const NARROW_CHART_WIDTH = 640;
-const TICK_CHAR_WIDTH = 7;
-const TICK_LABEL_GAP = 12;
-const TICKS_BEFORE_MEASURED = 6;
 
-const chart = useTemplateRef('chart');
+const chart = useTemplateRef<InstanceType<typeof ChartContainer>>('chart');
 const { width } = useElementSize(chart);
-const narrow = computed(
-    () => width.value > 0 && width.value < NARROW_CHART_WIDTH,
-);
+const { labelWidth, widestLabel } = useTickLabelWidth(chart);
 
-const axisGutter = (axis: SeriesSpec['axis']): number => {
-    if (!narrow.value) {
-        return MARGIN.axis;
-    }
-
-    const longest = Math.max(
-        0,
-        ...axisLabels.value[axis].map((label) => label.length),
-    );
-
-    return Math.min(
-        MARGIN.axis,
-        Math.max(MARGIN.minAxis, longest * TICK_CHAR_WIDTH + TICK_LABEL_GAP),
-    );
-};
-
-const margin = computed(() => ({
-    top: MARGIN.top,
-    right: domains.value.right ? axisGutter('right') : MARGIN.edge,
-    bottom: MARGIN.bottom,
-    left: axisGutter('left'),
-}));
+const narrow = computed((): boolean => width.value < NARROW_CHART_WIDTH);
 
 const shownPoints = computed(
     (): MetricSeriesPoint[] => props.series[shownPeriod(props.mode)],
 );
 
-const xTickValues = computed((): number[] => {
-    const plotWidth = width.value - margin.value.left - margin.value.right;
-    const ticks =
-        width.value > 0 ? tickCountFor(plotWidth) : TICKS_BEFORE_MEASURED;
+const axisGutter = (axis: SeriesSpec['axis']): number => {
+    const needed = Math.ceil(widestLabel(axisLabels.value[axis])) + TICK_LABEL_OFFSET + LABEL_EDGE;
 
-    return evenTickIndexes(shownPoints.value.length, ticks);
+    if (narrow.value) {
+        return needed;
+    }
+
+    return Math.max(MARGIN.axis, needed);
+};
+
+/** The last date is centered on the last bucket, so half of it needs room past the plot. */
+const rightMargin = (): number => {
+    if (domains.value.right) {
+        return axisGutter('right');
+    }
+
+    const dates = shownPoints.value.map((point) => axisBucketLabel(point, props.series.resolution));
+
+    return Math.max(MARGIN.edge, Math.ceil(widestLabel(dates) / 2) + LABEL_EDGE);
+};
+
+const margin = computed(() => ({
+    top: MARGIN.top,
+    right: rightMargin(),
+    bottom: MARGIN.bottom,
+    left: axisGutter('left'),
+}));
+
+const xLabelsAt = (indexes: number[]): string[] =>
+    indexes.map((index, position) => {
+        const point = shownPoints.value[index];
+
+        if (narrow.value) {
+            return compactBucketLabel(point, shownPoints.value[indexes[position - 1]], props.series.resolution);
+        }
+
+        return axisBucketLabel(point, props.series.resolution);
+    });
+
+const xTickValues = computed((): number[] => {
+    if (width.value === 0) {
+        return [];
+    }
+
+    const plotWidth = width.value - margin.value.left - margin.value.right;
+    const count = shownPoints.value.length;
+
+    return fittingTickIndexes(count, plotWidth / count, (indexes) => xLabelsAt(indexes).map(labelWidth));
 });
 
-const compactLabels = computed((): Map<number, string> | null =>
-    narrow.value
-        ? compactAxisLabels(
-              shownPoints.value,
-              xTickValues.value,
-              props.series.resolution,
-          )
-        : null,
-);
+const xLabels = computed((): Map<number, string> => {
+    const labels = xLabelsAt(xTickValues.value);
+
+    return new Map(xTickValues.value.map((index, position) => [index, labels[position]]));
+});
 </script>
 
 <template>
@@ -379,6 +383,7 @@ const compactLabels = computed((): Map<number, string> | null =>
                 type="x"
                 :tick-format="xTick"
                 :tick-values="xTickValues"
+                :tick-text-width="width"
                 :attributes="xTickAttributes"
                 :grid-line="false"
                 :domain-line="false"
