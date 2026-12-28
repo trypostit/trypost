@@ -13,6 +13,7 @@ import { conversationVisuals } from '@/lib/app/inbox/visuals';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
 import { blank, clamp, filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
+import { channelName } from '@/types/app/channel';
 import type { InboxPostConversation } from '@/types/app/inbox';
 import { Platform } from '@/types/platform';
 
@@ -206,7 +207,7 @@ const selectCard = (): void => {
                     <span
                         class="truncate text-xs leading-3 font-medium max-md:text-sm max-md:leading-3.5"
                         :class="textClass"
-                        >{{ conversation.channel.username }}</span
+                        >{{ channelName(conversation.channel) }}</span
                     >
                 </span>
                 <span

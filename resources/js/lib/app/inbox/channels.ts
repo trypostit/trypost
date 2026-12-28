@@ -1,35 +1,43 @@
 import { blank, filled } from '@/lib/helpers';
+import { channelName } from '@/types/app/channel';
 import {
     type InboxChannel,
     InboxConversationKind,
+    type InboxConversationChannel,
     type InboxSyncError,
     type InboxSyncState,
     InboxTab,
 } from '@/types/app/inbox';
-import { Platform } from '@/types/platform';
+import { Platform, type PlatformValue } from '@/types/platform';
+
+type ChannelIdentity = Pick<
+    InboxConversationChannel,
+    'platform' | 'username' | 'display_name'
+>;
 
 /** Pages and business profiles have a name, not a handle, so they show no @. */
-const NAMED_PLATFORMS: string[] = [Platform.Facebook, Platform.GoogleBusiness];
+const NAMED_PLATFORMS: PlatformValue[] = [
+    Platform.Facebook,
+    Platform.GoogleBusiness,
+];
 
-export const inboxChannelName = (channel: InboxChannel): string => {
-    if (!NAMED_PLATFORMS.includes(channel.platform)) {
-        return `@${channel.username}`;
-    }
-
-    if (filled(channel.display_name)) {
-        return channel.display_name;
-    }
-
-    return channel.username;
-};
-
-/** The @handle shown under a channel's name; pages and business profiles have none. */
-export const inboxChannelHandle = (channel: InboxChannel): string | null => {
+export const inboxChannelHandle = (channel: ChannelIdentity): string | null => {
     if (NAMED_PLATFORMS.includes(channel.platform)) {
         return null;
     }
 
     return `@${channel.username}`;
+};
+
+/** How a sentence names a channel: its @handle, or the name of a page or business profile. */
+export const inboxChannelLabel = (channel: ChannelIdentity): string => {
+    const handle = inboxChannelHandle(channel);
+
+    if (filled(handle)) {
+        return handle;
+    }
+
+    return channelName(channel);
 };
 
 export const channelShowsInTab = (

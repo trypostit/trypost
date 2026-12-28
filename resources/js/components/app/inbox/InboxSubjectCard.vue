@@ -22,6 +22,7 @@ import { safeHref } from '@/lib/app/safeHref';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
 import { clamp, filled } from '@/lib/helpers';
 import { isImage } from '@/lib/mediaType';
+import { channelName } from '@/types/app/channel';
 import {
     InboxConversationKind,
     InboxOrigin,
@@ -55,19 +56,9 @@ const subjectUrl = computed(() => safeHref(props.conversation.subject.url));
 
 const networkLabel = computed(() => getPlatformLabel(platform.value));
 
-const channelName = computed((): string => {
-    const channel = props.conversation.channel;
-
-    if (filled(channel.display_name)) {
-        return channel.display_name;
-    }
-
-    if (filled(channel.username)) {
-        return channel.username;
-    }
-
-    return networkLabel.value;
-});
+const channelDisplayName = computed((): string =>
+    channelName(props.conversation.channel),
+);
 
 const post = computed(() => props.conversation.post);
 
@@ -187,7 +178,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
         <PlatformLogo :platform="platform" :size="16" class="rounded-md" />
         <span
             class="truncate text-xs leading-4.5 font-medium text-muted-foreground"
-            >{{ channelName }}</span
+            >{{ channelDisplayName }}</span
         >
         <span
             v-if="conversation.subject.published_at"
@@ -240,7 +231,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                 />
                 <span
                     class="truncate text-xs leading-4.5 font-medium text-muted-foreground"
-                    >{{ conversation.channel.username }}</span
+                    >{{ channelDisplayName }}</span
                 >
                 <span
                     v-if="conversation.subject.published_at"
@@ -311,7 +302,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                 <div class="flex min-w-0 items-center gap-2">
                     <ChannelAvatar
                         :platform="platform"
-                        :name="channelName"
+                        :name="channelDisplayName"
                         :src="avatarSrc(conversation.channel.avatar_url)"
                         :size="32"
                         :reserve-space="false"
@@ -321,7 +312,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                         <span
                             class="truncate text-sm font-emphasis text-foreground"
                             data-testid="inbox-subject-channel"
-                            >{{ channelName }}</span
+                            >{{ channelDisplayName }}</span
                         >
                         <time
                             v-if="conversation.subject.published_at"

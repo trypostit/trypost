@@ -29,7 +29,7 @@ import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
 import { useInboxReplyDeletes } from '@/composables/app/inbox/useInboxReplyDeletes';
 import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { inboxChannelName } from '@/lib/app/inbox/channels';
+import { inboxChannelLabel } from '@/lib/app/inbox/channels';
 import {
     inboxAuthorName,
     isInbound,
@@ -427,13 +427,13 @@ const moveReplyTarget = (direction: -1 | 1): void => {
                     >
                         <ChannelAvatar
                             :platform="channel.platform"
-                            :name="inboxChannelName(channel)"
+                            :name="inboxChannelLabel(channel)"
                             :src="avatarSrc(channel.avatar_url)"
                             :size="20"
                             ring="card"
                         />
                         <span class="truncate">{{
-                            inboxChannelName(channel)
+                            inboxChannelLabel(channel)
                         }}</span>
                     </span>
                 </template>

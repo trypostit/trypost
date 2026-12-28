@@ -14,7 +14,7 @@ import { containsXLink } from '@/lib/app/xLinks';
 import { xCreatePriceMicros } from '@/lib/app/xPostCost';
 import { blank, filled, transform } from '@/lib/helpers';
 import { currencyFromMicros } from '@/lib/money';
-import { channelName as nameOfChannel } from '@/types/app/channel';
+import { channelName } from '@/types/app/channel';
 import type {
     InboxChannel,
     InboxMessage,
@@ -114,8 +114,8 @@ const isInvalid = computed((): boolean => {
 
     return isTooLong.value;
 });
-const channelName = computed((): string =>
-    transform(props.channel, nameOfChannel, ''),
+const channelDisplayName = computed((): string =>
+    transform(props.channel, channelName, ''),
 );
 
 const isX = computed((): boolean => {
@@ -256,7 +256,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
             <ChannelAvatar
                 v-if="channel"
                 :platform="channel.platform"
-                :name="channelName"
+                :name="channelDisplayName"
                 :src="avatarSrc(channel.avatar_url)"
                 :size="28"
                 :badge="false"

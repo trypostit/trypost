@@ -5,7 +5,7 @@ import WarningLine from '@/components/app/WarningLine.vue';
 import WarningLink from '@/components/app/WarningLink.vue';
 import { useInboxReconnect } from '@/composables/app/inbox/useInboxReconnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
-import { inboxChannelName } from '@/lib/app/inbox/channels';
+import { inboxChannelLabel } from '@/lib/app/inbox/channels';
 import type { InboxChannel } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -15,7 +15,7 @@ const props = defineProps<{
 const { canManageAccounts } = useWorkspaceAbilities();
 const { reconnect } = useInboxReconnect();
 
-const channelName = computed(() => inboxChannelName(props.channel));
+const channelName = computed(() => inboxChannelLabel(props.channel));
 
 const messageKey = computed((): string => {
     if (canManageAccounts.value) {

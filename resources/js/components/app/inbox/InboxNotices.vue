@@ -14,7 +14,7 @@ import {
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useInboxReconnect } from '@/composables/app/inbox/useInboxReconnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
-import { inboxChannelName } from '@/lib/app/inbox/channels';
+import { inboxChannelLabel } from '@/lib/app/inbox/channels';
 import { reconnectLineKey, syncErrorTitleKey } from '@/lib/app/inbox/notices';
 import { blank, filled } from '@/lib/helpers';
 import { channelName } from '@/types/app/channel';
@@ -150,7 +150,7 @@ const line = computed((): NoticeLine => {
     return {
         key: singleNoticeKey(notice),
         count: 1,
-        replacements: { name: inboxChannelName(notice.channel) },
+        replacements: { name: inboxChannelLabel(notice.channel) },
     };
 });
 

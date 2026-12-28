@@ -11,7 +11,7 @@ import { useInboxTextLength } from '@/composables/app/inbox/useInboxTextLength';
 import { useXSendBalance } from '@/composables/app/useXSendBalance';
 import { isBlankText } from '@/lib/app/characters';
 import { blank, filled, transform } from '@/lib/helpers';
-import { channelName as nameOfChannel } from '@/types/app/channel';
+import { channelName } from '@/types/app/channel';
 import type {
     InboxChannel,
     InboxChannelDirectMessages,
@@ -93,8 +93,8 @@ const isInvalid = computed((): boolean => {
 
     return isTooLong.value;
 });
-const channelName = computed((): string =>
-    transform(props.channel, nameOfChannel, ''),
+const channelDisplayName = computed((): string =>
+    transform(props.channel, channelName, ''),
 );
 
 const messageCostMicros = (prices: XPublishPrices): number => {
@@ -145,7 +145,7 @@ const sendMessage = (): void => {
             <ChannelAvatar
                 v-if="channel"
                 :platform="channel.platform"
-                :name="channelName"
+                :name="channelDisplayName"
                 :src="avatarSrc(channel.avatar_url)"
                 :size="28"
                 :badge="false"

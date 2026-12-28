@@ -24,10 +24,11 @@ import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import dayjs from '@/dayjs';
+import { inboxChannelLabel } from '@/lib/app/inbox/channels';
 import { endsRun, startsRun } from '@/lib/app/inbox/directMessages';
 import { byCreatedAt, isInbound } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
-import { blank, filled } from '@/lib/helpers';
+import { blank, filled, transform } from '@/lib/helpers';
 import {
     InboxResolveScope,
     type InboxChannel,
@@ -71,17 +72,9 @@ const participantName = computed((): string => {
     return networkLabel.value;
 });
 
-const channelHandle = computed((): string | null => {
-    if (!filled(props.channel)) {
-        return '';
-    }
-
-    if (filled(props.channel.username)) {
-        return `@${props.channel.username}`;
-    }
-
-    return props.channel.display_name;
-});
+const channelLabel = computed((): string | null =>
+    transform(props.channel, inboxChannelLabel, null),
+);
 
 const participantHandle = computed((): string => {
     if (filled(props.conversation.participant.username)) {
@@ -423,7 +416,7 @@ onMounted(scrollToBottom);
                             class="truncate"
                             >@{{ conversation.participant.username }}</span
                         >
-                        <template v-if="channelHandle">
+                        <template v-if="channelLabel">
                             <span
                                 v-if="conversation.participant.username"
                                 class="shrink-0"
@@ -435,7 +428,7 @@ onMounted(scrollToBottom);
                                 data-testid="inbox-direct-message-via"
                                 >{{
                                     $t('inbox.direct_messages.via_channel', {
-                                        channel: channelHandle,
+                                        channel: channelLabel,
                                     })
                                 }}</span
                             >
