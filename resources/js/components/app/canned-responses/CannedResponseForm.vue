@@ -46,7 +46,9 @@ const contentInput = useTemplateRef<HTMLTextAreaElement>('contentInput');
 
 const nameLength = computed(() => characterCount(name.value));
 const contentLength = computed(() => characterCount(content.value));
-const isNameTooLong = computed(() => nameLength.value > CANNED_RESPONSE_NAME_MAX_LENGTH);
+const isNameTooLong = computed(
+    () => nameLength.value > CANNED_RESPONSE_NAME_MAX_LENGTH,
+);
 const isContentTooLong = computed(
     () => contentLength.value > CANNED_RESPONSE_CONTENT_MAX_LENGTH,
 );
@@ -100,40 +102,32 @@ const counterClass = computed((): string => {
 
     return 'text-muted-foreground';
 });
-const fieldsClass = computed((): string => {
+interface FormLayout {
+    fieldsClass: string;
+    contentRows: number;
+    contentClass: string;
+    footer: typeof DialogFooter | 'div';
+    footerClass: string;
+}
+
+const layout = computed((): FormLayout => {
     if (props.compact) {
-        return 'space-y-3';
+        return {
+            fieldsClass: 'space-y-3',
+            contentRows: 4,
+            contentClass: 'min-h-24',
+            footer: 'div',
+            footerClass: 'mt-4 flex justify-end gap-2',
+        };
     }
 
-    return 'space-y-4';
-});
-const contentRows = computed((): number => {
-    if (props.compact) {
-        return 4;
-    }
-
-    return 6;
-});
-const contentClass = computed((): string => {
-    if (props.compact) {
-        return 'min-h-24';
-    }
-
-    return 'min-h-32';
-});
-const footerComponent = computed(() => {
-    if (props.compact) {
-        return 'div';
-    }
-
-    return DialogFooter;
-});
-const footerClass = computed((): string => {
-    if (props.compact) {
-        return 'mt-4 flex justify-end gap-2';
-    }
-
-    return 'mt-6';
+    return {
+        fieldsClass: 'space-y-4',
+        contentRows: 6,
+        contentClass: 'min-h-32',
+        footer: DialogFooter,
+        footerClass: 'mt-6',
+    };
 });
 
 const submit = (): void => {
@@ -169,7 +163,7 @@ const insertVariable = (variable: CannedResponseVariable): void => {
         :data-testid="`${idPrefix}-form`"
         @submit.prevent="submit"
     >
-        <div :class="fieldsClass">
+        <div :class="layout.fieldsClass">
             <div class="grid gap-2">
                 <Label :for="`${idPrefix}-name`">{{
                     $t('canned_responses.form.name')
@@ -208,11 +202,13 @@ const insertVariable = (variable: CannedResponseVariable): void => {
                     ref="contentInput"
                     v-model="content"
                     data-slot="textarea"
-                    :rows="contentRows"
-                    class="flex max-h-72 w-full resize-none rounded-md border border-input bg-card px-2 py-1.5 text-sm transition-[color,box-shadow] outline-none [field-sizing:content] placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-invalid:border-destructive max-md:text-base"
-                    :class="contentClass"
+                    :rows="layout.contentRows"
+                    class="flex [field-sizing:content] max-h-72 w-full resize-none rounded-md border border-input bg-card px-2 py-1.5 text-sm transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-invalid:border-destructive max-md:text-base"
+                    :class="layout.contentClass"
                     :data-testid="`${idPrefix}-content`"
-                    :placeholder="$t('canned_responses.form.content_placeholder')"
+                    :placeholder="
+                        $t('canned_responses.form.content_placeholder')
+                    "
                     :aria-invalid="isContentInvalid"
                     :aria-describedby="`${idPrefix}-variables`"
                 />
@@ -234,7 +230,11 @@ const insertVariable = (variable: CannedResponseVariable): void => {
                         :key="variable"
                         type="button"
                         class="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground transition-control hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                        :title="$t(`canned_responses.form.variable_titles.${variable}`)"
+                        :title="
+                            $t(
+                                `canned_responses.form.variable_titles.${variable}`,
+                            )
+                        "
                         :data-testid="`${idPrefix}-variable-${variable}`"
                         @click="insertVariable(variable)"
                     >
@@ -243,10 +243,7 @@ const insertVariable = (variable: CannedResponseVariable): void => {
                 </div>
             </div>
         </div>
-        <component
-            :is="footerComponent"
-            :class="footerClass"
-        >
+        <component :is="layout.footer" :class="layout.footerClass">
             <Button
                 type="button"
                 variant="ghost"

@@ -2,7 +2,7 @@
 import { Deferred, Head, router, usePage } from '@inertiajs/vue3';
 import { IconMessages } from '@tabler/icons-vue';
 import { createReusableTemplate, useMediaQuery } from '@vueuse/core';
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 
 import InboxBulkResolveMenu from '@/components/app/inbox/InboxBulkResolveMenu.vue';
 import InboxConversation from '@/components/app/inbox/InboxConversation.vue';
@@ -37,20 +37,22 @@ import {
 } from '@/lib/app/inbox/filters';
 import { applyInboxFilters } from '@/lib/app/inbox/reload';
 import { byCreatedAt } from '@/lib/app/inbox/threads';
-import { blank, filled } from '@/lib/helpers';
-import type {
-    InboxChannel,
-    InboxChannelNotice,
-    InboxFilters as InboxFiltersData,
-    InboxMessage,
-    InboxPageProps,
-    InboxListedConversation,
-    InboxPostConversation,
-    InboxDirectConversation,
-    InboxDirectMessage,
+import { blank, filled, transform } from '@/lib/helpers';
+import {
     InboxFeedMode,
     InboxPostsFilter,
+    InboxReconnectReason,
+    InboxTab,
     InboxView,
+    type InboxChannel,
+    type InboxChannelNotice,
+    type InboxFilters as InboxFiltersData,
+    type InboxMessage,
+    type InboxPageProps,
+    type InboxListedConversation,
+    type InboxPostConversation,
+    type InboxDirectConversation,
+    type InboxDirectMessage,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
 
@@ -60,13 +62,11 @@ const [DefineNotices, ReuseNotices] = createReusableTemplate<{
     noticesClass: string;
 }>();
 
-const conversationColumn = useTemplateRef<HTMLElement>('conversationColumn');
+const isPostView = computed(() => props.view === InboxView.Post);
 
-const isPostView = computed(() => props.view === 'post');
+const isMentionsTab = computed(() => props.filters.tab === InboxTab.Mentions);
 
-const isMentionsTab = computed(() => props.filters.tab === 'mentions');
-
-const isMessagesView = computed(() => props.view === 'messages');
+const isMessagesView = computed(() => props.view === InboxView.Messages);
 
 const showsMentionsAvailability = computed((): boolean => {
     if (!isMentionsTab.value) {
@@ -106,7 +106,7 @@ const channelsWithSyncError = computed(() =>
 
         const error = syncErrorInTab(channel, props.filters.tab);
 
-        if (!error) {
+        if (!filled(error)) {
             return [];
         }
 
@@ -163,12 +163,12 @@ const reconnectNotices = computed((): InboxChannelNotice[] => [
     ...channelsWithoutMentionAccess.value.map((channel) => ({
         type: 'reconnect' as const,
         channel,
-        reason: 'mentions' as const,
+        reason: InboxReconnectReason.Mentions,
     })),
     ...channelsWithoutMessageAccess.value.map((channel) => ({
         type: 'reconnect' as const,
         channel,
-        reason: 'message_access' as const,
+        reason: InboxReconnectReason.MessageAccess,
     })),
 ]);
 
@@ -191,7 +191,9 @@ const channelNotices = computed((): InboxChannelNotice[] => {
 
 const hasNotices = computed((): boolean => filled(channelNotices.value));
 
-const directMessageList = computed(() => props.directMessages?.data ?? []);
+const directMessageList = computed(() =>
+    transform(props.directMessages, ({ data }) => data, []),
+);
 
 const showsConversationOnMobile = ref(props.isConversationOpened);
 
@@ -199,18 +201,29 @@ const showConversationList = (): void => {
     showsConversationOnMobile.value = false;
 };
 
-const conversationChannel = computed(
-    () =>
-        props.inboxChannels.find(
-            (channel) => channel.id === props.conversation?.channel.id,
-        ) ?? null,
-);
+const conversationChannel = computed((): InboxChannel | null => {
+    const conversation = props.conversation;
+
+    if (!filled(conversation)) {
+        return null;
+    }
+
+    const channel = props.inboxChannels.find(
+        ({ id }) => id === conversation.channel.id,
+    );
+
+    if (!filled(channel)) {
+        return null;
+    }
+
+    return channel;
+});
 
 const newerMessage = <T extends InboxMessage>(
     newest: T | null,
     message: T,
 ): T => {
-    if (!newest) {
+    if (!filled(newest)) {
         return message;
     }
 
@@ -236,11 +249,22 @@ const newestDirectMessage = computed(() =>
 const openLastMessage = (
     item: InboxDirectConversation,
 ): InboxDirectMessage | null | undefined => {
-    if (newestDirectMessage.value) {
+    if (filled(newestDirectMessage.value)) {
         return newestDirectMessage.value;
     }
 
     return item.last_message;
+};
+
+const answeredCount = (
+    item: InboxListedConversation,
+    open: InboxListedConversation,
+): number | undefined => {
+    if (filled(open.answered_count)) {
+        return open.answered_count;
+    }
+
+    return item.answered_count;
 };
 
 const withOpenConversationCounts = (
@@ -250,7 +274,7 @@ const withOpenConversationCounts = (
     const numbers = {
         open_count: open.open_count,
         inbound_count: open.inbound_count,
-        answered_count: open.answered_count ?? item.answered_count,
+        answered_count: answeredCount(item, open),
         last_message_at: open.last_message_at,
         last_inbound_at: open.last_inbound_at,
     };
@@ -265,8 +289,14 @@ const withOpenConversationCounts = (
 const conversationList = computed(() => {
     const open = props.conversation;
 
-    return (props.conversations?.data ?? []).map((item) => {
-        if (open && isSamePostCard(item, open)) {
+    const conversations = transform(
+        props.conversations,
+        ({ data }) => data,
+        [],
+    );
+
+    return conversations.map((item) => {
+        if (filled(open) && isSamePostCard(item, open)) {
             return withOpenConversationCounts(item, open);
         }
 
@@ -283,7 +313,10 @@ const postConversations = computed(() =>
 
 const openDirectMessageConversation = computed(
     (): InboxDirectConversation | null => {
-        if (props.conversation && isDirectConversation(props.conversation)) {
+        if (
+            filled(props.conversation) &&
+            isDirectConversation(props.conversation)
+        ) {
             return props.conversation;
         }
 
@@ -292,16 +325,18 @@ const openDirectMessageConversation = computed(
 );
 
 const postConversation = computed((): InboxPostConversation | null => {
-    if (props.conversation && isPostConversation(props.conversation)) {
+    if (filled(props.conversation) && isPostConversation(props.conversation)) {
         return props.conversation;
     }
 
     return null;
 });
 
-const messageList = computed(() => props.messages?.data ?? []);
-const conversationThreadList = computed(
-    () => props.conversationMessages?.data ?? [],
+const messageList = computed(() =>
+    transform(props.messages, ({ data }) => data, []),
+);
+const conversationThreadList = computed(() =>
+    transform(props.conversationMessages, ({ data }) => data, []),
 );
 
 const { newMessageIds, forgetNewComments } = useInboxRealtime({
@@ -322,21 +357,6 @@ watch(
         showsConversationOnMobile.value = false;
     },
 );
-
-const isMobile = (): boolean => window.matchMedia('(max-width: 767px)').matches;
-
-/** On a phone the posts list and the conversation take turns on screen: picking a post shows its conversation. */
-const revealConversationOnMobile = (): void => {
-    if (isMobile()) {
-        isPostsPanelOpen.value = false;
-    }
-};
-
-onMounted(() => {
-    if (props.isConversationOpened) {
-        revealConversationOnMobile();
-    }
-});
 
 const scopedChannelIds = computed((): string[] => {
     if (filled(props.filters.channel)) {
@@ -363,7 +383,7 @@ const selectedPlatform = computed((): PlatformValue | null => {
 watch(
     () => [props.view, props.filters.posts] as const,
     ([view, posts]) => {
-        if (view === 'post') {
+        if (view === InboxView.Post) {
             rememberPosts(posts);
         }
     },
@@ -372,12 +392,14 @@ watch(
 
 /** Comments open By post, unless the server shows the cards of a review channel instead. */
 const leavesForComments = (changed: InboxFiltersData): boolean => {
-    if (changed.tab !== 'comments') {
+    if (changed.tab !== InboxTab.Comments) {
         return false;
     }
 
-    return props.view !== 'post';
+    return props.view !== InboxView.Post;
 };
+
+const isApplyingFilters = ref(false);
 
 const applyFilters = (view: InboxView, filters: InboxFiltersData): void => {
     applyInboxFilters(view, filters, {
@@ -392,15 +414,13 @@ const applyFilters = (view: InboxView, filters: InboxFiltersData): void => {
 
 const changeFilters = (changed: InboxFiltersData): void => {
     if (leavesForComments(changed)) {
-        applyFilters('post', { ...changed, posts: rememberedPosts() });
+        applyFilters(InboxView.Post, { ...changed, posts: rememberedPosts() });
 
         return;
     }
 
     applyFilters(props.view, changed);
 };
-
-const isApplyingFilters = ref(false);
 
 const busyClass = computed((): string => {
     if (isApplyingFilters.value) {
@@ -427,7 +447,7 @@ const openConversationProp = (): 'directMessages' | 'conversationMessages' => {
 };
 
 const inboxItemUrl = (conversation: InboxListedConversation): string => {
-    if (conversation.id) {
+    if (filled(conversation.id)) {
         return conversationUrl(conversation.id, props.filters);
     }
 
@@ -464,6 +484,15 @@ const isDesktop = useMediaQuery('(min-width: 768px)');
 
 const isPostsPanelOpen = ref(false);
 
+/** On a phone the posts list and the conversation take turns on screen: picking a post shows its conversation. */
+const revealConversationOnMobile = (): void => {
+    if (isDesktop.value) {
+        return;
+    }
+
+    isPostsPanelOpen.value = false;
+};
+
 /** "Resolve this conversation" only targets a conversation the user can see. */
 const isConversationVisible = computed((): boolean => {
     if (isPostView.value) {
@@ -481,12 +510,16 @@ const isConversationVisible = computed((): boolean => {
     return showsConversationOnMobile.value;
 });
 
+const selectedConversationId = computed((): string | null =>
+    transform(props.conversation, ({ id }) => id),
+);
+
 const bulkResolveConversationId = computed((): string | null => {
     if (!isConversationVisible.value) {
         return null;
     }
 
-    return props.conversation?.id ?? null;
+    return selectedConversationId.value;
 });
 
 const togglePostsPanel = (): void => {
@@ -525,7 +558,7 @@ const selectAdjacentConversation = (direction: -1 | 1): void => {
     const target = selectedIndex.value + direction;
     const sibling = conversationList.value[target];
 
-    if (sibling) {
+    if (filled(sibling)) {
         selectConversation(sibling);
 
         return;
@@ -535,14 +568,14 @@ const selectAdjacentConversation = (direction: -1 | 1): void => {
         postList.value?.loadMore(() => {
             const loaded = conversationList.value[target];
 
-            if (loaded) {
+            if (filled(loaded)) {
                 selectConversation(loaded);
             }
         });
     }
 };
 
-const isAllPosts = computed(() => props.filters.posts === 'all');
+const isAllPosts = computed(() => props.filters.posts === InboxPostsFilter.All);
 
 const changePostsFilter = (posts: InboxPostsFilter): void => {
     changeFilters({ ...props.filters, posts });
@@ -603,7 +636,7 @@ const feedOpenCount = computed((): number => {
         ({ tab }) => tab === props.filters.tab,
     );
 
-    if (!visibleTab) {
+    if (!filled(visibleTab)) {
         return 0;
     }
 
@@ -612,20 +645,18 @@ const feedOpenCount = computed((): number => {
 
 const feedMode = computed((): InboxFeedMode => {
     if (isMentionsTab.value) {
-        return 'mentions';
+        return InboxFeedMode.Mentions;
     }
 
-    return 'reviews';
+    return InboxFeedMode.Reviews;
 });
 
 const answeredRecentlyCountOrZero = computed(
     () => props.answeredRecentlyCount ?? 0,
 );
 
-const selectedConversationId = computed(() => props.conversation?.id ?? null);
-
 const conversationKey = computed((): string => {
-    if (!props.conversation) {
+    if (!filled(props.conversation)) {
         return '';
     }
 
@@ -749,12 +780,12 @@ const selectNextConversation = (): void => {
                         v-if="!hasConversations"
                         :channels="inboxChannels"
                         :backfill-days="backfillDays"
-                        tab="messages"
+                        :tab="InboxTab.Messages"
                     />
                     <InboxEmptyState
                         v-else-if="hasNoDirectConversations"
                         :filtered="true"
-                        tab="messages"
+                        :tab="InboxTab.Messages"
                         :resettable="isFiltered"
                         @reset="resetFilters"
                     />
@@ -769,7 +800,6 @@ const selectNextConversation = (): void => {
                             @select="selectConversation"
                         />
                         <div
-                            ref="conversationColumn"
                             class="flex min-h-0 min-w-0 flex-1 flex-col"
                             :class="{
                                 'max-md:hidden': !showsConversationOnMobile,
@@ -811,7 +841,6 @@ const selectNextConversation = (): void => {
                         @collapse="togglePostsPanel"
                     />
                     <div
-                        ref="conversationColumn"
                         data-testid="inbox-conversation-column"
                         class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 md:block md:ps-5 md:pe-8"
                         :class="{ 'max-md:hidden': isPostsPanelOpen }"
@@ -845,7 +874,7 @@ const selectNextConversation = (): void => {
                             v-else-if="!hasConversations"
                             :channels="inboxChannels"
                             :backfill-days="backfillDays"
-                            tab="comments"
+                            :tab="InboxTab.Comments"
                         />
                         <InboxEmptyState
                             v-else

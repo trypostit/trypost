@@ -11,6 +11,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import type { CannedResponse } from '@/lib/app/cannedResponses';
+import { filled, transform } from '@/lib/helpers';
 import {
     store as cannedResponsesStore,
     update as cannedResponsesUpdate,
@@ -20,16 +21,20 @@ const props = defineProps<{ cannedResponse: CannedResponse | null }>();
 const open = defineModel<boolean>('open', { default: false });
 
 const mode = computed((): 'create' | 'edit' => {
-    if (props.cannedResponse) {
+    if (filled(props.cannedResponse)) {
         return 'edit';
     }
 
     return 'create';
 });
 
-const initialName = computed(() => props.cannedResponse?.name ?? '');
+const initialName = computed(() =>
+    transform(props.cannedResponse, ({ name }) => name, ''),
+);
 
-const initialContent = computed(() => props.cannedResponse?.content ?? '');
+const initialContent = computed(() =>
+    transform(props.cannedResponse, ({ content }) => content, ''),
+);
 
 const form = useForm({ name: '', content: '' });
 
@@ -57,7 +62,7 @@ const submit = (): void => {
         onSuccess: closeDialog,
     };
 
-    if (props.cannedResponse) {
+    if (filled(props.cannedResponse)) {
         form.put(cannedResponsesUpdate.url(props.cannedResponse.id), options);
 
         return;
@@ -71,7 +76,9 @@ const submit = (): void => {
     <Dialog v-model:open="open">
         <DialogContent data-testid="canned-response-dialog" class="sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle>{{ $t(`canned_responses.${mode}.title`) }}</DialogTitle>
+                <DialogTitle>{{
+                    $t(`canned_responses.${mode}.title`)
+                }}</DialogTitle>
                 <DialogDescription>
                     {{ $t(`canned_responses.${mode}.description`) }}
                 </DialogDescription>

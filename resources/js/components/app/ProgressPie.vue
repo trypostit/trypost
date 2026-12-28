@@ -7,7 +7,7 @@ const props = withDefaults(
         strokeClass?: string;
         testId?: string;
     }>(),
-    { strokeClass: 'stroke-success', testId: undefined },
+    { strokeClass: 'stroke-success' },
 );
 
 const hasShare = computed(() => props.percent > 0);

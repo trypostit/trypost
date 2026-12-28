@@ -12,7 +12,7 @@ const props = defineProps<{
     testIdPrefix: string;
     sectionTestId: string;
     switchTestId: string;
-    unfundedProp: string;
+    unfundedProp: 'xReadsUnfunded' | 'xInboxUnfunded';
     canToggle: boolean;
     enabled: boolean;
     isSaving: boolean;

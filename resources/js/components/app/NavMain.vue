@@ -11,6 +11,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useActiveUrl } from '@/composables/useActiveUrl';
+import { isNumber, isString } from '@/lib/helpers';
 import type { MainNavItem } from '@/types/app/navigation';
 
 defineProps<{
@@ -20,12 +21,28 @@ defineProps<{
 
 const { urlIsActive } = useActiveUrl();
 
+const isItemActive = (item: MainNavItem): boolean => {
+    const options = { exact: item.exact, exclude: item.excludeActive };
+
+    if (isString(item.activePattern)) {
+        return urlIsActive(item.activePattern, options);
+    }
+
+    return urlIsActive(item.href, options);
+};
+
+const hasCount = (item: MainNavItem): boolean => isNumber(item.count);
+
 const highlightsCount = (item: MainNavItem): boolean => {
     if (!item.countHighlighted) {
         return false;
     }
 
-    return (item.count ?? 0) > 0;
+    if (!isNumber(item.count)) {
+        return false;
+    }
+
+    return item.count > 0;
 };
 </script>
 
@@ -38,7 +55,7 @@ const highlightsCount = (item: MainNavItem): boolean => {
             <SidebarMenuItem v-for="item in items" :key="item.titleKey">
                 <SidebarMenuButton
                     as-child
-                    :is-active="urlIsActive(item.activePattern ?? item.href, { exact: item.exact, exclude: item.excludeActive })"
+                    :is-active="isItemActive(item)"
                     :tooltip="$t(item.titleKey)"
                 >
                     <Link :href="item.href" :data-testid="`nav-${item.href}`">
@@ -47,7 +64,7 @@ const highlightsCount = (item: MainNavItem): boolean => {
                     </Link>
                 </SidebarMenuButton>
                 <SidebarMenuBadge
-                    v-if="item.count !== undefined"
+                    v-if="hasCount(item)"
                     :class="{ 'min-w-5 bg-primary-subtle px-1.5 text-primary-text': highlightsCount(item) }"
                     :data-testid="item.countTestId"
                 >

@@ -24,7 +24,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useBelowBreakpoint } from '@/composables/useBreakpoint';
-import { blank, filled } from '@/lib/helpers';
+import { blank, filled, isString } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import type { MultiSelectOption } from '@/types/multi-select';
 
@@ -65,7 +65,13 @@ const [DefineOption, ReuseOption] = createReusableTemplate<{
     option: MultiSelectOption;
 }>();
 const belowSm = useBelowBreakpoint('sm');
-const asSheet = computed(() => props.sheetBelowSm && belowSm.value);
+const asSheet = computed((): boolean => {
+    if (!props.sheetBelowSm) {
+        return false;
+    }
+
+    return belowSm.value;
+});
 
 const emit = defineEmits<{ clear: []; close: [] }>();
 
@@ -80,9 +86,17 @@ watch(open, (isOpen) => {
     }
 });
 
+const searchTextOf = (option: MultiSelectOption): string => {
+    if (isString(option.searchText)) {
+        return option.searchText;
+    }
+
+    return option.label;
+};
+
 const visibleOptions = computed(() =>
     filterBySearch(props.options, search.value, (option) => [
-        option.searchText ?? option.label,
+        searchTextOf(option),
     ]),
 );
 
@@ -188,7 +202,7 @@ const isHintedOption = (option: MultiSelectOption): boolean => {
 const hintedOptions = computed(() => visibleOptions.value.filter(isHintedOption));
 
 const listedOptions = computed(() =>
-    visibleOptions.value.filter((option) => !hintedOptions.value.includes(option)),
+    visibleOptions.value.filter((option) => !isHintedOption(option)),
 );
 
 const optionRowClass = computed((): string => {
@@ -227,6 +241,25 @@ const close = (): void => {
     open.value = false;
 };
 
+const toggleAllLabel = computed((): string => {
+    if (selectedCount.value) {
+        return props.deselectAllLabel;
+    }
+
+    return props.selectAllLabel;
+});
+
+const triggerAriaLabel = computed((): string | undefined => {
+    if (props.iconOnlyOnMobile) {
+        return props.label;
+    }
+
+    return undefined;
+});
+
+const isSelected = (option: MultiSelectOption): boolean =>
+    selectedIds.value.includes(option.id);
+
 const toggleAll = (): void => {
     if (selectedCount.value) {
         selectedIds.value = [];
@@ -253,7 +286,7 @@ const toggleAll = (): void => {
         >
             <Checkbox
                 v-if="checkboxAtStart"
-                :model-value="selectedIds.includes(option.id)"
+                :model-value="isSelected(option)"
                 :aria-label="optionAriaLabel(option)"
                 :disabled="option.disabled"
                 :aria-describedby="reasonDescribedBy(option)"
@@ -275,7 +308,7 @@ const toggleAll = (): void => {
             </span>
             <Checkbox
                 v-if="checkboxAtEnd"
-                :model-value="selectedIds.includes(option.id)"
+                :model-value="isSelected(option)"
                 :aria-label="optionAriaLabel(option)"
                 :disabled="option.disabled"
                 :aria-describedby="reasonDescribedBy(option)"
@@ -314,7 +347,7 @@ const toggleAll = (): void => {
                 :data-testid="`${testId}-toggle-all`"
                 @click="toggleAll"
             >
-                {{ selectedCount ? deselectAllLabel : selectAllLabel }}
+                {{ toggleAllLabel }}
             </button>
         </div>
 
@@ -409,7 +442,7 @@ const toggleAll = (): void => {
                     variant="ghost"
                     role="combobox"
                     :aria-expanded="open"
-                    :aria-label="iconOnlyOnMobile ? label : undefined"
+                    :aria-label="triggerAriaLabel"
                     :class="[
                         'shrink-0 data-[state=open]:bg-accent',
                         { 'max-sm:border max-sm:border-border-strong': bordersTriggerOnMobile },
