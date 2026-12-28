@@ -13,8 +13,6 @@ use App\Models\SocialAccount;
 use App\Support\Analytics\MetaAnalyticsResponse;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Uri;
 
 abstract class AbstractMetaPublicationMetricsCollector extends AbstractPublicationMetricsCollector
 {
@@ -88,18 +86,10 @@ abstract class AbstractMetaPublicationMetricsCollector extends AbstractPublicati
         return $this->get($account, "{$graph}/{$publication->remote_id}", ['fields' => 'id']);
     }
 
-    /**
-     * Keeps a read the token was refused (its category, and whether the object
-     * was missing) and logs it under `$event`.
-     *
-     * @param  array<string, mixed>  $context
-     */
-    private function recordRefusal(AnalyticsCollectionException $exception, string $event, array $context): void
+    private function recordRefusal(AnalyticsCollectionException $exception): void
     {
         $this->refusals[] = $exception->category;
         $this->refusedMissingObject = $this->refusedMissingObject || $exception->missingObject;
-
-        Log::info($event, [...$context, 'category' => $exception->category->value, 'reason' => $exception->getMessage()]);
     }
 
     /**
@@ -132,7 +122,7 @@ abstract class AbstractMetaPublicationMetricsCollector extends AbstractPublicati
             return (array) $this->get($account, $url, $query)->json();
         } catch (AnalyticsCollectionException $exception) {
             $this->rethrowUnlessRefused($exception);
-            $this->recordRefusal($exception, "analytics.{$account->platform->value}_read_refused", ['path' => Uri::of($url)->path()]);
+            $this->recordRefusal($exception);
 
             return [];
         }
@@ -157,11 +147,7 @@ abstract class AbstractMetaPublicationMetricsCollector extends AbstractPublicati
                 ));
             }
 
-            $this->recordRefusal($exception, 'analytics.meta_metric_rejected', [
-                'platform' => $account->platform->value,
-                'path' => Uri::of($url)->path(),
-                'metric' => data_get($metrics, 0),
-            ]);
+            $this->recordRefusal($exception);
 
             return [];
         }

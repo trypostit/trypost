@@ -804,7 +804,7 @@ test('meta collectors send the token through the shared refreshing path', functi
         && str_contains($request->url(), 'access_token='));
 });
 
-test('facebook reports permission and logs the Graph code when every read is refused', function () {
+test('facebook reports permission without logging when every read is refused', function () {
     Log::spy();
     $account = SocialAccount::factory()->facebook()->createQuietly();
     Http::fake([
@@ -831,11 +831,7 @@ test('facebook reports permission and logs the Graph code when every read is ref
     expect(fn () => app(FacebookPublicationMetricsCollector::class)
         ->collect($publication, CarbonImmutable::parse('2026-09-23', 'UTC')))
         ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Permission));
-    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'analytics.meta_metric_rejected'
-        && data_get($context, 'metric') === 'post_clicks'
-        && str_contains((string) data_get($context, 'reason'), 'Graph code 100'));
-    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'analytics.facebook_read_refused'
-        && str_contains((string) data_get($context, 'reason'), 'Graph code 10)'));
+    Log::shouldNotHaveReceived('info');
 });
 
 function instagramInsightsPublication(PublicationContentType $contentType): AnalyticsPublication
@@ -942,9 +938,7 @@ test('a rejected optional Instagram metric does not drop the other optional metr
     ])
         ->and($metrics->has('reposts'))->toBeFalse();
     Http::assertSentCount(7);
-    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'analytics.meta_metric_rejected'
-        && data_get($context, 'metric') === 'reposts'
-        && data_get($context, 'category') === 'malformed');
+    Log::shouldNotHaveReceived('info');
 });
 
 test('an Instagram story collects profile metrics and its navigation breakdown', function () {
@@ -1951,13 +1945,15 @@ test('the threads collector makes no poll read for a post that is not a poll', f
     Http::assertSentCount(1);
 });
 
-test('the threads collector keeps the metrics when the poll read is refused', function () {
+test('the threads collector keeps the metrics without logging when the poll read is refused', function () {
+    Log::spy();
     fakeThreadsInsights(Http::response(['error' => ['message' => 'Missing permission', 'type' => 'OAuthException', 'code' => 10]], 403));
 
     $observation = app(ThreadsPublicationMetricsCollector::class)->collect(threadsPollPublication(), CarbonImmutable::today('UTC'));
 
     expect($observation->providerMetadata)->toBeNull()
         ->and(collect($observation->metrics)->mapWithKeys(fn ($metric) => [$metric->key->value => $metric->value])->all())->toMatchArray(['views' => 40]);
+    Log::shouldNotHaveReceived('info');
 });
 
 test('the threads collector stops reading a poll once its stored result is closed', function () {
@@ -2185,17 +2181,4 @@ test('the mastodon collector stores only the reply poll of a plain post whose fi
     expect($observation->providerMetadata)->not->toHaveKey('poll')
         ->and(collect($observation->providerMetadata['thread_polls'])->pluck('reply')->all())->toBe([0])
         ->and($observation->providerMetadata['thread_polls'][0]['options'])->toEqual([['label' => 'Tabs', 'votes' => 4], ['label' => 'Spaces', 'votes' => 1]]);
-});
-
-test('the threads collector logs a refused poll read with its category, reason and path', function () {
-    Log::spy();
-    fakeThreadsInsights(Http::response(['error' => ['message' => 'Missing permission', 'type' => 'OAuthException', 'code' => 10]], 403));
-    $path = Uri::of(config('trypost.platforms.threads.graph_api').'/thread-1')->path();
-
-    app(ThreadsPublicationMetricsCollector::class)->collect(threadsPollPublication(), CarbonImmutable::today('UTC'));
-
-    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'analytics.threads_read_refused'
-        && data_get($context, 'category') === 'permission'
-        && filled(data_get($context, 'reason'))
-        && data_get($context, 'path') === $path)->once();
 });
