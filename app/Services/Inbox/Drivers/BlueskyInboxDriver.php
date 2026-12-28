@@ -626,7 +626,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsDirec
             subject: $this->subject($account, $rootUri, (string) data_get($item, 'record.reply.root.cid'), $subjects),
             platformMessageId: (string) data_get($item, 'uri'),
             platformParentId: $parentUri === $rootUri ? null : $parentUri,
-            direction: MessageDirection::fromAuthor((string) data_get($item, 'author.did'), $account),
+            direction: MessageDirection::fromSentByChannel($account->isAuthor((string) data_get($item, 'author.did'))),
             authorPlatformId: data_get($item, 'author.did'),
             authorName: data_get($item, 'author.displayName') ?: $authorHandle,
             authorUsername: $authorHandle,

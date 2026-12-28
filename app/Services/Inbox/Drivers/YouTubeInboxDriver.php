@@ -311,7 +311,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsReplies
             subject: $subject,
             platformMessageId: $id,
             platformParentId: $parentId,
-            direction: MessageDirection::fromAuthor((string) $authorId, $account),
+            direction: MessageDirection::fromSentByChannel($account->isAuthor((string) $authorId)),
             authorPlatformId: $authorId,
             authorName: $displayName ?: null,
             authorUsername: Str::ltrim($displayName, '@') ?: null,
