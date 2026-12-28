@@ -11,6 +11,7 @@ use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
+use App\Enums\Analytics\FacebookMediaKey;
 use App\Enums\Analytics\PublicationAvailability;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Inbox\ConversationKind;
@@ -657,6 +658,47 @@ test('a comment on a Facebook video TryPost published under its video id lands u
         ->and(Post::query()->count())->toBe(1);
     Queue::assertNotPushed(ImportInboxPost::class);
 })->with(['waiting for its post' => [true], 'delivered' => [false]]);
+
+test('a comment on a Facebook video or photo TryPost published, before analytics listed its Page post, lands under that post without importing a copy', function (string $mediaId, array $attachment, ?string $statusType, bool $waiting) {
+    $graph = config('trypost.platforms.facebook.graph_api');
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $publishedAt = now()->subHours(2)->startOfSecond();
+    $post = Post::factory()->forAccount($page)->published()->create(['platform_post_id' => $mediaId, 'published_at' => $publishedAt]);
+    Http::fake([
+        "{$graph}/page-1_post-9*" => Http::response([
+            'id' => 'page-1_post-9',
+            'message' => 'Our launch',
+            'created_time' => $publishedAt->format('Y-m-d\TH:i:sO'),
+            'status_type' => $statusType,
+            'from' => ['id' => 'page-1'],
+            'attachments' => ['data' => [$attachment]],
+        ]),
+        "{$graph}/{$mediaId}*" => Http::response(['picture' => "https://cdn.example/{$mediaId}.jpg"]),
+    ]);
+
+    if ($waiting) {
+        createPendingComment($page, 'page-1_post-9', 'fc1');
+        (new ImportInboxPost($page->id, 'page-1_post-9'))->handle();
+    } else {
+        $publication = new DiscoveredPublication(
+            providerPostId: 'page-1_post-9',
+            publishedAt: $publishedAt,
+            contentType: PublicationContentType::Video,
+            providerMetadata: [FacebookMediaKey::Video->value => $mediaId],
+        );
+        UpsertInboxMessages::execute($page, [incomingCommentOnPost('fc1', 'page-1_post-9', $publication)]);
+    }
+
+    expect(Post::query()->count())->toBe(1)
+        ->and(AnalyticsPublication::query()->sole()->post_id)->toBe($post->id)
+        ->and(InboxMessage::query()->sole()->conversation->post_id)->toBe($post->id)
+        ->and(InboxPendingMessage::query()->count())->toBe(0);
+    Queue::assertNotPushed(ImportExternalPostMedia::class);
+})->with([
+    'a video waiting for its post' => ['video-9', ['media_type' => 'video', 'type' => 'video_inline', 'target' => ['id' => 'video-9']], null, true],
+    'a photo waiting for its post' => ['photo-9', ['media_type' => 'photo', 'type' => 'photo', 'target' => ['id' => 'photo-9']], 'added_photos', true],
+    'a video delivered with the publication the poll listed' => ['video-9', ['media_type' => 'video', 'type' => 'video_inline', 'target' => ['id' => 'video-9']], null, false],
+]);
 
 test('a waiting comment the import could not store under its post keeps waiting instead of being dropped', function () {
     Http::preventStrayRequests();
