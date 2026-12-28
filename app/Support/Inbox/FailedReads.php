@@ -35,7 +35,7 @@ final class FailedReads
 
     public function forget(string $id): void
     {
-        unset($this->counts[$id]);
+        Arr::forget($this->counts, $id);
     }
 
     /** @return array<string, int> */

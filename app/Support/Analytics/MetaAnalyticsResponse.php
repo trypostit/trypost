@@ -31,10 +31,10 @@ class MetaAnalyticsResponse
         $code = (int) data_get($response->json(), 'error.code', 0);
         $subcode = (int) data_get($response->json(), 'error.error_subcode', 0);
         $category = match (true) {
-            $response->tooManyRequests(), in_array($code, self::RATE_LIMIT_CODES, true) => CollectionError::RateLimited,
+            $response->tooManyRequests(), collect(self::RATE_LIMIT_CODES)->containsStrict($code) => CollectionError::RateLimited,
             $response->unauthorized(), $code === self::EXPIRED_TOKEN_CODE => CollectionError::Authentication,
-            $response->forbidden(), in_array($code, self::PERMISSION_CODES, true) => CollectionError::Permission,
-            $response->serverError(), in_array($code, self::TRANSIENT_CODES, true) => CollectionError::Transient,
+            $response->forbidden(), collect(self::PERMISSION_CODES)->containsStrict($code) => CollectionError::Permission,
+            $response->serverError(), collect(self::TRANSIENT_CODES)->containsStrict($code) => CollectionError::Transient,
             default => CollectionError::Malformed,
         };
 

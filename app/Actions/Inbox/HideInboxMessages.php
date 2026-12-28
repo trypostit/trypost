@@ -20,7 +20,7 @@ class HideInboxMessages
      */
     public static function execute(SocialAccount $account, array $platformMessageIds, bool $hidden): int
     {
-        if ($platformMessageIds === []) {
+        if (blank($platformMessageIds)) {
             return 0;
         }
 

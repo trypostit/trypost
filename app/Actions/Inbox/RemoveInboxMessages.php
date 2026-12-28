@@ -23,7 +23,7 @@ class RemoveInboxMessages
     /** @param list<string> $platformMessageIds */
     public static function execute(SocialAccount $account, array $platformMessageIds): int
     {
-        if ($platformMessageIds === []) {
+        if (blank($platformMessageIds)) {
             return 0;
         }
 

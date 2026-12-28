@@ -67,7 +67,7 @@ class FakeInboxWebhook extends Command
 
         $secret = self::secretFor($account);
 
-        if ($secret === '') {
+        if (blank($secret)) {
             $this->components->error('The app secret Meta signs this channel\'s deliveries with is not set.');
 
             return self::FAILURE;

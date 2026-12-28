@@ -98,7 +98,7 @@ abstract class AbstractMetaPublicationMetricsCollector extends AbstractPublicati
      */
     private function rethrowUnlessRefused(AnalyticsCollectionException $exception): void
     {
-        if (! in_array($exception->category, [CollectionError::Permission, CollectionError::Malformed], true)) {
+        if (! collect([CollectionError::Permission, CollectionError::Malformed])->containsStrict($exception->category)) {
             throw $exception;
         }
     }

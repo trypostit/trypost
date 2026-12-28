@@ -29,7 +29,7 @@ class NotifyInboxActivity
     {
         $platforms = Platform::inboxNetworkValues();
 
-        if ($platforms === []) {
+        if (blank($platforms)) {
             return 0;
         }
 

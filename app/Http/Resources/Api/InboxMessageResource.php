@@ -88,13 +88,25 @@ class InboxMessageResource extends JsonResource
         return ReviewRejectionReason::fromGoogle($this->policy_violation)->message();
     }
 
+    /** @return array{id: string, name: string}|null */
+    private function sentByMember(): ?array
+    {
+        if (! $this->relationLoaded('sentBy')) {
+            return null;
+        }
+
+        if (blank($this->sentBy)) {
+            return null;
+        }
+
+        return ['id' => $this->sentBy->id, 'name' => $this->sentBy->name];
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
-        $sentBy = $this->relationLoaded('sentBy') ? $this->sentBy : null;
-
         return [
             'id' => $this->id,
             'conversation_id' => $this->inbox_conversation_id,
@@ -117,7 +129,7 @@ class InboxMessageResource extends JsonResource
             'delivery_error_code' => $this->delivery_error?->value,
             'can_retry' => $this->canRetry(),
             'can_delete' => DeleteInboxReply::allows($this->resource, $this->channel($request)),
-            'sent_by' => $sentBy ? ['id' => $sentBy->id, 'name' => $sentBy->name] : null,
+            'sent_by' => $this->sentByMember(),
             'answered_at' => $this->answered_at?->toIso8601String(),
             'resolved_at' => $this->resolved_at?->toIso8601String(),
             'removed_at' => $this->removed_at?->toIso8601String(),

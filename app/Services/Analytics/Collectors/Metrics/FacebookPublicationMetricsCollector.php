@@ -133,7 +133,7 @@ class FacebookPublicationMetricsCollector extends AbstractMetaPublicationMetrics
             $this->count(MetricKey::TotalInteractions, $values, $isStory ? 'story_interaction' : 'post_video_social_actions'),
         ]));
 
-        if ($metrics === [] && in_array(CollectionError::Permission, $this->refusals, true)) {
+        if (blank($metrics) && collect($this->refusals)->containsStrict(CollectionError::Permission)) {
             throw new AnalyticsCollectionException(CollectionError::Permission, 'Facebook refused every publication metrics read.');
         }
 

@@ -156,9 +156,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         }
 
         if (Arr::exists(self::VISIBILITY_VERBS, $verb)) {
-            return data_get(self::VISIBILITY_VERBS, $verb)
-                ? new InboxWebhookEvents(hiddenIds: [$commentId])
-                : new InboxWebhookEvents(shownIds: [$commentId]);
+            return self::visibilityEvents((bool) data_get(self::VISIBILITY_VERBS, $verb), $commentId);
         }
 
         if (! collect(self::MESSAGE_VERBS)->containsStrict($verb)) {
@@ -177,6 +175,15 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             null,
             ConversationKind::Comment,
         )]);
+    }
+
+    private static function visibilityEvents(bool $hidden, string $commentId): InboxWebhookEvents
+    {
+        if ($hidden) {
+            return new InboxWebhookEvents(hiddenIds: [$commentId]);
+        }
+
+        return new InboxWebhookEvents(shownIds: [$commentId]);
     }
 
     /**
@@ -297,7 +304,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
      */
     private static function sameObject(string $first, string $second): bool
     {
-        return $first !== '' && self::objectId($first) === self::objectId($second);
+        return filled($first) && self::objectId($first) === self::objectId($second);
     }
 
     private static function objectId(string $id): string
@@ -392,7 +399,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
                 $newest = NetworkTime::later($newest, $taggedAt);
                 $postId = (string) data_get($post, 'id');
 
-                if ($postId !== '' && ! $this->isOwnPost($account, $postId)) {
+                if (filled($postId) && ! $this->isOwnPost($account, $postId)) {
                     $messages[] = $this->toPostMention($this->mentionSubject($postId, $post), $post);
                 }
             }
@@ -510,7 +517,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
      */
     private function webhookAuthorPicture(SocialAccount $account, string $commentId, string $authorId): ?string
     {
-        if ($authorId === '' || $authorId === (string) $account->platform_user_id) {
+        if (blank($authorId) || $authorId === (string) $account->platform_user_id) {
             return null;
         }
 

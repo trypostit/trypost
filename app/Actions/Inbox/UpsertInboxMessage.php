@@ -173,30 +173,30 @@ class UpsertInboxMessage
 
         foreach (['body', 'platform_url', 'author_platform_id', 'author_name', 'author_username', 'author_avatar_path'] as $key) {
             if (blank(data_get($values, $key)) && filled($message->getAttribute($key))) {
-                unset($values[$key]);
+                Arr::forget($values, $key);
             }
         }
 
         if (blank(data_get($values, 'platform_parent_id')) && filled($message->platform_parent_id)) {
-            unset($values['platform_parent_id'], $values['platform_parent_hash']);
+            Arr::forget($values, ['platform_parent_id', 'platform_parent_hash']);
         }
 
         if (filled($message->platform_created_at) && ! self::isReviewReply($incoming)) {
-            unset($values['platform_created_at']);
+            Arr::forget($values, 'platform_created_at');
         }
 
         if (filled($message->sent_by_user_id)) {
-            unset($values['direction']);
+            Arr::forget($values, 'direction');
         }
 
         if (blank($incoming->observedAt)) {
-            unset($values['observed_at']);
+            Arr::forget($values, 'observed_at');
         }
 
         if (self::isStale($message, $incoming)) {
             foreach (['body', 'media', ...self::META_COLUMNS, 'platform_url', 'author_platform_id', 'author_name', 'author_username', 'author_avatar_path', 'review_reply_state', 'observed_at'] as $key) {
                 if (filled($message->getAttribute($key))) {
-                    unset($values[$key]);
+                    Arr::forget($values, $key);
                 }
             }
 

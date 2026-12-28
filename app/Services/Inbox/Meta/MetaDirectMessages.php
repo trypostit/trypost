@@ -378,9 +378,9 @@ class MetaDirectMessages
             $profile = [];
         }
 
-        $profile = filled(data_get($profile, 'name')) || filled(data_get($profile, 'username'))
-            ? $profile
-            : $this->participant($account, $endpoint, $participantId);
+        if (! self::namesSomeone($profile)) {
+            $profile = $this->participant($account, $endpoint, $participantId);
+        }
 
         if (filled($profile)) {
             Cache::put($key, $profile, now()->addDay());
@@ -444,5 +444,15 @@ class MetaDirectMessages
         }
 
         return InstagramPublishException::fromApiResponse($response);
+    }
+
+    /** @param array<string, mixed> $profile */
+    private static function namesSomeone(array $profile): bool
+    {
+        if (filled(data_get($profile, 'name'))) {
+            return true;
+        }
+
+        return filled(data_get($profile, 'username'));
     }
 }

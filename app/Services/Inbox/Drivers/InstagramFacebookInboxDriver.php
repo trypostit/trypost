@@ -61,7 +61,7 @@ class InstagramFacebookInboxDriver extends InstagramInboxDriver
                 $taggedAt = CarbonImmutable::parse((string) data_get($media, 'timestamp'));
                 $newest = NetworkTime::later($newest, $taggedAt);
 
-                if ($mediaId !== '') {
+                if (filled($mediaId)) {
                     $messages[] = $this->mediaMention($account, $this->mentionSubject($mediaId, $media), $media, InstagramReplyTarget::tagged($mediaId));
                 }
             }
@@ -104,16 +104,14 @@ class InstagramFacebookInboxDriver extends InstagramInboxDriver
         $mediaId = (string) data_get($value, 'media_id');
         $commentId = (string) data_get($value, 'comment_id');
 
-        if ($mediaId === '') {
+        if (blank($mediaId)) {
             return new InboxWebhookEvents;
         }
 
         $url = "{$account->platform->graphApiUrl()}/{$account->instagramAccountId()}";
 
         try {
-            $body = $commentId !== ''
-                ? $this->graphGet($account, $url, ['fields' => "mentioned_comment.comment_id({$commentId}){id,text,timestamp,from{id,username},media{id,caption,media_url,thumbnail_url,permalink,username,timestamp}}"])
-                : $this->graphGet($account, $url, ['fields' => "mentioned_media.media_id({$mediaId}){id,caption,media_type,media_url,thumbnail_url,timestamp,username}"]);
+            $body = $this->graphGet($account, $url, ['fields' => self::mentionFields($mediaId, $commentId)]);
         } catch (InstagramPublishException) {
             return new InboxWebhookEvents;
         }
@@ -121,7 +119,7 @@ class InstagramFacebookInboxDriver extends InstagramInboxDriver
         $media = (array) data_get($body, self::mentionedMediaPath($commentId), []);
         $subject = $this->mentionSubject($mediaId, $media);
 
-        if ($commentId === '') {
+        if (blank($commentId)) {
             return new InboxWebhookEvents([$this->mediaMention($account, $subject, $media, InstagramReplyTarget::caption($mediaId))]);
         }
 
@@ -144,6 +142,15 @@ class InstagramFacebookInboxDriver extends InstagramInboxDriver
             platformCreatedAt: NetworkTime::parseOrNow(data_get($comment, 'timestamp')),
             replyTarget: InstagramReplyTarget::comment($mediaId, $commentId),
         )]);
+    }
+
+    private static function mentionFields(string $mediaId, string $commentId): string
+    {
+        if (filled($commentId)) {
+            return "mentioned_comment.comment_id({$commentId}){id,text,timestamp,from{id,username},media{id,caption,media_url,thumbnail_url,permalink,username,timestamp}}";
+        }
+
+        return "mentioned_media.media_id({$mediaId}){id,caption,media_type,media_url,thumbnail_url,timestamp,username}";
     }
 
     /**

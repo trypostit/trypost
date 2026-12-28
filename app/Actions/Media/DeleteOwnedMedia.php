@@ -27,7 +27,7 @@ class DeleteOwnedMedia
     /** @param list<string> $postIds */
     public static function forPosts(array $postIds): void
     {
-        if ($postIds === []) {
+        if (blank($postIds)) {
             return;
         }
 
@@ -37,7 +37,7 @@ class DeleteOwnedMedia
     /** @param list<string> $ideaIds */
     public static function forIdeas(array $ideaIds): void
     {
-        if ($ideaIds === []) {
+        if (blank($ideaIds)) {
             return;
         }
 
@@ -47,7 +47,7 @@ class DeleteOwnedMedia
     /** @param list<string> $itemIds */
     public static function forFeedItems(array $itemIds): void
     {
-        if ($itemIds === []) {
+        if (blank($itemIds)) {
             return;
         }
 
@@ -57,7 +57,7 @@ class DeleteOwnedMedia
     /** @param list<string> $messageIds */
     public static function forInboxMessages(array $messageIds): void
     {
-        if ($messageIds === []) {
+        if (blank($messageIds)) {
             return;
         }
 
@@ -67,7 +67,7 @@ class DeleteOwnedMedia
     /** @param list<string> $conversationIds */
     public static function forInboxConversations(array $conversationIds): void
     {
-        if ($conversationIds === []) {
+        if (blank($conversationIds)) {
             return;
         }
 
@@ -104,7 +104,7 @@ class DeleteOwnedMedia
      */
     public static function forRows(array $mediaIds, ?Closure $scope = null): int
     {
-        if ($mediaIds === []) {
+        if (blank($mediaIds)) {
             return 0;
         }
 

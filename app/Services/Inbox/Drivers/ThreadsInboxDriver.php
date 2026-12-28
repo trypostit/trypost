@@ -124,9 +124,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         }
 
         if ((string) data_get($value, 'root_post.owner_id') !== (string) $account->platform_user_id) {
-            return new InboxWebhookEvents(self::answersStoredMessage($account, $value)
-                ? [$this->mentionMessage($account, $value, IncomingSubject::named($rootId), (string) data_get($value, 'replied_to.id'))]
-                : []);
+            return $this->mentionReplyEvents($account, $value, $rootId);
         }
 
         return new InboxWebhookEvents([$this->commentToMessage(
@@ -135,6 +133,16 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             $rootId,
             filled($account->username) && data_get($value, 'username') === $account->username,
         )]);
+    }
+
+    /** @param array<string, mixed> $value */
+    private function mentionReplyEvents(SocialAccount $account, array $value, string $rootId): InboxWebhookEvents
+    {
+        if (! self::answersStoredMessage($account, $value)) {
+            return new InboxWebhookEvents;
+        }
+
+        return new InboxWebhookEvents([$this->mentionMessage($account, $value, IncomingSubject::named($rootId), (string) data_get($value, 'replied_to.id'))]);
     }
 
     /**

@@ -29,13 +29,13 @@ class StoreInboxMedia
 {
     public static function dispatchFor(InboxMessage $message): void
     {
-        if (InboxMediaSlots::pendingLinks($message) !== []) {
+        if (filled(InboxMediaSlots::pendingLinks($message))) {
             StoreInboxMediaJob::dispatch($message)->afterCommit();
         }
 
         $conversation = $message->loadMissing('conversation')->conversation;
 
-        if ($conversation && InboxMediaSlots::pendingLinks($conversation) !== []) {
+        if ($conversation && filled(InboxMediaSlots::pendingLinks($conversation))) {
             StoreInboxMediaJob::dispatch($conversation)->afterCommit();
         }
     }
@@ -103,7 +103,7 @@ class StoreInboxMedia
      */
     private static function write(HoldsInboxMedia $target, array $results): void
     {
-        if ($results === []) {
+        if (blank($results)) {
             return;
         }
 

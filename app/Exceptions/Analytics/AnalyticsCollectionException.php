@@ -86,7 +86,7 @@ class AnalyticsCollectionException extends Exception
         $reason = (string) data_get($response->json(), 'error.errors.0.reason', '');
         $category = match (true) {
             $response->tooManyRequests(),
-            in_array($reason, self::RATE_LIMIT_REASONS, true) => CollectionError::RateLimited,
+            collect(self::RATE_LIMIT_REASONS)->containsStrict($reason) => CollectionError::RateLimited,
             $response->unauthorized() => CollectionError::Authentication,
             $response->forbidden() => CollectionError::Permission,
             $response->serverError() => CollectionError::Transient,
@@ -97,7 +97,7 @@ class AnalyticsCollectionException extends Exception
             $category,
             "{$operation} failed with HTTP {$response->status()}",
             RetryAfter::from($response),
-            in_array($response->status(), self::GONE_STATUSES, true),
+            collect(self::GONE_STATUSES)->containsStrict($response->status()),
             $missingObject,
         );
     }

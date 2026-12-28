@@ -147,7 +147,7 @@ class YouTubePublicationMetricsCollector extends AbstractPublicationMetricsColle
                 ],
             );
         } catch (AnalyticsCollectionException $exception) {
-            if (! in_array($exception->category, [CollectionError::Permission, CollectionError::Malformed], true)) {
+            if (! collect([CollectionError::Permission, CollectionError::Malformed])->containsStrict($exception->category)) {
                 throw $exception;
             }
 

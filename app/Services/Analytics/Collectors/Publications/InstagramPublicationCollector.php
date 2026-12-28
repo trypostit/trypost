@@ -79,9 +79,15 @@ class InstagramPublicationCollector extends AbstractMetaPublicationCollector imp
         )->json();
         $publishedAt = $this->publishedAt(data_get($row, 'timestamp'));
 
-        return $publishedAt && filled(data_get($row, 'id'))
-            ? $this->publication($row, $publishedAt, $this->contentType($row, $account->platform))
-            : null;
+        if (blank($publishedAt)) {
+            return null;
+        }
+
+        if (blank(data_get($row, 'id'))) {
+            return null;
+        }
+
+        return $this->publication($row, $publishedAt, $this->contentType($row, $account->platform));
     }
 
     /**
@@ -100,7 +106,7 @@ class InstagramPublicationCollector extends AbstractMetaPublicationCollector imp
                 ['fields' => $this->fields($account), 'limit' => self::STORIES_LIMIT],
             );
         } catch (AnalyticsCollectionException $exception) {
-            if (! in_array($exception->category, [CollectionError::Permission, CollectionError::Malformed], true)) {
+            if (! collect([CollectionError::Permission, CollectionError::Malformed])->containsStrict($exception->category)) {
                 throw $exception;
             }
 

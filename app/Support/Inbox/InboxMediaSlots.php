@@ -134,7 +134,7 @@ final class InboxMediaSlots
         foreach (['author_avatar', 'participant_avatar'] as $avatar) {
             if (Arr::exists($values, "{$avatar}_url")) {
                 $values["{$avatar}_path"] = $toPath("{$avatar}_path", data_get($values, "{$avatar}_url"));
-                unset($values["{$avatar}_url"]);
+                Arr::forget($values, "{$avatar}_url");
             }
         }
 
@@ -161,7 +161,7 @@ final class InboxMediaSlots
             ], fn (mixed $value): bool => filled($value));
         }
 
-        if ($pending !== []) {
+        if (filled($pending)) {
             $values[self::STORAGE] = [...(array) data_get($values, self::STORAGE, []), self::PENDING_KEY => $pending];
         }
 
@@ -218,7 +218,7 @@ final class InboxMediaSlots
     {
         return collect(self::pendingLinks($message))
             ->keys()
-            ->contains(fn (string $slot): bool => str_starts_with($slot, 'media.') || str_starts_with($slot, 'content.'));
+            ->contains(fn (string $slot): bool => Str::startsWith($slot, ['media.', 'content.']));
     }
 
     /**
@@ -226,11 +226,11 @@ final class InboxMediaSlots
      */
     public static function allowedTypes(HoldsInboxMedia $model, string $slot): array
     {
-        if (str_starts_with($slot, 'content.')) {
+        if (Str::startsWith($slot, 'content.')) {
             return MediaType::cases();
         }
 
-        if (str_ends_with($slot, 'avatar_path') || str_ends_with($slot, '.thumbnail_path')) {
+        if (Str::endsWith($slot, ['avatar_path', '.thumbnail_path'])) {
             return [MediaType::Image];
         }
 
@@ -292,14 +292,15 @@ final class InboxMediaSlots
     public static function keepStored(HoldsInboxMedia $model, array $values): array
     {
         $stored = self::source($model);
-        $incomingKeys = array_keys(array_intersect_key($values, $stored));
-        $final = [...$stored, ...array_intersect_key($values, $stored)];
+        $incoming = collect($values)->intersectByKeys($stored);
+        $incomingKeys = $incoming->keys()->all();
+        $final = [...$stored, ...$incoming->all()];
         $markers = (array) data_get($stored, self::STORAGE.'.'.self::MARKERS_KEY, []);
         $pending = [...(array) data_get($stored, self::STORAGE.'.'.self::PENDING_KEY, []), ...(array) data_get($values, self::STORAGE.'.'.self::PENDING_KEY, [])];
         $kept = [];
 
         foreach ($markers as $key => $marker) {
-            $slot = str_replace(':', '.', (string) $key);
+            $slot = Str::replace(':', '.', (string) $key);
             $storedValue = data_get($stored, $slot);
 
             if (! self::sameItem($stored, $final, $slot)) {
@@ -315,7 +316,7 @@ final class InboxMediaSlots
             }
 
             $kept[$key] = $marker;
-            unset($pending[$key]);
+            Arr::forget($pending, $key);
         }
 
         $slots = collect($model->inboxMediaSlots($final))->map(fn (string $slot): string => self::markerKey($slot))->all();
@@ -364,9 +365,17 @@ final class InboxMediaSlots
 
     private static function ownPath(string $url): ?string
     {
-        $storageUrl = rtrim(Storage::url(''), '/');
+        $storageUrl = Str::rtrim(Storage::url(''), '/');
 
-        return filled($storageUrl) && str_starts_with($url, "{$storageUrl}/") ? Str::after($url, "{$storageUrl}/") : null;
+        if (blank($storageUrl)) {
+            return null;
+        }
+
+        if (! Str::startsWith($url, "{$storageUrl}/")) {
+            return null;
+        }
+
+        return Str::after($url, "{$storageUrl}/");
     }
 
     /**
@@ -389,7 +398,11 @@ final class InboxMediaSlots
     {
         $parent = self::parentSlot($slot);
 
-        return $parent === '' || data_get($stored, "{$parent}.type") === data_get($final, "{$parent}.type");
+        if (blank($parent)) {
+            return true;
+        }
+
+        return data_get($stored, "{$parent}.type") === data_get($final, "{$parent}.type");
     }
 
     private static function parentSlot(string $slot): string
@@ -399,6 +412,6 @@ final class InboxMediaSlots
 
     private static function markerKey(string $slot): string
     {
-        return str_replace('.', ':', $slot);
+        return Str::replace('.', ':', $slot);
     }
 }

@@ -74,7 +74,7 @@ class InstagramLoginInboxDriver extends InstagramInboxDriver
         $ownerId = (string) data_get($media, 'owner.id');
         $accountId = $account->instagramAccountId();
 
-        return $ownerId !== '' && (blank($accountId) || $ownerId === $accountId);
+        return filled($ownerId) && (blank($accountId) || $ownerId === $accountId);
     }
 
     /**

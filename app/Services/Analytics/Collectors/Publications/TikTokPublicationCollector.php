@@ -43,7 +43,7 @@ class TikTokPublicationCollector extends AbstractPublicationHistoryCollector
         $error = ApiError::fromResponse($response);
 
         if (filled($error)) {
-            if ($cursor !== null && $error === ApiError::InvalidParams && InvalidPublicationCursor::matches($response)) {
+            if (filled($cursor) && $error === ApiError::InvalidParams && InvalidPublicationCursor::matches($response)) {
                 throw new AnalyticsCollectionException(CollectionError::InvalidCursor, 'TikTok publication history cursor expired');
             }
 

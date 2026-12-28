@@ -364,8 +364,24 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
     {
         $accountId = $account->instagramAccountId();
 
-        return filled($accountId)
-            ? (string) data_get($comment, 'from.id') === $accountId
-            : filled($account->username) && (data_get($comment, 'from.username') ?? data_get($comment, 'username')) === $account->username;
+        if (filled($accountId)) {
+            return (string) data_get($comment, 'from.id') === $accountId;
+        }
+
+        if (blank($account->username)) {
+            return false;
+        }
+
+        return self::authorUsername($comment) === $account->username;
+    }
+
+    /** @param array<string, mixed> $comment */
+    private static function authorUsername(array $comment): string
+    {
+        if (filled(data_get($comment, 'from.username'))) {
+            return (string) data_get($comment, 'from.username');
+        }
+
+        return (string) data_get($comment, 'username');
     }
 }

@@ -165,7 +165,7 @@ class ListInboxPosts
      */
     private static function loadConversations(array $ids): Collection
     {
-        if ($ids === []) {
+        if (blank($ids)) {
             return collect();
         }
 

@@ -42,6 +42,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -330,7 +331,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsDire
                 $fromFeed = $fetched->has($id);
                 $status = $fetched->get($id) ?? $this->status($account, $id, $budget);
 
-                if ($status === null) {
+                if (blank($status)) {
                     continue;
                 }
 
@@ -786,9 +787,9 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsDire
      */
     public function directMessageText(InboxConversation $conversation, string $text): string
     {
-        $handle = ltrim((string) $conversation->participant_username, '@');
+        $handle = Str::ltrim((string) $conversation->participant_username, '@');
 
-        if ($handle === '') {
+        if (blank($handle)) {
             return $text;
         }
 

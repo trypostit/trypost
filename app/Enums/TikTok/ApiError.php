@@ -37,7 +37,7 @@ enum ApiError: string
             return null;
         }
 
-        if (in_array($code, self::NO_ERROR_CODES, true)) {
+        if (collect(self::NO_ERROR_CODES)->containsStrict($code)) {
             return null;
         }
 
