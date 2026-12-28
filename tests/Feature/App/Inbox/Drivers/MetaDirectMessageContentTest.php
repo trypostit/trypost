@@ -125,6 +125,25 @@ test('the poll keeps the reactions an Instagram message received, leaving out on
     expect(data_get($messages[0]->meta, 'reactions'))->toEqual([['emoji' => '❤', 'user_id' => '17841400000000001']]);
 });
 
+test('a poll that reads no reactions clears the one an earlier poll stored', function () {
+    $node = ['id' => 'mid-1', 'created_time' => inboxTime('11:00')->format('Y-m-d\\TH:i:sO'), 'from' => ['id' => 'igsid-9', 'username' => 'ana.fan'], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => 'Hi'];
+    Http::fake([
+        "{$this->igGraph}/me/conversations*" => Http::response(['data' => [['id' => 'conv-1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\\TH:i:sO')]]]),
+        "{$this->igGraph}/conv-1*" => Http::response(['messages' => ['data' => [['id' => 'mid-1', 'created_time' => inboxTime('11:00')->format('Y-m-d\\TH:i:sO')]]]]),
+        "{$this->igGraph}/mid-1*" => Http::sequence()
+            ->push([...$node, 'reactions' => ['data' => [['users' => [['id' => 'igsid-9']], 'emoji' => '❤']]]])
+            ->push($node),
+        "{$this->igGraph}/igsid-9*" => Http::response(['username' => 'ana.fan']),
+    ]);
+    UpsertInboxMessage::execute($this->instagram, $this->service->poll($this->instagram, null, inboxDay(-30))->messages[0]);
+    $polled = $this->service->poll($this->instagram, null, inboxDay(-30))->messages;
+
+    UpsertInboxMessage::execute($this->instagram, $polled[0]);
+
+    expect(data_get($polled[0]->meta, 'reactions'))->toBe([])
+        ->and(InboxMessage::query()->sole()->reactions)->toBeNull();
+});
+
 test('the poll skips a message that carries nothing to show', function (array $detail) {
     expect(($this->pollWith)($detail))->toBe([]);
 })->with([

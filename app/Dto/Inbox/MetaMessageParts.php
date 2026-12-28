@@ -9,19 +9,20 @@ use Illuminate\Support\Arr;
 /**
  * What a Meta direct message carries besides its text: media shown in the
  * bubble, other content (`content`) and the reactions it received
- * (`reactions`).
+ * (`reactions`: null when the read did not ask for them, an empty list when
+ * nobody reacts).
  */
 final readonly class MetaMessageParts
 {
     /**
      * @param  list<IncomingMedia>  $media
      * @param  array<string, string>|null  $content
-     * @param  list<array{emoji: string, user_id: string}>  $reactions
+     * @param  list<array{emoji: string, user_id: string}>|null  $reactions
      */
     public function __construct(
         public array $media = [],
         public ?array $content = null,
-        public array $reactions = [],
+        public ?array $reactions = null,
     ) {}
 
     public function isEmpty(?string $text): bool
@@ -32,6 +33,6 @@ final readonly class MetaMessageParts
     /** @return array<string, mixed> */
     public function meta(): array
     {
-        return Arr::where(['content' => $this->content, 'reactions' => $this->reactions], fn (mixed $value): bool => filled($value));
+        return Arr::whereNotNull(['content' => $this->content, 'reactions' => $this->reactions]);
     }
 }

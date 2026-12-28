@@ -181,7 +181,7 @@ class MetaDirectMessages
             $detail = $this->readUnlessMissing($account, $endpoint, "{$endpoint->graphApi}/{$messageId}", ['fields' => MetaMessageContent::nodeFields($endpoint)]);
             $read[] = $messageId;
             $hasRead = true;
-            $parts = MetaMessageContent::fromNode($detail);
+            $parts = MetaMessageContent::fromNode($detail, $endpoint);
 
             if (blank($detail) || $parts->isEmpty(data_get($detail, 'message'))) {
                 continue;

@@ -224,7 +224,7 @@ class UpsertInboxMessage
         if ($incoming->kind === ConversationKind::DirectMessage) {
             $values['media'] = self::directMessageMedia((array) $message->media, (array) data_get($values, 'media', []));
             $values['content'] = self::directMessageContent((array) $message->content, (array) data_get($values, 'content', []));
-            $values['reactions'] = self::directMessageReactions($message, $incoming, data_get($values, 'reactions'));
+            $values['reactions'] = self::directMessageReactions($message, $incoming, data_get($incoming->meta, 'reactions'));
         }
 
         return self::withoutEquivalentJson($message, InboxMediaSlots::keepStored($message, $values), self::JSON_COLUMNS);
@@ -283,11 +283,12 @@ class UpsertInboxMessage
     private static function metaColumns(IncomingMessage $incoming): array
     {
         $meta = $incoming->meta;
+        $reactions = data_get($meta, 'reactions');
 
         return [
             'reply_target' => $incoming->replyTarget,
             'content' => data_get($meta, 'content'),
-            'reactions' => data_get($meta, 'reactions'),
+            'reactions' => filled($reactions) ? $reactions : null,
             'policy_violation' => data_get($meta, 'policy_violation'),
             'platform_reply_count' => data_get($meta, 'platform_reply_count'),
             'platform_updated_at' => data_get($meta, 'platform_updated_at'),
@@ -317,21 +318,23 @@ class UpsertInboxMessage
     }
 
     /**
-     * A read without an observed time (a poll) may predate a reaction event
-     * applied since, so it only decides the reactions of people no event
-     * timed (`reaction_times`, ReactToInboxMessages).
+     * A read that did not ask for reactions (null) keeps the stored ones,
+     * while an empty list means nobody reacts. A read without an observed
+     * time (a poll) may predate a reaction event applied since, so it only
+     * decides the reactions of people no event timed (`reaction_times`,
+     * ReactToInboxMessages).
      *
      * @param  list<array{emoji: string, user_id: string}>|null  $incomingReactions
      * @return list<array{emoji: string, user_id: string}>|null
      */
     private static function directMessageReactions(InboxMessage $message, IncomingMessage $incoming, ?array $incomingReactions): ?array
     {
-        if (blank($incomingReactions)) {
+        if ($incomingReactions === null) {
             return $message->reactions;
         }
 
         if (filled($incoming->observedAt) || blank($message->reaction_times)) {
-            return $incomingReactions;
+            return filled($incomingReactions) ? $incomingReactions : null;
         }
 
         $timedUsers = collect($message->reaction_times)->keys()->map(strval(...));

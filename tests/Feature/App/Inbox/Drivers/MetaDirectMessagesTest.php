@@ -202,7 +202,8 @@ test('a Messenger poll reads its messages without the reactions Meta keeps for I
     $result = $this->service->poll($this->facebook, null, inboxDay(-30));
 
     expect($result->messages)->toHaveCount(1)
-        ->and($result->messages[0]->body)->toBe('Do you have a free plan?');
+        ->and($result->messages[0]->body)->toBe('Do you have a free plan?')
+        ->and($result->messages[0]->meta)->not->toHaveKey('reactions');
 });
 
 test('a profile Meta did not share is asked again next time', function () {

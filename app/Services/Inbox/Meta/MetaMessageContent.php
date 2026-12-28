@@ -48,7 +48,7 @@ class MetaMessageContent
      *
      * @param  array<string, mixed>  $detail
      */
-    public static function fromNode(array $detail): MetaMessageParts
+    public static function fromNode(array $detail, MetaMessagingEndpoint $endpoint): MetaMessageParts
     {
         $attachments = collect((array) data_get($detail, 'attachments.data', []));
         $media = $attachments->map(fn (mixed $attachment): ?IncomingMedia => self::nodeMedia($attachment))->filter()->values();
@@ -67,7 +67,7 @@ class MetaMessageContent
             default => null,
         };
 
-        return new MetaMessageParts($media->all(), $content, self::nodeReactions($detail));
+        return new MetaMessageParts($media->all(), $content, self::nodeReactions($detail, $endpoint));
     }
 
     /**
@@ -163,10 +163,14 @@ class MetaMessageContent
 
     /**
      * @param  array<string, mixed>  $detail
-     * @return list<array{emoji: string, user_id: string}>
+     * @return list<array{emoji: string, user_id: string}>|null
      */
-    private static function nodeReactions(array $detail): array
+    private static function nodeReactions(array $detail, MetaMessagingEndpoint $endpoint): ?array
     {
+        if (! $endpoint->platform->readsReactions()) {
+            return null;
+        }
+
         return collect((array) data_get($detail, 'reactions.data', []))
             ->flatMap(fn (mixed $reaction): array => collect((array) data_get($reaction, 'users', []))
                 ->map(fn (mixed $user): array => ['emoji' => (string) data_get($reaction, 'emoji'), 'user_id' => (string) data_get($user, 'id')])

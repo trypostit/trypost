@@ -283,3 +283,22 @@ test('a direct message poll read before a reaction event never undoes it, and st
 
     expect($message->fresh()->reactions)->toEqual([['emoji' => '😂', 'user_id' => 'igsid-1']]);
 });
+
+test('a direct message poll that reads no reactions clears those no event timed and keeps the one an event timed', function () {
+    $polledWith = fn (array $reactions): IncomingMessage => new IncomingMessage(...[...get_object_vars(incomingDirectMessage('mid-1')), 'meta' => ['reactions' => $reactions]]);
+    UpsertInboxMessage::execute($this->account, $polledWith([['emoji' => '👍', 'user_id' => 'ig-me']]));
+    ReactToInboxMessages::execute($this->account, [new InboxReaction('mid-1', 'igsid-1', '😂', now()->toImmutable())]);
+
+    $message = UpsertInboxMessage::execute($this->account, $polledWith([]));
+
+    expect($message->fresh()->reactions)->toEqual([['emoji' => '😂', 'user_id' => 'igsid-1']]);
+});
+
+test('a direct message read that did not ask for reactions keeps the stored ones', function () {
+    $polledWith = fn (array $meta): IncomingMessage => new IncomingMessage(...[...get_object_vars(incomingDirectMessage('mid-1')), 'meta' => $meta]);
+    UpsertInboxMessage::execute($this->account, $polledWith(['reactions' => [['emoji' => '👍', 'user_id' => 'ig-me']]]));
+
+    $message = UpsertInboxMessage::execute($this->account, $polledWith([]));
+
+    expect($message->fresh()->reactions)->toEqual([['emoji' => '👍', 'user_id' => 'ig-me']]);
+});
