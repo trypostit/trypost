@@ -323,8 +323,8 @@ test('by post keeps the posts filter while no post has comments, so all posts ca
     $page = visit(route('app.inbox.index'))->resize(1280, 900);
 
     waitForState($page, '@inbox-posts-empty', inViewport());
-    $page->assertSeeIn('@inbox-posts-empty', __('inbox.posts.empty_title'))
-        ->assertVisible('@inbox-conversation-column @inbox-listening');
+    waitForState($page, '@inbox-conversation-column @inbox-listening', inViewport());
+    $page->assertSeeIn('@inbox-posts-empty', __('inbox.posts.empty_title'));
     pickInboxPostsFilter($page, 'all');
 
     waitForCondition($page, "new URLSearchParams(location.search).get('posts') === 'all'");
