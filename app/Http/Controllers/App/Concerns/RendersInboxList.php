@@ -19,12 +19,12 @@ trait RendersInboxList
 
     private function renderInboxList(IndexInboxRequest $request, InboxFilters $filters): Response|RedirectResponse
     {
+        $workspace = $request->user()->currentWorkspace;
+        $this->authorize('createPost', $workspace);
+
         if ($filters->tab === InboxTab::Messages) {
             return $this->inboxRedirect(InboxView::Messages, $request->query(), $filters);
         }
-
-        $workspace = $request->user()->currentWorkspace;
-        $this->authorize('createPost', $workspace);
 
         return Inertia::render('app/inbox/Index', BuildInboxPageProps::forList(
             $request->user(),

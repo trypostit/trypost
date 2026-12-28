@@ -16,6 +16,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -148,4 +149,13 @@ test('live_conversation reads the List view cards of the conversation only', fun
             ->reloadOnly('liveMessages', fn (AssertableInertia $reload) => $reload
                 ->has('liveMessages', 1)
                 ->where('liveMessages.0.id', $comment->id)));
+});
+
+test('the list view on the messages tab refuses a user outside the workspace like the by post view', function () {
+    Queue::fake();
+    $outsider = SocialAccount::factory()->create()->workspace->owner;
+    $outsider->update(['current_workspace_id' => $this->conversation->workspace_id]);
+
+    $this->actingAs($outsider->fresh())->get(route('app.inbox.index', ['tab' => 'messages']))->assertForbidden();
+    $this->actingAs($outsider->fresh())->get(route('app.inbox.list.index', ['tab' => 'messages']))->assertForbidden();
 });
