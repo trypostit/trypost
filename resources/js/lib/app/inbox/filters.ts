@@ -133,18 +133,20 @@ const listViewUrl = (
     return inboxListIndex.url({ query });
 };
 
-export const inboxViewUrl = (
+const viewUrl = (
     view: InboxView,
     filters: InboxFilters,
+    query: Record<string, string | string[]> = {},
 ): string => {
-    const query = inboxQuery(filtersForView(view, filters));
-
     if (showsPostView(view, filters)) {
         return postViewUrl(filters, query);
     }
 
     return listViewUrl(filters, query);
 };
+
+export const inboxViewUrl = (view: InboxView, filters: InboxFilters): string =>
+    viewUrl(view, filters, inboxQuery(filtersForView(view, filters)));
 
 export const conversationUrl = (
     conversationId: string,
@@ -205,13 +207,7 @@ const appliedFilters = (
 export const filterVisitUrl = (
     view: InboxView,
     filters: InboxFilters,
-): string => {
-    if (showsPostView(view, filters)) {
-        return postViewUrl(filters);
-    }
-
-    return listViewUrl(filters);
-};
+): string => viewUrl(view, filters);
 
 export const filterVisitQuery = (
     view: InboxView,

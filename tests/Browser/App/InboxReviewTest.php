@@ -189,7 +189,7 @@ test('a workspace with a comment channel keeps the view toggle and comment wordi
     $page = visit(route('app.inbox.list.index'));
 
     waitFor($page, '@inbox-view-list');
-    $page->assertVisible('@inbox-view-post')->assertVisible('@inbox-view-list')->assertNoJavaScriptErrors();
+    $page->assertVisible('@inbox-view-post')->assertNoJavaScriptErrors();
 });
 
 test('a reviews-only channel with nothing yet speaks of reviews', function () {

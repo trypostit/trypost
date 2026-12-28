@@ -82,7 +82,6 @@ test('resolve and undo update the open count', function () {
 test('switching to the list view shows the comment feed', function () {
     $page = visit(route('app.inbox.index'));
 
-    waitFor($page, '@inbox-view-list');
     waitForState($page, '@inbox-view-list', inViewport());
     $page->click('@inbox-view-list');
     waitForPath($page, route('app.inbox.list.index', absolute: false));
@@ -176,7 +175,7 @@ test('resolving a comment in the unanswered list removes its card', function () 
     waitForState($page, '@inbox-resolve', inViewport());
     $page->click('@inbox-resolve');
     waitForGone($page, '@inbox-comment-card');
-    $page->assertMissing('@inbox-comment-card')->assertNoJavaScriptErrors();
+    $page->assertNoJavaScriptErrors();
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull();
 });

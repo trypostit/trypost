@@ -8,12 +8,12 @@ import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { inboxViewUrl } from '@/lib/app/inbox/filters';
 import { type InboxFilters, InboxView } from '@/types/app/inbox';
 
-const showsLabels = useMediaQuery('(min-width: 640px)');
-
 const props = defineProps<{
     view: InboxView;
     filters: InboxFilters;
 }>();
+
+const showsLabels = useMediaQuery('(min-width: 640px)');
 
 const views = computed(() => [
     {

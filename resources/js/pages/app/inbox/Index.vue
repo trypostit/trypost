@@ -74,7 +74,11 @@ const isMessagesView = computed(() => props.view === InboxView.Messages);
 
 /** By post and List only exist for comments. */
 const showsViewToggle = computed((): boolean => {
-    if (isMentionsTab.value || isMessagesView.value) {
+    if (isMentionsTab.value) {
+        return false;
+    }
+
+    if (isMessagesView.value) {
         return false;
     }
 
@@ -90,17 +94,6 @@ const showsMentionsAvailability = computed((): boolean => {
 });
 
 const isFiltered = computed(() => isInboxFiltered(props.filters));
-
-/** The channels the filters keep: the picked ones, or every channel when none is picked. */
-const channelsInScope = (channelIds: string[]): InboxChannel[] => {
-    if (blank(channelIds)) {
-        return props.inboxChannels;
-    }
-
-    return props.inboxChannels.filter((channel) =>
-        channelIds.includes(channel.id),
-    );
-};
 
 const canSync = (channel: InboxChannel): boolean => {
     if (!channel.has_inbox_comment_access) {
@@ -381,6 +374,16 @@ watch(
         showsConversationOnMobile.value = false;
     },
 );
+
+const channelsInScope = (channelIds: string[]): InboxChannel[] => {
+    if (blank(channelIds)) {
+        return props.inboxChannels;
+    }
+
+    return props.inboxChannels.filter((channel) =>
+        channelIds.includes(channel.id),
+    );
+};
 
 const hasOnlyReviews = (channel: InboxChannel): boolean => {
     if (!channel.kinds.includes(InboxConversationKind.Review)) {
