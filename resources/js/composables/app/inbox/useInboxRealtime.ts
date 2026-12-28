@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/vue3';
+import { useTimeoutFn } from '@vueuse/core';
 import { onBeforeUnmount, ref } from 'vue';
 
 import { useWorkspaceEcho } from '@/composables/app/echo/useWorkspaceEcho';
@@ -68,6 +69,9 @@ const isOnScreen = (
 };
 
 const RELOAD_DELAY_MS = 1000;
+
+/** A steady stream of news still reloads this often, instead of waiting for a pause that never comes. */
+const RELOAD_MAX_WAIT_MS = 4000;
 
 const inboundIds = (threads: InboxMessage[]): Set<string> =>
     new Set(
@@ -189,7 +193,10 @@ export const useInboxRealtime = (options: {
         reloadConversationRow(conversationId, postId);
     };
 
-    const flush = debounce(() => {
+    const flush = (): void => {
+        flushAfterPause.cancel();
+        flushOverdue.stop();
+
         const view = options.view();
         const full = needsFullReload;
         const selected = needsOpenConversationReload;
@@ -215,7 +222,20 @@ export const useInboxRealtime = (options: {
         rows.forEach(([conversationId, postId]) =>
             reloadRow(view, conversationId, postId),
         );
-    }, RELOAD_DELAY_MS);
+    };
+
+    const flushAfterPause = debounce(flush, RELOAD_DELAY_MS);
+    const flushOverdue = useTimeoutFn(flush, RELOAD_MAX_WAIT_MS, {
+        immediate: false,
+    });
+
+    const scheduleFlush = (): void => {
+        flushAfterPause();
+
+        if (!flushOverdue.isPending.value) {
+            flushOverdue.start();
+        }
+    };
 
     useWorkspaceEcho<InboxUpdatedEvent>('.inbox.updated', (payload) => {
         if (!filled(payload.conversation_id)) {
@@ -225,10 +245,10 @@ export const useInboxRealtime = (options: {
             pendingRows.set(payload.conversation_id, payload.post_id ?? null);
         }
 
-        flush();
+        scheduleFlush();
     });
 
-    onBeforeUnmount(() => flush.cancel());
+    onBeforeUnmount(() => flushAfterPause.cancel());
 
     const forgetNewComments = (): void => {
         newMessageIds.value = [];

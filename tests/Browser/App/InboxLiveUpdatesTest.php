@@ -321,3 +321,36 @@ test('news about a card already loaded in the List view updates that card in pla
     $page->assertCount('@inbox-comment-card', 1)->assertNoJavaScriptErrors();
     expect(watchedMatches($page, 'cards')['fewest'])->toBe(1);
 });
+
+test('a steady stream of news still reloads the changed card before the stream stops', function () {
+    $page = visit(route('app.inbox.list.index'));
+
+    waitForCount($page, '@inbox-comment-card', 1);
+    recordInboxPartialReloads($page);
+    $channel = json_encode("private-workspace.{$this->conversation->workspace_id}");
+    $payload = json_encode(['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+    waitForCondition($page, "Boolean(window.Pusher.instances[0]?.channel({$channel}))");
+
+    $page->script(<<<JS
+        (() => {
+            const channel = window.Pusher.instances[0].channel({$channel});
+            let sent = 0;
+            window.__reloadedDuringStream = false;
+            window.__streamEnded = false;
+            const timer = setInterval(() => {
+                window.__reloadedDuringStream ||= window.__inboxPartialReloads.some((keys) => keys.includes('liveMessages'));
+                if (sent === 15) {
+                    clearInterval(timer);
+                    window.__streamEnded = true;
+                    return;
+                }
+                channel.emit('inbox.updated', {$payload});
+                sent++;
+            }, 400);
+        })()
+    JS);
+
+    waitForCondition($page, 'window.__streamEnded === true');
+    expect($page->script('window.__reloadedDuringStream'))->toBeTrue();
+    $page->assertNoJavaScriptErrors();
+});
