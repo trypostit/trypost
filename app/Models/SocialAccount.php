@@ -263,17 +263,17 @@ class SocialAccount extends Model
         return $account;
     }
 
+    public function isAuthor(string $authorId): bool
+    {
+        return filled($authorId) && $authorId === (string) $this->platform_user_id;
+    }
+
     /**
      * Whether an identity a provider returned is this account: the same
      * platform user id, or, across the two Instagram platforms, the same
      * Instagram professional account id, since Instagram Login reports an
      * app-scoped id where Facebook reports the account id.
      */
-    public function isAuthor(string $authorId): bool
-    {
-        return filled($authorId) && $authorId === (string) $this->platform_user_id;
-    }
-
     public function isIdentity(SocialPlatform $platform, string $platformUserId, mixed $instagramUserId = null): bool
     {
         if ((string) $this->platform_user_id === $platformUserId) {
