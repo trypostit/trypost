@@ -2,32 +2,56 @@ import type { MediaType } from '@/lib/mediaType';
 import type { PlatformValue } from '@/types/platform';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
-export const INBOX_ORIGINS = ['trypost', 'network'] as const;
+export const InboxOrigin = {
+    TryPost: 'trypost',
+    Network: 'network',
+} as const;
 
-export type InboxOrigin = (typeof INBOX_ORIGINS)[number];
+export type InboxOrigin = (typeof InboxOrigin)[keyof typeof InboxOrigin];
 
-export const INBOX_VIEWS = ['post', 'list', 'messages'] as const;
+export const InboxView = {
+    Post: 'post',
+    List: 'list',
+    Messages: 'messages',
+} as const;
 
-export type InboxView = (typeof INBOX_VIEWS)[number];
+export type InboxView = (typeof InboxView)[keyof typeof InboxView];
 
-export const INBOX_TABS = ['comments', 'mentions', 'messages'] as const;
+export const InboxTab = {
+    Comments: 'comments',
+    Mentions: 'mentions',
+    Messages: 'messages',
+} as const;
 
-export type InboxTab = (typeof INBOX_TABS)[number];
+export type InboxTab = (typeof InboxTab)[keyof typeof InboxTab];
 
 /** Why a channel must be reconnected: its comments, mentions or messages tab lost access, or it never let TryPost read messages. */
+export const InboxReconnectReason = {
+    Comments: 'comments',
+    Mentions: 'mentions',
+    Messages: 'messages',
+    MessageAccess: 'message_access',
+} as const;
+
 export type InboxReconnectReason =
-    'comments' | 'mentions' | 'messages' | 'message_access';
+    (typeof InboxReconnectReason)[keyof typeof InboxReconnectReason];
 
-export type InboxFeedMode = 'mentions' | 'reviews';
+export const InboxFeedMode = {
+    Mentions: 'mentions',
+    Reviews: 'reviews',
+} as const;
 
-export const INBOX_CONVERSATION_KINDS = [
-    'comment',
-    'review',
-    'mention',
-    'direct_message',
-] as const;
+export type InboxFeedMode = (typeof InboxFeedMode)[keyof typeof InboxFeedMode];
 
-export type InboxConversationKind = (typeof INBOX_CONVERSATION_KINDS)[number];
+export const InboxConversationKind = {
+    Comment: 'comment',
+    Review: 'review',
+    Mention: 'mention',
+    DirectMessage: 'direct_message',
+} as const;
+
+export type InboxConversationKind =
+    (typeof InboxConversationKind)[keyof typeof InboxConversationKind];
 
 export const InboxMessageDirection = {
     Inbound: 'inbound',
@@ -37,64 +61,93 @@ export const InboxMessageDirection = {
 export type InboxMessageDirection =
     (typeof InboxMessageDirection)[keyof typeof InboxMessageDirection];
 
-export const INBOX_REVIEW_REPLY_STATES = [
-    'pending',
-    'approved',
-    'rejected',
-] as const;
+export const InboxReviewReplyState = {
+    Pending: 'pending',
+    Approved: 'approved',
+    Rejected: 'rejected',
+} as const;
 
-export type InboxReviewReplyState = (typeof INBOX_REVIEW_REPLY_STATES)[number];
+export type InboxReviewReplyState =
+    (typeof InboxReviewReplyState)[keyof typeof InboxReviewReplyState];
 
-export const INBOX_REPLY_LENGTH_UNITS = ['characters', 'bytes'] as const;
+export const InboxTextLengthUnit = {
+    Characters: 'characters',
+    Bytes: 'bytes',
+} as const;
 
-export type InboxTextLengthUnit = (typeof INBOX_REPLY_LENGTH_UNITS)[number];
+export type InboxTextLengthUnit =
+    (typeof InboxTextLengthUnit)[keyof typeof InboxTextLengthUnit];
 
-export const INBOX_DELIVERY_STATUSES = ['sending', 'sent', 'failed'] as const;
+export const InboxDeliveryStatus = {
+    Sending: 'sending',
+    Sent: 'sent',
+    Failed: 'failed',
+} as const;
 
-export type InboxDeliveryStatus = (typeof INBOX_DELIVERY_STATUSES)[number];
+export type InboxDeliveryStatus =
+    (typeof InboxDeliveryStatus)[keyof typeof InboxDeliveryStatus];
 
-export const INBOX_DELIVERY_ERRORS = [
-    'delivery_failed',
-    'delivery_window_closed',
-    'delivery_messages_unavailable',
-    'delivery_unconfirmed',
-    'delivery_reply_not_allowed',
-    'delivery_insufficient_balance',
-    'delivery_inbox_off',
-] as const;
+export const InboxDeliveryError = {
+    Failed: 'delivery_failed',
+    WindowClosed: 'delivery_window_closed',
+    MessagesUnavailable: 'delivery_messages_unavailable',
+    Unconfirmed: 'delivery_unconfirmed',
+    ReplyNotAllowed: 'delivery_reply_not_allowed',
+    InsufficientBalance: 'delivery_insufficient_balance',
+    InboxOff: 'delivery_inbox_off',
+} as const;
 
-export type InboxDeliveryError = (typeof INBOX_DELIVERY_ERRORS)[number];
+export type InboxDeliveryError =
+    (typeof InboxDeliveryError)[keyof typeof InboxDeliveryError];
 
-export const INBOX_STATUS_FILTERS = [
-    'all',
-    'unanswered',
-    'answered',
-    'resolved',
-] as const;
+export const InboxStatusFilter = {
+    All: 'all',
+    Unanswered: 'unanswered',
+    Answered: 'answered',
+    Resolved: 'resolved',
+} as const;
 
-export type InboxStatusFilter = (typeof INBOX_STATUS_FILTERS)[number];
+export type InboxStatusFilter =
+    (typeof InboxStatusFilter)[keyof typeof InboxStatusFilter];
 
-export const INBOX_SORTS = ['unanswered_first', 'newest', 'oldest'] as const;
+export const InboxSort = {
+    UnansweredFirst: 'unanswered_first',
+    Newest: 'newest',
+    Oldest: 'oldest',
+} as const;
 
-export type InboxSort = (typeof INBOX_SORTS)[number];
+export type InboxSort = (typeof InboxSort)[keyof typeof InboxSort];
 
-export const INBOX_POSTS_FILTERS = ['commented', 'all'] as const;
+export const InboxPostsFilter = {
+    Commented: 'commented',
+    All: 'all',
+} as const;
 
-export type InboxPostsFilter = (typeof INBOX_POSTS_FILTERS)[number];
+export type InboxPostsFilter =
+    (typeof InboxPostsFilter)[keyof typeof InboxPostsFilter];
 
-export const INBOX_DATE_RANGES = ['7d', '30d', '6m', '12m'] as const;
+export const INBOX_POSTS_FILTERS = Object.values(InboxPostsFilter);
 
-export type InboxDateRange = (typeof INBOX_DATE_RANGES)[number];
+export const InboxDateRange = {
+    Last7Days: '7d',
+    Last30Days: '30d',
+    Last6Months: '6m',
+    Last12Months: '12m',
+} as const;
 
-export const INBOX_RESOLVE_SCOPES = [
-    'message',
-    'thread',
-    'conversation',
-    'all',
-    'older',
-] as const;
+export type InboxDateRange =
+    (typeof InboxDateRange)[keyof typeof InboxDateRange];
 
-export type InboxResolveScope = (typeof INBOX_RESOLVE_SCOPES)[number];
+export const InboxResolveScope = {
+    Message: 'message',
+    Thread: 'thread',
+    Conversation: 'conversation',
+    All: 'all',
+    Older: 'older',
+} as const;
+
+export type InboxResolveScope =
+    (typeof InboxResolveScope)[keyof typeof InboxResolveScope];
 
 export interface InboxMediaItem {
     type: MediaType;
@@ -345,14 +398,14 @@ export interface InboxChannelDirectMessages {
     unit: InboxTextLengthUnit;
 }
 
-export const INBOX_SYNC_ERROR_CATEGORIES = [
-    'messages_unavailable',
-    'permission_missing',
-    'failing',
-] as const;
+export const InboxSyncErrorCategory = {
+    MessagesUnavailable: 'messages_unavailable',
+    PermissionMissing: 'permission_missing',
+    Failing: 'failing',
+} as const;
 
 export type InboxSyncErrorCategory =
-    (typeof INBOX_SYNC_ERROR_CATEGORIES)[number];
+    (typeof InboxSyncErrorCategory)[keyof typeof InboxSyncErrorCategory];
 
 export interface InboxSyncState {
     kind: InboxConversationKind;
@@ -400,15 +453,16 @@ export interface InboxVisibleTab {
     count: number;
 }
 
-export const INBOX_SCORE_LEVELS = [
-    'getting_started',
-    'finding_your_voice',
-    'replying_regularly',
-    'conversing_consistently',
-    'community_champion',
-] as const;
+export const InboxScoreLevel = {
+    GettingStarted: 'getting_started',
+    FindingYourVoice: 'finding_your_voice',
+    ReplyingRegularly: 'replying_regularly',
+    ConversingConsistently: 'conversing_consistently',
+    CommunityChampion: 'community_champion',
+} as const;
 
-export type InboxScoreLevel = (typeof INBOX_SCORE_LEVELS)[number];
+export type InboxScoreLevel =
+    (typeof InboxScoreLevel)[keyof typeof InboxScoreLevel];
 
 interface InboxScoreBasis {
     comments_count: number;
