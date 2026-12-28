@@ -143,16 +143,32 @@ const reasonDescribedBy = (option: MultiSelectOption): string | undefined => {
     return reasonId(option);
 };
 
+const isSelected = (option: MultiSelectOption): boolean =>
+    selectedIds.value.includes(option.id);
+
+/** A disabled option can no longer be picked, but one already picked can still be dropped. */
+const isLocked = (option: MultiSelectOption): boolean => {
+    if (!option.disabled) {
+        return false;
+    }
+
+    return !isSelected(option);
+};
+
 const optionStateClass = (option: MultiSelectOption): string => {
-    if (option.disabled) {
+    if (isLocked(option)) {
         return 'cursor-not-allowed opacity-60';
+    }
+
+    if (option.disabled) {
+        return 'cursor-pointer opacity-60';
     }
 
     return 'cursor-pointer hover:bg-accent';
 };
 
 const optionAriaDisabled = (option: MultiSelectOption): 'true' | undefined => {
-    if (option.disabled) {
+    if (isLocked(option)) {
         return 'true';
     }
 
@@ -226,7 +242,7 @@ const toggle = (id: string): void => {
 };
 
 const toggleOption = (option: MultiSelectOption): void => {
-    if (option.disabled) {
+    if (isLocked(option)) {
         return;
     }
 
@@ -257,9 +273,6 @@ const triggerAriaLabel = computed((): string | undefined => {
     return undefined;
 });
 
-const isSelected = (option: MultiSelectOption): boolean =>
-    selectedIds.value.includes(option.id);
-
 const toggleAll = (): void => {
     if (selectedCount.value) {
         selectedIds.value = [];
@@ -288,7 +301,7 @@ const toggleAll = (): void => {
                 v-if="checkboxAtStart"
                 :model-value="isSelected(option)"
                 :aria-label="optionAriaLabel(option)"
-                :disabled="option.disabled"
+                :disabled="isLocked(option)"
                 :aria-describedby="reasonDescribedBy(option)"
                 :data-testid="`${testId}-checkbox-${option.id}`"
                 @click.stop
@@ -310,7 +323,7 @@ const toggleAll = (): void => {
                 v-if="checkboxAtEnd"
                 :model-value="isSelected(option)"
                 :aria-label="optionAriaLabel(option)"
-                :disabled="option.disabled"
+                :disabled="isLocked(option)"
                 :aria-describedby="reasonDescribedBy(option)"
                 :data-testid="`${testId}-checkbox-${option.id}`"
                 @click.stop

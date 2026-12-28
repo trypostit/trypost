@@ -788,6 +788,19 @@ test('opening Messages drops a picked channel without messages and says why each
     $page->assertNoJavaScriptErrors();
 });
 
+test('a channel picked in the address that cannot show messages can still be unpicked', function () {
+    $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->account->workspace_id]);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages', 'channels' => [$this->account->id, $youtube->id]]));
+
+    waitForState($page, '@inbox-channel-filter', inViewport());
+    $page->click('@inbox-channel-filter');
+    waitForState($page, "@inbox-channel-option-{$youtube->id}", inViewport()." && 'disabled' in element.dataset");
+    $page->click("@inbox-channel-checkbox-{$youtube->id}");
+    waitForCondition($page, "!location.search.includes('{$youtube->id}')");
+    $page->assertScript("location.search.includes('{$this->account->id}')", true)->assertNoJavaScriptErrors();
+});
+
 test('a message that arrives in the open conversation shows at once and keeps the draft', function () {
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
 
