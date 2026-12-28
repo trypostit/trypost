@@ -11,8 +11,8 @@ use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\PostsFilter;
 use App\Enums\Inbox\Sort;
 use App\Enums\Inbox\StatusFilter;
-use App\Enums\SocialAccount\Platform;
 use App\Models\InboxConversation;
+use App\Services\Inbox\InboxDrivers;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -33,7 +33,7 @@ class IndexInboxRequest extends FormRequest
     {
         return [
             'channels' => ['sometimes', 'nullable', 'array'],
-            'channels.*' => ['bail', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $this->user()->current_workspace_id)->whereIn('platform', Platform::inboxNetworkValues())],
+            'channels.*' => ['bail', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $this->user()->current_workspace_id)->whereIn('platform', app(InboxDrivers::class)->networkValues())],
             'status' => ['sometimes', Rule::enum(StatusFilter::class)],
             'sort' => ['sometimes', Rule::enum(Sort::class)],
             'range' => ['sometimes', Rule::enum(InboxDateRange::class)],

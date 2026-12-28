@@ -14,6 +14,7 @@ use App\Models\Account;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Services\Inbox\InboxDrivers;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -150,13 +151,15 @@ class ChannelPermissions
      */
     public static function inboxConnectScopes(Platform $platform): array
     {
-        if (! $platform->isInboxEnabled()) {
+        $drivers = app(InboxDrivers::class);
+
+        if (! $drivers->isEnabled($platform)) {
             return [];
         }
 
         $requirements = collect(self::inboxScopes($platform, InboxTab::Comments))
-            ->when($platform->isInboxKindEnabled(ConversationKind::Mention), fn (Collection $scopes): Collection => $scopes->merge(self::inboxScopes($platform, InboxTab::Mentions)))
-            ->when($platform->isInboxKindEnabled(ConversationKind::DirectMessage), fn (Collection $scopes): Collection => $scopes->merge(self::inboxScopes($platform, InboxTab::Messages)))
+            ->when($drivers->readsKind($platform, ConversationKind::Mention), fn (Collection $scopes): Collection => $scopes->merge(self::inboxScopes($platform, InboxTab::Mentions)))
+            ->when($drivers->readsKind($platform, ConversationKind::DirectMessage), fn (Collection $scopes): Collection => $scopes->merge(self::inboxScopes($platform, InboxTab::Messages)))
             ->merge(self::inboxRemovalScopes($platform))
             ->all();
 

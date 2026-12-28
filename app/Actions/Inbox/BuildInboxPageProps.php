@@ -346,7 +346,7 @@ class BuildInboxPageProps
      */
     public static function areDirectMessagesEnabled(Workspace $workspace, InboxFilters $filters): bool
     {
-        $platforms = Platform::inboxNetworkValuesFor(ConversationKind::DirectMessage);
+        $platforms = app(InboxDrivers::class)->networkValuesFor(ConversationKind::DirectMessage);
 
         if (blank($platforms) || ! $workspace->socialAccounts()->whereIn('platform', $platforms)->exists()) {
             return false;
@@ -375,12 +375,12 @@ class BuildInboxPageProps
             return false;
         }
 
-        return $account->platform->isInboxKindEnabled($kind);
+        return app(InboxDrivers::class)->readsKind($account->platform, $kind);
     }
 
     private static function areMentionsEnabled(): bool
     {
-        return collect(Platform::cases())->contains(fn (Platform $platform): bool => $platform->isInboxKindEnabled(ConversationKind::Mention));
+        return filled(app(InboxDrivers::class)->networkValuesFor(ConversationKind::Mention));
     }
 
     /**
@@ -392,9 +392,8 @@ class BuildInboxPageProps
             return [];
         }
 
-        return collect(Platform::cases())
-            ->filter(fn (Platform $platform): bool => $platform->isInboxKindEnabled(ConversationKind::Mention))
-            ->map(fn (Platform $platform): string => $platform->network())
+        return collect(app(InboxDrivers::class)->networkValuesFor(ConversationKind::Mention))
+            ->map(fn (string $platform): string => Platform::from($platform)->network())
             ->unique()
             ->map(fn (string $network): array => ['platform' => $network])
             ->values()
@@ -404,9 +403,9 @@ class BuildInboxPageProps
     /**
      * @return array{has_access: bool, max_length: int, unit: string}|null
      */
-    private static function directMessages(InboxDriver $driver, SocialAccount $account): ?array
+    private static function directMessages(InboxDrivers $drivers, InboxDriver $driver, SocialAccount $account): ?array
     {
-        if (! $driver instanceof DirectMessageDriver || ! $account->platform->isInboxKindEnabled(ConversationKind::DirectMessage)) {
+        if (! $driver instanceof DirectMessageDriver || ! $drivers->readsKind($account->platform, ConversationKind::DirectMessage)) {
             return null;
         }
 
@@ -422,9 +421,9 @@ class BuildInboxPageProps
     /**
      * @return array{has_access: bool}|null
      */
-    private static function mentions(SocialAccount $account): ?array
+    private static function mentions(InboxDrivers $drivers, SocialAccount $account): ?array
     {
-        if (! $account->platform->isInboxKindEnabled(ConversationKind::Mention)) {
+        if (! $drivers->readsKind($account->platform, ConversationKind::Mention)) {
             return null;
         }
 
@@ -459,7 +458,7 @@ class BuildInboxPageProps
      */
     private static function filterChannels(Workspace $workspace): array
     {
-        $inboxPlatforms = Platform::inboxNetworkValues();
+        $inboxPlatforms = app(InboxDrivers::class)->networkValues();
 
         return $workspace->socialAccounts()
             ->get()
@@ -506,8 +505,8 @@ class BuildInboxPageProps
                 'unit' => $driver->replyLengthUnit()->value,
                 'prefills_mention' => $driver->prefillsMention(),
             ],
-            'mentions' => self::mentions($account),
-            'direct_messages' => self::directMessages($driver, $account),
+            'mentions' => self::mentions($drivers, $account),
+            'direct_messages' => self::directMessages($drivers, $driver, $account),
             'sync_states' => self::syncStates($drivers, $account),
         ];
     }

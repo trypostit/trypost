@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Features;
 
-use App\Enums\SocialAccount\Platform;
 use App\Models\Account;
+use App\Services\Inbox\InboxDrivers;
 use Laravel\Pennant\Attributes\Name;
 
 #[Name('inbox')]
@@ -13,7 +13,7 @@ class Inbox
 {
     public function before(?Account $account): ?bool
     {
-        if (! Platform::hasInboxNetworks()) {
+        if (! app(InboxDrivers::class)->hasNetworks()) {
             return false;
         }
 

@@ -11,9 +11,9 @@ use App\Support\Analytics\YouTubeScopes;
 use App\Support\ChannelPermissions;
 
 test('every network is off while the inbox is disabled', function (Platform $platform) {
-    expect($platform->isInboxEnabled())->toBeFalse()
+    expect(app(InboxDrivers::class)->isEnabled($platform))->toBeFalse()
         ->and(ChannelPermissions::inboxConnectScopes($platform))->toBe([])
-        ->and(collect(ConversationKind::cases())->contains(fn (ConversationKind $kind): bool => $platform->isInboxKindEnabled($kind)))->toBeFalse();
+        ->and(collect(ConversationKind::cases())->contains(fn (ConversationKind $kind): bool => app(InboxDrivers::class)->readsKind($platform, $kind)))->toBeFalse();
 })->with(Platform::cases());
 
 test('every network with an inbox driver has one switch per tab its driver reads, and no other does', function () {
@@ -39,16 +39,16 @@ test('every network with an inbox driver has one switch per tab its driver reads
 test('a tab switch turns on only the kinds of its tab', function () {
     enableInboxOnlyFor(Platform::Instagram, InboxTab::Comments);
 
-    expect(Platform::Instagram->isInboxKindEnabled(ConversationKind::Comment))->toBeTrue()
-        ->and(Platform::Instagram->isInboxKindEnabled(ConversationKind::Mention))->toBeFalse()
-        ->and(Platform::Instagram->isInboxKindEnabled(ConversationKind::DirectMessage))->toBeFalse()
+    expect(app(InboxDrivers::class)->readsKind(Platform::Instagram, ConversationKind::Comment))->toBeTrue()
+        ->and(app(InboxDrivers::class)->readsKind(Platform::Instagram, ConversationKind::Mention))->toBeFalse()
+        ->and(app(InboxDrivers::class)->readsKind(Platform::Instagram, ConversationKind::DirectMessage))->toBeFalse()
         ->and(ChannelPermissions::inboxConnectScopes(Platform::Instagram))->toBe(['instagram_business_manage_comments']);
 });
 
 test('google reviews follow the comments switch', function () {
     enableInboxOnlyFor(Platform::GoogleBusiness, InboxTab::Comments);
 
-    expect(Platform::GoogleBusiness->isInboxKindEnabled(ConversationKind::Review))->toBeTrue();
+    expect(app(InboxDrivers::class)->readsKind(Platform::GoogleBusiness, ConversationKind::Review))->toBeTrue();
 });
 
 test('the messages switch alone asks for the comment and message scopes, never the mention ones', function () {
@@ -62,8 +62,8 @@ test('the messages switch alone asks for the comment and message scopes, never t
 test('a network is turned on by its own switch, alone', function (Platform $platform) {
     enableInboxOnlyFor($platform);
 
-    expect(Platform::inboxNetworkValues())->toBe([$platform->value])
-        ->and(Platform::hasInboxNetworks())->toBeTrue();
+    expect(app(InboxDrivers::class)->networkValues())->toBe([$platform->value])
+        ->and(app(InboxDrivers::class)->hasNetworks())->toBeTrue();
 })->with([
     Platform::Bluesky, Platform::Facebook, Platform::GoogleBusiness, Platform::Instagram,
     Platform::InstagramFacebook, Platform::Mastodon, Platform::Threads, Platform::YouTube, Platform::X,
@@ -72,20 +72,20 @@ test('a network is turned on by its own switch, alone', function (Platform $plat
 test('with every switch off the inbox does not exist', function () {
     setInboxNetworksEnabled(false);
 
-    expect(Platform::inboxNetworkValues())->toBe([])
-        ->and(Platform::hasInboxNetworks())->toBeFalse();
+    expect(app(InboxDrivers::class)->networkValues())->toBe([])
+        ->and(app(InboxDrivers::class)->hasNetworks())->toBeFalse();
 });
 
 test('the inbox switches turn on every network with an inbox driver', function () {
     setInboxNetworksEnabled(true);
 
-    expect(Platform::inboxNetworkValues())->toBe(['x', 'youtube', 'facebook', 'instagram', 'instagram-facebook', 'threads', 'bluesky', 'mastodon', 'google_business']);
+    expect(app(InboxDrivers::class)->networkValues())->toBe(['x', 'youtube', 'facebook', 'instagram', 'instagram-facebook', 'threads', 'bluesky', 'mastodon', 'google_business']);
 });
 
 test('networks without an inbox never turn on', function (Platform $platform) {
     setInboxNetworksEnabled(true);
 
-    expect($platform->isInboxEnabled())->toBeFalse()
+    expect(app(InboxDrivers::class)->isEnabled($platform))->toBeFalse()
         ->and(ChannelPermissions::inboxConnectScopes($platform))->toBe([]);
 })->with([Platform::TikTok, Platform::LinkedIn, Platform::LinkedInPage, Platform::Pinterest, Platform::Telegram, Platform::Discord]);
 
@@ -99,16 +99,16 @@ test('a network without an inbox driver stays off', function () {
         }
     });
 
-    expect(Platform::Threads->isInboxEnabled())->toBeFalse()
-        ->and(Platform::Instagram->isInboxEnabled())->toBeFalse()
-        ->and(Platform::inboxNetworkValues())->toBe(['bluesky']);
+    expect(app(InboxDrivers::class)->isEnabled(Platform::Threads))->toBeFalse()
+        ->and(app(InboxDrivers::class)->isEnabled(Platform::Instagram))->toBeFalse()
+        ->and(app(InboxDrivers::class)->networkValues())->toBe(['bluesky']);
 });
 
 test('the inbox switch turns on mentions and direct messages on every network that reads them', function (Platform $platform, bool $mentions, bool $directMessages) {
     setInboxNetworksEnabled(true);
 
-    expect($platform->isInboxKindEnabled(ConversationKind::Mention))->toBe($mentions)
-        ->and($platform->isInboxKindEnabled(ConversationKind::DirectMessage))->toBe($directMessages);
+    expect(app(InboxDrivers::class)->readsKind($platform, ConversationKind::Mention))->toBe($mentions)
+        ->and(app(InboxDrivers::class)->readsKind($platform, ConversationKind::DirectMessage))->toBe($directMessages);
 })->with([
     'instagram' => [Platform::Instagram, true, true],
     'instagram via facebook' => [Platform::InstagramFacebook, true, true],

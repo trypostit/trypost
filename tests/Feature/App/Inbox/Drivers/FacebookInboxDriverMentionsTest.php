@@ -18,6 +18,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
+use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\PlatformIdHash;
@@ -377,7 +378,7 @@ test('subscribing adds the mention field', function () {
 
 test('facebook is a mention network', function () {
     expect($this->driver->conversationKinds())->toContain(ConversationKind::Mention)
-        ->and($this->account->platform->isInboxKindEnabled(ConversationKind::Mention))->toBeTrue();
+        ->and(app(InboxDrivers::class)->readsKind($this->account->platform, ConversationKind::Mention))->toBeTrue();
 });
 
 test('a mention whose post read is rate limited or down retries the delivery and stores nothing', function (array $body, int $status) {

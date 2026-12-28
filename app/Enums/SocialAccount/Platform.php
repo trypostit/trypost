@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace App\Enums\SocialAccount;
 
 use App\Enums\Analytics\PublicationPeriod;
-use App\Enums\Inbox\ConversationKind;
-use App\Enums\Inbox\InboxTab;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Enums\YouTube\Category;
-use App\Services\Inbox\InboxDrivers;
 use App\Support\Hashtags;
 use App\Support\Social\MastodonPoll;
 use App\Support\Social\ThreadsPoll;
@@ -86,53 +83,6 @@ enum Platform: string
             self::Instagram, self::InstagramFacebook => true,
             default => false,
         };
-    }
-
-    public static function hasInboxNetworks(): bool
-    {
-        return filled(self::inboxNetworks());
-    }
-
-    public function isInboxEnabled(): bool
-    {
-        if (! collect(config()->array("trypost.inbox.networks.{$this->value}", []))->containsStrict(true)) {
-            return false;
-        }
-
-        return app(InboxDrivers::class)->supportsPlatform($this);
-    }
-
-    public function isInboxKindEnabled(ConversationKind $kind): bool
-    {
-        $tab = InboxTab::forKind($kind);
-
-        if (! config()->boolean("trypost.inbox.networks.{$this->value}.{$tab->value}", false)) {
-            return false;
-        }
-
-        return app(InboxDrivers::class)->readsKind($this, $kind);
-    }
-
-    /** @return list<string> */
-    public static function inboxNetworkValues(): array
-    {
-        return collect(self::inboxNetworks())->map(fn (self $platform): string => $platform->value)->all();
-    }
-
-    /** @return list<self> */
-    public static function inboxNetworks(): array
-    {
-        return collect(self::cases())->filter(fn (self $platform): bool => $platform->isInboxEnabled())->values()->all();
-    }
-
-    /** @return list<string> */
-    public static function inboxNetworkValuesFor(ConversationKind $kind): array
-    {
-        return collect(self::inboxNetworks())
-            ->filter(fn (self $platform): bool => $platform->isInboxKindEnabled($kind))
-            ->map(fn (self $platform): string => $platform->value)
-            ->values()
-            ->all();
     }
 
     /** @return list<string> */

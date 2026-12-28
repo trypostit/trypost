@@ -40,7 +40,7 @@ class DispatchInboxSync extends Command
 
     public function handle(InboxDrivers $drivers): int
     {
-        $platforms = Platform::inboxNetworkValues();
+        $platforms = $drivers->networkValues();
 
         if (blank($platforms)) {
             return self::SUCCESS;

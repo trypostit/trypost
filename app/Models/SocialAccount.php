@@ -609,7 +609,7 @@ class SocialAccount extends Model
 
     public function scopeOnInboxNetworks(Builder $query): Builder
     {
-        return $query->whereIn('platform', SocialPlatform::inboxNetworkValues());
+        return $query->whereIn('platform', app(InboxDrivers::class)->networkValues());
     }
 
     public function inboxSyncStates(): HasMany
@@ -670,7 +670,7 @@ class SocialAccount extends Model
      */
     public function syncsInbox(): bool
     {
-        if ($this->status !== Status::Connected || ! $this->platform->isInboxEnabled()) {
+        if ($this->status !== Status::Connected || ! app(InboxDrivers::class)->isEnabled($this->platform)) {
             return false;
         }
 
@@ -715,7 +715,7 @@ class SocialAccount extends Model
             return false;
         }
 
-        if (! $this->platform->isInboxKindEnabled(ConversationKind::DirectMessage)) {
+        if (! app(InboxDrivers::class)->readsKind($this->platform, ConversationKind::DirectMessage)) {
             return false;
         }
 

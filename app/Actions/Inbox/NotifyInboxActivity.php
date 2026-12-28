@@ -6,7 +6,6 @@ namespace App\Actions\Inbox;
 
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Notification\Type;
-use App\Enums\SocialAccount\Platform;
 use App\Features\Inbox;
 use App\Jobs\SendNotification;
 use App\Mail\InboxActivityEmail;
@@ -15,6 +14,7 @@ use App\Mail\InboxReviewActivity;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\User;
+use App\Services\Inbox\InboxDrivers;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -27,7 +27,7 @@ class NotifyInboxActivity
 
     public static function execute(): int
     {
-        if (blank(Platform::inboxNetworkValues())) {
+        if (blank(app(InboxDrivers::class)->networkValues())) {
             return 0;
         }
 

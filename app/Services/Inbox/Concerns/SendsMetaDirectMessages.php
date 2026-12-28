@@ -9,6 +9,7 @@ use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
+use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use Carbon\CarbonImmutable;
 
@@ -50,7 +51,7 @@ trait SendsMetaDirectMessages
      */
     protected function directMessageWebhookFields(SocialAccount $account, string ...$fields): array
     {
-        if (! $account->platform->isInboxKindEnabled(ConversationKind::DirectMessage)) {
+        if (! app(InboxDrivers::class)->readsKind($account->platform, ConversationKind::DirectMessage)) {
             return [];
         }
 

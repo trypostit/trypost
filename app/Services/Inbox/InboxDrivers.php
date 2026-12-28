@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Inbox;
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Contracts\InboxDriver;
@@ -55,7 +56,60 @@ class InboxDrivers
 
     public function readsKind(Platform $platform, ConversationKind $kind): bool
     {
+        $tab = InboxTab::forKind($kind);
+
+        if (! config()->boolean("trypost.inbox.networks.{$platform->value}.{$tab->value}", false)) {
+            return false;
+        }
+
         return collect($this->supportedKinds($platform))->containsStrict($kind);
+    }
+
+    public function readsTab(Platform $platform, InboxTab $tab): bool
+    {
+        return collect($tab->conversationKinds())->contains(fn (ConversationKind $kind): bool => $this->readsKind($platform, $kind));
+    }
+
+    public function isEnabled(Platform $platform): bool
+    {
+        if (! collect(config()->array("trypost.inbox.networks.{$platform->value}", []))->containsStrict(true)) {
+            return false;
+        }
+
+        return $this->supportsPlatform($platform);
+    }
+
+    public function hasNetworks(): bool
+    {
+        return filled($this->networks());
+    }
+
+    /** @return list<Platform> */
+    public function networks(): array
+    {
+        return collect(Platform::cases())->filter(fn (Platform $platform): bool => $this->isEnabled($platform))->values()->all();
+    }
+
+    /** @return list<Platform> */
+    public function networksReadingTab(InboxTab $tab): array
+    {
+        return collect($this->networks())->filter(fn (Platform $platform): bool => $this->readsTab($platform, $tab))->values()->all();
+    }
+
+    /** @return list<string> */
+    public function networkValues(): array
+    {
+        return collect($this->networks())->map(fn (Platform $platform): string => $platform->value)->all();
+    }
+
+    /** @return list<string> */
+    public function networkValuesFor(ConversationKind $kind): array
+    {
+        return collect($this->networks())
+            ->filter(fn (Platform $platform): bool => $this->readsKind($platform, $kind))
+            ->map(fn (Platform $platform): string => $platform->value)
+            ->values()
+            ->all();
     }
 
     /** @return list<ConversationKind> */
@@ -66,7 +120,7 @@ class InboxDrivers
         }
 
         return collect($this->supportedKinds($account->platform))
-            ->filter(fn (ConversationKind $kind): bool => $account->platform->isInboxKindEnabled($kind) && $account->hasInboxAccessFor($kind))
+            ->filter(fn (ConversationKind $kind): bool => $this->readsKind($account->platform, $kind) && $account->hasInboxAccessFor($kind))
             ->values()
             ->all();
     }

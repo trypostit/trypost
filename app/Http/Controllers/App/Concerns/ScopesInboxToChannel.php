@@ -7,6 +7,7 @@ namespace App\Http\Controllers\App\Concerns;
 use App\Dto\Inbox\InboxFilters;
 use App\Http\Requests\App\Inbox\IndexInboxRequest;
 use App\Models\SocialAccount;
+use App\Services\Inbox\InboxDrivers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,7 +24,7 @@ trait ScopesInboxToChannel
     private function channelFilters(IndexInboxRequest $request, SocialAccount $account): InboxFilters
     {
         $this->ensureCurrentWorkspace($request, $account);
-        abort_unless($account->platform->isInboxEnabled(), Response::HTTP_NOT_FOUND);
+        abort_unless(app(InboxDrivers::class)->isEnabled($account->platform), Response::HTTP_NOT_FOUND);
 
         return $request->filters()->onChannelPage($account->id);
     }

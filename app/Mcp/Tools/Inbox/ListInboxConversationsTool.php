@@ -12,13 +12,13 @@ use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\PostsFilter;
 use App\Enums\Inbox\Sort;
 use App\Enums\Inbox\StatusFilter;
-use App\Enums\SocialAccount\Platform;
 use App\Features\Inbox;
 use App\Http\Resources\Api\InboxConversationResource;
 use App\Mcp\Attributes\RequiresFeature;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithRequiredFeature;
 use App\Models\Workspace;
+use App\Services\Inbox\InboxDrivers;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
@@ -50,7 +50,7 @@ class ListInboxConversationsTool extends Tool
 
         $validated = $request->validate([
             'channels' => ['sometimes', 'nullable', 'array'],
-            'channels.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxNetworkValues())],
+            'channels.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', app(InboxDrivers::class)->networkValues())],
             'status' => ['sometimes', Rule::enum(StatusFilter::class)],
             'sort' => ['sometimes', Rule::enum(Sort::class)],
             'range' => ['sometimes', Rule::enum(InboxDateRange::class)],

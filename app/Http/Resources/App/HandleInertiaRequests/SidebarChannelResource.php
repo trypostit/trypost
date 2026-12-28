@@ -7,6 +7,7 @@ namespace App\Http\Resources\App\HandleInertiaRequests;
 use App\Enums\Post\Status as PostStatus;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
+use App\Services\Inbox\InboxDrivers;
 use App\Support\Timezone;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -35,7 +36,7 @@ class SidebarChannelResource
                 'status' => $account->status?->value,
                 'timezone' => Timezone::normalize($account->timezone),
                 'scheduled_posts_count' => (int) $account->scheduled_posts_count,
-                'has_inbox' => $account->platform->isInboxEnabled(),
+                'has_inbox' => app(InboxDrivers::class)->isEnabled($account->platform),
             ])
             ->values()
             ->all();

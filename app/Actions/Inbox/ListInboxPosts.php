@@ -8,7 +8,6 @@ use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\Sort;
-use App\Enums\SocialAccount\Platform;
 use App\Models\InboxConversation;
 use App\Models\Post;
 use App\Models\Workspace;
@@ -139,12 +138,7 @@ class ListInboxPosts
      */
     private static function platforms(): array
     {
-        $drivers = app(InboxDrivers::class);
-
-        return collect(Platform::inboxNetworkValues())
-            ->filter(fn (string $value): bool => $drivers->readsKind(Platform::from($value), ConversationKind::Comment))
-            ->values()
-            ->all();
+        return app(InboxDrivers::class)->networkValuesFor(ConversationKind::Comment);
     }
 
     /**

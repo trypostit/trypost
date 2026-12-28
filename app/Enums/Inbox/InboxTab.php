@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Enums\Inbox;
 
-use App\Enums\SocialAccount\Platform;
-
 enum InboxTab: string
 {
     case Comments = 'comments';
@@ -31,11 +29,6 @@ enum InboxTab: string
             ConversationKind::Mention => self::Mentions,
             ConversationKind::DirectMessage => self::Messages,
         };
-    }
-
-    public function isSyncedOn(Platform $platform): bool
-    {
-        return collect($this->conversationKinds())->contains(fn (ConversationKind $kind): bool => $platform->isInboxKindEnabled($kind));
     }
 
     /** @return list<string> */

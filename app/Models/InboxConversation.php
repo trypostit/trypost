@@ -9,7 +9,7 @@ use App\Casts\ReplyTargetCast;
 use App\Dto\Inbox\InboxSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
-use App\Enums\SocialAccount\Platform;
+use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\PlatformIdHash;
@@ -179,7 +179,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
      */
     public function scopeVisibleInTab(Builder $query, Workspace $workspace, InboxTab $tab): Builder
     {
-        $platforms = collect(Platform::inboxNetworks())->filter(fn (Platform $platform): bool => $tab->isSyncedOn($platform))->values()->all();
+        $platforms = app(InboxDrivers::class)->networksReadingTab($tab);
 
         return $query
             ->where('workspace_id', $workspace->id)
@@ -231,7 +231,13 @@ class InboxConversation extends Model implements HoldsInboxMedia
 
     public function isVisible(): bool
     {
-        return (bool) $this->socialAccount?->platform->isInboxKindEnabled($this->kind);
+        $platform = $this->socialAccount?->platform;
+
+        if (blank($platform)) {
+            return false;
+        }
+
+        return app(InboxDrivers::class)->readsKind($platform, $this->kind);
     }
 
     /**
