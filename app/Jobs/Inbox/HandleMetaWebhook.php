@@ -169,12 +169,12 @@ class HandleMetaWebhook implements ShouldQueue
         }
 
         $accounts = $this->messagingAccounts($object, (string) data_get($entry, 'id'));
-        $time = (int) data_get($entry, 'time', now()->getTimestamp());
+        $timeMs = (int) data_get($entry, 'time', now()->getTimestampMs());
 
         foreach ($events as $event) {
             $this->route($routed, $accounts,
                 fn (SocialAccount $account): InboxWebhookEvents => self::directMessageEvents($account, (array) $event),
-                self::messagingEventTime((array) $event, $time));
+                self::messagingEventTime((array) $event, $timeMs));
         }
     }
 
@@ -201,11 +201,16 @@ class HandleMetaWebhook implements ShouldQueue
         return app(MetaDirectMessages::class)->webhookEvents($account, $event);
     }
 
-    /** @param array<string, mixed> $event */
-    private static function messagingEventTime(array $event, int $entryTime): CarbonImmutable
+    /**
+     * A `messaging` entry's `time` is in milliseconds, like its events'
+     * `timestamp`; a `changes` entry's `time` is in seconds.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private static function messagingEventTime(array $event, int $entryTimeMs): CarbonImmutable
     {
         if (blank(data_get($event, 'timestamp'))) {
-            return CarbonImmutable::createFromTimestamp($entryTime);
+            return CarbonImmutable::createFromTimestampMs($entryTimeMs);
         }
 
         return CarbonImmutable::createFromTimestampMs((int) data_get($event, 'timestamp'));

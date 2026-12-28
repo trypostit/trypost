@@ -111,6 +111,22 @@ test('a reaction delivered after a newer event of the same person never undoes i
     'a reaction after an older unreact' => [[[0, 'unreact', null], [1, 'react', '❤️']], [['emoji' => '❤️', 'user_id' => 'igsid-9']]],
 ]);
 
+test('a reaction without its own timestamp is timed by its entry, in milliseconds, so a later unreact still removes it', function () {
+    $this->freezeTime();
+    HandleMetaWebhook::dispatchSync($this->messaging);
+    $untimed = metaReactionWebhook('igsid-9', now()->subMinute(), 'react', '❤️');
+    data_forget($untimed, 'entry.0.messaging.0.timestamp');
+    data_set($untimed, 'entry.0.time', now()->subMinute()->getTimestampMs());
+
+    HandleMetaWebhook::dispatchSync($untimed);
+    HandleMetaWebhook::dispatchSync(metaReactionWebhook('igsid-9', now(), 'unreact', null));
+
+    $message = InboxMessage::query()->where('platform_message_id', 'mid-2')->sole();
+
+    expect($message->reactions)->toBeNull()
+        ->and(data_get($message->reaction_times, 'igsid-9'))->toBe(now()->getTimestampMs());
+});
+
 test('reactions of two people delivered separately both land, each written under the message lock', function () {
     HandleMetaWebhook::dispatchSync($this->messaging);
     $lockedReads = collect();
