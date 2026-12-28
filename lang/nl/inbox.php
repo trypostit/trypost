@@ -262,6 +262,7 @@ return [
         'title' => 'Gesprekken',
         'open_count' => '{1} :count bericht te beantwoorden|[0,*] :count berichten te beantwoorden',
         'all_answered' => 'Alle berichten beantwoord',
+        'you' => 'Jij: :text',
         'attachment' => 'Heeft een bijlage gestuurd',
         'shared_link' => 'Heeft een link gedeeld',
         'sent_by' => 'Verstuurd door :name',
@@ -301,9 +302,7 @@ return [
         'title_all' => 'Alle kanalen',
         'title_selected' => 'Geselecteerde kanalen',
         'percent' => ':value%',
-        'empty' => 'Geen reacties hier in de afgelopen :days dagen. Je score verschijnt zodra de eerste binnenkomt.',
-        'window' => 'afgelopen :days dagen',
-        'you' => 'Jij',
+        'empty' => 'Geen reacties hier in deze periode. Je score verschijnt zodra de eerste binnenkomt.',
         'quality' => [
             'great' => 'Uitstekend',
             'good' => 'Goed',

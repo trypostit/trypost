@@ -14,6 +14,6 @@ class InboxScoreController extends Controller
     {
         $user = $request->user();
 
-        return InboxScoreResource::make(CalculateInboxScore::cached($user->currentWorkspace, $user, $request->channels()));
+        return InboxScoreResource::make(CalculateInboxScore::cached($user->currentWorkspace, $user, $request->channels(), $request->range()));
     }
 }

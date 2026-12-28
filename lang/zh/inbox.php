@@ -262,6 +262,7 @@ return [
         'title' => '对话',
         'open_count' => '[0,*] :count 条私信待回复',
         'all_answered' => '所有私信都已回复',
+        'you' => '你：:text',
         'attachment' => '发送了一个附件',
         'shared_link' => '分享了一个链接',
         'sent_by' => '由 :name 发送',
@@ -301,9 +302,7 @@ return [
         'title_all' => '所有频道',
         'title_selected' => '所选频道',
         'percent' => ':value%',
-        'empty' => '过去 :days 天这里没有评论。收到第一条评论后会显示你的分数。',
-        'window' => '过去 :days 天',
-        'you' => '你',
+        'empty' => '这段时间这里没有评论。收到第一条评论后会显示你的分数。',
         'quality' => [
             'great' => '很好',
             'good' => '良好',

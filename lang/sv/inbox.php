@@ -262,6 +262,7 @@ return [
         'title' => 'Konversationer',
         'open_count' => '{1} :count meddelande att besvara|[0,*] :count meddelanden att besvara',
         'all_answered' => 'Alla meddelanden besvarade',
+        'you' => 'Du: :text',
         'attachment' => 'Skickade en bilaga',
         'shared_link' => 'Delade en länk',
         'sent_by' => 'Skickat av :name',
@@ -301,9 +302,7 @@ return [
         'title_all' => 'Alla kanaler',
         'title_selected' => 'Valda kanaler',
         'percent' => ':value %',
-        'empty' => 'Inga kommentarer här de senaste :days dagarna. Ditt betyg visas när den första kommer.',
-        'window' => 'senaste :days dagarna',
-        'you' => 'Du',
+        'empty' => 'Inga kommentarer här under perioden. Ditt betyg visas när den första kommer.',
         'quality' => [
             'great' => 'Utmärkt',
             'good' => 'Bra',

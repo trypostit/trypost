@@ -262,6 +262,7 @@ return [
         'title' => 'Unterhaltungen',
         'open_count' => '{1} :count Nachricht zu beantworten|[0,*] :count Nachrichten zu beantworten',
         'all_answered' => 'Alle Nachrichten beantwortet',
+        'you' => 'Du: :text',
         'attachment' => 'Hat einen Anhang gesendet',
         'shared_link' => 'Hat einen Link geteilt',
         'sent_by' => 'Gesendet von :name',
@@ -301,9 +302,7 @@ return [
         'title_all' => 'Alle Kanäle',
         'title_selected' => 'Ausgewählte Kanäle',
         'percent' => ':value %',
-        'empty' => 'Keine Kommentare hier in den letzten :days Tagen. Dein Score erscheint mit dem ersten Kommentar.',
-        'window' => 'letzte :days Tage',
-        'you' => 'Du',
+        'empty' => 'Keine Kommentare hier in diesem Zeitraum. Dein Score erscheint mit dem ersten Kommentar.',
         'quality' => [
             'great' => 'Sehr gut',
             'good' => 'Gut',

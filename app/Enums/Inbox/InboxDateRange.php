@@ -13,7 +13,7 @@ enum InboxDateRange: string
     case Last6Months = '6m';
     case Last12Months = '12m';
 
-    public const DEFAULT = self::Last12Months;
+    public const DEFAULT = self::Last7Days;
 
     public function since(): CarbonImmutable
     {

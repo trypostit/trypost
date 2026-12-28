@@ -413,6 +413,7 @@ export type InboxScoreLevel = (typeof INBOX_SCORE_LEVELS)[number];
 interface InboxScoreBasis {
     comments_count: number;
     answered_count: number;
+    range: InboxDateRange;
     window_days: number;
     starts_at: string;
     ends_at: string;

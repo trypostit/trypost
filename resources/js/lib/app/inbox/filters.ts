@@ -18,7 +18,7 @@ export const DEFAULT_INBOX_FILTERS: InboxFilters = {
     channels: [],
     status: 'all',
     sort: 'unanswered_first',
-    range: '12m',
+    range: '7d',
     tab: 'comments',
     posts: 'commented',
 };

@@ -262,6 +262,7 @@ return [
         'title' => '대화',
         'open_count' => '[0,*] 답장할 메시지 :count개',
         'all_answered' => '모든 메시지에 답장함',
+        'you' => '나: :text',
         'attachment' => '첨부 파일을 보냈습니다',
         'shared_link' => '링크를 공유했습니다',
         'sent_by' => ':name님이 보냄',
@@ -301,9 +302,7 @@ return [
         'title_all' => '모든 채널',
         'title_selected' => '선택한 채널',
         'percent' => ':value%',
-        'empty' => '최근 :days일간 댓글이 없습니다. 첫 댓글이 오면 점수가 표시됩니다.',
-        'window' => '최근 :days일',
-        'you' => '나',
+        'empty' => '이 기간에는 댓글이 없습니다. 첫 댓글이 오면 점수가 표시됩니다.',
         'quality' => [
             'great' => '아주 좋음',
             'good' => '좋음',

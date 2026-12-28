@@ -55,7 +55,7 @@ test('the comment score sits next to the title, colored by its level, and opens 
         ->assertSeeIn('@inbox-score-quality-response_rate', __('inbox.score.quality.good'))
         ->assertSeeIn('@inbox-score-quality-response_speed', __('inbox.score.quality.great'))
         ->assertAttribute('@inbox-score-marker', 'data-score', '85')
-        ->assertSeeIn('@inbox-score-window', __('inbox.score.window', ['days' => 7]))
+        ->assertSeeIn('@inbox-score-window', __('inbox.filters.range.7d'))
         ->assertMissing('@inbox-score-empty');
     waitForState($page, '@inbox-score-tip', inViewport());
 
@@ -114,7 +114,7 @@ test('without comments this week the chip stays and says the score shows up with
     $page->click('@inbox-score-badge');
     waitForState($page, '@inbox-score-popover', inViewport());
     $page->assertSeeIn('@inbox-score-value', '—')
-        ->assertSeeIn('@inbox-score-empty', __('inbox.score.empty', ['days' => 7]))
+        ->assertSeeIn('@inbox-score-empty', __('inbox.score.empty'))
         ->assertMissing('@inbox-score-scale')
         ->assertMissing('@inbox-score-tip')
         ->assertNoJavaScriptErrors();

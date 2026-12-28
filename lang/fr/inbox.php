@@ -262,6 +262,7 @@ return [
         'title' => 'Conversations',
         'open_count' => '{1} :count message à traiter|[0,*] :count messages à traiter',
         'all_answered' => 'Tous les messages ont une réponse',
+        'you' => 'Toi : :text',
         'attachment' => 'A envoyé une pièce jointe',
         'shared_link' => 'A partagé un lien',
         'sent_by' => 'Envoyé par :name',
@@ -301,9 +302,7 @@ return [
         'title_all' => 'Tous les canaux',
         'title_selected' => 'Canaux sélectionnés',
         'percent' => ':value %',
-        'empty' => 'Aucun commentaire ici ces :days derniers jours. Votre score s\'affiche dès le premier.',
-        'window' => ':days derniers jours',
-        'you' => 'Vous',
+        'empty' => 'Aucun commentaire ici sur cette période. Votre score s\'affiche dès le premier.',
         'quality' => [
             'great' => 'Excellent',
             'good' => 'Bien',

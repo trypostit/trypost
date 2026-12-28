@@ -87,7 +87,7 @@ test('with one network on, another network of the workspace stays out of the inb
     Artisan::call('inbox:dispatch-sync');
 
     expect(CountOpenInboxMessages::forSidebar($bluesky->workspace)['channels'])->toBe([$bluesky->id => 1])
-        ->and(CalculateInboxScore::execute($bluesky->workspace, $user, ChannelSelection::every())['comments_count'])->toBe(1);
+        ->and(CalculateInboxScore::execute($bluesky->workspace, $user, ChannelSelection::every(), InboxDateRange::DEFAULT)['comments_count'])->toBe(1);
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->socialAccountId === $bluesky->id);
     Queue::assertNotPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->socialAccountId === $youtube->id);
 

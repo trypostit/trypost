@@ -262,6 +262,7 @@ return [
         'title' => 'Conversaciones',
         'open_count' => '{1} :count mensaje por responder|[0,*] :count mensajes por responder',
         'all_answered' => 'Todos los mensajes respondidos',
+        'you' => 'Tú: :text',
         'attachment' => 'Envió un adjunto',
         'shared_link' => 'Compartió un enlace',
         'sent_by' => 'Enviado por :name',
@@ -301,9 +302,7 @@ return [
         'title_all' => 'Todos los canales',
         'title_selected' => 'Canales seleccionados',
         'percent' => ':value %',
-        'empty' => 'No hay comentarios aquí en los últimos :days días. Tu puntuación aparece cuando llegue el primero.',
-        'window' => 'últimos :days días',
-        'you' => 'Tú',
+        'empty' => 'No hay comentarios aquí en este período. Tu puntuación aparece cuando llegue el primero.',
         'quality' => [
             'great' => 'Excelente',
             'good' => 'Bien',

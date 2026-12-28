@@ -262,6 +262,7 @@ return [
         'title' => 'Rozmowy',
         'open_count' => ':count wiadomość do odpowiedzi|:count wiadomości do odpowiedzi|:count wiadomości do odpowiedzi',
         'all_answered' => 'Wszystkie wiadomości mają odpowiedź',
+        'you' => 'Ty: :text',
         'attachment' => 'Wysłano załącznik',
         'shared_link' => 'Udostępniono link',
         'sent_by' => 'Wysłane przez :name',
@@ -301,9 +302,7 @@ return [
         'title_all' => 'Wszystkie kanały',
         'title_selected' => 'Wybrane kanały',
         'percent' => ':value%',
-        'empty' => 'Brak komentarzy w ciągu ostatnich :days dni. Wynik pojawi się po pierwszym komentarzu.',
-        'window' => 'ostatnie :days dni',
-        'you' => 'Ty',
+        'empty' => 'Brak komentarzy w tym okresie. Wynik pojawi się po pierwszym komentarzu.',
         'quality' => [
             'great' => 'Świetnie',
             'good' => 'Dobrze',

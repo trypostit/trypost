@@ -70,9 +70,9 @@ test('the sort menu changes the date range and resets every filter', function ()
 
     waitForState($page, '@inbox-filters-menu', inViewport());
     $page->click('@inbox-filters-menu');
-    waitForState($page, '@inbox-range-7d', inViewport());
-    $page->click('@inbox-range-7d');
-    waitForCondition($page, "location.search.includes('range=7d')");
+    waitForState($page, '@inbox-range-30d', inViewport());
+    $page->click('@inbox-range-30d');
+    waitForCondition($page, "location.search.includes('range=30d')");
 
     waitForState($page, '@inbox-filters-menu', inViewport());
     $page->click('@inbox-filters-menu');

@@ -262,6 +262,7 @@ return [
         'title' => 'Percakapan',
         'open_count' => '{1} :count pesan perlu dibalas|[0,*] :count pesan perlu dibalas',
         'all_answered' => 'Semua pesan sudah dibalas',
+        'you' => 'Kamu: :text',
         'attachment' => 'Mengirim lampiran',
         'shared_link' => 'Membagikan link',
         'sent_by' => 'Dikirim oleh :name',
@@ -301,9 +302,7 @@ return [
         'title_all' => 'Semua channel',
         'title_selected' => 'Channel terpilih',
         'percent' => ':value%',
-        'empty' => 'Belum ada komentar di sini dalam :days hari terakhir. Skor Anda muncul saat komentar pertama masuk.',
-        'window' => ':days hari terakhir',
-        'you' => 'Anda',
+        'empty' => 'Belum ada komentar di sini pada periode ini. Skor Anda muncul saat komentar pertama masuk.',
         'quality' => [
             'great' => 'Sangat baik',
             'good' => 'Baik',

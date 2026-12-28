@@ -85,7 +85,7 @@ class BuildInboxPageProps
             'liveMessages' => Inertia::optional(fn (): array => self::liveMessagesProp($workspace, $filters, $view, $liveConversation)),
             'answeredRecentlyCount' => self::answeredRecentlyCountProp($workspace, $filters, $view),
             'visibleTabs' => fn (): array => self::visibleTabs($workspace, $filters),
-            'inboxScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channels))->resolve()),
+            'inboxScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channels, $filters->range))->resolve()),
             'mentionNetworks' => fn (): array => self::mentionNetworks(),
             'inboxChannels' => fn (): array => self::channels($workspace, $filters->tab, $filters->range, $filters->channels),
             'filterChannels' => fn (): array => self::filterChannels($workspace),

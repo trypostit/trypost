@@ -262,6 +262,7 @@ return [
         'title' => 'Konuşmalar',
         'open_count' => '[0,*] Yanıt bekleyen :count mesaj',
         'all_answered' => 'Tüm mesajlar yanıtlandı',
+        'you' => 'Sen: :text',
         'attachment' => 'Bir ek gönderdi',
         'shared_link' => 'Bir bağlantı paylaştı',
         'sent_by' => 'Gönderen: :name',
@@ -301,9 +302,7 @@ return [
         'title_all' => 'Tüm kanallar',
         'title_selected' => 'Seçili kanallar',
         'percent' => '%:value',
-        'empty' => 'Son :days günde burada yorum yok. Puanınız ilk yorum geldiğinde görünür.',
-        'window' => 'son :days gün',
-        'you' => 'Siz',
+        'empty' => 'Bu dönemde burada yorum yok. Puanınız ilk yorum geldiğinde görünür.',
         'quality' => [
             'great' => 'Harika',
             'good' => 'İyi',

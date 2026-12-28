@@ -262,6 +262,7 @@ return [
         'title' => '会話',
         'open_count' => '[0,*] 未返信のメッセージ :count件',
         'all_answered' => 'すべてのメッセージに返信済み',
+        'you' => 'あなた: :text',
         'attachment' => '添付ファイルを送信しました',
         'shared_link' => 'リンクを共有しました',
         'sent_by' => ':nameが送信',
@@ -301,9 +302,7 @@ return [
         'title_all' => 'すべてのチャンネル',
         'title_selected' => '選択したチャンネル',
         'percent' => ':value%',
-        'empty' => '過去:days日間、ここにコメントはありません。最初のコメントが届くとスコアが表示されます。',
-        'window' => '過去:days日間',
-        'you' => 'あなた',
+        'empty' => 'この期間、ここにコメントはありません。最初のコメントが届くとスコアが表示されます。',
         'quality' => [
             'great' => 'とても良い',
             'good' => '良い',

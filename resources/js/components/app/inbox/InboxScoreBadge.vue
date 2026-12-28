@@ -94,10 +94,10 @@ const scoreLabel = (translate: Translate): string =>
     translate('inbox.score.badge', { score: `${displayedValue.value}/100` });
 
 const windowLabel = (translate: Translate): string =>
-    translate('inbox.score.window', { days: String(props.score.window_days) });
+    translate(`inbox.filters.range.${props.score.range}`);
 
 const emptyMessage = (translate: Translate): string =>
-    translate('inbox.score.empty', { days: String(props.score.window_days) });
+    translate('inbox.score.empty');
 
 const pieStrokeClass = computed((): string => {
     if (!scored.value) {

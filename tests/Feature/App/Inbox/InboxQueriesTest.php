@@ -137,14 +137,14 @@ test('the page of a comment matches its place in the list in every sort without 
         ->and($queries->filter(fn (string $sql): bool => Str::contains(Str::lower($sql), 'count(*)')))->toHaveCount(6);
 })->with([Sort::UnansweredFirst, Sort::Newest, Sort::Oldest]);
 
-test('the date range excludes older conversations', function () {
+test('the default range shows the last 7 days and a longer one reaches older conversations', function () {
     $old = InboxConversation::factory()->create([
         'social_account_id' => $this->open->social_account_id,
         'last_message_at' => now()->subDays(8),
     ]);
 
-    $all = ListInboxConversations::execute($this->workspace, inboxFilters([]), InboxTab::Comments->conversationKinds())->pluck('id')->all();
-    $week = ListInboxConversations::execute($this->workspace, inboxFilters(['range' => InboxDateRange::Last7Days->value]), InboxTab::Comments->conversationKinds())->pluck('id')->all();
+    $all = ListInboxConversations::execute($this->workspace, inboxFilters(['range' => InboxDateRange::Last12Months->value]), InboxTab::Comments->conversationKinds())->pluck('id')->all();
+    $week = ListInboxConversations::execute($this->workspace, inboxFilters([]), InboxTab::Comments->conversationKinds())->pluck('id')->all();
 
     expect($all)->toContain($old->id)
         ->and($week)->not->toContain($old->id)

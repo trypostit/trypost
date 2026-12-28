@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Inbox\CalculateInboxScore;
 use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\ScoreLevel;
 use App\Events\InboxUpdated;
 use App\Events\InboxWorkspaceUpdated;
@@ -35,7 +36,7 @@ beforeEach(function () {
 test('without comments in the last 7 days there is no score', function () {
     ($this->comment)(inboxTime('12:00', -6), inboxTime('12:30', -6));
 
-    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every()))->toMatchArray([
+    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT))->toMatchArray([
         'score' => null,
         'level' => null,
         'response_rate' => null,
@@ -51,7 +52,7 @@ test('a few comments cap the response rate', function (int $comments, int $cap) 
         ($this->comment)(inboxTime('10:00', 2), inboxTime('10:30', 2));
     }
 
-    $score = CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every());
+    $score = CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT);
 
     expect($score['response_rate'])->toBe($cap)
         ->and($score['response_speed'])->toBe(100)
@@ -73,7 +74,7 @@ test('the response rate counts answered comments, not resolved ones', function (
     ($this->comment)(inboxTime('10:00', 2));
     ($this->comment)(inboxTime('10:00', 2));
 
-    $score = CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every());
+    $score = CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT);
 
     expect($score)->toMatchArray([
         'comments_count' => 10,
@@ -102,7 +103,7 @@ test('response speed averages the first reply of every answered comment', functi
     ($this->comment)(inboxTime('10:00', -3), inboxTime('10:00'));
     ($this->comment)(inboxTime('10:00'));
 
-    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every())['response_speed'])->toBe(50);
+    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['response_speed'])->toBe(50);
 });
 
 test('consistency is the share of days with comments that got a reply that day', function () {
@@ -111,7 +112,7 @@ test('consistency is the share of days with comments that got a reply that day',
     ($this->comment)(inboxTime('09:00', -1));
     ($this->comment)(inboxTime('09:00', 2), inboxTime('09:10', 2));
 
-    $score = CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every());
+    $score = CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT);
 
     expect($score['consistency'])->toBe(50)
         ->and($score['comments_count'])->toBe(4)
@@ -130,7 +131,7 @@ test('reviews count while mentions, direct messages, our own messages and remove
     InboxMessage::factory()->for($this->conversation, 'conversation')->outbound()->create(['platform_created_at' => now()->subHour()]);
     ($this->comment)(inboxTime('10:00', 2), attributes: ['removed_at' => now()]);
 
-    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every()))->toMatchArray([
+    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT))->toMatchArray([
         'comments_count' => 2,
         'answered_count' => 1,
     ]);
@@ -144,19 +145,19 @@ test('the score keeps to the picked channels and to the workspace', function () 
     ($this->comment)(inboxTime('10:00', 2), conversation: $other);
     ($this->comment)(inboxTime('10:00', 2), conversation: InboxConversation::factory()->create());
 
-    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every())['comments_count'])->toBe(2)
-        ->and(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::only([$this->account->id])))->toMatchArray(['comments_count' => 1, 'answered_count' => 1])
-        ->and(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::only([$other->social_account_id])))->toMatchArray(['comments_count' => 1, 'answered_count' => 0]);
+    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['comments_count'])->toBe(2)
+        ->and(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::only([$this->account->id]), InboxDateRange::DEFAULT))->toMatchArray(['comments_count' => 1, 'answered_count' => 1])
+        ->and(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::only([$other->social_account_id]), InboxDateRange::DEFAULT))->toMatchArray(['comments_count' => 1, 'answered_count' => 0]);
 });
 
 test('the window is the last 7 days of the user\'s time zone', function () {
     ($this->comment)(inboxTime('02:00', -4), inboxTime('02:30', -4));
 
-    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every())['comments_count'])->toBe(1);
+    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['comments_count'])->toBe(1);
 
     $this->user->update(['timezone' => 'America/Sao_Paulo']);
 
-    expect(CalculateInboxScore::execute($this->workspace, $this->user->fresh(), ChannelSelection::every()))->toMatchArray([
+    expect(CalculateInboxScore::execute($this->workspace, $this->user->fresh(), ChannelSelection::every(), InboxDateRange::DEFAULT))->toMatchArray([
         'comments_count' => 0,
         'starts_at' => inboxTime('03:00', -4)->toIso8601String(),
         'timezone' => 'America/Sao_Paulo',
@@ -166,25 +167,25 @@ test('the window is the last 7 days of the user\'s time zone', function () {
 test('consistency follows the days of the user\'s time zone', function () {
     ($this->comment)(inboxTime('23:00', 1), inboxTime('01:00', 2));
 
-    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every())['consistency'])->toBe(0);
+    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['consistency'])->toBe(0);
 
     $this->user->update(['timezone' => 'America/Sao_Paulo']);
 
-    expect(CalculateInboxScore::execute($this->workspace, $this->user->fresh(), ChannelSelection::every())['consistency'])->toBe(100);
+    expect(CalculateInboxScore::execute($this->workspace, $this->user->fresh(), ChannelSelection::every(), InboxDateRange::DEFAULT)['consistency'])->toBe(100);
 });
 
 test('the cached score is read again once the inbox changes', function (Closure $change) {
     ($this->comment)(inboxTime('10:00', 2));
 
-    expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every())['answered_count'])->toBe(0);
+    expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['answered_count'])->toBe(0);
 
     InboxMessage::query()->update(['answered_at' => now()]);
 
-    expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every())['answered_count'])->toBe(0);
+    expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['answered_count'])->toBe(0);
 
     $change->call($this);
 
-    expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every())['answered_count'])->toBe(1);
+    expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['answered_count'])->toBe(1);
 })->with([
     'one conversation' => [fn () => InboxUpdated::dispatch($this->conversation)],
     'the whole workspace' => [fn () => InboxWorkspaceUpdated::dispatch($this->workspace->id)],
@@ -196,12 +197,26 @@ test('the cached score of one channel or zone is never served for another', func
     ($this->comment)(inboxTime('10:00', 2), null, $other);
     ($this->comment)(inboxTime('11:00', 2), null, $other);
 
-    expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::only([$this->account->id]))['comments_count'])->toBe(1)
-        ->and(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::only([$other->social_account_id]))['comments_count'])->toBe(2);
+    expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::only([$this->account->id]), InboxDateRange::DEFAULT)['comments_count'])->toBe(1)
+        ->and(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::only([$other->social_account_id]), InboxDateRange::DEFAULT)['comments_count'])->toBe(2);
 
     $this->user->update(['timezone' => 'Pacific/Kiritimati']);
 
-    expect(CalculateInboxScore::cached($this->workspace, $this->user->fresh(), ChannelSelection::only([$this->account->id]))['timezone'])->toBe('Pacific/Kiritimati');
+    expect(CalculateInboxScore::cached($this->workspace, $this->user->fresh(), ChannelSelection::only([$this->account->id]), InboxDateRange::DEFAULT)['timezone'])->toBe('Pacific/Kiritimati');
+});
+
+test('a longer period scores the comments the last 7 days leave out', function () {
+    ($this->comment)(inboxTime('10:00', -18), inboxTime('10:30', -18));
+
+    expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::Last7Days))->toMatchArray(['score' => null, 'comments_count' => 0, 'range' => '7d', 'window_days' => 7])
+        ->and(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::Last30Days))->toMatchArray(['comments_count' => 1, 'answered_count' => 1, 'consistency' => 100, 'range' => '30d', 'window_days' => 30]);
+});
+
+test('the cached score of one period is never served for another', function () {
+    ($this->comment)(inboxTime('10:00', -18));
+
+    expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::Last7Days)['comments_count'])->toBe(0)
+        ->and(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::Last30Days)['comments_count'])->toBe(1);
 });
 
 test('the inbox page defers the score of the channels in the filter', function () {

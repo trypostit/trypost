@@ -284,31 +284,6 @@ class InboxMessage extends Model implements HoldsInboxMedia
     }
 
     /**
-     * One row of comment score totals: every message, the answered ones, and
-     * for each day (UTC bounds of a local day) whether a message arrived that
-     * day and whether one of those was answered the same day.
-     *
-     * @param  Builder<self>  $query
-     * @param  list<array{0: CarbonInterface, 1: CarbonInterface}>  $days
-     */
-    public function scopeSelectScoreTotals(Builder $query, array $days): Builder
-    {
-        $query->selectRaw('COUNT(*) as comments_count, COUNT(answered_at) as answered_count');
-
-        foreach (collect($days)->values() as $index => [$start, $end]) {
-            $query->selectRaw(
-                "MAX(CASE WHEN platform_created_at >= ? AND platform_created_at < ? THEN 1 ELSE 0 END) as day_{$index}_comments",
-                [$start->utc(), $end->utc()],
-            )->selectRaw(
-                "MAX(CASE WHEN platform_created_at >= ? AND platform_created_at < ? AND answered_at >= ? AND answered_at < ? THEN 1 ELSE 0 END) as day_{$index}_answered",
-                [$start->utc(), $end->utc(), $start->utc(), $end->utc()],
-            );
-        }
-
-        return $query;
-    }
-
-    /**
      * @return array<string, mixed>
      */
     public function inboxMediaSource(): array

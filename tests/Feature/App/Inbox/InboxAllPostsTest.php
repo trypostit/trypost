@@ -97,9 +97,9 @@ test('all posts honours the channel and date range filters', function () {
     $elsewhere = Post::factory()->forAccount($other)->published()->create();
     $old = Post::factory()->forAccount($this->account)->published()->create(['published_at' => now()->subDays(20)]);
 
-    $everything = array_column(allPostsRows(), 'post_id');
-    $channel = array_column(allPostsRows(['channels' => [$other->id]]), 'post_id');
-    $week = array_column(allPostsRows(['range' => InboxDateRange::Last7Days->value]), 'post_id');
+    $everything = array_column(allPostsRows(['range' => InboxDateRange::Last12Months->value]), 'post_id');
+    $channel = array_column(allPostsRows(['channels' => [$other->id], 'range' => InboxDateRange::Last12Months->value]), 'post_id');
+    $week = array_column(allPostsRows(), 'post_id');
 
     expect($everything)->toContain($elsewhere->id, $old->id)
         ->and($channel)->toBe([$elsewhere->id])
