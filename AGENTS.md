@@ -610,9 +610,7 @@ The in-app admin lives at `/admin` (`routes/admin.php`, pages under `resources/j
 
 A workspace may connect as many accounts of the same network as it wants (two
 LinkedIns, three Instagrams, ...). There is **no** one-per-network rule and no
-flag for it: `ALLOW_MULTIPLE_SOCIAL_ACCOUNTS` was removed in September 2026, along
-with `SocialAccount::occupiesNetwork()` and the observer's `creating` guard. Do
-not reintroduce either. What still holds:
+flag for it. Do not reintroduce either. What still holds:
 
 - Reconnecting the same `platform` + `platform_user_id` updates the existing row
  (`SocialAccount::connectIdentity()`). The connect confirmation page offers an
