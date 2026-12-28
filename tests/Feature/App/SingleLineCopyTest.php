@@ -47,20 +47,8 @@ function copyOverBudget(string $locale, string $fixture): array
     return $tooLong;
 }
 
-test('single-line copy stays within its length in every locale', function (string $locale) {
-    $tooLong = copyOverBudget($locale, 'single-line-copy');
+test('copy stays within the length of its slot in every locale', function (string $fixture, string $locale) {
+    $tooLong = copyOverBudget($locale, $fixture);
 
-    expect($tooLong)->toBe([], "{$locale} copy no longer fits its one-line slot; shorten it: ".implode('; ', $tooLong));
-})->with(Locale::values());
-
-test('two-line copy stays within its length in every locale', function (string $locale) {
-    $tooLong = copyOverBudget($locale, 'two-line-copy');
-
-    expect($tooLong)->toBe([], "{$locale} copy no longer fits its two-line slot; shorten it: ".implode('; ', $tooLong));
-})->with(Locale::values());
-
-test('three-line copy stays within its length in every locale', function (string $locale) {
-    $tooLong = copyOverBudget($locale, 'three-line-copy');
-
-    expect($tooLong)->toBe([], "{$locale} copy no longer fits its three-line slot; shorten it: ".implode('; ', $tooLong));
-})->with(Locale::values());
+    expect($tooLong)->toBe([], "{$locale} copy in {$fixture} no longer fits its slot; shorten it: ".implode('; ', $tooLong));
+})->with(['single-line-copy', 'two-line-copy', 'three-line-copy'])->with(Locale::values());
