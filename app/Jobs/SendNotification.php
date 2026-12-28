@@ -6,7 +6,6 @@ namespace App\Jobs;
 
 use App\Enums\Notification\Channel;
 use App\Enums\Notification\Type;
-use App\Enums\SocialAccount\Platform;
 use App\Features\Inbox;
 use App\Mail\InboxActivityEmail;
 use App\Mail\PostApprovalRequested;
@@ -92,8 +91,8 @@ class SendNotification implements ShouldQueue
     {
         $conversation = InboxConversation::query()
             ->whereKey($conversationId)
-            ->where('open_count', '>', 0)
-            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', Platform::inboxNetworkValues()))
+            ->open()
+            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->onInboxNetworks())
             ->with('workspace.account')
             ->first();
 

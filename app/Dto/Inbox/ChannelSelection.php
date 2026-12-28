@@ -68,6 +68,17 @@ final readonly class ChannelSelection
         return $query->whereIn($column, $this->ids);
     }
 
+    /**
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public function constrainToOwnPage(Builder $query, string $column = 'social_account_id'): Builder
+    {
+        return $query->when($this->ownPageChannelId, fn (Builder $onPage, string $channelId) => $onPage->where($column, $channelId));
+    }
+
     public function cacheKey(): string
     {
         if ($this->isEvery) {

@@ -6,7 +6,6 @@ namespace App\Actions\Inbox;
 
 use App\Enums\Inbox\ConversationKind;
 use App\Jobs\Inbox\SyncInboxAccount;
-use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 
 class RetryInboxSync
@@ -17,8 +16,7 @@ class RetryInboxSync
      */
     public static function execute(SocialAccount $account, ConversationKind $kind): void
     {
-        InboxSyncState::query()
-            ->where('social_account_id', $account->id)
+        $account->inboxSyncStates()
             ->where('kind', $kind->value)
             ->update([
                 'next_sync_at' => null,

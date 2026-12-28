@@ -6,8 +6,6 @@ namespace App\Actions\Inbox;
 
 use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\InboxTab;
-use App\Enums\Inbox\MessageDirection;
-use App\Enums\SocialAccount\Platform;
 use App\Events\InboxUpdated;
 use App\Events\InboxWorkspaceUpdated;
 use App\Models\InboxConversation;
@@ -34,8 +32,7 @@ class ResolveInboxMessages
         $conversation = $message->conversation;
         $rootId = $message->threadRootId();
 
-        return self::resolveConversation($conversation, $user, self::unresolvedInbound($conversation->workspace_id)
-            ->where(fn (Builder $thread) => $thread->where('id', $rootId)->orWhere('root_id', $rootId)));
+        return self::resolveConversation($conversation, $user, self::unresolvedInbound($conversation->workspace_id)->inThread($rootId));
     }
 
     public static function conversation(User $user, InboxConversation $conversation): int
@@ -59,11 +56,9 @@ class ResolveInboxMessages
     private static function unresolvedInbound(string $workspaceId): Builder
     {
         return InboxMessage::query()
-            ->where('direction', MessageDirection::Inbound->value)
-            ->whereNull('resolved_at')
-            ->whereNull('removed_at')
+            ->unresolvedInbound()
             ->whereHas('conversation', fn (Builder $conversations) => $conversations->where('workspace_id', $workspaceId))
-            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', Platform::inboxNetworkValues()));
+            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->onInboxNetworks());
     }
 
     /**
@@ -72,7 +67,7 @@ class ResolveInboxMessages
     private static function inTab(Workspace $workspace, InboxTab $tab, ChannelSelection $channels): Builder
     {
         return $channels->constrain(self::unresolvedInbound($workspace->id)
-            ->open()
+            ->whereNull('answered_at')
             ->whereHas('conversation', fn (Builder $conversations) => $conversations->visibleInTab($workspace, $tab)));
     }
 

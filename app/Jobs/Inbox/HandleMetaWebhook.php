@@ -28,7 +28,6 @@ use App\Services\Inbox\Drivers\InstagramLoginInboxDriver;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\Meta\MetaDirectMessages;
-use App\Support\Inbox\PlatformIdHash;
 use App\Support\Inbox\RedactedError;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -271,9 +270,7 @@ class HandleMetaWebhook implements ShouldQueue
         }
 
         if ($field === MetaWebhookField::Mentions) {
-            $this->route($routed, $this->accounts(fn (Builder $query) => $query
-                ->where('platform', Platform::InstagramFacebook)
-                ->where('platform_user_id', $entryId)),
+            $this->route($routed, $this->accounts(fn (Builder $query) => $query->identityOn(Platform::InstagramFacebook, $entryId)),
                 fn (SocialAccount $account): InboxWebhookEvents => app(InstagramFacebookInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
         }
     }
@@ -302,9 +299,7 @@ class HandleMetaWebhook implements ShouldQueue
      */
     private function threadsReplyAccounts(string $ownerId, array $value): Collection
     {
-        $accounts = $this->accounts(fn (Builder $query) => $query
-            ->where('platform', Platform::Threads)
-            ->where('platform_user_id', $ownerId));
+        $accounts = $this->accounts(fn (Builder $query) => $query->identityOn(Platform::Threads, $ownerId));
 
         if ($accounts->isNotEmpty() || blank(data_get($value, 'replied_to.id'))) {
             return $accounts;
@@ -329,9 +324,7 @@ class HandleMetaWebhook implements ShouldQueue
         }
 
         foreach (self::threadsValues($this->payload, MetaWebhookField::Mentions) as $value) {
-            $this->route($routed, $this->accounts(fn (Builder $query) => $query
-                ->where('platform', Platform::Threads)
-                ->where('platform_user_id', $targetId)),
+            $this->route($routed, $this->accounts(fn (Builder $query) => $query->identityOn(Platform::Threads, $targetId)),
                 fn (SocialAccount $account): InboxWebhookEvents => app(ThreadsInboxDriver::class)->mentionWebhookEvents($account, $value),
                 $this->threadsObservedAt());
         }
@@ -492,13 +485,11 @@ class HandleMetaWebhook implements ShouldQueue
      */
     private function accountsStoring(Platform $platform, string $platformMessageId): Collection
     {
-        $hash = PlatformIdHash::of($platformMessageId);
-
         return $this->accounts(fn (Builder $query) => $query
             ->where('platform', $platform)
             ->where(fn (Builder $stored) => $stored
-                ->whereIn('id', InboxMessage::query()->where('platform_message_hash', $hash)->select('social_account_id'))
-                ->orWhereIn('id', InboxPendingMessage::query()->where('platform_message_hash', $hash)->select('social_account_id'))));
+                ->whereIn('id', InboxMessage::query()->wherePlatformId($platformMessageId)->select('social_account_id'))
+                ->orWhereIn('id', InboxPendingMessage::query()->wherePlatformMessageIds([$platformMessageId])->select('social_account_id'))));
     }
 
     /**

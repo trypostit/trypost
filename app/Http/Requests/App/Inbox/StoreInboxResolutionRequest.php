@@ -7,7 +7,6 @@ namespace App\Http\Requests\App\Inbox;
 use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\ResolveScope;
-use App\Enums\SocialAccount\Platform;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Workspace;
@@ -99,7 +98,7 @@ class StoreInboxResolutionRequest extends FormRequest
             return Response::allow();
         }
 
-        $this->targetChannelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxNetworkValues())->whereKey($channelIds->all())->pluck('id')->all();
+        $this->targetChannelIds = $workspace->socialAccounts()->onInboxNetworks()->whereKey($channelIds->all())->pluck('id')->all();
 
         if (collect($this->targetChannelIds)->count() !== $channelIds->count()) {
             return Response::denyAsNotFound();

@@ -27,9 +27,7 @@ class NotifyInboxActivity
 
     public static function execute(): int
     {
-        $platforms = Platform::inboxNetworkValues();
-
-        if (blank($platforms)) {
+        if (blank(Platform::inboxNetworkValues())) {
             return 0;
         }
 
@@ -40,8 +38,8 @@ class NotifyInboxActivity
 
         InboxConversation::query()
             ->whereIn('kind', [ConversationKind::Comment->value, ConversationKind::Review->value])
-            ->where('open_count', '>', 0)
-            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', $platforms))
+            ->open()
+            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->onInboxNetworks())
             ->where(fn (Builder $query) => $query
                 ->where('kind', ConversationKind::Review->value)
                 ->orWhereHas('post', fn (Builder $post) => $post->where('published_at', '>=', $since)))

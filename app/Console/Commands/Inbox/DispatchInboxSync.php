@@ -79,7 +79,7 @@ class DispatchInboxSync extends Command
     private static function resumePendingImports(): void
     {
         InboxPendingMessage::query()
-            ->where('created_at', '>=', now()->subDays(InboxPendingMessage::KEEP_DAYS))
+            ->kept()
             ->select(['social_account_id', 'platform_post_id'])
             ->distinct()
             ->orderBy('social_account_id')

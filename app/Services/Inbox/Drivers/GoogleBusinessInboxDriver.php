@@ -185,7 +185,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsReplies
             ->where('social_account_id', $account->id)
             ->where('direction', MessageDirection::Outbound->value)
             ->where('review_reply_state', ReviewReplyState::Pending->value)
-            ->whereNull('removed_at')
+            ->notRemoved()
             ->orderBy('updated_at')
             ->limit(self::PENDING_RECHECKS)
             ->get(['id', 'platform_message_id'])

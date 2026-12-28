@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
-use App\Enums\Inbox\MessageDirection;
 use App\Events\InboxUpdated;
 use App\Models\InboxMessage;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,15 +17,15 @@ class UnresolveInboxMessage
 {
     public static function execute(InboxMessage $message): InboxMessage
     {
-        $rootId = $message->root_id ?? $message->id;
+        $rootId = $message->threadRootId();
         $conversation = $message->conversation;
 
         DB::transaction(function () use ($message, $rootId, $conversation): void {
             InboxMessage::query()
                 ->where('inbox_conversation_id', $message->inbox_conversation_id)
-                ->where('direction', MessageDirection::Inbound->value)
+                ->inbound()
                 ->whereNotNull('resolved_at')
-                ->when(! $conversation->isDirectMessage(), fn (Builder $query) => $query->where(fn (Builder $thread) => $thread->where('id', $rootId)->orWhere('root_id', $rootId)))
+                ->when(! $conversation->isDirectMessage(), fn (Builder $query) => $query->inThread($rootId))
                 ->update(['resolved_at' => null, 'resolved_by_user_id' => null]);
 
             RecountInboxConversation::execute($conversation);

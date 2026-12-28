@@ -7,11 +7,9 @@ namespace App\Actions\Inbox;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
-use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\Sort;
 use App\Enums\Inbox\StatusFilter;
 use App\Models\InboxConversation;
-use App\Models\InboxMessage;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -40,9 +38,9 @@ class ListInboxConversations
 
         match ($filters->status) {
             StatusFilter::All => null,
-            StatusFilter::Unanswered => $query->where('open_count', '>', 0),
-            StatusFilter::Answered => $query->whereHas('messages', fn (Builder $messages) => self::inbound($messages)->whereNotNull('answered_at')),
-            StatusFilter::Resolved => $query->whereHas('messages', fn (Builder $messages) => self::inbound($messages)->whereNotNull('resolved_at')),
+            StatusFilter::Unanswered => $query->open(),
+            StatusFilter::Answered => $query->whereHas('messages', fn (Builder $messages) => $messages->inbound()->whereNotNull('answered_at')),
+            StatusFilter::Resolved => $query->whereHas('messages', fn (Builder $messages) => $messages->inbound()->whereNotNull('resolved_at')),
         };
 
         match ($filters->sort) {
@@ -80,14 +78,5 @@ class ListInboxConversations
         }
 
         return self::execute($workspace, $filters, $kinds)->first();
-    }
-
-    /**
-     * @param  Builder<InboxMessage>  $messages
-     * @return Builder<InboxMessage>
-     */
-    private static function inbound(Builder $messages): Builder
-    {
-        return $messages->where('direction', MessageDirection::Inbound->value);
     }
 }

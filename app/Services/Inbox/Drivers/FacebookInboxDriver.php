@@ -22,7 +22,6 @@ use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\FacebookPublishException;
 use App\Exceptions\Social\SocialPublishException;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\MetaGraphRequests;
@@ -288,7 +287,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         return InboxMessage::query()
             ->where('social_account_id', $account->id)
             ->whereHas('conversation', fn (Builder $conversation) => $conversation->where('kind', ConversationKind::Mention->value))
-            ->where('platform_message_id', 'like', "%{$objectId}")
+            ->whereLike('platform_message_id', "%{$objectId}", caseSensitive: true)
             ->pluck('platform_message_id')
             ->filter(fn (string $storedId): bool => self::sameObject($storedId, $mentionId))
             ->push($mentionId)
@@ -423,7 +422,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
     private function isOwnPost(SocialAccount $account, string $postId): bool
     {
         return Str::startsWith($postId, "{$account->platform_user_id}_")
-            || InboxConversation::query()->where('social_account_id', $account->id)->wherePlatformId($postId)->storedWithSubject(ConversationKind::Comment)->exists();
+            || $account->inboxConversations()->wherePlatformId($postId)->storedWithSubject(ConversationKind::Comment)->exists();
     }
 
     /** @param array<string, mixed> $post */

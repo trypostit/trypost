@@ -60,6 +60,18 @@ class InboxPendingMessage extends Model
     }
 
     /** @param Builder<self> $query */
+    public function scopeKept(Builder $query): Builder
+    {
+        return $query->where('created_at', '>=', now()->subDays(self::KEEP_DAYS));
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeExpired(Builder $query): Builder
+    {
+        return $query->where('created_at', '<', now()->subDays(self::KEEP_DAYS));
+    }
+
+    /** @param Builder<self> $query */
     public function scopeForPost(Builder $query, string $socialAccountId, string $platformPostId): Builder
     {
         return $query->where('social_account_id', $socialAccountId)->where('platform_post_hash', PlatformIdHash::of($platformPostId));

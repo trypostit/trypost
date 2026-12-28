@@ -23,10 +23,8 @@ class CountOpenInboxMessages
     public static function forSidebar(Workspace $workspace): array
     {
         return self::totals(InboxConversation::query()
-            ->where(fn (Builder $visible) => collect(InboxTab::cases())->each(
-                fn (InboxTab $tab) => $visible->orWhere(fn (Builder $inTab) => $inTab->visibleInTab($workspace, $tab)),
-            ))
-            ->where('open_count', '>', 0)
+            ->visibleIn($workspace)
+            ->open()
             ->groupBy('social_account_id')
             ->selectRaw('social_account_id, SUM(open_count) as open_total'));
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
-use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,8 +20,8 @@ class ListConversationThreads
      */
     public static function execute(InboxConversation $conversation): Builder
     {
-        return InboxMessage::query()
-            ->where('inbox_conversation_id', $conversation->id)
+        return $conversation->messages()
+            ->getQuery()
             ->whereNull('parent_id')
             ->notRemoved()
             ->withThread()
@@ -37,15 +36,14 @@ class ListConversationThreads
      */
     public static function pageOf(InboxConversation $conversation, string $messageId): ?int
     {
-        $message = InboxMessage::query()->where('inbox_conversation_id', $conversation->id)->find($messageId);
+        $message = $conversation->messages()->find($messageId);
         $root = self::rootOf($message);
 
         if (! $root) {
             return null;
         }
 
-        $newer = InboxMessage::query()
-            ->where('inbox_conversation_id', $conversation->id)
+        $newer = $conversation->messages()
             ->whereNull('parent_id')
             ->notRemoved()
             ->where(fn (Builder $query) => $query
@@ -58,11 +56,10 @@ class ListConversationThreads
 
     public static function answeredCount(InboxConversation $conversation): int
     {
-        return InboxMessage::query()
-            ->where('inbox_conversation_id', $conversation->id)
-            ->where('direction', MessageDirection::Inbound->value)
+        return $conversation->messages()
+            ->inbound()
             ->whereNotNull('answered_at')
-            ->whereNull('removed_at')
+            ->notRemoved()
             ->count();
     }
 

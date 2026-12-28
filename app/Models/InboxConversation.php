@@ -9,7 +9,6 @@ use App\Casts\ReplyTargetCast;
 use App\Dto\Inbox\InboxSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
-use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Platform;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
@@ -112,10 +111,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
 
     public function unresolvedInboundMessages(): HasMany
     {
-        return $this->messages()
-            ->where('direction', MessageDirection::Inbound)
-            ->whereNull('resolved_at')
-            ->whereNull('removed_at');
+        return $this->messages()->unresolvedInbound();
     }
 
     public function latestMessage(): HasOne
@@ -157,6 +153,12 @@ class InboxConversation extends Model implements HoldsInboxMedia
     public function scopeStoredWithSubject(Builder $query, ConversationKind $kind): void
     {
         $query->where('kind', $kind)->whereNotNull($kind->subjectColumn());
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeOpen(Builder $query): Builder
+    {
+        return $query->where('open_count', '>', 0);
     }
 
     /**

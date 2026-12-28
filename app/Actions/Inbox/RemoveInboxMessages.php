@@ -49,7 +49,7 @@ class RemoveInboxMessages
         $changed = DB::transaction(function () use ($account, $targets, $roots, $conversationIds): int {
             $changed = InboxMessage::query()
                 ->where('social_account_id', $account->id)
-                ->whereNull('removed_at')
+                ->notRemoved()
                 ->where(fn (Builder $thread) => $thread->whereIn('id', $targets->pluck('id'))->orWhereIn('root_id', $roots))
                 ->update(['removed_at' => now()]);
 
@@ -112,7 +112,7 @@ class RemoveInboxMessages
             ->pluck('root_id')
             ->filter()
             ->unique()
-            ->each(fn (string $rootId) => self::reopenUnanswered(fn (Builder $query) => $query->where(fn (Builder $thread) => $thread->where('id', $rootId)->orWhere('root_id', $rootId))));
+            ->each(fn (string $rootId) => self::reopenUnanswered(fn (Builder $query) => $query->inThread($rootId)));
     }
 
     /**
@@ -127,7 +127,7 @@ class RemoveInboxMessages
 
         InboxMessage::query()
             ->where($within)
-            ->where('direction', MessageDirection::Inbound->value)
+            ->inbound()
             ->whereNotNull('answered_at')
             ->when(filled($lastReplyAt), fn (Builder $query) => $query->where('platform_created_at', '>', $lastReplyAt))
             ->update(['answered_at' => null]);

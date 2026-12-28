@@ -607,6 +607,11 @@ class SocialAccount extends Model
         return $query->whereIn('platform', SocialPlatform::analyticsValues());
     }
 
+    public function scopeOnInboxNetworks(Builder $query): Builder
+    {
+        return $query->whereIn('platform', SocialPlatform::inboxNetworkValues());
+    }
+
     public function inboxSyncStates(): HasMany
     {
         return $this->hasMany(InboxSyncState::class);
@@ -632,7 +637,16 @@ class SocialAccount extends Model
      */
     public function scopeFacebookPage(Builder $query, string $pageId): Builder
     {
-        return $query->where('platform', SocialPlatform::Facebook)->where('platform_user_id', $pageId);
+        return $query->identityOn(SocialPlatform::Facebook, $pageId);
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeIdentityOn(Builder $query, SocialPlatform $platform, string $platformUserId): Builder
+    {
+        return $query->where('platform', $platform)->where('platform_user_id', $platformUserId);
     }
 
     /**
@@ -646,7 +660,7 @@ class SocialAccount extends Model
     public function scopeInstagramIdentity(Builder $query, string $instagramId): Builder
     {
         return $query->where(fn (Builder $identity) => $identity
-            ->where(fn (Builder $viaFacebook) => $viaFacebook->where('platform', SocialPlatform::InstagramFacebook)->where('platform_user_id', $instagramId))
+            ->where(fn (Builder $viaFacebook) => $viaFacebook->identityOn(SocialPlatform::InstagramFacebook, $instagramId))
             ->orWhere(fn (Builder $direct) => $direct->where('platform', SocialPlatform::Instagram)->where('meta->ig_user_id', $instagramId)));
     }
 

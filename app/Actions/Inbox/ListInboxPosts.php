@@ -43,8 +43,8 @@ class ListInboxPosts
                 'inbox_conversations.id as list_key',
             ]);
 
-        $posts = Post::query()
-            ->where('posts.workspace_id', $workspace->id)
+        $posts = $workspace->posts()
+            ->getQuery()
             ->published()
             ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', self::platforms()))
             ->tap(fn (Builder $posts) => $filters->channels->constrain($posts, 'posts.social_account_id'))
@@ -121,9 +121,8 @@ class ListInboxPosts
             return $conversation;
         }
 
-        $post = Post::query()
+        $post = $workspace->posts()
             ->whereKey($postId)
-            ->where('posts.workspace_id', $workspace->id)
             ->published()
             ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', self::platforms()))
             ->with(['socialAccount', 'user:id,name'])

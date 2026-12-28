@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Inbox;
 
 use App\Actions\Media\DeleteOwnedMedia;
-use App\Models\InboxConversation;
 use App\Models\InboxPendingMessage;
 use App\Models\SocialAccount;
 
@@ -20,7 +19,7 @@ class DeleteChannelInbox
     {
         DeleteOwnedMedia::forInboxChannel($account);
 
-        InboxConversation::query()->where('social_account_id', $account->id)->delete();
+        $account->inboxConversations()->delete();
         InboxPendingMessage::query()->where('social_account_id', $account->id)->delete();
     }
 }

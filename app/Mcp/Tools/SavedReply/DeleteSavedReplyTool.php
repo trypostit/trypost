@@ -9,7 +9,6 @@ use App\Features\Inbox;
 use App\Mcp\Attributes\RequiresFeature;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithRequiredFeature;
-use App\Models\SavedReply;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -41,9 +40,7 @@ class DeleteSavedReplyTool extends Tool
 
         $validated = $request->validate(['saved_reply_id' => ['required', 'string', 'uuid']]);
 
-        $savedReply = SavedReply::query()
-            ->where('workspace_id', $workspace->id)
-            ->find(data_get($validated, 'saved_reply_id'));
+        $savedReply = $workspace->savedReplies()->find(data_get($validated, 'saved_reply_id'));
 
         if (! $savedReply) {
             return Response::error('Saved reply not found.');

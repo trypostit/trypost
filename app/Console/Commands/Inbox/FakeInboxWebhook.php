@@ -320,7 +320,7 @@ class FakeInboxWebhook extends Command
     {
         $target = data_get($options, 'target') ?: InboxMessage::query()
             ->where('social_account_id', $account->id)
-            ->whereNull('removed_at')
+            ->notRemoved()
             ->whereHas('conversation', fn (Builder $conversation) => $conversation->where('kind', ConversationKind::Comment->value))
             ->latest('platform_created_at')
             ->value('platform_message_id');

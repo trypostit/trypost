@@ -29,7 +29,6 @@ use App\Exceptions\Social\XPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
-use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
@@ -479,8 +478,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
      */
     private function sharedCursor(SocialAccount $account, ConversationKind $kind, ?string $cursor): ?string
     {
-        return InboxSyncState::query()
-            ->where('social_account_id', $account->id)
+        return $account->inboxSyncStates()
             ->whereIn('kind', self::MENTION_KINDS)
             ->where('kind', '!=', $kind)
             ->pluck('cursor')

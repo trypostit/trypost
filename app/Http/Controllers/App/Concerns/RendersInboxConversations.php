@@ -112,7 +112,7 @@ trait RendersInboxConversations
         return InboxConversation::query()
             ->visibleIn($workspace)
             ->where('kind', $kind)
-            ->when($filters->channels->ownPageChannelId, fn (Builder $query, string $channelId) => $query->where('social_account_id', $channelId))
+            ->tap(fn (Builder $query) => $filters->channels->constrainToOwnPage($query))
             ->find($conversationId);
     }
 
@@ -160,7 +160,7 @@ trait RendersInboxConversations
     private function isReviewOnly(Workspace $workspace, ChannelSelection $channels): bool
     {
         $drivers = app(InboxDrivers::class);
-        $accounts = $channels->constrain($workspace->socialAccounts()->whereIn('platform', Platform::inboxNetworkValues())->getQuery(), 'id')
+        $accounts = $channels->constrain($workspace->socialAccounts()->onInboxNetworks()->getQuery(), 'id')
             ->get(['id', 'platform']);
 
         if ($accounts->isEmpty()) {

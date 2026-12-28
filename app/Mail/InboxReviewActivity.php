@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
-use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxMessage;
 use App\Support\Mail\PostExcerpt;
 use Illuminate\Mail\Mailables\Content;
@@ -64,7 +63,7 @@ class InboxReviewActivity extends InboxActivityEmail
     private function review(): ?InboxMessage
     {
         return $this->conversation->messages()
-            ->where('direction', MessageDirection::Inbound->value)
+            ->inbound()
             ->whereNull('parent_id')
             ->oldest('platform_created_at')
             ->first();

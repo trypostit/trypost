@@ -67,7 +67,7 @@ class PruneInbox extends Command
             );
         }
 
-        InboxPendingMessage::query()->where('created_at', '<', now()->subDays(InboxPendingMessage::KEEP_DAYS))->delete();
+        InboxPendingMessage::query()->expired()->delete();
 
         return self::SUCCESS;
     }

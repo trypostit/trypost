@@ -8,7 +8,6 @@ use App\Actions\Inbox\ResolveInboxMessages;
 use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\ResolveScope;
-use App\Enums\SocialAccount\Platform;
 use App\Features\Inbox;
 use App\Mcp\Attributes\RequiresFeature;
 use App\Mcp\Concerns\AuthorizesMcpTool;
@@ -112,7 +111,7 @@ class ResolveInboxMessagesTool extends Tool
     private function resolveTab(Request $request, Workspace $workspace, array $requestedIds, Closure $resolve): Response|ResponseFactory
     {
         $requested = collect($requestedIds)->unique()->values();
-        $channelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxNetworkValues())->whereKey($requested->all())->pluck('id');
+        $channelIds = $workspace->socialAccounts()->onInboxNetworks()->whereKey($requested->all())->pluck('id');
 
         if ($channelIds->count() !== $requested->count()) {
             return Response::error('Social account not found.');

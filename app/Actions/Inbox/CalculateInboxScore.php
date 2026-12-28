@@ -6,7 +6,6 @@ namespace App\Actions\Inbox;
 
 use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\InboxTab;
-use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ScoreLevel;
 use App\Models\InboxMessage;
 use App\Models\User;
@@ -160,8 +159,8 @@ class CalculateInboxScore
     private static function inbound(Workspace $workspace, ChannelSelection $channels, CarbonImmutable $startsAt): Builder
     {
         return InboxMessage::query()
-            ->where('direction', MessageDirection::Inbound->value)
-            ->whereNull('removed_at')
+            ->inbound()
+            ->notRemoved()
             ->where('platform_created_at', '>=', $startsAt->utc())
             ->tap(fn (Builder $query) => $channels->constrain($query))
             ->whereHas('conversation', fn (Builder $conversations) => $conversations->visibleInTab($workspace, InboxTab::Comments));

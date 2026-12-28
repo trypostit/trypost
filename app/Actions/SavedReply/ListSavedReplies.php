@@ -15,8 +15,8 @@ class ListSavedReplies
      */
     public static function execute(Workspace $workspace, ?string $search = null): Builder
     {
-        return SavedReply::query()
-            ->where('workspace_id', $workspace->id)
+        return $workspace->savedReplies()
+            ->getQuery()
             ->when(filled($search), fn (Builder $query) => $query->where(fn (Builder $matches) => $matches
                 ->whereLike('name', "%{$search}%")
                 ->orWhereLike('content', "%{$search}%")))

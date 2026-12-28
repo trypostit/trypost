@@ -751,7 +751,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsDire
      */
     public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
     {
-        $latest = $conversation->messages()->whereNotNull('platform_message_id')->whereNull('removed_at')->orderByDesc('platform_created_at')->first();
+        $latest = $conversation->messages()->whereNotNull('platform_message_id')->notRemoved()->orderByDesc('platform_created_at')->first();
 
         $response = $this->sendingHttp()->withToken($account->access_token)
             ->withHeaders(['Idempotency-Key' => self::idempotencyKey("{$conversation->id}:{$text}")])

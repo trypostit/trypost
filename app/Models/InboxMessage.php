@@ -202,6 +202,24 @@ class InboxMessage extends Model implements HoldsInboxMedia
         return $query->whereNull('removed_at');
     }
 
+    /** @param Builder<self> $query */
+    public function scopeInbound(Builder $query): Builder
+    {
+        return $query->where('direction', MessageDirection::Inbound->value);
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeUnresolvedInbound(Builder $query): Builder
+    {
+        return $query->inbound()->whereNull('resolved_at')->notRemoved();
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeInThread(Builder $query, string $rootId): Builder
+    {
+        return $query->where(fn (Builder $thread) => $thread->whereKey($rootId)->orWhere('root_id', $rootId));
+    }
+
     public function threadRootId(): string
     {
         return $this->root_id ?? $this->id;
@@ -217,7 +235,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
     {
         return $query
             ->where('direction', MessageDirection::Outbound->value)
-            ->whereNull('removed_at')
+            ->notRemoved()
             ->where(fn (Builder $delivery) => $delivery->whereNull('delivery_status')->orWhere('delivery_status', DeliveryStatus::Sent->value))
             ->where(fn (Builder $state) => $state->whereNull('review_reply_state')->orWhere('review_reply_state', '!=', ReviewReplyState::Rejected->value));
     }
@@ -241,10 +259,10 @@ class InboxMessage extends Model implements HoldsInboxMedia
     public function scopeOpen(Builder $query): Builder
     {
         return $query
-            ->where('direction', MessageDirection::Inbound->value)
+            ->inbound()
             ->whereNull('answered_at')
             ->whereNull('resolved_at')
-            ->whereNull('removed_at');
+            ->notRemoved();
     }
 
     /**
