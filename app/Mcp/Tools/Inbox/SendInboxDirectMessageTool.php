@@ -29,7 +29,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(true)]
-#[Description('Send a direct message in an inbox message conversation (kind direct_message: Instagram, Facebook Messenger, Bluesky or Mastodon private mentions). The message is delivered to the person on the network and cannot be taken back; the returned message has delivery_status sending until it is delivered. Instagram and Facebook only accept a message while the conversation\'s reply_window_ends_at is in the future (can_send_message). Needs a member who publishes directly.')]
+#[Description('Send a direct message as the channel to the person of a direct message conversation (kind direct_message, from list-inbox-conversations-tool with tab messages): Instagram, Facebook Messenger, Bluesky, Mastodon (as a private mention) or X. It is delivered to the person on the network and cannot be taken back. It is queued: the returned message has delivery_status sending, then sent or failed (a failed one with can_retry true can be sent again with retry-inbox-message-tool). Text only, no media; the text is trimmed and must fit the network: Instagram 1000 bytes, Messenger 2000 characters, Bluesky 1000 characters, X 10000 characters, Mastodon the channel\'s max_content_length from list-social-accounts-tool, counting the person\'s @handle, which is added in front when the text does not mention them. Instagram and Messenger accept a message only within 24 hours of the person\'s last message (reply_window_ends_at); a conversation the person never wrote in accepts none there. can_send_message on the conversation says whether the caller can send now. Refused when the channel\'s connection expired or it was connected without permission to send messages (a workspace admin reconnects it). On TryPost Cloud an X direct message is paid from the account\'s balance when it is sent, and it is refused while the account owner has not turned on the X channel\'s Inbox in the TryPost app or the balance does not cover it. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
 class SendInboxDirectMessageTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -73,8 +73,8 @@ class SendInboxDirectMessageTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'conversation_id' => $schema->string()->required()->description('The ID of a direct message conversation (kind direct_message), from list-inbox-conversations-tool with tab messages.'),
-            'text' => $schema->string()->required()->description('The message text, within the channel\'s limit (Instagram: 1000 bytes; Messenger: 2000 characters; Bluesky: 1000 characters). On Mastodon the participant\'s @handle is added when the text does not mention them.'),
+            'conversation_id' => $schema->string()->format('uuid')->required()->description('The id (UUID) of a direct message conversation (kind direct_message), from list-inbox-conversations-tool with tab messages.'),
+            'text' => $schema->string()->max(Post::CONTENT_MAX_LENGTH)->required()->description('The message text, plain text. Must fit the network\'s limit (see the tool description).'),
         ];
     }
 }

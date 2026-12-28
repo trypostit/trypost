@@ -28,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('Get the comment score of the current workspace\'s inbox: how it answered the comments and reviews of the last 7 days (today included, in the user\'s time zone). score (0-100) weighs response_rate (50%, answered comments over comments, capped at 20% for 1-4 comments and 60% for 5-9), response_speed (30%, 100% for a first reply within 2 hours, down to 0% at 48 hours) and consistency (20%, days with comments that got a reply the same day). Mentions and direct messages do not count. score, level and the three metrics are null when no comment arrived in the window. Pass channels for some channels only.')]
+#[Description('Get the comment score of the current workspace\'s inbox: how it answered the comments and reviews of the last 7 days (today included, in the user\'s time zone). score (0-100) weighs response_rate (50%, answered comments over comments, capped at 20% for 1-4 comments and 60% for 5-9), response_speed (30%, 100% for a first reply within 2 hours, down to 0% at 48 hours) and consistency (20%, days with comments that got a reply the same day). level names the score: getting_started (up to 20), finding_your_voice (up to 40), replying_regularly (up to 60), conversing_consistently (up to 80) or community_champion. Also returns comments_count, answered_count, window_days, starts_at, ends_at and timezone. Mentions and direct messages do not count. score, level and the three metrics are null when no comment arrived in the window. The result is cached for 10 minutes. Pass channels for some channels only. Any member of the workspace can read it.')]
 class GetInboxScoreTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -57,7 +57,7 @@ class GetInboxScoreTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'channels' => $schema->array()->items($schema->string())->description('Only the comments of these channels (social account UUIDs of the current workspace, on a network with an inbox; any other id is refused). Leave it out for every channel.'),
+            'channels' => $schema->array()->items($schema->string()->format('uuid'))->description('Only the comments of these channels: social account ids (UUIDs) from list-social-accounts-tool, of the current workspace and on a network with an inbox; any other id is refused. Leave it out for every channel.'),
         ];
     }
 }

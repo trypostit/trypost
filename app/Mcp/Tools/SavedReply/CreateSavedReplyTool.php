@@ -25,7 +25,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('Create a saved reply for the inbox: a name (up to 100 characters) and the reply text (up to 1000 characters). The text may use {name}, {first_name} and {username}, which the inbox fills in with the person being answered when the reply is inserted. Needs a member who publishes directly.')]
+#[Description('Create a saved reply for the current workspace\'s inbox, shared by every member: a name (up to 100 characters) and the reply text (up to 1000 characters). The content may use {name}, {first_name} and {username}, which the TryPost inbox fills in with the person being answered when a member inserts the reply; the reply and direct message tools send text as it is, so replace them yourself before sending. Returns the saved reply (id, name, content, created_at, updated_at). Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
 class CreateSavedReplyTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -52,8 +52,8 @@ class CreateSavedReplyTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'name' => $schema->string()->required()->description('The saved reply name, up to 100 characters.'),
-            'content' => $schema->string()->required()->description('The reply text, up to 1000 characters. May use {name}, {first_name} and {username}.'),
+            'name' => $schema->string()->max(100)->required()->description('The saved reply name, up to 100 characters.'),
+            'content' => $schema->string()->max(1000)->required()->description('The reply text, plain text up to 1000 characters. May use {name}, {first_name} and {username}.'),
         ];
     }
 }

@@ -31,7 +31,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
-#[Description('Mark inbox messages (comments, reviews, mentions or direct messages) as resolved. scope is message (one message, needs message_id), thread (the message and every open reply under it, needs message_id), conversation (every open message of it, needs conversation_id), all (every open message of the tab) or older (open messages of the tab older than a month); all and older take optional channels and resolve only the given tab: comments (comments and reviews, the default), mentions or messages (direct messages). A tab turned off for a network resolves nothing there. Returns how many were resolved. Needs a member who publishes directly.')]
+#[Description('Mark inbound inbox messages (comments, reviews, mentions or direct messages) as resolved: handled without a reply. It changes nothing on the network. scope is message (one message, needs message_id), thread (a top-level message and every unresolved message in its thread, needs message_id), conversation (every unresolved inbound message of it, needs conversation_id), all (every message of the tab nobody answered or resolved yet) or older (the same, posted more than a month ago). all and older resolve one tab (tab: comments, the default, mentions or messages (direct messages)) and take optional channels; the other scopes ignore tab and channels. Messages on a tab or network turned off are never resolved. Returns resolved_count, how many messages were resolved. Reopen them with unresolve-inbox-message-tool. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
 class ResolveInboxMessagesTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -132,11 +132,11 @@ class ResolveInboxMessagesTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'scope' => $schema->string()->enum(collect(ResolveScope::cases())->pluck('value')->all())->required()->description('What to resolve.'),
-            'message_id' => $schema->string()->description('The inbox message ID. Required when scope is message or thread.'),
-            'conversation_id' => $schema->string()->description('The conversation ID. Required when scope is conversation.'),
-            'channels' => $schema->array()->items($schema->string())->description('With scope all or older, only the open messages of these channels (social account UUIDs).'),
-            'tab' => $schema->string()->enum(collect(InboxTab::cases())->pluck('value')->all())->description('comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
+            'scope' => $schema->string()->enum(collect(ResolveScope::cases())->pluck('value')->all())->required()->description('What to resolve: message, thread, conversation, all or older (see the tool description).'),
+            'message_id' => $schema->string()->format('uuid')->description('The inbox message id (UUID). Required when scope is message or thread.'),
+            'conversation_id' => $schema->string()->format('uuid')->description('The inbox conversation id (UUID). Required when scope is conversation.'),
+            'channels' => $schema->array()->items($schema->string()->format('uuid'))->description('With scope all or older, only the messages of these channels: social account ids (UUIDs) from list-social-accounts-tool, of the current workspace and on a network with an inbox; any other id is refused. Leave it out for every channel.'),
+            'tab' => $schema->string()->enum(collect(InboxTab::cases())->pluck('value')->all())->default(InboxTab::DEFAULT->value)->description('With scope all or older, the tab to resolve: comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages).'),
         ];
     }
 }

@@ -25,7 +25,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
-#[Description('Change the name and text of a saved reply. Needs a member who publishes directly.')]
+#[Description('Replace the name and the text of a saved reply, by its saved_reply_id from list-saved-replies-tool; both are required, so send the current value of the one that does not change. The change applies for every member. Returns the saved reply. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
 class UpdateSavedReplyTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -56,9 +56,9 @@ class UpdateSavedReplyTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'saved_reply_id' => $schema->string()->required()->description('The saved reply ID.'),
-            'name' => $schema->string()->required()->description('The new name, up to 100 characters.'),
-            'content' => $schema->string()->required()->description('The new reply text, up to 1000 characters.'),
+            'saved_reply_id' => $schema->string()->format('uuid')->required()->description('The saved reply id (UUID), from list-saved-replies-tool.'),
+            'name' => $schema->string()->max(100)->required()->description('The new name, up to 100 characters.'),
+            'content' => $schema->string()->max(1000)->required()->description('The new reply text, plain text up to 1000 characters. May use {name}, {first_name} and {username}.'),
         ];
     }
 }

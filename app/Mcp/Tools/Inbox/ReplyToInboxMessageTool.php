@@ -28,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(true)]
-#[Description('Reply to a comment in the inbox. The reply is published on the channel\'s network; the returned message has delivery_status sending until it is delivered. Needs a member who publishes directly.')]
+#[Description('Reply as the channel to an inbound comment, review or mention, by its message_id from get-inbox-conversation-tool or list-inbox-messages-tool (a message inside a thread can be answered too). The reply is published on the channel\'s network and cannot be taken back from here. It is queued: the returned message has delivery_status sending, then sent or failed (read it again with get-inbox-conversation-tool; a failed one with can_retry true can be sent again with retry-inbox-message-tool). Text only, no media; the text is trimmed and must fit the network: the channel\'s max_content_length from list-social-accounts-tool, 10000 characters on YouTube, 4096 bytes on a Google Business review. A Google Business review keeps one reply, so a new one replaces the previous. Refused for a direct message (use send-inbox-direct-message-tool), a message the channel sent, a message removed on the network, an Instagram post the channel was only tagged in (accepts_replies false) and a channel whose connection expired (a workspace admin reconnects it). On TryPost Cloud an X reply is paid from the account\'s balance when it is sent, and it is refused while the account owner has not turned on the X channel\'s Inbox in the TryPost app or the balance does not cover it. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
 class ReplyToInboxMessageTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -71,8 +71,8 @@ class ReplyToInboxMessageTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'message_id' => $schema->string()->required()->description('The ID of the comment to reply to.'),
-            'text' => $schema->string()->required()->description('The reply text, within the channel\'s character limit.'),
+            'message_id' => $schema->string()->format('uuid')->required()->description('The id (UUID) of the inbound comment, review or mention to reply to.'),
+            'text' => $schema->string()->max(Post::CONTENT_MAX_LENGTH)->required()->description('The reply text, plain text. Must fit the network\'s limit (see the tool description); saved replies from list-saved-replies-tool can be used, with their {name}, {first_name} and {username} replaced by you first.'),
         ];
     }
 }

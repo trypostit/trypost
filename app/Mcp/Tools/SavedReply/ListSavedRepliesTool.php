@@ -26,7 +26,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('List the saved replies of the current workspace, newest first. A saved reply is a reusable answer for the inbox; {name}, {first_name} and {username} in its content stand for the person being answered and are not replaced here. Optional search matches the name or the content. Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page. Needs a member who publishes directly.')]
+#[Description('List the saved replies of the current workspace, newest first: reusable answers for the inbox, shared by every member. Each saved reply has id, name, content, created_at and updated_at (UTC, Y-m-d H:i:s). The content may use {name}, {first_name} and {username}, which the TryPost inbox fills in with the person being answered when a member inserts the reply; the reply and direct message tools send text as it is, so replace them yourself before sending. Optional search matches the name or the content. Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies).')]
 class ListSavedRepliesTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -60,8 +60,8 @@ class ListSavedRepliesTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'search' => $schema->string()->description('Only saved replies whose name or content contains this text.'),
-            'page' => $schema->integer()->description('Page number.'),
+            'search' => $schema->string()->max(255)->description('Only saved replies whose name or content contains this text, up to 255 characters.'),
+            'page' => $schema->integer()->min(1)->default(1)->description('Page number, from 1.'),
         ];
     }
 }

@@ -27,7 +27,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(true)]
-#[Description('Send a failed inbox reply or direct message again. Only a message whose delivery_status is failed can be retried; it goes back to sending and is published on the channel\'s network again. Needs a member who publishes directly.')]
+#[Description('Send again a reply or direct message the channel sent that failed (delivery_status failed and can_retry true), by its message_id. It goes back to delivery_status sending and is published on the channel\'s network again; the returned message shows it. Refused when it did not fail; when it may already have gone out (delivery_error_code delivery_unconfirmed: check on the network and send a new one if it is missing); when the channel\'s connection expired; and, for a direct message on Instagram or Messenger, once the conversation\'s reply_window_ends_at has passed. On TryPost Cloud an X reply or direct message is paid from the account\'s balance when it is sent, and it is refused while the account owner has not turned on the X channel\'s Inbox in the TryPost app or the balance does not cover it. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
 class RetryInboxMessageTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -70,7 +70,7 @@ class RetryInboxMessageTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'message_id' => $schema->string()->required()->description('The ID of the failed reply to send again.'),
+            'message_id' => $schema->string()->format('uuid')->required()->description('The id (UUID) of the failed reply or direct message to send again.'),
         ];
     }
 }

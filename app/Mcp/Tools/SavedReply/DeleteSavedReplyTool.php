@@ -24,7 +24,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
-#[Description('Delete a saved reply for everyone in the workspace. Needs a member who publishes directly.')]
+#[Description('Delete a saved reply, by its saved_reply_id from list-saved-replies-tool, for every member of the workspace; no tool brings it back. Replies already sent with it are not affected. Returns deleted true. Needs a member who publishes directly (not one whose posts need approval; get-workspace-tool tells which applies). A refusal comes back as a tool error whose message says why.')]
 class DeleteSavedReplyTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -54,7 +54,7 @@ class DeleteSavedReplyTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'saved_reply_id' => $schema->string()->required()->description('The saved reply ID to delete.'),
+            'saved_reply_id' => $schema->string()->format('uuid')->required()->description('The saved reply id (UUID) to delete, from list-saved-replies-tool.'),
         ];
     }
 }

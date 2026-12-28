@@ -34,7 +34,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('List the inbound comments of the current workspace\'s inbox, one row per top-level comment, with its replies. Filter by channels (one or more channels), status (all, unanswered, answered, resolved), sort and range. Pass tab=mentions for posts by other accounts that mention a channel, or tab=messages for the inbound direct messages. Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page.')]
+#[Description('List the inbound messages of the current workspace\'s inbox as threads, one tab at a time: one row per top-level message (a comment, a review, a mention or a direct message), with its replies in thread and its conversation. A thread is listed when its top-level message or any message under it matches status and range, so an unanswered follow-up under an answered comment is found by status unanswered. Messages the network removed are left out. Which networks show depends on what this TryPost install turned on and on what each channel granted when it connected: comments on Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon and X, reviews on Google Business, mentions on Facebook, Instagram, Threads, Bluesky, Mastodon and X, direct messages on Instagram, Facebook Messenger, Bluesky, Mastodon (private mentions) and X. Defaults: tab comments, status all, sort unanswered_first (threads whose conversation has something unanswered first, then the newest), range 12m, every channel. Each message has id (the message_id the reply, resolve, unresolve and retry tools take), conversation_id, parent_id, root_id, direction (inbound from people, outbound from the channel), author, body, media, platform_url, platform_created_at, is_open (inbound and not answered, resolved or removed yet), answered_at, resolved_at, accepts_replies and, on what the channel sent, delivery_status (sending, sent or failed), delivery_error and delivery_error_code (why it failed), can_retry and sent_by (the member who sent it); a direct message adds content and reactions, a Google Business review reply adds review_reply_state (pending, approved or rejected) and rejection_reason. Any member of the workspace can list. Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page.')]
 class ListInboxMessagesTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -82,12 +82,12 @@ class ListInboxMessagesTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'channels' => $schema->array()->items($schema->string())->description('Only comments of these channels (social account UUIDs of the current workspace, on a network with an inbox; any other id is refused). Leave it out for every channel.'),
-            'status' => $schema->string()->enum(collect(StatusFilter::cases())->pluck('value')->all())->description('Which comments to list.'),
-            'sort' => $schema->string()->enum(collect(Sort::cases())->pluck('value')->all())->description('Sort order.'),
-            'range' => $schema->string()->enum(collect(InboxDateRange::cases())->pluck('value')->all())->description('Only comments with activity in this range.'),
-            'tab' => $schema->string()->enum(collect(InboxTab::cases())->pluck('value')->all())->description('comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
-            'page' => $schema->integer()->description('Page number.'),
+            'channels' => $schema->array()->items($schema->string()->format('uuid'))->description('Only these channels: social account ids (UUIDs) from list-social-accounts-tool, of the current workspace and on a network with an inbox; any other id is refused. Leave it out for every channel.'),
+            'status' => $schema->string()->enum(collect(StatusFilter::cases())->pluck('value')->all())->default(StatusFilter::DEFAULT->value)->description('all (the default), unanswered (a message of the thread nobody answered or resolved yet), answered (an answered message) or resolved (a resolved message).'),
+            'sort' => $schema->string()->enum(collect(Sort::cases())->pluck('value')->all())->default(Sort::DEFAULT->value)->description('unanswered_first (the default: threads whose conversation has something unanswered first, then the newest), newest or oldest (by when the top-level message was posted).'),
+            'range' => $schema->string()->enum(collect(InboxDateRange::cases())->pluck('value')->all())->default(InboxDateRange::DEFAULT->value)->description('Only threads with a message posted in the last 7 days (7d), 30 days (30d), 6 months (6m) or 12 months (12m, the default).'),
+            'tab' => $schema->string()->enum(collect(InboxTab::cases())->pluck('value')->all())->default(InboxTab::DEFAULT->value)->description('Which inbox tab: comments (comments on the channels\' posts and Google Business reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
+            'page' => $schema->integer()->min(1)->default(1)->description('Page number, from 1.'),
         ];
     }
 }
