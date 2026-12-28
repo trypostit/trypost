@@ -19,12 +19,4 @@ enum ResolveScope: string
             self::Conversation, self::All, self::Older => false,
         };
     }
-
-    public function coversTab(): bool
-    {
-        return match ($this) {
-            self::All, self::Older => true,
-            self::Message, self::Thread, self::Conversation => false,
-        };
-    }
 }
