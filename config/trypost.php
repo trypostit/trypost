@@ -111,6 +111,7 @@ return [
         'backfill_days' => 30,
         'retention_months' => 12,
         'poll_budget_seconds' => 90,
+        'sends_per_account_per_minute' => 60,
         'http_timeout_seconds' => 20,
         'poll_minutes' => [
             'bluesky' => 15,

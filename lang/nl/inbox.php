@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => 'Je antwoord is te lang. Houd het onder de :max bytes.',
         'delivery_failed' => 'Antwoorden op :network is mislukt. Probeer het opnieuw.',
         'not_retryable' => 'Alleen een mislukt antwoord kan opnieuw worden verstuurd.',
+        'too_many_sends' => 'Je verstuurt te snel. Probeer het over :seconds seconden opnieuw.',
         'not_deletable' => 'Je kunt alleen reacties verwijderen die dit kanaal heeft verstuurd.',
         'delete_failed' => 'Deze reactie verwijderen op :network is mislukt. Probeer het opnieuw.',
         'not_replyable' => 'Je kunt alleen reageren op opmerkingen die anderen bij je posts hebben achtergelaten.',

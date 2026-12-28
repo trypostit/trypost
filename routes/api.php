@@ -115,10 +115,10 @@ Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(functi
         Route::delete('/saved-replies/{savedReply}', [SavedReplyController::class, 'destroy'])->whereUuid('savedReply')->name('api.saved-replies.destroy');
         Route::get('/inbox/conversations', [InboxConversationController::class, 'index'])->name('api.inbox.conversations.index');
         Route::get('/inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])->whereUuid('conversation')->name('api.inbox.conversations.show');
-        Route::post('/inbox/conversations/{conversation}/messages', [InboxConversationMessageController::class, 'store'])->whereUuid('conversation')->middleware('throttle:inbox-send')->name('api.inbox.conversations.messages.store');
+        Route::post('/inbox/conversations/{conversation}/messages', [InboxConversationMessageController::class, 'store'])->whereUuid('conversation')->name('api.inbox.conversations.messages.store');
         Route::get('/inbox/messages', [InboxMessageController::class, 'index'])->name('api.inbox.messages.index');
-        Route::post('/inbox/messages/{message}/replies', [InboxReplyController::class, 'store'])->whereUuid('message')->middleware('throttle:inbox-send')->name('api.inbox.replies.store');
-        Route::post('/inbox/messages/{message}/retry', [InboxMessageController::class, 'retry'])->whereUuid('message')->middleware('throttle:inbox-send')->name('api.inbox.messages.retry');
+        Route::post('/inbox/messages/{message}/replies', [InboxReplyController::class, 'store'])->whereUuid('message')->name('api.inbox.replies.store');
+        Route::post('/inbox/messages/{message}/retry', [InboxMessageController::class, 'retry'])->whereUuid('message')->name('api.inbox.messages.retry');
         Route::post('/inbox/resolutions', [InboxResolutionController::class, 'store'])->name('api.inbox.resolutions.store');
         Route::delete('/inbox/messages/{message}/resolution', [InboxResolutionController::class, 'destroy'])->whereUuid('message')->name('api.inbox.resolutions.destroy');
         Route::get('/inbox/score', [InboxScoreController::class, 'show'])->name('api.inbox.score.show');

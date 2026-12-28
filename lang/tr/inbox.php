@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => 'Yanıtın çok uzun. :max baytın altında tut.',
         'delivery_failed' => ':network üzerinde yanıt verilemedi. Tekrar dene.',
         'not_retryable' => 'Yalnızca gönderilemeyen bir yanıt yeniden gönderilebilir.',
+        'too_many_sends' => 'Çok hızlı gönderiyorsunuz. :seconds saniye sonra tekrar deneyin.',
         'not_deletable' => 'Yalnızca bu kanalın gönderdiği yanıtları silebilirsin.',
         'delete_failed' => 'Bu yanıt :network üzerinde silinemedi. Tekrar dene.',
         'not_replyable' => 'Yalnızca gönderilerine bırakılan yorumlara yanıt verebilirsin.',

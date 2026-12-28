@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => 'Deine Antwort ist zu lang. Halte sie unter :max Bytes.',
         'delivery_failed' => 'Antwort auf :network fehlgeschlagen. Versuche es erneut.',
         'not_retryable' => 'Nur eine fehlgeschlagene Antwort kann erneut gesendet werden.',
+        'too_many_sends' => 'Du sendest zu schnell. Versuch es in :seconds Sekunden noch einmal.',
         'not_deletable' => 'Du kannst nur Antworten löschen, die dieser Kanal gesendet hat.',
         'delete_failed' => 'Die Antwort konnte auf :network nicht gelöscht werden. Versuche es erneut.',
         'not_replyable' => 'Du kannst nur auf Kommentare antworten, die andere unter deinen Posts hinterlassen haben.',

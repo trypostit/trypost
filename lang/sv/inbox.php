@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => 'Svaret är för långt. Håll det under :max byte.',
         'delivery_failed' => 'Det gick inte att svara på :network. Försök igen.',
         'not_retryable' => 'Bara ett svar som misslyckades kan skickas igen.',
+        'too_many_sends' => 'Du skickar för snabbt. Försök igen om :seconds sekunder.',
         'not_deletable' => 'Du kan bara ta bort svar som den här kanalen har skickat.',
         'delete_failed' => 'Det gick inte att ta bort svaret på :network. Försök igen.',
         'not_replyable' => 'Du kan bara svara på kommentarer som folk har lämnat på dina inlägg.',

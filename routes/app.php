@@ -222,19 +222,15 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
             ->name('app.inbox.conversations.show');
         Route::post('inbox/conversations/{conversation}/messages', [InboxConversationMessageController::class, 'store'])
             ->whereUuid('conversation')
-            ->middleware('throttle:inbox-send')
             ->name('app.inbox.conversations.messages.store');
         Route::post('inbox/messages/{message}/replies', [InboxReplyController::class, 'store'])
             ->whereUuid('message')
-            ->middleware('throttle:inbox-send')
             ->name('app.inbox.replies.store');
         Route::post('inbox/messages/{message}/retry', [InboxMessageController::class, 'retry'])
             ->whereUuid('message')
-            ->middleware('throttle:inbox-send')
             ->name('app.inbox.messages.retry');
         Route::delete('inbox/replies/{message}', [InboxReplyController::class, 'destroy'])
             ->whereUuid('message')
-            ->middleware('throttle:inbox-send')
             ->name('app.inbox.replies.destroy');
         Route::post('inbox/resolutions', [InboxResolutionController::class, 'store'])->name('app.inbox.resolutions.store');
         Route::delete('inbox/messages/{message}/resolution', [InboxResolutionController::class, 'destroy'])

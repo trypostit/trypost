@@ -8,6 +8,7 @@ use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxMessage;
 use App\Models\User;
 use App\Services\Inbox\InboxDrivers;
+use App\Support\Inbox\InboxSendLimit;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -45,6 +46,8 @@ class ReplyToInboxMessage
         }
 
         AssertXInboxWrite::execute($account, XPublishCost::segmentOperation($text), 'text');
+
+        InboxSendLimit::hit($account, 'text');
 
         return QueueOutboundInboxMessage::reply($parent, $user, $text);
     }

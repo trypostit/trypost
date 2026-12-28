@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => 'Balasanmu terlalu panjang. Maksimal :max byte.',
         'delivery_failed' => 'Gagal membalas di :network. Coba lagi.',
         'not_retryable' => 'Hanya balasan yang gagal yang bisa dikirim ulang.',
+        'too_many_sends' => 'Anda mengirim terlalu cepat. Coba lagi dalam :seconds detik.',
         'not_deletable' => 'Kamu hanya bisa menghapus balasan yang dikirim channel ini.',
         'delete_failed' => 'Gagal menghapus balasan ini di :network. Coba lagi.',
         'not_replyable' => 'Kamu hanya bisa membalas komentar orang lain di postinganmu.',

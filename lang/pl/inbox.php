@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => 'Odpowiedź jest za długa. Skróć ją do maksymalnie :max bajtów.',
         'delivery_failed' => 'Nie udało się odpowiedzieć w :network. Spróbuj ponownie.',
         'not_retryable' => 'Ponownie można wysłać tylko odpowiedź, której nie udało się wysłać.',
+        'too_many_sends' => 'Wysyłasz zbyt szybko. Spróbuj ponownie za :seconds s.',
         'not_deletable' => 'Możesz usuwać tylko odpowiedzi wysłane przez ten kanał.',
         'delete_failed' => 'Nie udało się usunąć tej odpowiedzi w :network. Spróbuj ponownie.',
         'not_replyable' => 'Odpowiadać można tylko na komentarze pozostawione pod Twoimi postami.',

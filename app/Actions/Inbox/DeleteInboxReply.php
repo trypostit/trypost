@@ -15,6 +15,7 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Contracts\DeletesOwnReplies;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\ChannelPermissions;
+use App\Support\Inbox\InboxSendLimit;
 use Illuminate\Validation\ValidationException;
 
 class DeleteInboxReply
@@ -48,6 +49,8 @@ class DeleteInboxReply
         if (! self::allows($message, $account)) {
             throw ValidationException::withMessages(['message' => __('inbox.errors.not_deletable')]);
         }
+
+        InboxSendLimit::hit($account, 'message');
 
         try {
             self::driverFor($account)->deleteReply($account, (string) $message->platform_message_id);

@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => 'Sua resposta é longa demais. Use no máximo :max bytes.',
         'delivery_failed' => 'Não foi possível responder no :network. Tente novamente.',
         'not_retryable' => 'Só uma resposta que falhou pode ser enviada de novo.',
+        'too_many_sends' => 'Você está enviando rápido demais. Tente de novo em :seconds segundos.',
         'not_deletable' => 'Você só pode excluir respostas que este canal enviou.',
         'delete_failed' => 'Não foi possível excluir esta resposta no :network. Tente novamente.',
         'not_replyable' => 'Você só pode responder aos comentários que as pessoas deixaram nos seus posts.',

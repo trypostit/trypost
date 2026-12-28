@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => 'Your reply is too long. Keep it under :max bytes.',
         'delivery_failed' => "Couldn't reply on :network. Try again.",
         'not_retryable' => 'Only a reply that failed can be sent again.',
+        'too_many_sends' => 'You\'re sending too fast. Try again in :seconds seconds.',
         'not_deletable' => 'You can only delete replies this channel sent.',
         'delete_failed' => 'Couldn\'t delete this reply on :network. Try again.',
         'not_replyable' => 'You can only reply to comments people left on your posts.',

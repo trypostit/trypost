@@ -10,6 +10,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\User;
 use App\Support\Inbox\DirectMessageReplyWindow;
+use App\Support\Inbox\InboxSendLimit;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -42,6 +43,8 @@ class SendInboxDirectMessage
         }
 
         AssertXInboxWrite::execute($account, Operation::XDirectMessageCreate, 'text');
+
+        InboxSendLimit::hit($account, 'text');
 
         return QueueOutboundInboxMessage::directMessage($conversation, $user, $text);
     }

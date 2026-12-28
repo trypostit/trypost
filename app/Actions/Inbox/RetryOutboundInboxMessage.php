@@ -11,6 +11,7 @@ use App\Enums\Wallet\Operation;
 use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxMessage;
 use App\Models\User;
+use App\Support\Inbox\InboxSendLimit;
 use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +34,8 @@ class RetryOutboundInboxMessage
             if ($message->conversation->isDirectMessage()) {
                 SendInboxDirectMessage::assertWindowOpen($message->conversation);
             }
+
+            InboxSendLimit::hit($message->socialAccount, 'message');
 
             $message->forceFill([
                 'delivery_status' => DeliveryStatus::Sending,

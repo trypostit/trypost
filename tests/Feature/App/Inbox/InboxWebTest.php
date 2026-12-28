@@ -21,8 +21,6 @@ use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\InboxDrivers;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Route;
 use Inertia\OnceProp;
 use Inertia\OptionalProp;
 use Inertia\Testing\AssertableInertia;
@@ -623,14 +621,6 @@ test('replying, resolving or reopening a message of another of the owner workspa
 
     expect($foreign->fresh()->resolved_at)->not->toBeNull();
 });
-
-test('sending from the inbox shares one named limit on the web and the api', function (string $route) {
-    expect(Route::getRoutes()->getByName($route)->gatherMiddleware())->toContain('throttle:inbox-send')
-        ->and(RateLimiter::limiter('inbox-send'))->not->toBeNull();
-})->with([
-    'app.inbox.replies.store', 'app.inbox.messages.retry', 'app.inbox.conversations.messages.store',
-    'api.inbox.replies.store', 'api.inbox.messages.retry', 'api.inbox.conversations.messages.store',
-]);
 
 test('filtering by two channels keeps only their conversations, messages and counts', function () {
     RecountInboxConversation::execute($this->conversation);

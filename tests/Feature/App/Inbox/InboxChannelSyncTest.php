@@ -105,7 +105,7 @@ test('a member whose posts need approval cannot try again', function () {
     Queue::assertNothingPushed();
 });
 
-test('trying again is limited per user and channel', function (string $route) {
+test('trying again is limited per channel', function (string $route) {
     expect(Route::getRoutes()->getByName($route)->gatherMiddleware())->toContain('throttle:inbox-sync')
         ->and(RateLimiter::limiter('inbox-sync'))->not->toBeNull();
 })->with(['app.inbox.channel-sync.store', 'api.inbox.channel-sync.store']);
@@ -116,4 +116,14 @@ test('the seventh try in a minute is refused', function () {
     }
 
     $this->actingAs($this->user)->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])->assertTooManyRequests();
+});
+
+test('every member of the workspace spends the same tries on a channel', function () {
+    $admin = workspaceMember($this->workspace, 'admin');
+
+    foreach (range(1, 6) as $attempt) {
+        $this->actingAs($attempt % 2 === 0 ? $admin : $this->user)->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])->assertRedirect();
+    }
+
+    $this->actingAs($admin)->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])->assertTooManyRequests();
 });

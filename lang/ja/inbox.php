@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => '返信が長すぎます。:maxバイト以内にしてください。',
         'delivery_failed' => ':networkで返信できませんでした。もう一度お試しください。',
         'not_retryable' => '再送できるのは送信に失敗した返信だけです。',
+        'too_many_sends' => '送信が速すぎます。:seconds 秒後にもう一度お試しください。',
         'not_deletable' => '削除できるのは、このチャンネルが送信した返信だけです。',
         'delete_failed' => ':networkでこの返信を削除できませんでした。もう一度お試しください。',
         'not_replyable' => '返信できるのは、あなたの投稿に寄せられたコメントだけです。',

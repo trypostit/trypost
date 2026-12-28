@@ -266,13 +266,8 @@ class AppServiceProvider extends ServiceProvider
         );
 
         RateLimiter::for(
-            'inbox-send',
-            fn (Request $request): Limit => Limit::perMinute(30)->by("user:{$request->user()?->id}"),
-        );
-
-        RateLimiter::for(
             'inbox-sync',
-            fn (Request $request): Limit => Limit::perMinute(6)->by("user:{$request->user()?->id}:channel:{$request->route()?->originalParameter('socialAccount')}"),
+            fn (Request $request): Limit => Limit::perMinute(6)->by("channel:{$request->route()?->originalParameter('socialAccount')}"),
         );
 
         RateLimiter::for(

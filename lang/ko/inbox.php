@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => '답글이 너무 깁니다. :max바이트 이내로 줄여 주세요.',
         'delivery_failed' => ':network에서 답글을 보내지 못했습니다. 다시 시도하세요.',
         'not_retryable' => '보내지 못한 답글만 다시 보낼 수 있습니다.',
+        'too_many_sends' => '너무 빠르게 보내고 있습니다. :seconds초 후에 다시 시도하세요.',
         'not_deletable' => '이 채널이 보낸 답글만 삭제할 수 있습니다.',
         'delete_failed' => ':network에서 이 답글을 삭제하지 못했습니다. 다시 시도하세요.',
         'not_replyable' => '내 게시물에 남겨진 댓글에만 답글을 달 수 있어요.',

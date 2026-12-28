@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => '回复太长了，请控制在 :max 字节以内。',
         'delivery_failed' => '无法在 :network 上回复，请重试。',
         'not_retryable' => '只有发送失败的回复才能重新发送。',
+        'too_many_sends' => '发送过于频繁。请在 :seconds 秒后重试。',
         'not_deletable' => '只能删除此频道发送的回复。',
         'delete_failed' => '无法在 :network 上删除这条回复，请重试。',
         'not_replyable' => '你只能回复别人在你的帖子下留下的评论。',

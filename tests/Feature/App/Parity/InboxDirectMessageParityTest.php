@@ -108,3 +108,38 @@ test('the three surfaces refuse a message on a channel whose connection expired,
     expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
     Queue::assertNotPushed(SendOutboundInboxMessage::class);
 })->with([Status::TokenExpired, Status::Disconnected]);
+
+test('the three surfaces and every member spend one send limit per account', function () {
+    config()->set('trypost.inbox.sends_per_account_per_minute', 3);
+    $member = workspaceMember($this->workspace, 'admin');
+    $refusal = __('inbox.errors.too_many_sends', ['seconds' => 60]);
+
+    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => 'One'])->assertSessionHasNoErrors();
+    auth()->forgetGuards();
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.conversations.messages.store', $this->conversation), ['text' => 'Two'])->assertCreated();
+    auth()->forgetGuards();
+    TryPostServer::actingAs($member)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->conversation->id, 'text' => 'Three'])->assertOk();
+
+    $this->flushHeaders()->actingAs($member)->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => 'Four'])->assertSessionHasErrors(['text' => $refusal]);
+    auth()->forgetGuards();
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.conversations.messages.store', $this->conversation), ['text' => 'Four'])->assertUnprocessable()->assertJsonPath('errors.text.0', $refusal);
+    auth()->forgetGuards();
+    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->conversation->id, 'text' => 'Four'])->assertHasErrors([$refusal]);
+
+    expect(InboxMessage::query()->where('direction', 'outbound')->pluck('body')->sort()->values()->all())->toBe(['One', 'Three', 'Two']);
+});
+
+test('another account keeps its own send limit', function () {
+    config()->set('trypost.inbox.sends_per_account_per_minute', 1);
+    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => 'One'])->assertSessionHasNoErrors();
+    $other = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
+    UpsertInboxMessage::execute($other, incomingDirectMessage('other-1', at: inboxTime('10:00'), participant: 'igsid-other'));
+    $otherConversation = InboxConversation::query()->where('platform_conversation_id', 'igsid-other')->sole();
+
+    $otherOwner = $other->workspace->owner;
+    $otherOwner->update(['current_workspace_id' => $other->workspace_id]);
+
+    $this->actingAs($otherOwner)->post(route('app.inbox.conversations.messages.store', $otherConversation), ['text' => 'Hi'])->assertSessionHasNoErrors();
+
+    expect(InboxMessage::query()->where('direction', 'outbound')->count())->toBe(2);
+});

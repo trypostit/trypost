@@ -190,6 +190,7 @@ return [
         'reply_too_long_bytes' => 'Ta réponse est trop longue. Garde-la sous :max octets.',
         'delivery_failed' => 'Impossible de répondre sur :network. Réessaie.',
         'not_retryable' => 'Seule une réponse en échec peut être renvoyée.',
+        'too_many_sends' => 'Vous envoyez trop vite. Réessayez dans :seconds secondes.',
         'not_deletable' => 'Tu ne peux supprimer que les réponses envoyées par ce canal.',
         'delete_failed' => 'Impossible de supprimer cette réponse sur :network. Réessaie.',
         'not_replyable' => "Tu ne peux répondre qu'aux commentaires laissés sur tes posts.",
