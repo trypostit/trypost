@@ -322,6 +322,141 @@ test('news about a card already loaded in the List view updates that card in pla
     expect(watchedMatches($page, 'cards')['fewest'])->toBe(1);
 });
 
+test('under unanswered first a post with new comments goes to the top and a post answered elsewhere stays where it is', function () {
+    $second = createSecondInboxConversation($this->conversation);
+    InboxMessage::query()->where('inbox_conversation_id', $second->id)->update(['platform_created_at' => now()->subHour()]);
+    RecountInboxConversation::execute($second);
+
+    $page = visit(route('app.inbox.index'));
+
+    waitFor($page, "@inbox-post-item:first-child @inbox-post-card-{$this->conversation->id}");
+    InboxMessage::factory()->for($second, 'conversation')->create(['body' => 'Another one', 'platform_created_at' => now()->addMinute()]);
+    RecountInboxConversation::execute($second);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $second->id, 'kind' => 'comment', 'channel_id' => $second->social_account_id]);
+    waitFor($page, "@inbox-post-item:first-child @inbox-post-card-{$second->id}");
+
+    $this->comment->update(['answered_at' => now()]);
+    InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
+        'parent_id' => $this->comment->id,
+        'root_id' => $this->comment->id,
+        'body' => 'Answered on the network',
+        'platform_created_at' => now()->addMinutes(2),
+    ]);
+    RecountInboxConversation::execute($this->conversation);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+
+    waitFor($page, "@inbox-post-item:nth-child(2) @inbox-post-card-{$this->conversation->id} @inbox-post-card-answered");
+    waitFor($page, "@inbox-post-item:first-child @inbox-post-card-{$second->id}");
+    $page->assertCount('@inbox-post-item', 2)->assertNoJavaScriptErrors();
+});
+
+test('under the unanswered filter a post resolved elsewhere leaves the list', function () {
+    $second = createSecondInboxConversation($this->conversation);
+
+    $page = visit(route('app.inbox.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-post-item', 2);
+    $this->comment->update(['resolved_at' => now()]);
+    RecountInboxConversation::execute($this->conversation);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+
+    waitForGone($page, "@inbox-post-card-{$this->conversation->id}");
+    $page->assertCount('@inbox-post-item', 1)
+        ->assertPresent("@inbox-post-card-{$second->id}")
+        ->assertNoJavaScriptErrors();
+});
+
+test('under the unanswered filter a comment resolved elsewhere leaves the List view', function () {
+    $second = createSecondInboxConversation($this->conversation);
+    $secondComment = InboxMessage::query()->where('inbox_conversation_id', $second->id)->sole();
+
+    $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-comment-card', 2);
+    $this->comment->update(['resolved_at' => now()]);
+    RecountInboxConversation::execute($this->conversation);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+
+    waitForGone($page, "@inbox-comment-card-{$this->comment->id}");
+    $page->assertCount('@inbox-comment-card', 1)
+        ->assertPresent("@inbox-comment-card-{$secondComment->id}")
+        ->assertNoJavaScriptErrors();
+});
+
+test('under oldest first a new post joins the end once every page is loaded', function () {
+    createSecondInboxConversation($this->conversation)->update(['last_message_at' => now()->subHour()]);
+    InboxMessage::query()->where('inbox_conversation_id', '!=', $this->conversation->id)->update(['platform_created_at' => now()->subHour()]);
+
+    $page = visit(route('app.inbox.index', ['sort' => 'oldest']));
+
+    waitFor($page, "@inbox-post-item:last-child @inbox-post-card-{$this->conversation->id}");
+    $fresh = createSecondInboxConversation($this->conversation, 'Fresh post');
+    InboxMessage::query()->where('inbox_conversation_id', $fresh->id)->update(['platform_created_at' => now()->addMinute()]);
+    RecountInboxConversation::execute($fresh);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id, 'kind' => 'comment', 'channel_id' => $fresh->social_account_id]);
+
+    waitFor($page, "@inbox-post-item:last-child @inbox-post-card-{$fresh->id}");
+    $page->assertCount('@inbox-post-item', 3)->assertNoJavaScriptErrors();
+});
+
+test('under oldest first a new post waits for the pages still to load', function () {
+    config()->set('app.pagination.default', 2);
+    foreach (range(1, 24) as $hoursAgo) {
+        $older = createSecondInboxConversation($this->conversation, "Older post {$hoursAgo}");
+        InboxMessage::query()->where('inbox_conversation_id', $older->id)->update(['platform_created_at' => now()->subHours($hoursAgo)]);
+        RecountInboxConversation::execute($older);
+    }
+
+    $page = visit(route('app.inbox.index', ['sort' => 'oldest']));
+
+    waitForText($page, '@inbox-post-item:first-child', 'Older post 24');
+    waitForState($page, '@sidebar-inbox-count', "element.textContent.trim() === '25'");
+    recordInboxPartialReloads($page);
+    $fresh = createSecondInboxConversation($this->conversation, 'Fresh post');
+    InboxMessage::query()->where('inbox_conversation_id', $fresh->id)->update(['platform_created_at' => now()->addMinute()]);
+    RecountInboxConversation::execute($fresh);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id, 'kind' => 'comment', 'channel_id' => $fresh->social_account_id]);
+
+    waitForState($page, '@sidebar-inbox-count', "element.textContent.trim() === '26'");
+    waitForCondition($page, "window.__inboxPartialReloads.some((keys) => keys.includes('liveConversation'))");
+    letPageRun($page, 500);
+    $page->assertMissing("@inbox-post-card-{$fresh->id}")
+        ->assertMissing("@inbox-post-card-{$this->conversation->id}")
+        ->assertNoJavaScriptErrors();
+});
+
+test('news from another channel on a channel inbox only refreshes the counts', function () {
+    $channel = $this->conversation->socialAccount;
+    $otherChannel = SocialAccount::factory()->create([
+        'workspace_id' => $channel->workspace_id,
+        'platform' => $channel->platform,
+        'scopes' => $channel->scopes,
+        'token_expires_at' => null,
+    ]);
+
+    $page = visit(route('app.channels.inbox', $channel));
+
+    waitForCount($page, '@inbox-post-item', 1);
+    waitForState($page, '@sidebar-inbox-count', "element.textContent.trim() === '1'");
+    recordInboxPartialReloads($page);
+    $other = InboxConversation::factory()->create([
+        'social_account_id' => $otherChannel->id,
+        'workspace_id' => $channel->workspace_id,
+        'subject_text' => 'Elsewhere',
+        'last_message_at' => now(),
+    ]);
+    InboxMessage::factory()->for($other, 'conversation')->create(['body' => 'From the other channel', 'platform_created_at' => now()]);
+    RecountInboxConversation::execute($other);
+    broadcastToPage($page, "workspace.{$channel->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'comment', 'channel_id' => $otherChannel->id]);
+
+    waitForState($page, '@sidebar-inbox-count', "element.textContent.trim() === '2'");
+    letPageRun($page, 500);
+    expect($page->script("window.__inboxPartialReloads.some((keys) => keys.includes('liveConversation') || keys.includes('liveMessages'))"))->toBeFalse();
+    $page->assertCount('@inbox-post-item', 1)
+        ->assertMissing("@inbox-post-card-{$other->id}")
+        ->assertNoJavaScriptErrors();
+});
+
 test('a steady stream of news still reloads the changed card before the stream stops', function () {
     $page = visit(route('app.inbox.list.index'));
 

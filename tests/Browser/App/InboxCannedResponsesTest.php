@@ -414,3 +414,36 @@ test('a canned response the picker could not save says so and stays on the form'
     $page->assertMissing('[data-testid^="inbox-reply-canned-responses-item-"]')->assertNoJavaScriptErrors();
     expect(InboxCannedResponse::query()->exists())->toBeFalse();
 });
+
+test('a canned response past its limits cannot be saved and marks what is too long', function () {
+    [$user] = cannedResponsesOwnerAndWorkspace();
+    connectAiTo($user);
+    $this->actingAs($user);
+
+    $page = visit(route('app.inbox.canned-responses.index'));
+
+    waitForState($page, '@canned-responses-empty-create', inViewport());
+    $page->click('@canned-responses-empty-create');
+    waitForState($page, '@canned-response-dialog', inViewport());
+
+    $page->fill('@canned-response-name', 'Thanks');
+    $page->fill('@canned-response-content', str_repeat('a', 1001));
+    waitForText($page, '@canned-response-counter', '1001/1000');
+    waitForState($page, '@canned-response-content', "element.getAttribute('aria-invalid') === 'true'");
+    waitForState($page, '@submit-canned-response', 'element.disabled');
+
+    $page->fill('@canned-response-content', str_repeat('a', 1000));
+    waitForText($page, '@canned-response-counter', '1000/1000');
+    waitForState($page, '@canned-response-content', "element.getAttribute('aria-invalid') === 'false'");
+    waitForState($page, '@submit-canned-response', '!element.disabled');
+
+    $page->fill('@canned-response-name', str_repeat('n', 101));
+    waitForState($page, '@canned-response-name', "element.getAttribute('aria-invalid') === 'true'");
+    waitForState($page, '@submit-canned-response', 'element.disabled');
+
+    $page->fill('@canned-response-name', str_repeat('n', 100));
+    waitForState($page, '@canned-response-name', "element.getAttribute('aria-invalid') === 'false'");
+    waitForState($page, '@submit-canned-response', '!element.disabled');
+    $page->assertNoJavaScriptErrors();
+    expect(InboxCannedResponse::query()->count())->toBe(0);
+});

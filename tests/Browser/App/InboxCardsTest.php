@@ -466,3 +466,16 @@ test('the post list draws the youtube logo whole and larger, and never fades it 
         ->and($logos['Bluesky'])->toMatchArray(['width' => 20, 'height' => 20, 'faded' => true]);
     $page->assertNoJavaScriptErrors();
 });
+
+test('links in a comment open on their own in a new tab, without the punctuation that ends the sentence', function () {
+    $this->comment->update(['body' => 'See https://example.com/one. And (https://example.com/two)!']);
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForCount($page, '@inbox-message-body @inbox-message-link', 2);
+    expect(elementsMap($page, '@inbox-message-body @inbox-message-link', "[element.getAttribute('href'), element.getAttribute('target'), element.textContent]"))->toBe([
+        ['https://example.com/one', '_blank', 'https://example.com/one'],
+        ['https://example.com/two', '_blank', 'https://example.com/two'],
+    ]);
+    $page->assertSeeIn('@inbox-message-body', 'See https://example.com/one. And (https://example.com/two)!')->assertNoJavaScriptErrors();
+});

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\RecountInboxConversation;
+use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Status;
@@ -15,6 +17,7 @@ use App\Support\Analytics\YouTubeScopes;
 use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 
@@ -1157,5 +1160,69 @@ test('the posts column scrolls right up to its divider', function () {
     waitFor($page, '@inbox-post-items-scroller');
     waitForLayout($page, '@inbox-post-items-scroller', '@inbox-post-list', 'Math.abs(a.right - b.right) <= 1');
     waitForState($page, '@inbox-post-list', "getComputedStyle(element).borderInlineEndWidth === '1px'");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a try again the server refuses replaces the stored failure with its reason and sends nothing', function () {
+    $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
+        'parent_id' => $this->comment->id,
+        'root_id' => $this->comment->id,
+        'delivery_status' => DeliveryStatus::Failed,
+        'delivery_error' => 'delivery_failed',
+    ]);
+    config()->set('trypost.inbox.sends_per_account_per_minute', 1);
+    RateLimiter::hit("inbox-send:account:{$this->conversation->workspace->account_id}", 60);
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForText($page, '@inbox-message-failed-reason', __('inbox.errors.delivery_failed', ['network' => 'Bluesky']));
+    $page->click('@inbox-message-retry');
+
+    waitForText($page, '@inbox-message-failed-reason', Str::before(__('inbox.errors.too_many_sends'), ':seconds'));
+    $page->assertDontSeeIn('@inbox-message-failed-reason', __('inbox.errors.delivery_failed', ['network' => 'Bluesky']))
+        ->assertAttribute('@inbox-outbound-message', 'data-status', 'failed')
+        ->assertNoJavaScriptErrors();
+    expect($failed->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->count())->toBe(1);
+    Queue::assertNotPushed(SendOutboundInboxMessage::class);
+});
+
+test('an Instagram photo tag sends to Instagram instead of offering a reply box, while another mention keeps its box', function () {
+    $instagram = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $tags = InboxConversation::factory()->create(['social_account_id' => $instagram->id, 'kind' => ConversationKind::Mention, 'subject_text' => 'Tagged you in our photo']);
+    $tag = InboxMessage::factory()->for($tags, 'conversation')->create(['body' => 'Look at this', 'reply_target' => InstagramReplyTarget::tagged('media-1')]);
+    RecountInboxConversation::execute($tags);
+    $mention = createInboxMention($this->conversation);
+
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
+
+    waitForState($page, "@inbox-comment-card-{$tag->id}", inViewport());
+    $page->click("@inbox-comment-card-{$tag->id}");
+    waitForText($page, "[data-testid=\"inbox-comment-card-{$tag->id}\"] [data-testid=\"inbox-reply-unsupported\"]", __('inbox.errors.tag_reply_unsupported'));
+    $page->assertMissing("[data-testid=\"inbox-comment-card-{$tag->id}\"] [data-testid=\"inbox-reply-input\"]");
+
+    $page->click("@inbox-comment-card-{$mention->id}");
+    waitFor($page, "[data-testid=\"inbox-comment-card-{$mention->id}\"] [data-testid=\"inbox-reply-input\"]");
+    $page->assertMissing("[data-testid=\"inbox-comment-card-{$mention->id}\"] [data-testid=\"inbox-reply-unsupported\"]")
+        ->assertNoJavaScriptErrors();
+});
+
+test('switching between by post and the list keeps the status, sort, range and channels', function () {
+    $channel = $this->conversation->social_account_id;
+    $kept = "((query) => query.get('status') === 'unanswered' && query.get('sort') === 'oldest' && query.get('range') === '30d' && location.search.includes('{$channel}'))(new URLSearchParams(location.search))";
+
+    $page = visit(route('app.inbox.index', ['status' => 'unanswered', 'sort' => 'oldest', 'range' => '30d', 'channels' => [$channel]]));
+
+    waitForState($page, '@inbox-view-list', inViewport());
+    $page->click('@inbox-view-list');
+    waitForPath($page, route('app.inbox.list.index', absolute: false));
+    waitForCondition($page, $kept);
+    waitForText($page, '@inbox-comment-card', 'Love it');
+
+    waitForState($page, '@inbox-view-post', inViewport());
+    $page->click('@inbox-view-post');
+    waitForPath($page, route('app.inbox.index', absolute: false));
+    waitForCondition($page, $kept);
+    waitForText($page, "@inbox-post-card-{$this->conversation->id}", 'My launch post');
     $page->assertNoJavaScriptErrors();
 });

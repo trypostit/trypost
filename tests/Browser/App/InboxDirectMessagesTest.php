@@ -913,3 +913,20 @@ test('the conversation list scrolls right up to its divider', function () {
     waitForLayout($page, '@inbox-direct-message-items-scroller', '@inbox-direct-message-list', 'Math.abs(a.right - b.right) <= 1');
     $page->assertNoJavaScriptErrors();
 });
+
+test('a shared post whose preview no longer loads falls back to its card with the title and the link', function () {
+    serveInboxImageFromTestDisk('inbox/served.gif');
+    $share = storeDirectMessage($this->account, 'm-share-expired', 5, null, attributes: [
+        'content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/p/abc/', 'title' => 'Old drop', 'thumbnail_path' => 'inbox/expired.gif', 'thumbnail_type' => 'image'],
+    ]);
+    $card = "[data-message-id=\"{$share->id}\"] [data-testid=\"inbox-direct-message-shared-post\"]";
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    waitForState($page, $card, inViewport());
+    waitForGone($page, "{$card} [data-testid=\"inbox-direct-message-shared-post-thumbnail\"]");
+    $page->assertSeeIn($card, 'Old drop')
+        ->assertAttribute("{$card} [data-testid=\"inbox-direct-message-shared-post-link\"]", 'href', 'https://www.instagram.com/p/abc/')
+        ->assertMissing("[data-message-id=\"{$share->id}\"] [data-testid=\"inbox-direct-message-unavailable\"]")
+        ->assertNoJavaScriptErrors();
+});
