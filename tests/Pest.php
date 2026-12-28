@@ -1033,6 +1033,15 @@ function setInboxNetworksEnabled(bool $isEnabled): void
  * definition, and creating a channel already reads the flag, so the stored
  * values are purged with the definition.
  */
+function removeAppAccess(Account $account): void
+{
+    config()->set('trypost.self_hosted', false);
+    $account->subscriptions()->delete();
+    useInboxFeatureClass();
+    $account->features()->activate(Inbox::class);
+    Feature::flushCache();
+}
+
 function defineInboxFlag(bool $active): void
 {
     Feature::define('inbox', $active);

@@ -73,15 +73,16 @@ test('a check without a signed-in user reads the inbox as off', function () {
     expect(Feature::active(Inbox::class))->toBeFalse();
 });
 
-test('an account can use the inbox only with the flag on and app access', function () {
-    expect($this->account->canUseInbox())->toBeFalse();
+test('an account has the inbox only with the flag on and app access', function () {
+    expect($this->account->features()->active(Inbox::class))->toBeFalse();
 
     $this->account->features()->activate(Inbox::class);
     Feature::flushCache();
 
-    expect($this->account->canUseInbox())->toBeTrue();
+    expect($this->account->features()->active(Inbox::class))->toBeTrue();
 
     $this->account->subscriptions()->delete();
+    Feature::flushCache();
 
-    expect($this->account->fresh()->canUseInbox())->toBeFalse();
+    expect($this->account->fresh()->features()->active(Inbox::class))->toBeFalse();
 });

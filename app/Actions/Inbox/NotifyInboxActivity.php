@@ -7,6 +7,7 @@ namespace App\Actions\Inbox;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Notification\Type;
 use App\Enums\SocialAccount\Platform;
+use App\Features\Inbox;
 use App\Jobs\SendNotification;
 use App\Mail\InboxActivityEmail;
 use App\Mail\InboxCommentsActivity;
@@ -51,7 +52,7 @@ class NotifyInboxActivity
             ->with('workspace.account.subscriptions')
             ->chunkById(100, function (Collection $conversations) use ($since, &$notified, &$approvers): void {
                 foreach ($conversations as $conversation) {
-                    if (! $conversation->workspace?->account?->canUseInbox()) {
+                    if (! $conversation->workspace?->account?->features()->active(Inbox::class)) {
                         continue;
                     }
 

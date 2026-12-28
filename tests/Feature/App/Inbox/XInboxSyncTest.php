@@ -39,6 +39,7 @@ beforeEach(function (): void {
         'x_inbox_enabled_at' => now()->subHour(),
     ]);
     subscribeAccount($this->account->workspace->account);
+    $this->account->inboxSyncStates()->delete();
     $this->wallet = fundWalletThroughLedger($this->account->workspace->account->wallet, 10_000_000);
     $this->api = config('trypost.platforms.x.api');
 });

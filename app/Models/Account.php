@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Account\LifecycleStage;
-use App\Features\Inbox;
 use App\Models\Traits\BillsOwnerAsStripeCustomer;
 use App\Models\Traits\HasUsage;
 use App\Observers\AccountObserver;
@@ -268,15 +267,6 @@ class Account extends Model
         }
 
         return $this->subscribed(self::SUBSCRIPTION_NAME) || $this->onGenericTrial();
-    }
-
-    public function canUseInbox(): bool
-    {
-        if (! $this->hasAppAccess()) {
-            return false;
-        }
-
-        return $this->features()->active(Inbox::class);
     }
 
     public function workspaceLimit(): ?int

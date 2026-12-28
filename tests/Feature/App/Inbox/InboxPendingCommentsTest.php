@@ -680,7 +680,7 @@ test('a waiting comment the import could not store under its post keeps waiting 
 test('an import for an account without the inbox reads nothing and leaves its comments to the prune', function (Closure $withoutInbox) {
     Http::preventStrayRequests();
     createPendingComment($this->account, '18000000000000001', 'c1');
-    $withoutInbox();
+    $withoutInbox($this->account);
 
     $job = (new ImportInboxPost($this->account->id, '18000000000000001'))->withFakeQueueInteractions();
     $job->handle();
@@ -691,5 +691,5 @@ test('an import for an account without the inbox reads nothing and leaves its co
         ->and(InboxPendingMessage::query()->sole()->platform_message_hash)->toBe(PlatformIdHash::of('c1'));
 })->with([
     'the inbox flag off' => [fn () => defineInboxFlag(false)],
-    'no app access' => [fn () => config(['trypost.self_hosted' => false])],
+    'no app access' => [fn (SocialAccount $account) => removeAppAccess($account->workspace->account)],
 ]);

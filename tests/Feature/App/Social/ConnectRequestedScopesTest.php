@@ -155,6 +155,7 @@ test('a self-hosted account with no stored inbox flag is asked for the inbox sco
     Feature::define(Inbox::class);
     Feature::purge('inbox');
     config()->set('trypost.self_hosted', $selfHosted);
+    subscribeAccount($this->user->account);
 
     $scopes = ChannelPermissions::scopesForConsent(Platform::Instagram, $this->user->account);
 

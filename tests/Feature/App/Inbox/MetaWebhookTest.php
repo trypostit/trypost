@@ -296,7 +296,7 @@ test('a feed comment reaches no channel without inbox access, with the inbox dis
     'without inbox access' => [fn (SocialAccount $account) => $account->forceFill(['scopes' => ['pages_manage_posts']])->save()],
     'with the inbox off' => [fn () => setInboxNetworksEnabled(false)],
     'disconnected' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::Disconnected])->save()],
-    'without app access' => [fn () => config()->set('trypost.self_hosted', false)],
+    'without app access' => [fn (SocialAccount $account) => removeAppAccess($account->workspace->account)],
 ]);
 
 test('a facebook remove deletes the stored comment from the open count', function () {

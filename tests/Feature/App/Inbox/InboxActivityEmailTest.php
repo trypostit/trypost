@@ -150,8 +150,7 @@ test('nothing is sent while the inbox is disabled', function () {
 
 test('a workspace without app access is skipped', function () {
     inboxActivityComment($this->conversation);
-    config()->set('trypost.self_hosted', false);
-    $this->workspace->account->subscriptions()->delete();
+    removeAppAccess($this->workspace->account);
 
     expect(NotifyInboxActivity::execute())->toBe(0);
     expect($this->conversation->fresh()->notified_at)->toBeNull();

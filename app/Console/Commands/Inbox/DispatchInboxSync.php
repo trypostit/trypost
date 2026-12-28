@@ -96,7 +96,7 @@ class DispatchInboxSync extends Command
             return;
         }
 
-        if (! $account->workspace?->account?->canUseInbox()) {
+        if (! $account->workspace?->account?->features()->active(Inbox::class)) {
             self::postpone($account, $drivers->supportedKinds($account->platform), now()->addHour());
 
             return;

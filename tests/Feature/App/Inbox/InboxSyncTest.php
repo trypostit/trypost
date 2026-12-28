@@ -340,8 +340,7 @@ test('the dispatcher skips workspaces without app access', function () {
     setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
-    config()->set('trypost.self_hosted', false);
-    $account->workspace->account->subscriptions()->delete();
+    removeAppAccess($account->workspace->account);
     setInboxNetworksEnabled(true);
 
     expect($account->workspace->account->fresh()->hasAppAccess())->toBeFalse();
@@ -426,8 +425,7 @@ test('the dispatcher puts off a workspace without app access for an hour', funct
     setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
-    config()->set('trypost.self_hosted', false);
-    $account->workspace->account->subscriptions()->delete();
+    removeAppAccess($account->workspace->account);
     setInboxNetworksEnabled(true);
 
     $this->artisan(DispatchInboxSync::class)->assertSuccessful();
@@ -502,10 +500,7 @@ test('a sync queued for a channel the inbox no longer reads polls nothing', func
     'disconnected' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::Disconnected])->save()],
     'deleted' => [fn (SocialAccount $account) => $account->delete()],
     'inbox turned off' => [fn () => setInboxNetworksEnabled(false)],
-    'no app access' => [function (SocialAccount $account): void {
-        config()->set('trypost.self_hosted', false);
-        $account->workspace->account->subscriptions()->delete();
-    }],
+    'no app access' => [fn (SocialAccount $account) => removeAppAccess($account->workspace->account)],
 ]);
 
 test('a sync that dies before it has a state records nothing', function () {

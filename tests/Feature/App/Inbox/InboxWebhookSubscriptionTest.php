@@ -261,10 +261,7 @@ test('a channel the inbox no longer reads is not subscribed', function (Closure 
     'disconnected' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::Disconnected])->save()],
     'deleted' => [fn (SocialAccount $account) => $account->delete()],
     'inbox turned off' => [fn () => setInboxNetworksEnabled(false)],
-    'no app access' => [function (SocialAccount $account): void {
-        config()->set('trypost.self_hosted', false);
-        $account->workspace->account->subscriptions()->delete();
-    }],
+    'no app access' => [fn (SocialAccount $account) => removeAppAccess($account->workspace->account)],
 ]);
 
 test('a webhook message of a kind the channel does not read is dropped and marks nothing', function () {

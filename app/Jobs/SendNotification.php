@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Enums\Notification\Channel;
 use App\Enums\Notification\Type;
 use App\Enums\SocialAccount\Platform;
+use App\Features\Inbox;
 use App\Mail\InboxActivityEmail;
 use App\Mail\PostApprovalRequested;
 use App\Mail\PostApproved;
@@ -96,7 +97,7 @@ class SendNotification implements ShouldQueue
             ->with('workspace.account')
             ->first();
 
-        if (blank($conversation?->workspace) || ! $conversation->workspace->account->canUseInbox()) {
+        if (blank($conversation?->workspace) || ! $conversation->workspace->account->features()->active(Inbox::class)) {
             return false;
         }
 

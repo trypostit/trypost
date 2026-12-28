@@ -421,7 +421,7 @@ test('a root that cannot be read for now holds its replies back and the next pol
 });
 
 test('the read keeps its cursor when mentions take over from comments', function (): void {
-    InboxSyncState::query()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment])
+    InboxSyncState::query()->updateOrCreate(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment])
         ->forceFill(['cursor' => '1500'])->save();
     enableInboxOnlyFor(Platform::X, InboxTab::Mentions);
     Http::fake([xMentionsUrl() => Http::response(xMentionsPage([]))]);

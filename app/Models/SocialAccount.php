@@ -17,6 +17,7 @@ use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
+use App\Features\Inbox;
 use App\Jobs\SendNotification;
 use App\Mail\AccountDisconnected;
 use App\Models\Scopes\SocialAccountOrderScope;
@@ -663,7 +664,7 @@ class SocialAccount extends Model
             return false;
         }
 
-        return (bool) $this->workspace?->account?->canUseInbox();
+        return (bool) $this->workspace?->account?->features()->active(Inbox::class);
     }
 
     public function hasInboxCommentAccess(): bool
