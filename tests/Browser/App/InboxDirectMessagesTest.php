@@ -145,9 +145,19 @@ test('a channel that cannot read messages shows the reconnect banner', function 
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForState($page, "@inbox-reconnect-messages-{$this->account->id}", inViewport());
+    waitForText($page, '@inbox-notices-text', __('inbox.notices.reconnect_one.message_access', ['name' => '@brand']));
     waitForState($page, "@inbox-reconnect-button-{$this->account->id}", inViewport());
     $page->assertNoJavaScriptErrors();
+});
+
+test('beside the conversations list the notice sits at the top of the open conversation', function () {
+    $this->account->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments']]);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1440, 900);
+
+    waitForState($page, '@inbox-direct-message-pane @inbox-notices', inViewport());
+    waitForLayout($page, '@inbox-notices', '@inbox-direct-message-pane', 'a.left > b.left && a.right < b.right && a.top >= b.top');
+    $page->assertCount('@inbox-notices', 1)->assertNoJavaScriptErrors();
 });
 
 test('on mobile the thread opens full screen and back returns to the list', function () {
@@ -288,8 +298,9 @@ test('a messages channel that must be reconnected says its messages cannot show'
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForState($page, "@inbox-reconnect-title-{$this->account->id}", inViewport());
-    $page->assertSeeIn("@inbox-reconnect-title-{$this->account->id}", __('inbox.reconnect.title', ['name' => '@brand']))
+    waitForText($page, '@inbox-notices-text', __('inbox.notices.reconnect_one.messages', ['name' => '@brand']));
+    waitForState($page, '@inbox-notices', inViewport());
+    $page->assertVisible("@inbox-reconnect-button-{$this->account->id}")
         ->assertMissing('@inbox-direct-message-input')
         ->assertNoJavaScriptErrors();
 });

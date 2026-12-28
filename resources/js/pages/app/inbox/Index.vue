@@ -631,6 +631,52 @@ const showsPostsColumn = computed((): boolean => {
     return isAllPosts.value;
 });
 
+const showsDirectMessageColumns = computed((): boolean => {
+    if (!props.hasConversations) {
+        return false;
+    }
+
+    return !hasNoDirectConversations.value;
+});
+
+/** Whether the tab shows a list column next to the open conversation. */
+const hasListColumn = computed((): boolean => {
+    if (showsMentionsAvailability.value) {
+        return false;
+    }
+
+    if (isMessagesView.value) {
+        return showsDirectMessageColumns.value;
+    }
+
+    if (isPostView.value) {
+        return showsPostsColumn.value;
+    }
+
+    return false;
+});
+
+/** On a desktop with a list column, the notices sit at the top of the conversation pane instead of above both columns. */
+const showsNoticesInPane = computed((): boolean => {
+    if (!hasBanners.value || !isDesktop.value) {
+        return false;
+    }
+
+    return hasListColumn.value;
+});
+
+const showsNoticesAbovePanes = computed((): boolean => {
+    if (!hasBanners.value) {
+        return false;
+    }
+
+    if (showsNoticesInPane.value) {
+        return false;
+    }
+
+    return true;
+});
+
 const showsFilteredListEmpty = computed((): boolean => {
     if (filled(messageList.value)) {
         return false;
@@ -772,7 +818,7 @@ const selectNextConversation = (): void => {
             </InboxFilters>
 
             <InboxNotices
-                v-if="hasBanners"
+                v-if="showsNoticesAbovePanes"
                 class="mx-4 mt-4 shrink-0 md:mx-8"
                 :tab="filters.tab"
                 :notices="channelNotices"
@@ -829,6 +875,13 @@ const selectNextConversation = (): void => {
                             }"
                             data-testid="inbox-direct-message-pane"
                         >
+                            <InboxNotices
+                                v-if="showsNoticesInPane"
+                                class="mt-4 shrink-0 md:ms-8 md:me-8"
+                                :tab="filters.tab"
+                                :notices="channelNotices"
+                                @dismiss="syncErrors.dismiss"
+                            />
                             <InboxDirectMessageConversation
                                 v-if="openDirectMessageConversation"
                                 :key="openDirectMessageConversation.id"
@@ -865,6 +918,13 @@ const selectNextConversation = (): void => {
                             class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 md:block md:px-8"
                             :class="{ 'max-md:hidden': isPostsPanelOpen }"
                         >
+                            <InboxNotices
+                                v-if="showsNoticesInPane"
+                                class="mx-auto mb-4 w-full max-w-[725px]"
+                                :tab="filters.tab"
+                                :notices="channelNotices"
+                                @dismiss="syncErrors.dismiss"
+                            />
                             <template v-if="postConversation">
                                 <InboxPostNavigator
                                     v-if="!isPostsPanelOpen"

@@ -23,6 +23,15 @@ export const inboxChannelName = (channel: InboxChannel): string => {
     return channel.username;
 };
 
+/** The @handle shown under a channel's name; pages and business profiles have none. */
+export const inboxChannelHandle = (channel: InboxChannel): string | null => {
+    if (NAMED_PLATFORMS.includes(channel.platform)) {
+        return null;
+    }
+
+    return `@${channel.username}`;
+};
+
 export const channelShowsInTab = (
     channel: InboxChannel,
     tab: InboxTab,

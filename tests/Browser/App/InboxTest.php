@@ -505,27 +505,39 @@ test('an expired channel keeps its conversations and shows the reconnect banner'
 
     $page = visit(route('app.inbox.index'));
 
-    waitFor($page, "@inbox-reconnect-{$this->conversation->social_account_id}");
+    waitForState($page, "@inbox-reconnect-button-{$this->conversation->social_account_id}", inViewport());
     $page->assertVisible("@inbox-post-card-{$this->conversation->id}")
         ->assertMissing('@inbox-empty')
         ->assertNoJavaScriptErrors();
 });
 
-test('the notices sit under the tabs at their width in every view', function (string $route, array $query, int $width) {
+test('the notices sit under the tabs at their width where there is no list column', function (string $route, array $query, int $width) {
     $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
 
     $page = visit(route($route, $query))->resize($width, 900);
 
     waitFor($page, '@inbox-notices');
-    waitForLayout($page, '@inbox-notices', '@inbox-filters', 'Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1 && a.top >= b.bottom');
+    waitForLayout($page, '@inbox-notices', '@inbox-filters', 'a.top >= b.bottom && a.left >= b.left && a.right <= b.right');
     waitForLayout($page, '@inbox-notices', '@inbox-panes', 'a.bottom <= b.top');
     $page->assertNoJavaScriptErrors();
 })->with([
-    'by post' => ['app.inbox.index', ['status' => 'all']],
-    'list' => ['app.inbox.list.index', ['status' => 'all']],
-    'mentions' => ['app.inbox.list.index', ['tab' => 'mentions']],
-    'messages' => ['app.inbox.index', ['tab' => 'messages']],
-])->with(['desktop' => 1440, 'mobile' => 390]);
+    'by post on mobile' => ['app.inbox.index', ['status' => 'all'], 390],
+    'list' => ['app.inbox.list.index', ['status' => 'all'], 1440],
+    'list on mobile' => ['app.inbox.list.index', ['status' => 'all'], 390],
+    'mentions' => ['app.inbox.list.index', ['tab' => 'mentions'], 1440],
+    'messages without conversations' => ['app.inbox.index', ['tab' => 'messages'], 1440],
+]);
+
+test('beside the posts column the notices sit at the top of the conversation, leaving the posts column where it was', function () {
+    $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
+
+    $page = visit(route('app.inbox.index', ['status' => 'all']))->resize(1440, 900);
+
+    waitForState($page, '@inbox-conversation-column @inbox-notices', inViewport());
+    waitForLayout($page, '@inbox-notices', '@inbox-conversation-column', 'a.left > b.left && a.right < b.right && a.top >= b.top');
+    waitForLayout($page, '@inbox-filters', '@inbox-panes', 'b.top - a.bottom <= 2');
+    $page->assertCount('@inbox-notices', 1)->assertNoJavaScriptErrors();
+});
 
 test('a channel that must be reconnected offers to reconnect instead of a reply box', function () {
     $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
@@ -698,9 +710,8 @@ test('a Threads channel without the mentions permission shows the mentions recon
     $threads = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'username' => 'brand.threads']);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
-    waitForState($page, "@inbox-reconnect-{$threads->id}", inViewport());
-    $page->assertSeeIn("@inbox-reconnect-{$threads->id}", __('inbox.mentions.reconnect_title', ['name' => '@brand.threads']))
-        ->assertNoJavaScriptErrors();
+    waitForText($page, '@inbox-notices-text', __('inbox.notices.reconnect_one.mentions', ['name' => '@brand.threads']));
+    $page->assertNoJavaScriptErrors();
 
     waitForState($page, "@inbox-reconnect-button-{$threads->id}", inViewport());
     $page->click("@inbox-reconnect-button-{$threads->id}");

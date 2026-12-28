@@ -324,7 +324,7 @@ test('a channel inbox shows its messages tab and asks to reconnect when the chan
     waitFor($page, '@inbox-tab-messages');
 
     $page->click('@inbox-tab-messages');
-    waitFor($page, "@inbox-reconnect-messages-{$channel->id}");
+    waitForText($page, '@inbox-notices-text', __('inbox.notices.reconnect_one.message_access', ['name' => '@nodms']));
     waitFor($page, "@inbox-reconnect-button-{$channel->id}");
     $page->assertNoJavaScriptErrors();
 });

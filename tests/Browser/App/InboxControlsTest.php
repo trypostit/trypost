@@ -245,9 +245,9 @@ test('a facebook page that must be reconnected is named without an at sign', fun
 
     $browser = visit(route('app.inbox.index'));
 
-    waitForState($browser, "@inbox-reconnect-title-{$page->id}", inViewport());
-    $browser->assertSeeIn("@inbox-reconnect-title-{$page->id}", __('inbox.reconnect.title', ['name' => 'Acme Coffee']))
-        ->assertDontSeeIn("@inbox-reconnect-title-{$page->id}", '@')
+    waitForText($browser, '@inbox-notices-text', __('inbox.notices.reconnect_one.comments', ['name' => 'Acme Coffee']));
+    waitForState($browser, "@inbox-reconnect-button-{$page->id}", inViewport());
+    $browser->assertDontSeeIn('@inbox-notices-text', '@')
         ->assertNoJavaScriptErrors();
 });
 
@@ -278,9 +278,9 @@ test('a member who cannot reconnect a channel is told who can, without a reconne
 
     $page = visit(route('app.inbox.index'));
 
-    waitForText($page, "@inbox-reconnect-{$channel}", __('inbox.reconnect.member_description'));
+    waitForText($page, '@inbox-notices-text', __('inbox.notices.reconnect_one_member', ['name' => '@'.$this->conversation->socialAccount->username]));
     $page->assertMissing("@inbox-reconnect-button-{$channel}")
-        ->assertMissing("@inbox-reconnect-description-{$channel}")
+        ->assertMissing('@inbox-notices-link')
         ->assertNoJavaScriptErrors();
 });
 
