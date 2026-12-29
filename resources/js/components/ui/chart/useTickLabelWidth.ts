@@ -26,6 +26,6 @@ export const useTickLabelWidth = (
 
         const { fontFamily } = getComputedStyle(element);
 
-        return (label) => getPreciseStringLengthPx(label, fontFamily, TICK_FONT_SIZE, TICK_FONT_WEIGHT);
+        return (label: string) => getPreciseStringLengthPx(label, fontFamily, TICK_FONT_SIZE, TICK_FONT_WEIGHT);
     });
 };

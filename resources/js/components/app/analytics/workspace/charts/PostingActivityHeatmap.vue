@@ -4,8 +4,8 @@ import {
     VisHeatmapSelectors,
     VisSingleContainer,
 } from '@unovis/vue';
-import { useElementSize } from '@vueuse/core';
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { useElementSize, useResizeObserver } from '@vueuse/core';
+import { computed, ref, useTemplateRef } from 'vue';
 
 import PostingActivityTooltip from '@/components/app/analytics/workspace/charts/PostingActivityTooltip.vue';
 import {
@@ -52,6 +52,7 @@ const LEVEL_COLORS = [
 const ruler = useTemplateRef<HTMLElement>('ruler');
 const { width } = useElementSize(ruler);
 const scroller = useTemplateRef<HTMLElement>('scroller');
+const grid = useTemplateRef<InstanceType<typeof ChartContainer>>('grid');
 
 const offset = computed((): number => postingActivityOffset(props.days));
 
@@ -146,9 +147,7 @@ const tooltipTriggers = {
 const followsToday = ref(true);
 
 /** A grid wider than a phone opens on the latest weeks, and keeps them in view as it resizes until the user scrolls away. */
-const scrollToToday = async (): Promise<void> => {
-    await nextTick();
-
+const scrollToToday = (): void => {
     if (!filled(scroller.value)) {
         return;
     }
@@ -171,7 +170,7 @@ const rememberScroll = (): void => {
     followsToday.value = scrollLeft + clientWidth >= scrollWidth - 1;
 };
 
-watch(width, scrollToToday);
+useResizeObserver([scroller, grid], scrollToToday);
 
 const cellAttributes = {
     [VisHeatmapSelectors.cell]: { 'data-testid': 'posting-activity-cell' },
@@ -191,6 +190,7 @@ const cellAttributes = {
             data-testid="posting-activity-scroller"
         >
             <ChartContainer
+                ref="grid"
                 :config="chartConfig"
                 class="[--vis-heatmap-cell-fill-color:var(--muted)] [--vis-heatmap-label-color:var(--muted-foreground)] [--vis-heatmap-label-font-size:11px] dark:[--vis-heatmap-cell-fill-color:var(--accent)]"
                 :style="chartStyle"
