@@ -63,7 +63,7 @@ const props = defineProps<{
     trialEndsAt: string | null;
     subscription: Subscription | null;
     plan: PlanOption | null;
-    channels: {
+    channelBilling: {
         connected: number;
         quantity: number;
         included: number;
@@ -141,7 +141,7 @@ const priceKey = computed((): string | null => {
 });
 
 const showsPlanName = computed((): boolean => {
-    if (props.channels.bills_extra) {
+    if (props.channelBilling.bills_extra) {
         return false;
     }
 
@@ -164,8 +164,8 @@ const priceBreakdown = computed((): ChannelCharge | null => {
 
 const channelsReplacements = computed(
     (): Record<string, string> => ({
-        count: String(props.channels.connected),
-        included: String(props.channels.included),
+        count: String(props.channelBilling.connected),
+        included: String(props.channelBilling.included),
     }),
 );
 
@@ -188,14 +188,14 @@ const canMoveToPerChannel = computed((): boolean => {
         return false;
     }
 
-    return !props.channels.bills_extra;
+    return !props.channelBilling.bills_extra;
 });
 
 const { pendingMove, moveHttp, askToMove, dismissMove, confirmMove } =
     useMoveChannelPlan(() => router.reload());
 
 const openMove = (): void => {
-    askToMove({ channels: props.channels.quantity });
+    askToMove({ channels: props.channelBilling.quantity });
 };
 </script>
 
@@ -228,7 +228,7 @@ const openMove = (): void => {
                             <div class="flex min-w-0 flex-col gap-1.5">
                                 <div class="flex flex-wrap items-center gap-3">
                                     <p
-                                        v-if="channels.bills_extra"
+                                        v-if="channelBilling.bills_extra"
                                         class="text-lg leading-tight font-medium text-foreground"
                                         data-testid="billing-current-plan-name"
                                     >
@@ -322,7 +322,7 @@ const openMove = (): void => {
                             </div>
                         </div>
                         <Deferred
-                            v-if="channels.bills_extra"
+                            v-if="channelBilling.bills_extra"
                             data="channelCharge"
                         >
                             <template #fallback>

@@ -71,7 +71,7 @@ class BillingController extends Controller
             'trialEndsAt' => $account->activeTrialEndsAt(),
             'subscription' => $subscription?->only(['stripe_status', 'ends_at']),
             'plan' => transform($account->plan, fn (Plan $plan): array => PlanResource::make($plan)->resolve()),
-            'channels' => [
+            'channelBilling' => [
                 'connected' => $account->billableChannelCount(),
                 'quantity' => $account->billedChannelQuantity(),
                 'included' => $account->includedChannels(),

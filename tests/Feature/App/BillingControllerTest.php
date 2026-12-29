@@ -748,8 +748,20 @@ test('an account without channels is billed for one', function () {
     $this->actingAs($this->user)
         ->get(route('app.billing.index'))
         ->assertInertia(fn ($page) => $page
-            ->where('channels.connected', 0)
-            ->where('channels.quantity', 1));
+            ->where('channelBilling.connected', 0)
+            ->where('channelBilling.quantity', 1));
+});
+
+test('billing keeps the sidebar channel list the menus read', function () {
+    config(['trypost.self_hosted' => false]);
+    subscribeAccount($this->user->account);
+    $channels = SocialAccount::factory()->count(2)->create(['workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->user)
+        ->get(route('app.billing.index'))
+        ->assertInertia(fn ($page) => $page
+            ->has('channels', 2)
+            ->where('channels', fn ($list) => collect($list)->pluck('id')->sort()->values()->all() === $channels->pluck('id')->sort()->values()->all()));
 });
 
 test('billing shows the channels connected against what the plan covers', function (Slug $slug, int $included, bool $billsExtra) {
@@ -761,10 +773,10 @@ test('billing shows the channels connected against what the plan covers', functi
     $this->actingAs($this->user)
         ->get(route('app.billing.index'))
         ->assertInertia(fn ($page) => $page
-            ->where('channels.connected', 7)
-            ->where('channels.quantity', 7)
-            ->where('channels.included', $included)
-            ->where('channels.bills_extra', $billsExtra)
+            ->where('channelBilling.connected', 7)
+            ->where('channelBilling.quantity', 7)
+            ->where('channelBilling.included', $included)
+            ->where('channelBilling.bills_extra', $billsExtra)
             ->missing('channelCharge'));
 })->with([
     'per channel' => [Slug::Channels, 5, true],
