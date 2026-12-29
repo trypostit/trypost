@@ -212,3 +212,25 @@ test('a channel that must be reconnected for its messages shows one notice, not 
         ->assertMissing('@inbox-notices-avatars')
         ->assertNoJavaScriptErrors();
 });
+
+test('Not now keeps that failure hidden across tabs while another failure of the channel still shows', function () {
+    createInboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable]);
+    createInboxSyncState($this->account, ConversationKind::Comment, ['sync_error' => SyncError::PermissionMissing]);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    openInboxNotices($page);
+    waitForState($page, "@inbox-sync-error-dismiss-{$this->account->id}", inViewport());
+    $page->click("@inbox-sync-error-dismiss-{$this->account->id}");
+    waitForGone($page, '@inbox-notices');
+
+    $page->click('@inbox-tab-comments');
+    waitForCondition($page, "!location.search.includes('tab=messages')");
+    waitForText($page, '@inbox-notices-text', __('inbox.sync_error.title_comments', ['name' => '@brand']));
+
+    $page->click('@inbox-tab-messages');
+    waitForCondition($page, "location.search.includes('tab=messages')");
+    waitFor($page, '@inbox-direct-message-thread');
+    letPageRun($page, 300);
+    $page->assertMissing('@inbox-notices')->assertNoJavaScriptErrors();
+});

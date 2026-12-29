@@ -347,3 +347,19 @@ test('the copy link button of a reply copies that reply, shows it was copied and
     waitForState($page, $copy, "element.dataset.copied === 'false'");
     $page->assertNoJavaScriptErrors();
 });
+
+test('coming back to comments from mentions keeps all posts', function () {
+    createInboxMention($this->conversation);
+
+    $page = visit(route('app.inbox.index', ['posts' => 'all']));
+
+    waitForText($page, '@inbox-all-posts', __('inbox.posts.filter.all'));
+    $page->click('@inbox-tab-mentions');
+    waitForCondition($page, "location.search.includes('tab=mentions')");
+    waitForState($page, '@inbox-tab-comments', inViewport());
+    $page->click('@inbox-tab-comments');
+    waitForCondition($page, "new URLSearchParams(location.search).get('posts') === 'all'");
+
+    waitForText($page, '@inbox-all-posts', __('inbox.posts.filter.all'));
+    $page->assertNoJavaScriptErrors();
+});

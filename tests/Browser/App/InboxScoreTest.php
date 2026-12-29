@@ -119,3 +119,20 @@ test('without comments this week the chip stays and says the score shows up with
         ->assertMissing('@inbox-score-tip')
         ->assertNoJavaScriptErrors();
 });
+
+test('the score shows a placeholder while it loads', function () {
+    seedScoredComments($this->conversation);
+
+    $page = visit(route('app.inbox.list.index'))->resize(1280, 900);
+
+    waitFor($page, '@inbox-score-badge');
+    holdInboxPartialReloads($page, 'inboxScore');
+    $page->click('@nav-/inbox');
+
+    waitFor($page, '@inbox-score-skeleton');
+    $page->assertMissing('@inbox-score-badge');
+    releaseHeldRequests($page);
+    waitForGone($page, '@inbox-score-skeleton');
+    waitForText($page, '@inbox-score-summary', '85/100');
+    $page->assertNoJavaScriptErrors();
+});
