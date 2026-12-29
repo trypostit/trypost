@@ -80,13 +80,6 @@ export const INBOX_COUNT_KEYS: InboxReloadProp[] = [
     'hasConversations',
 ];
 
-/**
- * A reload of every list from its first page, so a row the filters no longer
- * match leaves and new rows land in sort order. Only bulk resolves and an
- * explicit reorder start the lists over; the open post or conversation is left
- * out while one is open (the index route would pick its default one again) and
- * read again by name with `reloadOpenConversation`.
- */
 const withoutOpenConversation = <Key extends InboxReloadProp>(
     keys: Key[],
 ): Key[] => keys.filter((key) => !OPEN_CONVERSATION_KEYS.includes(key));
@@ -131,7 +124,13 @@ const aroundOpenConversationReloadOptions = (conversationId: string) => ({
     onSuccess: () => reloadOpenConversation(conversationId),
 });
 
-/** Every list and count from the first page, and the open post or conversation by name. */
+/**
+ * A reload of every list from its first page, so a row the filters no longer
+ * match leaves and new rows land in sort order. Only bulk resolves and an
+ * explicit reorder start the lists over; the open post or conversation is left
+ * out while one is open (the index route would pick its default one again) and
+ * read again by name with `reloadOpenConversation`.
+ */
 export const inboxReloadOptions = () => {
     const conversationId = openConversationId();
 

@@ -46,7 +46,6 @@ const thumbnail = computed((): string | null => {
     return first.url;
 });
 
-/** A video with no still: its first frame stands in, as on the open post. */
 const videoFrame = computed((): string | null => {
     const first = media.value[0];
 

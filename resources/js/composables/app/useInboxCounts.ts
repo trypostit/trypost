@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import { filled } from '@/lib/helpers';
 import type { InboxCounts } from '@/types/app/inbox';
 
-/** The shared `inbox` prop is only sent to a workspace with the Inbox. */
+/** The shared `inboxCounts` prop is only sent to a workspace with the Inbox. */
 export const useInboxCounts = () => {
     const page = usePage();
 

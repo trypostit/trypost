@@ -251,7 +251,6 @@ const newerMessage = <T extends InboxMessage>(
     return newest;
 };
 
-/** The newest direct message loaded, which an open conversation's card previews. */
 const newestDirectMessage = computed(() =>
     directMessageList.value.reduce<InboxDirectMessage | null>(
         newerMessage,
@@ -259,10 +258,6 @@ const newestDirectMessage = computed(() =>
     ),
 );
 
-/**
- * The open post or conversation is read again after every action, so its card
- * takes those numbers at once, before its own row is read again.
- */
 const openLastMessage = (
     item: InboxDirectConversation,
 ): InboxDirectMessage | null | undefined => {
@@ -284,6 +279,10 @@ const answeredCount = (
     return item.answered_count;
 };
 
+/**
+ * The open post or conversation is read again after every action, so its card
+ * takes those numbers at once, before its own row is read again.
+ */
 const withOpenConversationCounts = (
     item: InboxListedConversation,
     open: InboxListedConversation,

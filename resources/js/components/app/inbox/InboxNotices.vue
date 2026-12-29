@@ -75,7 +75,6 @@ const singleReconnect = computed((): InboxReconnectNotice | null => {
     return notice;
 });
 
-/** One channel to reconnect is reconnected from the line itself, by someone who can. */
 const inlineReconnectChannel = computed((): InboxChannel | null => {
     if (!canManageAccounts.value) {
         return null;

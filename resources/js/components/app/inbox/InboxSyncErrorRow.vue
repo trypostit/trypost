@@ -85,7 +85,6 @@ const nextStepKey = computed((): string | null => {
 
 const networkName = computed(() => getPlatformLabel(props.channel.platform));
 
-/** Messages turned off on the network come back from its settings, not from reconnecting. */
 const canReconnect = computed((): boolean => {
     if (!canManageAccounts.value) {
         return false;
@@ -94,7 +93,6 @@ const canReconnect = computed((): boolean => {
     return !isMessagesUnavailable.value;
 });
 
-/** A missing permission is fixed only by reconnecting, so trying again is not offered. */
 const canRetry = computed((): boolean => {
     if (!canPublishDirectly.value) {
         return false;

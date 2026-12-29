@@ -58,7 +58,6 @@ const conversationOf = (
     return conversation;
 };
 
-/** Each feed card is a thread with the conversation it belongs to, which the feed always loads. */
 const cards = computed(() =>
     threads.value.flatMap((thread) => {
         const conversation = conversationOf(thread.root);

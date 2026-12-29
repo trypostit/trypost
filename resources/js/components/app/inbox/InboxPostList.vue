@@ -86,7 +86,6 @@ const scroller = useTemplateRef<{
     fetchNext: (options?: { onSuccess?: () => void }) => void;
 }>('scroller');
 
-/** Loads the next page of posts (the mobile navigator reached the last loaded one). */
 const loadMore = (onLoaded: () => void): void => {
     scroller.value?.fetchNext({ onSuccess: onLoaded });
 };
