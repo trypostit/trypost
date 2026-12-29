@@ -1136,6 +1136,7 @@ test('a linkedin upload keeps waiting while its status is unknown', function (Cl
     'server error without a body' => [fn () => Http::response(null, 502), 'HTTP 502'],
     'not found' => [fn () => Http::response(['message' => 'Not found', 'status' => 404], 404), 'HTTP 404'],
     'connection lost' => [fn () => throw new ConnectionException('cURL error 28'), 'no response'],
+    'waiting upload' => [fn () => Http::response(['status' => 'WAITING_UPLOAD']), 'WAITING_UPLOAD'],
     'status not documented' => [fn () => Http::response(['status' => 'SOMETHING_NEW']), 'SOMETHING_NEW'],
     'no status' => [fn () => Http::response([]), 'HTTP 200'],
 ]);

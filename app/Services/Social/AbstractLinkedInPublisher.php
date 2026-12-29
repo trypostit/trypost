@@ -65,7 +65,8 @@ abstract class AbstractLinkedInPublisher
 
     /**
      * LinkedIn processes most videos within seconds and a large one in several
-     * minutes, so its status is read often at first, then for about an hour.
+     * minutes, so its status is read often at first, then less and less, for
+     * about an hour in total.
      *
      * @var list<int>
      */
