@@ -73,7 +73,7 @@
         "vue-sonner": "^2.0.9"
     },
     "optionalDependencies": {
-        "@rollup/rollup-linux-x64-gnu": "4.9.5",
+        "@rollup/rollup-linux-x64-gnu": "5.2.1",
         "@rollup/rollup-win32-x64-msvc": "5.0.4",
         "@tailwindcss/oxide-linux-x64-gnu": "^4.0.1",
         "@tailwindcss/oxide-win32-x64-msvc": "^4.0.1",
