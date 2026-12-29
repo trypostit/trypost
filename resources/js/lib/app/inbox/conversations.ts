@@ -26,12 +26,16 @@ const newerMessage = <T extends InboxMessage>(
 const openLastMessage = (
     item: InboxDirectConversation,
     newestDirectMessage: InboxDirectMessage | null,
-): InboxDirectMessage | null | undefined => {
+): InboxDirectMessage | null => {
     if (filled(newestDirectMessage)) {
         return newestDirectMessage;
     }
 
-    return item.last_message;
+    if (filled(item.last_message)) {
+        return item.last_message;
+    }
+
+    return null;
 };
 
 const openAnsweredCount = (

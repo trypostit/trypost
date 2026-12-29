@@ -8,20 +8,21 @@ import { index as inboxListIndex } from '@/routes/app/inbox/list';
 import {
     InboxConversationKind,
     InboxDateRange,
-    type InboxDirectConversation,
-    type InboxFilters,
-    type InboxListedConversation,
-    type InboxPostConversation,
     InboxPostsFilter,
     InboxSort,
     InboxStatusFilter,
     InboxTab,
     InboxView,
+    type InboxDirectConversation,
+    type InboxFilters,
+    type InboxListedConversation,
+    type InboxPostConversation,
+    type InboxUncommentedPost,
 } from '@/types/app/inbox';
 
 type PostCardIdentity = Pick<InboxListedConversation, 'id' | 'post_id'>;
 
-export const DEFAULT_INBOX_FILTERS: InboxFilters = {
+const DEFAULT_INBOX_FILTERS: InboxFilters = {
     channels: [],
     status: InboxStatusFilter.All,
     sort: InboxSort.UnansweredFirst,
@@ -235,6 +236,12 @@ export const isPostConversation = (
     item: InboxListedConversation,
 ): item is InboxPostConversation => {
     return item.kind !== InboxConversationKind.DirectMessage;
+};
+
+export const isUncommentedPost = (
+    item: InboxListedConversation,
+): item is InboxUncommentedPost => {
+    return blank(item.id);
 };
 
 export const channelIdsInScope = (filters: InboxFilters): string[] => {

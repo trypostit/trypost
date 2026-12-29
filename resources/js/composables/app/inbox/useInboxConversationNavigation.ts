@@ -5,6 +5,7 @@ import {
     conversationUrl,
     inboxPostUrl,
     isSamePostCard,
+    isUncommentedPost,
 } from '@/lib/app/inbox/filters';
 import { filled } from '@/lib/helpers';
 import {
@@ -19,7 +20,6 @@ type ConversationThreadProp = Extract<
     'directMessages' | 'conversationMessages'
 >;
 
-/** Opening a conversation from the list, and stepping to the one before or after it. */
 export const useInboxConversationNavigation = (options: {
     view: () => InboxView;
     filters: () => InboxFilters;
@@ -40,11 +40,11 @@ export const useInboxConversationNavigation = (options: {
     };
 
     const inboxItemUrl = (conversation: InboxListedConversation): string => {
-        if (filled(conversation.id)) {
-            return conversationUrl(conversation.id, options.filters());
+        if (isUncommentedPost(conversation)) {
+            return inboxPostUrl(conversation.post_id, options.filters());
         }
 
-        return inboxPostUrl(conversation.post_id ?? '', options.filters());
+        return conversationUrl(conversation.id, options.filters());
     };
 
     const selectConversation = (

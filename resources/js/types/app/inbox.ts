@@ -359,9 +359,10 @@ export type InboxConversation =
 /** A post nobody has commented on yet, listed by "Show all posts" next to the conversations. */
 export interface InboxUncommentedPost extends Omit<
     InboxCommentConversation,
-    'id'
+    'id' | 'post_id'
 > {
     id: null;
+    post_id: string;
 }
 
 export type InboxPostConversation =

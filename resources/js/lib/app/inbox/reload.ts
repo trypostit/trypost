@@ -22,7 +22,7 @@ import {
 /** A prop of the inbox page, or the shared sidebar counts it reloads with them. */
 type InboxReloadProp = InboxPageProp | 'inboxCounts';
 
-export const INBOX_RELOAD_KEYS: InboxReloadProp[] = [
+const INBOX_RELOAD_KEYS: InboxReloadProp[] = [
     'conversations',
     'conversation',
     'conversationMessages',
@@ -53,7 +53,7 @@ const INBOX_NAVIGATION_SCROLL_KEYS: InboxPageProp[] = [
  * filter visit that resets the scroll lists must ask for the whole page too, or
  * the filters, view and counts keep their old values.
  */
-export const INBOX_PAGE_KEYS: InboxReloadProp[] = [
+const INBOX_PAGE_KEYS: InboxReloadProp[] = [
     ...INBOX_RELOAD_KEYS,
     'view',
     'filters',
