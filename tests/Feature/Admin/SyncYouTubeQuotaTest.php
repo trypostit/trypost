@@ -9,7 +9,6 @@ use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\YouTubeQuotaDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -75,8 +74,5 @@ test('keeps the last youtube snapshot when Google fails', function () {
 });
 
 test('reads the youtube quota every hour', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn (Event $event): bool => str_contains((string) $event->command, 'quotas:sync-youtube'));
-
-    expect($event?->expression)->toBe('0 * * * *');
+    expect(scheduledCommand(SyncYouTubeQuota::class)?->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()));
 });

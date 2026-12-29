@@ -6,7 +6,6 @@ use App\Console\Commands\Admin\SyncXQuota;
 use App\Enums\Admin\QuotaSource;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use Illuminate\Console\Scheduling\Event;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -131,8 +130,5 @@ test('keeps only the latest reading, no history', function () {
 });
 
 test('reads the x spend four times a day', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn (Event $event): bool => str_contains((string) $event->command, 'quotas:sync-x'));
-
-    expect($event?->expression)->toBe('0 */6 * * *');
+    expect(scheduledCommand(SyncXQuota::class)?->expression)->toBe(cronOf(fn (Event $event): Event => $event->everySixHours()));
 });
