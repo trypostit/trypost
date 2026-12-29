@@ -246,7 +246,7 @@ const insertVariable = (variable: CannedResponseVariable): void => {
                         v-for="variable in CANNED_RESPONSE_VARIABLES"
                         :key="variable"
                         type="button"
-                        class="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground transition-control hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                        class="rounded-full bg-primary-subtle px-2 py-0.5 text-xs font-medium text-primary-text transition-control hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                         :title="
                             $t(
                                 `canned_responses.form.variable_titles.${variable}`,
