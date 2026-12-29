@@ -436,3 +436,30 @@ test('an owner on the trial without a card is asked to subscribe in the reply bo
         ->assertSeeIn('@inbox-reply-x-balance-warning', __('inbox.x_balance.subscribe'))
         ->assertNoJavaScriptErrors();
 });
+
+test('coming back to the channel settings with both X notices short of funds reads the balance once', function () {
+    $this->channel->forceFill(['x_inbox_enabled_at' => now(), 'x_analytics_enabled_at' => now()])->save();
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-inbox-unfunded');
+    waitFor($page, '@x-analytics-unfunded');
+    $page->script(<<<'JS'
+        (() => {
+            const { setRequestHeader } = XMLHttpRequest.prototype;
+            window.__balanceReloads = [];
+            XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+                if (String(name).toLowerCase() === 'x-inertia-partial-data') window.__balanceReloads.push(String(value).split(',').sort());
+                return setRequestHeader.call(this, name, value);
+            };
+        })()
+    JS);
+
+    setSignedInWalletBalance(5_000_000);
+    $page->script("window.dispatchEvent(new Event('focus'))");
+
+    waitForGone($page, '@x-inbox-unfunded');
+    waitForGone($page, '@x-analytics-unfunded');
+    expect($page->script('window.__balanceReloads'))->toBe([['walletStatus', 'xInboxUnfunded', 'xReadsUnfunded']]);
+    $page->assertNoJavaScriptErrors();
+});
