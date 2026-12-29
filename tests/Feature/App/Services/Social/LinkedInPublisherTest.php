@@ -24,6 +24,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
@@ -69,6 +70,45 @@ test('linkedin publisher can publish text-only post', function () {
             && $request['visibility'] === 'PUBLIC'
             && ! isset($request['content']);
     });
+});
+
+test('a post LinkedIn refuses or fails to create warns that it may already be live', function (Closure $answer, string $messageKey, ErrorCategory $category, ?string $code) {
+    Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => $answer]);
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow(function (LinkedInPublishException $exception) use ($messageKey, $category, $code): void {
+        expect($exception->userMessage)->toBe(__($messageKey))
+            ->and($exception->category)->toBe($category)
+            ->and($exception->platformErrorCode)->toBe($code)
+            ->and($exception->isNetworkRejection())->toBeFalse();
+    });
+
+    Http::assertSentCount(1);
+})->with([
+    'a refusal' => [fn () => Http::response(['message' => 'Content is a duplicate of urn:li:share:1'], 422), 'posts.errors.linkedin.post_refused', ErrorCategory::ContentPolicy, '422'],
+    'a server error' => [fn () => Http::response(null, 503), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, '503'],
+    'no response' => [fn () => Http::failedConnection(), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, null],
+]);
+
+test('a post LinkedIn does not create for another reason keeps its own message', function () {
+    Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(['message' => 'Forbidden'], 403)]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(LinkedInPublishException::class, 'Not authorized to post to this account.');
+});
+
+test('a post LinkedIn fails to create logs the ids of its answer', function () {
+    Log::spy();
+    Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(['message' => 'Duplicate'], 422, [
+        'x-li-uuid' => 'AAYl-request',
+        'x-restli-id' => 'urn:li:share:1',
+    ])]);
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow(LinkedInPublishException::class);
+
+    Log::shouldHaveReceived('error')
+        ->withArgs(fn (string $message, array $context): bool => data_get($context, 'request_id') === 'AAYl-request'
+            && data_get($context, 'created_id') === 'urn:li:share:1')
+        ->once();
 });
 
 test('linkedin publisher uses correct headers', function () {

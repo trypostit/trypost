@@ -1026,6 +1026,8 @@ return [
         ],
         'linkedin' => [
             'server_error' => 'LinkedIn 서버 오류가 발생했습니다. 다시 시도하세요.',
+            'post_unconfirmed' => 'LinkedIn에서 이 게시물을 확인하지 못했습니다. 이미 게시되었을 수 있으니 다시 시도하기 전에 LinkedIn을 확인하세요.',
+            'post_refused' => 'LinkedIn이 이 게시물을 거부했지만 이미 게시되었을 수 있습니다. 먼저 LinkedIn을 확인하세요. 게시물이 없으면 텍스트를 바꿔 다시 시도하세요.',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube에서 업로드를 마무리하지 못했습니다. 다시 시도하기 전에 채널을 확인하세요. 동영상이 이미 올라가 있을 수 있습니다.',

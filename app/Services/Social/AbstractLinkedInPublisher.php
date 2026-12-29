@@ -415,14 +415,23 @@ abstract class AbstractLinkedInPublisher
      */
     private function createPost(array $payload, string $context): array
     {
-        $response = $this->getHttpClient()->post("{$this->baseUrl()}/rest/posts", $payload);
+        try {
+            $response = $this->getHttpClient()->post("{$this->baseUrl()}/rest/posts", $payload);
+        } catch (ConnectionException $exception) {
+            Log::error("{$this->label()} {$context} got no response", ['message' => $exception->getMessage()]);
+
+            throw LinkedInPublishException::postUnconfirmed();
+        }
 
         if ($response->failed()) {
             Log::error("{$this->label()} {$context} failed", [
                 'status' => $response->status(),
                 'body' => $this->redactResponseBody($response->body()),
+                'request_id' => $response->header('x-li-uuid'),
+                'created_id' => $response->header('x-restli-id'),
             ]);
-            $this->handleApiError($response);
+
+            throw LinkedInPublishException::fromPostCreation($response);
         }
 
         $postId = $response->header('x-restli-id');
