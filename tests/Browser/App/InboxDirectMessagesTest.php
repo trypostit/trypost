@@ -949,6 +949,162 @@ test('on mobile the browser back button returns from the thread to the list', fu
     $page->assertMissing('@inbox-resolve-conversation')->assertNoJavaScriptErrors();
 });
 
+test('a conversation read for the filters before they changed never joins the Messages list of the new filters', function () {
+    $resolved = createSecondDirectConversation($this->account);
+    InboxMessage::query()->where('inbox_conversation_id', $resolved->id)->update(['resolved_at' => now()]);
+    RecountInboxConversation::execute($resolved);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages', 'sort' => 'newest']));
+
+    waitFor($page, "@inbox-direct-message-card-{$this->conversation->id}");
+    holdInboxPartialReloads($page, 'liveConversation');
+    storeDirectMessage($this->account, 'm-fresh', 0, 'Fresh hello', participant: 'igsid-3');
+    $fresh = InboxConversation::query()->where('platform_conversation_id', 'igsid-3')->sole();
+    broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
+    waitForCondition($page, 'window.__heldRequests.length > 0');
+
+    $page->click('@inbox-status-filter');
+    waitForState($page, '@inbox-status-resolved', inViewport());
+    $page->click('@inbox-status-resolved');
+    waitForCondition($page, "location.search.includes('status=resolved')");
+    waitFor($page, "@inbox-direct-message-card-{$resolved->id}");
+    waitForGone($page, "@inbox-direct-message-card-{$this->conversation->id}");
+
+    releaseHeldRequests($page);
+    waitForCondition($page, 'window.__heldRequestsDone === 1');
+    letPageRun($page, 300);
+    $page->assertMissing("@inbox-direct-message-card-{$fresh->id}")
+        ->assertPresent("@inbox-direct-message-card-{$resolved->id}")
+        ->assertNoJavaScriptErrors();
+});
+
+function fillDirectThread(SocialAccount $account): void
+{
+    collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($account, incomingDirectMessage("m{$minute}", at: now()->subMinutes(60 - $minute))));
+}
+
+function directThreadAtBottom(): string
+{
+    return 'element.scrollHeight > element.clientHeight && element.scrollHeight - element.scrollTop - element.clientHeight < 2';
+}
+
+function scrollDirectThreadToTop(mixed $page): void
+{
+    onElement($page, '@inbox-direct-message-messages', "element.scrollTo({ top: 0 }); element.dispatchEvent(new Event('scroll'))");
+    waitForState($page, '@inbox-direct-message-messages', 'element.scrollTop < 5');
+}
+
+test('a message that arrives while the reader is at the newest one keeps the thread on it', function () {
+    fillDirectThread($this->account);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
+
+    waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
+    storeDirectMessage($this->account, 'm-live', 0, 'Still there?');
+    broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
+
+    waitForText($page, '@inbox-direct-message-messages', 'Still there?');
+    waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a message that arrives while the reader scrolled up to older ones leaves them where they were', function () {
+    fillDirectThread($this->account);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
+
+    waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
+    scrollDirectThreadToTop($page);
+    storeDirectMessage($this->account, 'm-live', 0, 'Still there?');
+    broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
+
+    waitForText($page, '@inbox-direct-message-messages', 'Still there?');
+    letPageRun($page, 500);
+    waitForState($page, '@inbox-direct-message-messages', 'element.scrollTop < 5');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('sending a message after scrolling up brings the thread back to the newest one', function () {
+    fillDirectThread($this->account);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
+
+    waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
+    scrollDirectThreadToTop($page);
+    $page->fill('@inbox-direct-message-input', 'On my way');
+    waitForState($page, '@inbox-direct-message-send', '!element.disabled');
+    $page->click('@inbox-direct-message-send');
+
+    waitForText($page, '@inbox-direct-message-messages', 'On my way');
+    waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
+    $page->assertNoJavaScriptErrors();
+});
+
+test('on mobile changing the sort with a thread open shows the list again, and news alone keeps the thread open', function () {
+    createSecondDirectConversation($this->account);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(390, 844);
+
+    waitForState($page, "@inbox-direct-message-card-{$this->conversation->id}", inViewport());
+    $page->click("@inbox-direct-message-card-{$this->conversation->id}");
+    waitForState($page, '@inbox-back', inViewport());
+
+    storeDirectMessage($this->account, 'm-live', 0, 'Still there?');
+    broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
+    waitForText($page, '@inbox-direct-message-messages', 'Still there?');
+    letPageRun($page, 300);
+    waitForState($page, '@inbox-back', inViewport());
+
+    $page->click('@inbox-filters-menu');
+    waitForState($page, '@inbox-sort-oldest', inViewport());
+    $page->click('@inbox-sort-oldest');
+    waitForCondition($page, "location.search.includes('sort=oldest')");
+
+    waitForState($page, "@inbox-direct-message-card-{$this->conversation->id}", inViewport());
+    waitForState($page, '@inbox-direct-message-pane', 'element.getBoundingClientRect().height === 0');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a story mention says so and links to the story, and an unsafe story link is left out', function () {
+    $unsafe = storeDirectMessage($this->account, 'm-story-unsafe', 10, null, attributes: ['content' => ['type' => 'story_reply', 'url' => 'javascript:alert(1)']]);
+    $mention = storeDirectMessage($this->account, 'm-story-mention', 5, null, attributes: ['content' => ['type' => 'story_mention', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=2']]);
+    $line = "[data-message-id=\"{$mention->id}\"] [data-testid=\"inbox-direct-message-story-mention\"]";
+    $preview = "[data-testid=\"inbox-direct-message-card-{$this->conversation->id}\"] [data-testid=\"inbox-direct-message-card-preview\"]";
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    waitForState($page, $line, inViewport());
+    waitForText($page, $preview, __('inbox.direct_messages.content.story_mention'));
+    $page->assertSeeIn($line, __('inbox.direct_messages.content.story_mention'))
+        ->assertAttribute("{$line} a", 'href', 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=2')
+        ->assertAttribute("{$line} a", 'target', '_blank')
+        ->assertAttribute("{$line} a", 'rel', 'noopener noreferrer')
+        ->assertPresent("[data-message-id=\"{$unsafe->id}\"] [data-testid=\"inbox-direct-message-story-reply\"]")
+        ->assertMissing("[data-message-id=\"{$unsafe->id}\"] [data-testid=\"inbox-direct-message-story-reply\"] a")
+        ->assertNoJavaScriptErrors();
+});
+
+test('a message with several photos and a video shows each, opens the one clicked, and counts repeated reactions', function () {
+    $message = storeDirectMessage($this->account, 'm-album', 5, null, media: [
+        ['type' => 'image', 'path' => serveInboxImageFromTestDisk('inbox/a.gif')],
+        ['type' => 'image', 'path' => serveInboxImageFromTestDisk('inbox/b.gif')],
+        ['type' => 'video', 'path' => 'inbox/clip.mp4'],
+    ], attributes: ['reactions' => [['emoji' => '❤', 'user_id' => 'igsid-1'], ['emoji' => '❤', 'user_id' => 'ig-me'], ['emoji' => '😂', 'user_id' => 'igsid-1']]]);
+    $bubble = "[data-message-id=\"{$message->id}\"]";
+    $media = "{$bubble} [data-testid=\"inbox-direct-message-media\"]";
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    waitForCount($page, $media, 3);
+    $page->assertCount("{$bubble} [data-testid=\"inbox-direct-message-media-image\"]", 2)
+        ->assertPresent("{$media}:nth-child(3) video");
+    expect(elementsMap($page, "{$bubble} [data-testid=\"inbox-direct-message-reactions\"] > span", 'element.textContent.replace(/\s+/g, "")'))->toBe(['❤2', '😂']);
+
+    $page->click("{$media}:nth-child(2)");
+    waitForState($page, '@media-lightbox-image', "element.src.endsWith('inbox/b.gif')");
+    $page->assertNoJavaScriptErrors();
+});
+
 test('a shared post whose picture failed shows it once the message comes back with a working one', function () {
     serveInboxImageFromTestDisk('inbox/share.gif');
     $share = storeDirectMessage($this->account, 'm-share-expired', 5, null, attributes: [
