@@ -32,6 +32,7 @@ const pendingCallbacks = (key: string) => ({
         pending[key] = true;
     },
     onError: toastFirstError,
+    onHttpException: (): false => false,
     onFinish: () => {
         pending[key] = false;
     },

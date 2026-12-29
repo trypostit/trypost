@@ -189,6 +189,7 @@ interface InboxWriteCallbacks {
     onStart?: () => void;
     onSuccess?: () => void;
     onError?: (errors: Record<string, string>) => void;
+    onHttpException?: () => false;
     onFinish?: () => void;
 }
 
@@ -215,6 +216,7 @@ const writeOptions = (
         only: INBOX_COUNT_KEYS,
         onStart: callbacks.onStart,
         onError: callbacks.onError,
+        onHttpException: callbacks.onHttpException,
         onFinish: callbacks.onFinish,
         onSuccess: () => {
             callbacks.onSuccess?.();
