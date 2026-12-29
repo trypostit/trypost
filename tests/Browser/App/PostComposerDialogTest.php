@@ -495,6 +495,7 @@ test('composer searches and selects multiple labels and exposes emoji and signat
         ->click('@composer-add-account')
         ->click("@composer-account-option-{$account->id}")
         ->assertVisible("@composer-{$account->id}-toolbar");
+    pointerDownOn($page, "@composer-{$account->id}-toolbar");
     waitForGone($page, "@composer-account-option-{$account->id}");
     $page->click("@composer-{$account->id}-emoji");
     waitFor($page, 'button[aria-label="grinning face with big eyes"]');
