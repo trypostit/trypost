@@ -47,7 +47,8 @@ const rangeStart = (range: DateRange): string => {
 };
 
 /** A period with its last day in full: "25 – 31 Oct 2026", or the day alone when it is one day. */
-const dayMonthYearRange = (range: DateRange): string => spanOf(range, 'D MMM YYYY');
+const dayMonthYearRange = (range: DateRange): string =>
+    spanOf(range, 'D MMM YYYY');
 
 /** A period ending on its last day in `endFormat`, the day alone when the period is one day. */
 const spanOf = (range: DateRange, endFormat: string): string => {
@@ -64,7 +65,10 @@ const spanOf = (range: DateRange, endFormat: string): string => {
 const withinYearOf = (range: DateRange, other: DateRange): boolean => {
     const year = localized(other.end).year();
 
-    return localized(range.start).year() === year && localized(range.end).year() === year;
+    return (
+        localized(range.start).year() === year &&
+        localized(range.end).year() === year
+    );
 };
 
 /**
@@ -259,7 +263,10 @@ export default {
 
     /** The day and month in numbers, in the language's own order: "04/12", "12/04", "04.12". */
     formatNumericMonthDay(date: string) {
-        return new Intl.DateTimeFormat(activeLocale.value, { day: '2-digit', month: '2-digit' }).format(localized(date).toDate());
+        return new Intl.DateTimeFormat(activeLocale.value, {
+            day: '2-digit',
+            month: '2-digit',
+        }).format(localized(date).toDate());
     },
 
     /** A weekday by its number (0 = Sunday), short: "Mon". */
@@ -498,13 +505,19 @@ export default {
      * "11.26.2026 2:32 PM" in en.
      */
     formatBuildDate(date: string): string {
-        return dayjs
-            .utc(date)
-            .tz(getUserTimezone())
-            .locale(activeLocale.value.toLowerCase())
-            .format(`L ${timeToken()}`)
-            .replaceAll('/', '.')
-            .replaceAll('-', '.');
+        const builtAt = dayjs.utc(date).tz(getUserTimezone());
+        const day = new Intl.DateTimeFormat(activeLocale.value, {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            timeZone: getUserTimezone(),
+        })
+            .formatToParts(builtAt.toDate())
+            .filter((part) => part.type !== 'literal')
+            .map((part) => part.value)
+            .join('.');
+
+        return `${day} ${builtAt.locale(activeLocale.value.toLowerCase()).format(timeToken())}`;
     },
 
     /** The signed-in user's time zone (`users.timezone`), never the browser's. */
