@@ -754,6 +754,49 @@ function releaseHeldRequests(mixed $page): void
     $page->script('window.__heldRequests.splice(0).forEach((send) => send())');
 }
 
+/**
+ * Holds the response of one Inertia partial reload for each of `$props` (a prop
+ * named twice holds two) until `releaseHeldResponses()` delivers them in that
+ * order, in one task.
+ *
+ * @param  list<string>  $props
+ */
+function holdInboxReloadResponses(mixed $page, array $props): void
+{
+    $props = json_encode($props);
+
+    $page->script(<<<JS
+        (() => {
+            const prototype = XMLHttpRequest.prototype;
+            const { setRequestHeader, send } = prototype;
+            window.__heldResponses = {$props}.map((prop) => ({ prop, request: null, deliver: null }));
+            prototype.setRequestHeader = function (name, value) {
+                if (String(name).toLowerCase() === 'x-inertia-partial-data') {
+                    const asked = String(value).split(',');
+                    const free = window.__heldResponses.find(({ prop, request }) => request === null && asked.includes(prop));
+                    if (free) free.request = this;
+                }
+                return setRequestHeader.call(this, name, value);
+            };
+            prototype.send = function (...args) {
+                const held = window.__heldResponses.find(({ request }) => request === this);
+                if (held) {
+                    const { onload } = this;
+                    this.onload = (event) => { held.deliver = () => onload.call(this, event); };
+                }
+                return send.apply(this, args);
+            };
+        })()
+    JS);
+}
+
+function releaseHeldResponses(mixed $page): void
+{
+    waitForCondition($page, 'window.__heldResponses.every(({ deliver }) => deliver !== null)');
+
+    $page->script('window.__heldResponses.splice(0).forEach(({ deliver }) => deliver())');
+}
+
 function putOnGenericTrial(Account $account): void
 {
     $account->subscriptions()->delete();
@@ -2382,6 +2425,22 @@ function createSecondInboxConversation(InboxConversation $conversation, string $
     RecountInboxConversation::execute($second);
 
     return $second;
+}
+
+function broadcastInboxUpdate(mixed $page, InboxConversation $conversation): void
+{
+    broadcastToPage($page, "workspace.{$conversation->workspace_id}", 'inbox.updated', [
+        'conversation_id' => $conversation->id,
+        'kind' => $conversation->kind->value,
+        'channel_id' => $conversation->social_account_id,
+    ]);
+}
+
+function resolveInboxConversationElsewhere(mixed $page, InboxConversation $conversation): void
+{
+    InboxMessage::query()->where('inbox_conversation_id', $conversation->id)->update(['resolved_at' => now()]);
+    RecountInboxConversation::execute($conversation);
+    broadcastInboxUpdate($page, $conversation);
 }
 
 /**

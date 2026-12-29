@@ -46,50 +46,6 @@ function recordInboxPartialReloads(mixed $page): void
     JS);
 }
 
-/**
- * Holds the first response of the row's reload and of the reload matching
- * `$other`, then delivers both in the same task, the row first.
- */
-function deliverInboxRowRightBefore(mixed $page, string $other): void
-{
-    $page->script(str_replace('OTHER', $other, <<<'JS'
-        (() => {
-            const held = {};
-            const { open, send, setRequestHeader } = XMLHttpRequest.prototype;
-            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-                this.__request = String(url);
-                return open.call(this, method, url, ...rest);
-            };
-            XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
-                if (String(name).toLowerCase() === 'x-inertia-partial-data') this.__request += ` ${value}`;
-                return setRequestHeader.call(this, name, value);
-            };
-            XMLHttpRequest.prototype.send = function (...args) {
-                const name = ['live_conversation', 'OTHER'].find((key) => this.__request.includes(key) && !held[key]);
-                if (name) {
-                    const { onload } = this;
-                    this.onload = (event) => {
-                        held[name] = () => onload.call(this, event);
-                        if (!held.live_conversation || !held.OTHER) return;
-                        held.live_conversation();
-                        held.OTHER();
-                        window.__inboxReloadsDelivered = true;
-                    };
-                }
-                return send.apply(this, args);
-            };
-        })();
-    JS));
-}
-
-/** Resolves the test's conversation as another tab would and tells the open page. */
-function resolveInboxConversationElsewhere(mixed $page, InboxConversation $conversation): void
-{
-    InboxMessage::query()->where('inbox_conversation_id', $conversation->id)->update(['resolved_at' => now()]);
-    RecountInboxConversation::execute($conversation);
-    broadcastToPage($page, "workspace.{$conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $conversation->id, 'kind' => 'comment', 'channel_id' => $conversation->social_account_id]);
-}
-
 function outboundBodies(): array
 {
     return InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->pluck('body')->all();
@@ -400,9 +356,7 @@ test('under the unanswered filter a post resolved elsewhere leaves the list', fu
     $page = visit(route('app.inbox.index', ['status' => 'unanswered']));
 
     waitForCount($page, '@inbox-post-item', 2);
-    $this->comment->update(['resolved_at' => now()]);
-    RecountInboxConversation::execute($this->conversation);
-    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+    resolveInboxConversationElsewhere($page, $this->conversation);
 
     waitForGone($page, "@inbox-post-card-{$this->conversation->id}");
     $page->assertCount('@inbox-post-item', 1)
@@ -416,14 +370,45 @@ test('a post resolved elsewhere leaves the list when the open post lands right a
     $page = visit(route('app.inbox.index', ['status' => 'unanswered']));
 
     waitForCount($page, '@inbox-post-item', 2);
-    deliverInboxRowRightBefore($page, 'open_conversation');
+    holdInboxReloadResponses($page, ['liveConversation', 'conversation']);
     resolveInboxConversationElsewhere($page, $this->conversation);
+    releaseHeldResponses($page);
 
-    waitForCondition($page, 'window.__inboxReloadsDelivered === true');
     waitForGone($page, "@inbox-post-card-{$this->conversation->id}");
     $page->assertCount('@inbox-post-item', 1)
         ->assertPresent("@inbox-post-card-{$second->id}")
         ->assertNoJavaScriptErrors();
+});
+
+test('two posts resolved elsewhere at once both leave the list', function () {
+    $second = createSecondInboxConversation($this->conversation);
+    $third = createSecondInboxConversation($this->conversation, 'Third post');
+
+    $page = visit(route('app.inbox.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-post-item', 3);
+    holdInboxReloadResponses($page, ['liveConversation', 'liveConversation']);
+    resolveInboxConversationElsewhere($page, $this->conversation);
+    resolveInboxConversationElsewhere($page, $second);
+    releaseHeldResponses($page);
+
+    waitForCount($page, '@inbox-post-item', 1);
+    $page->assertPresent("@inbox-post-card-{$third->id}")->assertNoJavaScriptErrors();
+});
+
+test('a new post joins the top of the list when the counts land right after its row', function () {
+    $page = visit(route('app.inbox.index', ['status' => 'all', 'sort' => 'newest']));
+
+    waitForCount($page, '@inbox-post-item', 1);
+    holdInboxReloadResponses($page, ['liveConversation', 'inboxCounts']);
+    $fresh = createSecondInboxConversation($this->conversation, 'Fresh post');
+    InboxMessage::query()->where('inbox_conversation_id', $fresh->id)->update(['platform_created_at' => now()->addMinute()]);
+    RecountInboxConversation::execute($fresh);
+    broadcastInboxUpdate($page, $fresh);
+    releaseHeldResponses($page);
+
+    waitFor($page, "@inbox-post-item:first-child @inbox-post-card-{$fresh->id}");
+    $page->assertCount('@inbox-post-item', 2)->assertNoJavaScriptErrors();
 });
 
 test('a comment resolved elsewhere leaves the List view when the counts land right after its card', function () {
@@ -433,10 +418,44 @@ test('a comment resolved elsewhere leaves the List view when the counts land rig
     $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
 
     waitForCount($page, '@inbox-comment-card', 2);
-    deliverInboxRowRightBefore($page, 'inboxCounts');
+    holdInboxReloadResponses($page, ['liveMessages', 'inboxCounts']);
     resolveInboxConversationElsewhere($page, $this->conversation);
+    releaseHeldResponses($page);
 
-    waitForCondition($page, 'window.__inboxReloadsDelivered === true');
+    waitForGone($page, "@inbox-comment-card-{$this->comment->id}");
+    $page->assertCount('@inbox-comment-card', 1)
+        ->assertPresent("@inbox-comment-card-{$secondComment->id}")
+        ->assertNoJavaScriptErrors();
+});
+
+test('a new comment joins the top of the List view when the counts land right after its card', function () {
+    $page = visit(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest']));
+
+    waitForCount($page, '@inbox-comment-card', 1);
+    holdInboxReloadResponses($page, ['liveMessages', 'inboxCounts']);
+    $fresh = createSecondInboxConversation($this->conversation, 'Fresh post');
+    InboxMessage::query()->where('inbox_conversation_id', $fresh->id)->update(['platform_created_at' => now()->addMinute()]);
+    broadcastInboxUpdate($page, $fresh);
+    releaseHeldResponses($page);
+
+    waitForText($page, '@inbox-comment-card:first-child', 'Fresh post');
+    $page->assertCount('@inbox-comment-card', 2)->assertNoJavaScriptErrors();
+});
+
+test('a comment resolved here leaves the List view when news of another card lands right after it', function () {
+    $second = createSecondInboxConversation($this->conversation);
+    $secondComment = InboxMessage::query()->where('inbox_conversation_id', $second->id)->sole();
+    $resolve = "[data-testid=\"inbox-comment-card-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]";
+
+    $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-comment-card', 2);
+    waitForState($page, $resolve, inViewport());
+    holdInboxReloadResponses($page, ['messages', 'liveMessages']);
+    $page->click($resolve);
+    broadcastInboxUpdate($page, $second);
+    releaseHeldResponses($page);
+
     waitForGone($page, "@inbox-comment-card-{$this->comment->id}");
     $page->assertCount('@inbox-comment-card', 1)
         ->assertPresent("@inbox-comment-card-{$secondComment->id}")
@@ -450,9 +469,7 @@ test('under the unanswered filter a comment resolved elsewhere leaves the List v
     $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
 
     waitForCount($page, '@inbox-comment-card', 2);
-    $this->comment->update(['resolved_at' => now()]);
-    RecountInboxConversation::execute($this->conversation);
-    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+    resolveInboxConversationElsewhere($page, $this->conversation);
 
     waitForGone($page, "@inbox-comment-card-{$this->comment->id}");
     $page->assertCount('@inbox-comment-card', 1)
