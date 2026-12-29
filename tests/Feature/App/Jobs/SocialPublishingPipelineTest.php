@@ -14,6 +14,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status as AccountStatus;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\Social\LinkedInPublishException;
 use App\Jobs\PublishPost;
 use App\Jobs\PublishToSocialPlatform;
 use App\Models\Media;
@@ -41,6 +42,7 @@ use App\Support\ChannelPermissions;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
@@ -172,6 +174,82 @@ test('a pinterest video uploaded again after pinterest lost the first upload kee
     expect($target->refresh()->publish_status)->toBe(PlatformStatus::Failed)
         ->and($target->error_message)->toBe('Pinterest took too long to process the video. Try again.');
     expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && Str::endsWith($request->url(), '/v5/media')))->toHaveCount(1);
+});
+
+test('a linkedin video still processing resumes on the same upload', function (Platform $platform) {
+    $target = scheduledLinkedInVideoTarget($platform);
+    $statuses = Http::sequence()->push(['status' => 'PROCESSING'])->push(['status' => 'PROCESSING'])->push(['status' => 'AVAILABLE']);
+    fakeLinkedInVideoPipeline(fn (Request $request) => $statuses($request));
+
+    foreach ([5, 10] as $delay) {
+        (new PublishToSocialPlatform($target))->handle();
+
+        expect($target->refresh()->publish_status)->toBe(PlatformStatus::Retrying)
+            ->and(data_get($target->error_context, 'next_attempt_at'))->toBe(now()->addSeconds($delay)->toIso8601String())
+            ->and(data_get($target->error_context, 'detail'))->toBe("{$platform->label()} video urn:li:video:1 is not ready: PROCESSING");
+    }
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published)
+        ->and($target->platform_post_id)->toBe('urn:li:share:1')
+        ->and($target->error_context)->toBeNull();
+    expect(linkedInPipelineRequests('/rest/videos?action=initializeUpload'))->toHaveCount(1)
+        ->and(linkedInPipelineRequests('/rest/posts'))->toHaveCount(1);
+    Exceptions::assertNothingReported();
+})->with([Platform::LinkedIn, Platform::LinkedInPage]);
+
+test('a linkedin video lost by the network is uploaded again and published once', function () {
+    $target = scheduledLinkedInVideoTarget();
+    $statuses = Http::sequence()->push(['status' => 'PROCESSING'])->push(['message' => 'Not found'], 404)->push(['status' => 'AVAILABLE']);
+    fakeLinkedInVideoPipeline(fn (Request $request) => $statuses($request));
+
+    foreach ([1, 2, 3] as $ignored) {
+        (new PublishToSocialPlatform($target->refresh()))->handle();
+    }
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published);
+    expect(linkedInPipelineRequests('/rest/videos?action=initializeUpload'))->toHaveCount(2)
+        ->and(linkedInPipelineRequests('/rest/posts'))->toHaveCount(1);
+});
+
+test('a linkedin comment keeps its own retries after a long processing wait', function () {
+    $target = scheduledLinkedInVideoTarget();
+    $target->update([
+        'meta' => ['thread_replies' => [['text' => 'First comment', 'media' => []]]],
+        'error_context' => [PublishCheckpoint::LINKEDIN_MEDIA => linkedInPipelineUpload($target), 'ladder_retry_count' => 17],
+    ]);
+    fakeLinkedInVideoPipeline(
+        fn () => Http::response(['status' => 'AVAILABLE']),
+        Http::sequence()->push(['message' => 'Not found'], 404)->push(null, 201, ['x-restli-id' => 'comment-1']),
+    );
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Retrying)
+        ->and(data_get($target->error_context, 'processing_retry_count'))->toBe(1);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published)
+        ->and($target->thread_reply_ids)->toBe(['comment-1']);
+    expect(linkedInPipelineRequests('/rest/posts'))->toHaveCount(1)
+        ->and(linkedInPipelineRequests('/rest/videos?action=initializeUpload'))->toBeEmpty();
+});
+
+test('a linkedin video still processing when its retries run out fails with the last answer linkedin gave', function () {
+    $target = scheduledLinkedInVideoTarget();
+    $target->update(['error_context' => [PublishCheckpoint::LINKEDIN_MEDIA => linkedInPipelineUpload($target), 'ladder_retry_count' => 18]]);
+    fakeLinkedInVideoPipeline(fn () => Http::response(['status' => 'PROCESSING', 'id' => 'urn:li:video:1']));
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Failed)
+        ->and($target->error_message)->toBe('LinkedIn video processing did not complete in time.')
+        ->and(data_get($target->error_context, 'platform_error_code'))->toBe('PROCESSING')
+        ->and(data_get($target->error_context, 'raw_response'))->toBe('{"status":"PROCESSING","id":"urn:li:video:1"}');
+    Exceptions::assertReported(LinkedInPublishException::class);
+    expect(linkedInPipelineRequests('/rest/posts'))->toBeEmpty();
 });
 
 test('a pinterest pin interrupted before its answer fails asking to check the board', function (string $recovery) {
@@ -619,4 +697,58 @@ function fakePinterestVideoPipeline(Closure $status, ?Closure $pin = null): void
 
         return Http::response('fake-video-content', 200);
     });
+}
+
+function scheduledLinkedInVideoTarget(Platform $platform = Platform::LinkedIn): Post
+{
+    $target = scheduledPipelineTarget($platform);
+    $target->socialAccount->update(['token_expires_at' => now()->addDays(30), 'meta' => ['organization_id' => '123456']]);
+    $video = Media::factory()->ownedByPost($target)->stored()->video()->create(['meta' => ['width' => 1080, 'height' => 1920, 'duration' => 60]]);
+    $target->update(['media' => [$video->toArray()]]);
+
+    return $target->fresh();
+}
+
+/**
+ * @return array{key: string, urn: string}
+ */
+function linkedInPipelineUpload(Post $target): array
+{
+    $media = $target->mediaItems->first();
+
+    return ['key' => PublishCheckpoint::uploadedMediaKey($media->id, $media->url), 'urn' => 'urn:li:video:1'];
+}
+
+function fakeLinkedInVideoPipeline(Closure $status, ?ResponseSequence $comment = null): void
+{
+    $uploadUrl = 'https://www.linkedin.com/dms/upload/video/1';
+
+    Http::fake(function (Request $request) use ($status, $comment, $uploadUrl) {
+        if (Str::endsWith($request->url(), '/rest/videos?action=initializeUpload')) {
+            return Http::response(['value' => [
+                'video' => 'urn:li:video:1',
+                'uploadToken' => '',
+                'uploadInstructions' => [['uploadUrl' => $uploadUrl, 'firstByte' => 0, 'lastByte' => 9]],
+            ]]);
+        }
+
+        if (Str::contains($request->url(), '/rest/videos/')) {
+            return $status($request);
+        }
+
+        if (Str::endsWith($request->url(), '/rest/posts')) {
+            return Http::response(null, 201, ['x-restli-id' => 'urn:li:share:1']);
+        }
+
+        if (filled($comment) && Str::endsWith($request->url(), '/comments')) {
+            return $comment($request);
+        }
+
+        return Http::response('fake-video-content', 200, ['etag' => 'etag-1']);
+    });
+}
+
+function linkedInPipelineRequests(string $path): Collection
+{
+    return Http::recorded(fn (Request $request): bool => Str::endsWith($request->url(), $path));
 }
