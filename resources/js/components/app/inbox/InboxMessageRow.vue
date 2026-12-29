@@ -43,6 +43,7 @@ import {
     type InboxReviewReplyState as InboxReviewReplyStateValue,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
+import type { Translate } from '@/types/translate';
 
 const props = defineProps<{
     message: InboxMessage;
@@ -187,8 +188,6 @@ const seeMoreKey = computed((): string => {
 
     return 'inbox.message.see_more';
 });
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const displayedAuthor = (translate: Translate): string => {
     if (isAnonymousReviewer.value) {

@@ -16,6 +16,7 @@ import {
     type InboxScore,
     type InboxScored,
 } from '@/types/app/inbox';
+import type { Translate } from '@/types/translate';
 
 const props = defineProps<{
     score: InboxScore;
@@ -32,8 +33,6 @@ const LEVEL_STROKE_CLASSES: Record<InboxScoreLevel, string> = {
 };
 
 const UNSCORED_STROKE_CLASS = 'stroke-primary';
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const selectedChannel = computed((): InboxChannel | null => {
     if (props.channelIds.length !== 1) {

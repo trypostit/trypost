@@ -36,6 +36,7 @@ import {
     type InboxVisibleTab,
 } from '@/types/app/inbox';
 import type { MultiSelectDisabledReason } from '@/types/multi-select';
+import type { Translate } from '@/types/translate';
 
 const props = defineProps<{
     filters: InboxFilters;
@@ -258,8 +259,6 @@ const isSelectedSort = (sort: InboxSort): boolean =>
 
 const isSelectedRange = (range: InboxDateRange): boolean =>
     props.filters.range === range;
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const statusFilterLabel = (translate: Translate): string =>
     `${translate(STATUS_LABEL_KEYS[props.filters.tab])}: ${translate(`inbox.filters.status.${props.filters.status}`)}`;

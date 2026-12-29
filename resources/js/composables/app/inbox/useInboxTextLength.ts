@@ -2,10 +2,9 @@ import { computed, type Ref } from 'vue';
 
 import { byteLength, characterCount } from '@/lib/app/characters';
 import { InboxTextLengthUnit } from '@/types/app/inbox';
+import type { Translate } from '@/types/translate';
 
 const COUNTER_THRESHOLD = 0.9;
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 export const useInboxTextLength = (
     text: Ref<string>,

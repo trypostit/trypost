@@ -13,6 +13,7 @@ import {
 import { isOutbound } from '@/lib/app/inbox/threads';
 import { blank, filled, transform } from '@/lib/helpers';
 import type { InboxDirectConversation } from '@/types/app/inbox';
+import type { Translate } from '@/types/translate';
 
 const props = defineProps<{
     conversation: InboxDirectConversation;
@@ -104,8 +105,6 @@ const countClass = computed((): string => {
 
     return 'bg-secondary text-foreground';
 });
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const previewContent = (translate: Translate): string => {
     if (filled(previewBody.value)) {

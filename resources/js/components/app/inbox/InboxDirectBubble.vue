@@ -38,6 +38,7 @@ import {
     type InboxDirectMessage,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
+import type { Translate } from '@/types/translate';
 
 const STATUSES_WITH_META: (InboxDeliveryStatus | null)[] = [
     InboxDeliveryStatus.Sending,
@@ -353,8 +354,6 @@ const reactions = computed(() => {
 });
 const hasReactions = computed(() => filled(reactions.value));
 const hasLightbox = computed(() => filled(lightboxItems.value));
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const attachmentLabel = (translate: Translate): string => {
     const title = attachment.value?.title;

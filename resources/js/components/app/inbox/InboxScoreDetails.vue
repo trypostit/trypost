@@ -4,6 +4,7 @@ import { computed } from 'vue';
 
 import { clamp } from '@/lib/helpers';
 import type { InboxScored } from '@/types/app/inbox';
+import type { Translate } from '@/types/translate';
 
 const props = defineProps<{
     score: InboxScored;
@@ -24,8 +25,6 @@ const QUALITY_DOT_CLASSES: Record<Quality, string> = {
     good: 'bg-yellow-400',
     low: 'bg-red-500',
 };
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const metricValue = (metric: Metric, translate: Translate): string =>
     translate('inbox.score.percent', { value: String(props.score[metric]) });

@@ -27,6 +27,7 @@ import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { blank, filled, isString } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import type { MultiSelectOption } from '@/types/multi-select';
+import type { Translate } from '@/types/translate';
 
 const props = withDefaults(
     defineProps<{
@@ -118,7 +119,7 @@ const showsReasonTooltip = (option: MultiSelectOption): boolean => {
 };
 
 const reasonText = (
-    t: (key: string, params?: Record<string, string>) => string,
+    t: Translate,
     option: MultiSelectOption,
 ): string => {
     if (!filled(option.disabledReason)) {

@@ -41,6 +41,7 @@ import {
     type InboxDirectMessage,
     InboxReplyWindowState,
 } from '@/types/app/inbox';
+import type { Translate, TranslateChoice } from '@/types/translate';
 
 const props = defineProps<{
     conversation: InboxDirectConversation;
@@ -279,13 +280,6 @@ const windowHours = computed((): number => {
 
     return dayjs(endsAt).diff(dayjs(lastInboundAt), 'hour');
 });
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
-type TranslateChoice = (
-    key: string,
-    count: number,
-    replacements?: Record<string, string>,
-) => string;
 
 const windowCopy = (
     key: string,

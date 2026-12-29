@@ -51,6 +51,7 @@ import {
     type ReplyTargetStep,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
+import type { Translate } from '@/types/translate';
 
 const props = defineProps<{
     thread: InboxCommentThread;
@@ -226,8 +227,6 @@ const cardTabindex = computed((): number | undefined => {
 
     return undefined;
 });
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const cardLabel = (translate: Translate): string =>
     translate('inbox.message.card_label', {
