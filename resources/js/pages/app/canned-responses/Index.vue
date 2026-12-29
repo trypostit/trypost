@@ -3,8 +3,9 @@ import { Head, InfiniteScroll, router } from '@inertiajs/vue3';
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-vue';
 import { computed, ref, watch } from 'vue';
 
-import CannedResponseDialog from '@/components/app/canned-responses/CannedResponseDialog.vue';
 import CannedResponsesEmptyIllustration from '@/components/app/canned-responses/CannedResponsesEmptyIllustration.vue';
+import CreateDialog from '@/components/app/canned-responses/CreateDialog.vue';
+import EditDialog from '@/components/app/canned-responses/EditDialog.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import SettingsListRow from '@/components/settings/SettingsListRow.vue';
@@ -46,17 +47,17 @@ const search = debounce(() => {
 
 watch(searchQuery, () => search());
 
-const isDialogOpen = ref(false);
+const isCreateDialogOpen = ref(false);
+const isEditDialogOpen = ref(false);
 const editingCannedResponse = ref<CannedResponse | null>(null);
 
 const openCreateDialog = (): void => {
-    editingCannedResponse.value = null;
-    isDialogOpen.value = true;
+    isCreateDialogOpen.value = true;
 };
 
 const openEditDialog = (cannedResponse: CannedResponse): void => {
     editingCannedResponse.value = cannedResponse;
-    isDialogOpen.value = true;
+    isEditDialogOpen.value = true;
 };
 
 const deleteModal = ref<InstanceType<typeof ConfirmDeleteModal> | null>(null);
@@ -193,8 +194,11 @@ const confirmDelete = (cannedResponse: CannedResponse): void => {
         </div>
     </SettingsLayout>
 
-    <CannedResponseDialog
-        v-model:open="isDialogOpen"
+    <CreateDialog v-model:open="isCreateDialogOpen" />
+
+    <EditDialog
+        v-if="editingCannedResponse"
+        v-model:open="isEditDialogOpen"
         :canned-response="editingCannedResponse"
     />
 
