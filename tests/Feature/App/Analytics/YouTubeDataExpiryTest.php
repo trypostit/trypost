@@ -32,7 +32,7 @@ use App\Services\Analytics\Collectors\Metrics\PublicationMetricsCollectorFactory
 use App\Services\Analytics\Collectors\Metrics\YouTubePublicationMetricsCollector;
 use App\Support\Analytics\YouTubeDataLifetime;
 use Carbon\CarbonImmutable;
-use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Bus;
@@ -487,10 +487,9 @@ test('youtube data left in a workspace is deleted even when the same channel is 
 });
 
 test('the youtube data expiry runs daily at 04:00 UTC without overlapping', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn ($event): bool => str_contains((string) $event->command, 'analytics:expire-youtube-data'));
+    $event = scheduledEvent('analytics:expire-youtube-data');
 
-    expect($event->expression)->toBe('0 4 * * *')
+    expect($event->expression)->toBe(cronOf(fn (Event $event): Event => $event->dailyAt('04:00')))
         ->and($event->timezone)->toBe('UTC')
         ->and($event->withoutOverlapping)->toBeTrue()
         ->and($event->onOneServer)->toBeTrue();

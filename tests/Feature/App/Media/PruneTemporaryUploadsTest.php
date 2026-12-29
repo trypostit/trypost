@@ -13,7 +13,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\InstagramPublisher;
-use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -130,10 +130,10 @@ test('the command refuses a retention below one hour', function () {
 });
 
 test('the prune is scheduled hourly without overlapping on one server', function () {
-    $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains((string) $event->command, 'media:prune-uploads'));
+    $event = scheduledEvent('media:prune-uploads');
 
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe('0 * * * *')
+        ->and($event->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()))
         ->and($event->withoutOverlapping)->toBeTrue()
         ->and($event->onOneServer)->toBeTrue();
 });

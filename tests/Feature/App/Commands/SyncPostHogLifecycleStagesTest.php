@@ -16,7 +16,6 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Console\Scheduling\Event;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
 
@@ -220,19 +219,17 @@ test('command writes nothing when PostHog is disabled', function () {
 });
 
 test('command is scheduled hourly', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn (Event $event): bool => str_contains((string) $event->command, 'posthog:sync-lifecycle-stages'));
+    $event = scheduledEvent('posthog:sync-lifecycle-stages');
 
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe('0 * * * *')
+        ->and($event->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()))
         ->and($event->withoutOverlapping)->toBeTrue()
         ->and($event->onOneServer)->toBeTrue()
         ->and((new SyncPostHogLifecycleStages)->getName())->toBe('posthog:sync-lifecycle-stages');
 });
 
 test('the schedule only runs the command when PostHog is enabled', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn (Event $event): bool => str_contains((string) $event->command, 'posthog:sync-lifecycle-stages'));
+    $event = scheduledEvent('posthog:sync-lifecycle-stages');
 
     expect($event->filtersPass(app()))->toBeTrue();
 

@@ -16,6 +16,7 @@ use App\Models\InboxMessage;
 use App\Models\NotificationPreference;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Mail\SendQueuedMailable;
@@ -171,7 +172,7 @@ test('the activity emails are scheduled hourly on one server', function () {
         ->first(fn ($event): bool => $event->description === 'inbox:send-activity-emails');
 
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe('0 * * * *')
+        ->and($event->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()))
         ->and($event->withoutOverlapping)->toBeTrue()
         ->and($event->onOneServer)->toBeTrue();
 });

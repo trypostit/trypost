@@ -33,6 +33,7 @@ use App\Support\Social\ThreadProgress;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletLock;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
@@ -446,7 +447,7 @@ test('the unfunded posts check runs every hour', function () {
     $events = scheduledEvents('wallets:warn-x-posts-at-risk');
 
     expect($events)->toHaveCount(1)
-        ->and($events->first()->expression)->toBe('0 * * * *');
+        ->and($events->first()->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()));
 });
 
 test('a post failing just before the hour turns is reported once, by the digest of the hour it failed in', function () {

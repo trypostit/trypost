@@ -74,5 +74,5 @@ test('keeps the last youtube snapshot when Google fails', function () {
 });
 
 test('reads the youtube quota every hour', function () {
-    expect(scheduledCommand(SyncYouTubeQuota::class)?->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()));
+    expect(scheduledEvent('quotas:sync-youtube')?->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()));
 });

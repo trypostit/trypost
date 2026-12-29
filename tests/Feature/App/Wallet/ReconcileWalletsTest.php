@@ -27,6 +27,7 @@ use App\Services\Social\ContentSanitizer;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
@@ -702,7 +703,7 @@ test('the reconcile runs every hour', function () {
     $event = scheduledEvent('wallets:reconcile');
 
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe('0 * * * *');
+        ->and($event->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()));
 });
 
 test('reconciling every kind of unsettled charge and an unpaid segment, twice, leaves a ledger that adds up', function () {

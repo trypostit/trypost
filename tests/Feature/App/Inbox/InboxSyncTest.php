@@ -23,7 +23,6 @@ use App\Services\Inbox\Drivers\MastodonInboxDriver;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Analytics\AnalyticsRateLimits;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
@@ -262,18 +261,17 @@ test('pruning goes through every batch of old threads', function () {
         ->and(InboxConversation::query()->count())->toBe(0);
 });
 
-test('the inbox sync runs every minute and the prune daily, each on one server', function (string $command, string $expression, string $timezone) {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn (ScheduledEvent $event): bool => str_contains($event->command ?? '', $command));
+test('the inbox sync runs every minute and the prune daily, each on one server', function (string $command, Closure $frequency, string $timezone) {
+    $event = scheduledEvent($command);
 
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe($expression)
+        ->and($event->expression)->toBe(cronOf($frequency))
         ->and($event->timezone)->toBe($timezone)
         ->and($event->withoutOverlapping)->toBeTrue()
         ->and($event->onOneServer)->toBeTrue();
 })->with([
-    'sync' => ['inbox:dispatch-sync', '* * * * *', 'UTC'],
-    'prune' => ['inbox:prune', '30 3 * * *', 'UTC'],
+    'sync' => ['inbox:dispatch-sync', fn (ScheduledEvent $event): ScheduledEvent => $event->everyMinute(), 'UTC'],
+    'prune' => ['inbox:prune', fn (ScheduledEvent $event): ScheduledEvent => $event->dailyAt('03:30'), 'UTC'],
 ]);
 
 test('a sync broadcasts once per touched conversation after the batch', function () {

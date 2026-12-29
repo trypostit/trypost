@@ -65,7 +65,6 @@ use App\Support\Social\Poll;
 use App\Support\Wallet\WalletLock;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use Illuminate\Console\Command;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Events\QueryExecuted;
@@ -207,15 +206,6 @@ expect()->extend('toBeOne', function () {
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
-
-/** @param class-string<Command> $command */
-function scheduledCommand(string $command): ?Event
-{
-    $name = app($command)->getName();
-
-    return collect(app(Schedule::class)->events())
-        ->first(fn (Event $event): bool => str_contains((string) $event->command, (string) $name));
-}
 
 /** @param Closure(Event): Event $frequency */
 function cronOf(Closure $frequency): string

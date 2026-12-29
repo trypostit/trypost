@@ -19,7 +19,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\Analytics\YouTubeDataLifetime;
-use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -467,10 +467,9 @@ test('a verification that fails for now is tried again 5 and then 30 minutes lat
 })->with(['server error', 'rate limit', 'quota', 'timeout']);
 
 test('the youtube verification runs daily at 04:30 UTC without overlapping', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn ($event): bool => str_contains((string) $event->command, 'analytics:verify-youtube-data'));
+    $event = scheduledEvent('analytics:verify-youtube-data');
 
-    expect($event->expression)->toBe('30 4 * * *')
+    expect($event->expression)->toBe(cronOf(fn (Event $event): Event => $event->dailyAt('04:30')))
         ->and($event->timezone)->toBe('UTC')
         ->and($event->withoutOverlapping)->toBeTrue()
         ->and($event->onOneServer)->toBeTrue();

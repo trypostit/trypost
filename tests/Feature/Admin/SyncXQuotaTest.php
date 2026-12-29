@@ -130,5 +130,5 @@ test('keeps only the latest reading, no history', function () {
 });
 
 test('reads the x spend four times a day', function () {
-    expect(scheduledCommand(SyncXQuota::class)?->expression)->toBe(cronOf(fn (Event $event): Event => $event->everySixHours()));
+    expect(scheduledEvent('quotas:sync-x')?->expression)->toBe(cronOf(fn (Event $event): Event => $event->everySixHours()));
 });
