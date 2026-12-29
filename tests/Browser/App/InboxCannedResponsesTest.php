@@ -176,7 +176,7 @@ test('the settings sidebar lists canned responses only for members who can reply
 
 test('the comment reply box inserts a canned response at the caret with the commenter filled in', function (int $width, int $height) {
     [$user, $conversation] = cannedResponsesOwnerWithComment();
-    $thanks = InboxCannedResponse::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name} ({name}, @{username})!', 'created_at' => now()]);
+    $thanks = InboxCannedResponse::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name} ({name}, {username})!', 'created_at' => now()]);
     $refunds = InboxCannedResponse::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Refunds', 'content' => 'Refunds take a week.', 'created_at' => now()->subMinute()]);
     connectAiTo($user);
     $this->actingAs($user);
@@ -216,7 +216,7 @@ test('the comment reply box inserts a canned response at the caret with the comm
     $caret = mb_strlen("{$mention}{$inserted}");
     waitForState($page, '@inbox-reply-input', "document.activeElement === element && element.selectionStart === {$caret}");
     expect(cannedResponsesOutboundCount())->toBe(0)
-        ->and(InboxCannedResponse::query()->find($thanks->id)->content)->toBe('Thanks {first_name} ({name}, @{username})!');
+        ->and(InboxCannedResponse::query()->find($thanks->id)->content)->toBe('Thanks {first_name} ({name}, {username})!');
     $page->assertNoJavaScriptErrors();
 })->with([
     'desktop' => [1280, 800],

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-test('canned response variables fall back to the handle, then to nothing, and leave any other braces as typed', function () {
-    $content = 'Hi {name} ({first_name}, @{username}) {unknown} { name }';
+test('canned response variables fill the username as a mention, fall back to the handle, then to nothing, and leave any other braces as typed', function () {
+    $content = 'Hi {name} ({first_name}, {username}) {unknown} { name }';
 
     $filled = callTypeScript('lib/app/cannedResponses', 'fillCannedResponse', [
         [$content, ['name' => '  Maria Silva ', 'username' => 'maria.bsky.social']],
@@ -16,7 +16,7 @@ test('canned response variables fall back to the handle, then to nothing, and le
         'Hi Maria Silva (Maria, @maria.bsky.social) {unknown} { name }',
         'Hi ana (ana, @ana) {unknown} { name }',
         'Hi ana (ana, @ana) {unknown} { name }',
-        'Hi  (, @) {unknown} { name }',
+        'Hi  (, ) {unknown} { name }',
     ]);
 });
 

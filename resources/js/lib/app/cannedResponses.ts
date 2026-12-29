@@ -1,4 +1,4 @@
-import { filled, isEmpty, transform } from '@/lib/helpers';
+import { blank, filled, isEmpty, transform } from '@/lib/helpers';
 import type { CannedResponsePerson } from '@/types/app/canned-response';
 
 export const CANNED_RESPONSE_NAME_MAX_LENGTH = 100;
@@ -24,7 +24,15 @@ const handleOf = (username: string | null): string =>
 
 const firstWordOf = (name: string): string => name.split(' ')[0];
 
-/** A missing name falls back to the handle; with neither the variable is left empty. */
+const mentionOf = (handle: string): string => {
+    if (blank(handle)) {
+        return '';
+    }
+
+    return `@${handle}`;
+};
+
+/** {username} is the handle as a mention (`@maria`); a missing name falls back to the bare handle; with neither the variables are left empty. */
 const variableValues = (
     person: CannedResponsePerson,
 ): Record<CannedResponseVariable, string> => {
@@ -34,7 +42,7 @@ const variableValues = (
     return {
         name,
         first_name: firstWordOf(name),
-        username: handle,
+        username: mentionOf(handle),
     };
 };
 
