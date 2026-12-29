@@ -149,9 +149,6 @@ export const reloadInboxCounts = (): void => {
     });
 };
 
-const serializedFilters = (page: Page): string =>
-    JSON.stringify(page.props.filters);
-
 /**
  * Changes the list of a reload before Inertia commits it. `router.replaceProp`
  * in `onSuccess` would be a second commit, and a response landing between the
@@ -161,10 +158,10 @@ const serializedFilters = (page: Page): string =>
 const placedUnlessFiltersChanged = (
     place: (props: InboxPageProps) => void,
 ): ((page: Page) => void) => {
-    const startedWith = serializedFilters(usePage());
+    const startedWith = toRaw(usePage().props.filters);
 
     return (page) => {
-        if (serializedFilters(page) !== startedWith) {
+        if (page.props.filters !== startedWith) {
             page.props = toRaw(usePage().props);
             page.scrollProps = toRaw(usePage().scrollProps);
 
