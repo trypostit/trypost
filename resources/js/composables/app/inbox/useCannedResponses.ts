@@ -21,7 +21,9 @@ type CreatedCannedResponse = {
 const createdHere = ref<CreatedCannedResponse[]>([]);
 
 export const useCannedResponses = () => {
-    const page = usePage<SharedData & Pick<InboxPageProps, 'cannedResponses'>>();
+    const page = usePage<
+        SharedData & Pick<InboxPageProps, 'cannedResponses'>
+    >();
 
     const fromPage = computed<CannedResponse[]>(() => {
         if (!filled(page.props.cannedResponses)) {

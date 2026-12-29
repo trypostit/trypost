@@ -14,7 +14,9 @@ const hasSafeProtocol = (url: string): boolean => {
  * A URL a network sent, kept only when it is an absolute http(s) link, so a
  * `javascript:` or `data:` value can never end up in an `href`.
  */
-export const safeHref = (url: string | null | undefined): string | undefined => {
+export const safeHref = (
+    url: string | null | undefined,
+): string | undefined => {
     if (!filled(url) || !hasSafeProtocol(url)) {
         return undefined;
     }

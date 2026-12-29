@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { Head, InfiniteScroll, router } from '@inertiajs/vue3';
-import {
-    IconPencil,
-    IconPlus,
-    IconTrash,
-} from '@tabler/icons-vue';
+import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-vue';
 import { computed, ref, watch } from 'vue';
 
 import CannedResponseDialog from '@/components/app/canned-responses/CannedResponseDialog.vue';
@@ -40,7 +36,11 @@ const search = debounce(() => {
     router.get(
         cannedResponsesIndex.url(),
         { search: searchQuery.value || undefined },
-        { preserveState: true, preserveScroll: true, reset: ['cannedResponses'] },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            reset: ['cannedResponses'],
+        },
     );
 }, 300);
 
@@ -64,7 +64,9 @@ const deletingName = ref('');
 
 const confirmDelete = (cannedResponse: CannedResponse): void => {
     deletingName.value = cannedResponse.name;
-    deleteModal.value?.open({ url: cannedResponsesDestroy.url(cannedResponse.id) });
+    deleteModal.value?.open({
+        url: cannedResponsesDestroy.url(cannedResponse.id),
+    });
 };
 </script>
 
@@ -83,7 +85,9 @@ const confirmDelete = (cannedResponse: CannedResponse): void => {
                 @click="openCreateDialog"
             >
                 <IconPlus class="size-4" />
-                <span class="hidden sm:inline">{{ $t('canned_responses.new') }}</span>
+                <span class="hidden sm:inline">{{
+                    $t('canned_responses.new')
+                }}</span>
             </Button>
         </template>
 
@@ -153,7 +157,9 @@ const confirmDelete = (cannedResponse: CannedResponse): void => {
                                     variant="ghost"
                                     size="icon"
                                     class="text-muted-foreground"
-                                    :aria-label="$t('canned_responses.actions.edit')"
+                                    :aria-label="
+                                        $t('canned_responses.actions.edit')
+                                    "
                                     :title="$t('canned_responses.actions.edit')"
                                     :data-testid="`edit-canned-response-${cannedResponse.id}`"
                                     @click="openEditDialog(cannedResponse)"
@@ -164,8 +170,12 @@ const confirmDelete = (cannedResponse: CannedResponse): void => {
                                     variant="ghost"
                                     size="icon"
                                     class="text-destructive-text"
-                                    :aria-label="$t('canned_responses.actions.delete')"
-                                    :title="$t('canned_responses.actions.delete')"
+                                    :aria-label="
+                                        $t('canned_responses.actions.delete')
+                                    "
+                                    :title="
+                                        $t('canned_responses.actions.delete')
+                                    "
                                     :data-testid="`delete-canned-response-${cannedResponse.id}`"
                                     @click="confirmDelete(cannedResponse)"
                                 >
@@ -191,7 +201,9 @@ const confirmDelete = (cannedResponse: CannedResponse): void => {
     <ConfirmDeleteModal
         ref="deleteModal"
         :title="$t('canned_responses.delete.title')"
-        :description="$t('canned_responses.delete.description', { name: deletingName })"
+        :description="
+            $t('canned_responses.delete.description', { name: deletingName })
+        "
         :action="$t('canned_responses.delete.confirm')"
         :cancel="$t('common.cancel')"
     />

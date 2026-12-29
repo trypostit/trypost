@@ -113,11 +113,7 @@ const insert = (cannedResponse: CannedResponse): void => {
     open.value = false;
 };
 
-const moveFocus = (
-    event: KeyboardEvent,
-    index: number,
-    step: -1 | 1,
-): void => {
+const moveFocus = (event: KeyboardEvent, index: number, step: -1 | 1): void => {
     const elements = items();
 
     event.preventDefault();

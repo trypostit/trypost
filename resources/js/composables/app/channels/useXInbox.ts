@@ -23,5 +23,9 @@ export const useXInbox = (channel: () => XInboxChannel) => {
         reloadUnfunded();
     };
 
-    return { enabled: channelSwitch.enabled, isSaving: channelSwitch.isSaving, setEnabled };
+    return {
+        enabled: channelSwitch.enabled,
+        isSaving: channelSwitch.isSaving,
+        setEnabled,
+    };
 };
