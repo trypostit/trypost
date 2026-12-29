@@ -137,6 +137,7 @@ const goBack = (): void => {
                     items-element="#inbox-direct-message-message-items"
                     :params="olderMessagesParams"
                     reverse
+                    :auto-scroll="false"
                     preserve-url
                 >
                     <div

@@ -155,8 +155,23 @@ test('older messages load when the thread scrolls up', function () {
 
     waitFor($page, '@inbox-direct-message-message');
     $oldest = InboxMessage::query()->where('platform_message_id', 'm1')->value('id');
-    onElement($page, '@inbox-direct-message-messages', 'element.scrollTo({ top: 0 })');
+    onElement($page, '@inbox-direct-message-messages', "element.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })); element.scrollTo({ top: 0 })");
     waitFor($page, "@inbox-direct-message-message[data-message-id=\"{$oldest}\"]");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a scroll the reader did not make keeps the thread on the newest message while older ones load', function () {
+    config()->set('app.pagination.default', 5);
+    collect(range(2, 19))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("m{$minute}", at: now()->subMinutes(60 - $minute))));
+    $olderPageMessage = InboxMessage::query()->where('platform_message_id', 'm10')->value('id');
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
+
+    waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
+    onElement($page, '@inbox-direct-message-messages', "element.scrollTo({ top: 0 }); element.dispatchEvent(new Event('scroll'))");
+
+    waitFor($page, "@inbox-direct-message-message[data-message-id=\"{$olderPageMessage}\"]");
+    waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
     $page->assertNoJavaScriptErrors();
 });
 
@@ -990,7 +1005,7 @@ function directThreadAtBottom(): string
 
 function scrollDirectThreadToTop(mixed $page): void
 {
-    onElement($page, '@inbox-direct-message-messages', "element.scrollTo({ top: 0 }); element.dispatchEvent(new Event('scroll'))");
+    onElement($page, '@inbox-direct-message-messages', "element.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })); element.scrollTo({ top: 0 }); element.dispatchEvent(new Event('scroll'))");
     waitForState($page, '@inbox-direct-message-messages', 'element.scrollTop < 5');
 }
 
@@ -1147,7 +1162,7 @@ test('loading older messages keeps the reader on the message they were reading',
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
 
     waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
-    $readAt = $page->script("((element) => { element.scrollTo({ top: 0 }); element.dispatchEvent(new Event('scroll')); return {$offset}; })(document.querySelector('[data-testid=\"inbox-direct-message-messages\"]'))");
+    $readAt = $page->script("((element) => { element.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 })); element.scrollTo({ top: 0 }); element.dispatchEvent(new Event('scroll')); return {$offset}; })(document.querySelector('[data-testid=\"inbox-direct-message-messages\"]'))");
 
     waitFor($page, "@inbox-direct-message-message[data-message-id=\"{$olderPageOldest}\"]");
     letPageRun($page, 500);
