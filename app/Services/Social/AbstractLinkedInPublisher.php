@@ -6,6 +6,7 @@ namespace App\Services\Social;
 
 use App\Dto\MediaItem;
 use App\Dto\Post\ThreadSegmentToPublish;
+use App\Enums\LinkedIn\AssetStatus;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
@@ -68,7 +69,7 @@ abstract class AbstractLinkedInPublisher
      *
      * @var list<int>
      */
-    private const array MEDIA_PROCESSING_RETRY_LADDER_SECONDS = [5, 10, 15, 30, 60, 120, 300, 600, 600, 600, 600, 600, 600, 600, 600, 600, 600, 600];
+    private const array MEDIA_PROCESSING_RETRY_LADDER_SECONDS = [5, 15, 30, 60, 120, 300, 600, 900, 1800, 1800, 1800];
 
     /**
      * Characters `little` reserves for mentions, hashtags and templates. Any of
@@ -354,7 +355,7 @@ abstract class AbstractLinkedInPublisher
             );
         }
 
-        $documentUrn = $this->processedAsset($document, 'documents', $this->uploadDocument(...));
+        $documentUrn = $this->processedAsset($document, 'document', $this->uploadDocument(...));
 
         $payload = $this->basePayload($content);
         $payload['content'] = ['media' => ['id' => $documentUrn, 'title' => $title]];
@@ -487,7 +488,7 @@ abstract class AbstractLinkedInPublisher
     private function uploadMedia($mediaItem): ?string
     {
         return match (true) {
-            $mediaItem->isVideo() => $this->processedAsset($mediaItem, 'videos', $this->uploadVideo(...)),
+            $mediaItem->isVideo() => $this->processedAsset($mediaItem, 'video', $this->uploadVideo(...)),
             $mediaItem->isImage() => $this->uploadImage($mediaItem),
             default => null,
         };
@@ -732,18 +733,17 @@ abstract class AbstractLinkedInPublisher
      *
      * @param  Closure(MediaItem): string  $upload
      */
-    private function processedAsset(MediaItem $media, string $resource, Closure $upload): string
+    private function processedAsset(MediaItem $media, string $asset, Closure $upload): string
     {
         $key = PublishCheckpoint::uploadedMediaKey($media->id, $media->url);
         $urn = $this->uploadedUrn($key);
-        $isResumed = filled($urn);
 
-        if (! $isResumed) {
+        if (blank($urn)) {
             $urn = $upload($media);
             $this->post->writeErrorContext([PublishCheckpoint::LINKEDIN_MEDIA => ['key' => $key, 'urn' => $urn]]);
         }
 
-        $this->ensureProcessed($resource, $urn, $isResumed);
+        $this->ensureProcessed($asset, $urn);
 
         return $urn;
     }
@@ -759,59 +759,49 @@ abstract class AbstractLinkedInPublisher
         return data_get($upload, 'urn');
     }
 
-    /**
-     * A 404 on a resumed upload means LinkedIn lost it, so it is forgotten and
-     * the next retry sends the file again. Right after the upload it may only
-     * not be readable yet.
-     */
-    private function ensureProcessed(string $resource, string $urn, bool $isResumed): void
+    private function ensureProcessed(string $asset, string $urn): void
     {
         try {
-            $response = $this->getHttpClient()->get("{$this->baseUrl()}/rest/{$resource}/".rawurlencode($urn));
+            $response = $this->getHttpClient()->get("{$this->baseUrl()}/rest/{$asset}s/".rawurlencode($urn));
         } catch (ConnectionException) {
-            throw $this->stillProcessing($resource, $urn);
-        }
-
-        if ($response->notFound() && $isResumed) {
-            $this->post->writeErrorContext([], [PublishCheckpoint::LINKEDIN_MEDIA]);
+            throw $this->stillProcessing($asset, $urn);
         }
 
         if ($response->notFound() || $response->tooManyRequests() || $response->serverError()) {
-            throw $this->stillProcessing($resource, $urn, $response);
+            throw $this->stillProcessing($asset, $urn, $response);
         }
 
         if ($response->failed()) {
             $this->handleApiError($response);
         }
 
-        $status = $response->json('status');
+        $status = AssetStatus::tryFrom((string) $response->json('status'));
 
-        if ($status === 'AVAILABLE') {
+        if ($status === AssetStatus::Available) {
             return;
         }
 
-        if ($status === 'PROCESSING_FAILED') {
+        if ($status === AssetStatus::ProcessingFailed) {
             throw new LinkedInPublishException(
-                userMessage: "{$this->label()} ".Str::singular($resource).' processing failed.',
+                userMessage: "{$this->label()} {$asset} processing failed.",
                 category: ErrorCategory::ServerError,
-                platformErrorCode: $status,
+                platformErrorCode: $status->value,
                 rawResponse: $response->body(),
             );
         }
 
-        throw $this->stillProcessing($resource, $urn, $response);
+        throw $this->stillProcessing($asset, $urn, $response);
     }
 
-    private function stillProcessing(string $resource, string $urn, ?Response $response = null): PlatformUnavailableException
+    private function stillProcessing(string $asset, string $urn, ?Response $response = null): PlatformUnavailableException
     {
-        $asset = "{$this->label()} ".Str::singular($resource);
         $answer = $this->statusAnswer($response);
 
         return new PlatformUnavailableException(
-            message: "{$asset} {$urn} is not ready: {$answer}",
+            message: "{$this->label()} {$asset} {$urn} is not ready: {$answer}",
             httpStatus: $response?->status(),
             failure: new LinkedInPublishException(
-                userMessage: "{$asset} processing did not complete in time.",
+                userMessage: "{$this->label()} {$asset} processing did not complete in time.",
                 category: ErrorCategory::ServerError,
                 platformErrorCode: $answer,
                 rawResponse: $response?->body(),
@@ -820,22 +810,17 @@ abstract class AbstractLinkedInPublisher
         );
     }
 
-    /**
-     * LinkedIn's error bodies carry a `status` too, the HTTP one.
-     */
     private function statusAnswer(?Response $response): string
     {
         if ($response === null) {
             return 'no response';
         }
 
-        $status = $response->json('status');
-
-        if ($response->successful() && filled($status)) {
-            return (string) $status;
+        if ($response->failed()) {
+            return "HTTP {$response->status()}";
         }
 
-        return "HTTP {$response->status()}";
+        return (string) $response->json('status', "HTTP {$response->status()}");
     }
 
     private function downloadToTempFile(string $url, string $prefix): string

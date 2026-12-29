@@ -179,9 +179,9 @@ test('a pinterest video uploaded again after pinterest lost the first upload kee
 test('a linkedin video still processing resumes on the same upload', function (Platform $platform) {
     $target = scheduledLinkedInVideoTarget($platform);
     $statuses = Http::sequence()->push(['status' => 'PROCESSING'])->push(['status' => 'PROCESSING'])->push(['status' => 'AVAILABLE']);
-    fakeLinkedInVideoPipeline(fn (Request $request) => $statuses($request));
+    fakeLinkedInVideoPipeline($statuses(...));
 
-    foreach ([5, 10] as $delay) {
+    foreach ([5, 15] as $delay) {
         (new PublishToSocialPlatform($target))->handle();
 
         expect($target->refresh()->publish_status)->toBe(PlatformStatus::Retrying)
@@ -199,26 +199,13 @@ test('a linkedin video still processing resumes on the same upload', function (P
     Exceptions::assertNothingReported();
 })->with([Platform::LinkedIn, Platform::LinkedInPage]);
 
-test('a linkedin video lost by the network is uploaded again and published once', function () {
+test('a linkedin video the network cannot find yet is not uploaded again', function () {
     $target = scheduledLinkedInVideoTarget();
-    $statuses = Http::sequence()->push(['status' => 'PROCESSING'])->push(['message' => 'Not found'], 404)->push(['status' => 'AVAILABLE']);
-    fakeLinkedInVideoPipeline(fn (Request $request) => $statuses($request));
-
-    foreach ([1, 2, 3] as $ignored) {
-        (new PublishToSocialPlatform($target->refresh()))->handle();
-    }
-
-    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published);
-    expect(linkedInPipelineRequests('/rest/videos?action=initializeUpload'))->toHaveCount(2)
-        ->and(linkedInPipelineRequests('/rest/posts'))->toHaveCount(1);
-});
-
-test('a linkedin video the network cannot find right after its upload is not uploaded again', function () {
-    $target = scheduledLinkedInVideoTarget();
-    $statuses = Http::sequence()->push(['message' => 'Not found'], 404)->push(['status' => 'AVAILABLE']);
-    fakeLinkedInVideoPipeline(fn (Request $request) => $statuses($request));
+    $statuses = Http::sequence()->push(['message' => 'Not found'], 404)->push(['message' => 'Not found'], 404)->push(['status' => 'AVAILABLE']);
+    fakeLinkedInVideoPipeline($statuses(...));
 
     (new PublishToSocialPlatform($target))->handle();
+    (new PublishToSocialPlatform($target->refresh()))->handle();
     (new PublishToSocialPlatform($target->refresh()))->handle();
 
     expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published);
@@ -230,7 +217,7 @@ test('a linkedin comment keeps its own retries after a long processing wait', fu
     $target = scheduledLinkedInVideoTarget();
     $target->update([
         'meta' => ['thread_replies' => [['text' => 'First comment', 'media' => []]]],
-        'error_context' => [PublishCheckpoint::LINKEDIN_MEDIA => linkedInPipelineUpload($target), 'ladder_retry_count' => 17],
+        'error_context' => [PublishCheckpoint::LINKEDIN_MEDIA => linkedInPipelineUpload($target), 'ladder_retry_count' => 10],
     ]);
     fakeLinkedInVideoPipeline(
         fn () => Http::response(['status' => 'AVAILABLE']),
@@ -252,7 +239,7 @@ test('a linkedin comment keeps its own retries after a long processing wait', fu
 
 test('a linkedin video still processing when its retries run out fails with the last answer linkedin gave', function () {
     $target = scheduledLinkedInVideoTarget();
-    $target->update(['error_context' => [PublishCheckpoint::LINKEDIN_MEDIA => linkedInPipelineUpload($target), 'ladder_retry_count' => 18]]);
+    $target->update(['error_context' => [PublishCheckpoint::LINKEDIN_MEDIA => linkedInPipelineUpload($target), 'ladder_retry_count' => 11]]);
     fakeLinkedInVideoPipeline(fn () => Http::response(['status' => 'PROCESSING', 'id' => 'urn:li:video:1']));
 
     (new PublishToSocialPlatform($target))->handle();

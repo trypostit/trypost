@@ -344,8 +344,6 @@ final class PublishCheckpoint
     }
 
     /**
-     * The LinkedIn URN of a video or document already uploaded for this post.
-     *
      * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>|null
      */
