@@ -106,6 +106,19 @@ const discountKey = computed((): string => {
         : 'billing.current_plan.discount_forever';
 });
 
+const discountReplacements = computed((): Record<string, string> => {
+    const discount = props.discount;
+
+    if (!filled(discount)) {
+        return {};
+    }
+
+    return {
+        discount: discount.value,
+        date: date.formatDate(discount.ends_at),
+    };
+});
+
 const page = usePage<SharedData>();
 const authPlan = computed((): AuthPlan | null => page.props.auth.plan);
 const currentInterval = computed(
@@ -277,12 +290,7 @@ const openMove = (): void => {
                                     <IconDiscount
                                         class="size-4 shrink-0 text-success-text"
                                     />
-                                    {{
-                                        $t(discountKey, {
-                                            discount: discount.value,
-                                            date: date.formatDate(discount.ends_at),
-                                        })
-                                    }}
+                                    {{ $t(discountKey, discountReplacements) }}
                                 </p>
                             </div>
                             <div

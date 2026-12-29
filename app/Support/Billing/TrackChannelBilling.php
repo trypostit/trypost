@@ -18,7 +18,7 @@ final class TrackChannelBilling
     {
         rescue(fn () => CaptureAccountEvent::dispatchIf(
             PostHogService::isEnabled(),
-            (string) $account->owner_id,
+            (string) (auth()->id() ?? $account->owner_id),
             (string) $account->id,
             $event,
             $properties,

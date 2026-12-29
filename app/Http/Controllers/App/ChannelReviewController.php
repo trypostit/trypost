@@ -31,7 +31,7 @@ class ChannelReviewController extends Controller
 
         $workspaces = $account->workspaces()
             ->whereHas('socialAccounts')
-            ->with(['socialAccounts' => fn (HasMany $query): HasMany => $query->oldest()->oldest('id')])
+            ->with(['socialAccounts' => fn (HasMany $query): HasMany => $query->reorder()->oldest()->oldest('id')])
             ->orderBy('name')
             ->get();
 

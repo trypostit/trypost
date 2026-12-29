@@ -23,6 +23,8 @@ class ShrinkChannelQuantity implements ShouldBeUniqueUntilProcessing, ShouldQueu
 
     public int $uniqueFor = 600;
 
+    public int $maxExceptions = 1;
+
     public function __construct(public string $accountId)
     {
         $this->afterCommit();

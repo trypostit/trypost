@@ -4,7 +4,6 @@ import { IconCreditCard } from '@tabler/icons-vue';
 import CardBrandLogo from '@/components/CardBrandLogo.vue';
 import { Badge } from '@/components/ui/badge';
 import date from '@/date';
-import dayjs from '@/dayjs';
 import { cardBrand } from '@/lib/cardBrands';
 import { filled } from '@/lib/helpers';
 import type { PaymentMethod } from '@/types/billing';
@@ -15,12 +14,13 @@ defineProps<{
 }>();
 
 const isExpired = (paymentMethod: PaymentMethod): boolean => {
-    const lastValidDay = dayjs()
+    const lastValidDay = date
+        .userNow()
         .year(paymentMethod.exp_year)
         .month(paymentMethod.exp_month - 1)
         .endOf('month');
 
-    return dayjs().isAfter(lastValidDay);
+    return date.userNow().isAfter(lastValidDay);
 };
 
 const cardLabel = ($t: Translate, paymentMethod: PaymentMethod): string =>

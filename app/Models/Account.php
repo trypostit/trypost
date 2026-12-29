@@ -166,7 +166,7 @@ class Account extends Model
     public function scopeAboveLegacyChannelCap(Builder $query): Builder
     {
         return $query
-            ->whereHas('plan', fn (Builder $plan): Builder => $plan->where('bills_extra_channels', false))
+            ->whereHas('plan', fn (Builder $plan): Builder => $plan->billsPerChannel(false))
             ->whereHas('subscriptions', fn (Builder $subscriptions): Builder => $subscriptions
                 ->where('type', self::SUBSCRIPTION_NAME)
                 ->active())

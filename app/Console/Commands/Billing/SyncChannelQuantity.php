@@ -19,7 +19,7 @@ class SyncChannelQuantity extends Command
     public function handle(): int
     {
         Account::query()
-            ->whereHas('plan', fn (Builder $plan): Builder => $plan->where('bills_extra_channels', true))
+            ->whereHas('plan', fn (Builder $plan): Builder => $plan->billsPerChannel())
             ->with(['subscriptions', 'plan'])
             ->withCount('socialAccounts')
             ->lazyById()

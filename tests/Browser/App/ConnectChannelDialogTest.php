@@ -68,18 +68,11 @@ test('clicking connect twice before the check answers keeps the network grid ope
 
     $page = visit(route('app.workspace.channels'));
     waitFor($page, '@channels-empty-connect');
-    $page->script(<<<'JS'
-        (async () => {
-            const send = XMLHttpRequest.prototype.send;
-            XMLHttpRequest.prototype.send = function (...body) {
-                setTimeout(() => send.apply(this, body), 500);
-            };
-            const button = document.querySelector('[data-testid="channels-empty-connect"]');
-            button.click();
-            await new Promise((resolve) => setTimeout(resolve, 50));
-            button.click();
-        })();
-    JS);
+    holdRequests($page, 'POST');
+    $page->click('@channels-empty-connect')
+        ->click('@channels-empty-connect');
+    waitForCondition($page, 'window.__heldRequests.length === 2');
+    releaseHeldRequests($page);
     waitFor($page, '@connect-channel-dialog');
     letPageRun($page, 1500);
 

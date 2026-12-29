@@ -8,7 +8,7 @@ use App\Dto\Billing\ChannelCharge;
 use App\Dto\Billing\ChannelPriceTier;
 use App\Models\Account;
 use App\Models\Plan;
-use Illuminate\Support\Number;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Cashier;
 use Stripe\Exception\ApiErrorException;
@@ -19,8 +19,6 @@ use Throwable;
 
 class PreviewChannelCharge
 {
-    private const int CENTS_PER_UNIT = 100;
-
     /**
      * Stripe prices the change, coupon and currency included: what is invoiced
      * now, the next month's invoice once the account has that many channels,
@@ -184,10 +182,6 @@ class PreviewChannelCharge
 
     private function format(int $cents, string $currency): string
     {
-        return Number::currency(
-            $cents / self::CENTS_PER_UNIT,
-            in: $currency,
-            locale: app()->getLocale(),
-        );
+        return Cashier::formatAmount($cents, $currency, App::currentLocale());
     }
 }

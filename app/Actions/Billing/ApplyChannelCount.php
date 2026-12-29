@@ -171,7 +171,7 @@ class ApplyChannelCount
             $subscription->alwaysInvoice()->errorIfPaymentFails()->swap([
                 $plan->stripe_monthly_price_id => ['quantity' => $quantity],
             ]);
-        } catch (CardException $exception) {
+        } catch (CardException|IncompletePayment $exception) {
             throw ChannelChargeRefused::chargeRefused($exception);
         }
 

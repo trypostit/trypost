@@ -56,6 +56,10 @@ test('a shrink released while channels are reserved keeps being retried past the
     expect($job->retryUntil()->isAfter(now()->addMinutes(ShrinkChannelQuantity::RETRY_MINUTES - 1)))->toBeTrue();
 });
 
+test('a shrink that Stripe refuses fails at once instead of calling Stripe again until its retry window ends', function () {
+    expect((new ShrinkChannelQuantity('account-id'))->maxExceptions)->toBe(1);
+});
+
 test('a charge that fails to connect lowers the quantity after the reservation is released', function () {
     $owner = workspaceOwner();
     $owner->account->update(['plan_id' => Plan::where('slug', Slug::Channels)->value('id')]);

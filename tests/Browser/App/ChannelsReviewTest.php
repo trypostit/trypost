@@ -12,7 +12,7 @@ use App\Models\Plan;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
-use Illuminate\Support\Str;
+use Illuminate\Support\Uri;
 use Stripe\ApiRequestor;
 use Stripe\Exception\CardException;
 use Stripe\HttpClient\ClientInterface;
@@ -175,7 +175,7 @@ test('an owner above the cap who chooses to cancel is sent to cancel the subscri
 
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
         {
-            if (Str::endsWith($absUrl, '/billing_portal/sessions')) {
+            if (Uri::of($absUrl)->path() === 'v1/billing_portal/sessions') {
                 $this->params = $params;
             }
 

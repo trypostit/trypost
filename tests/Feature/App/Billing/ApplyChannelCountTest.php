@@ -12,6 +12,7 @@ use App\Models\Account;
 use App\Models\Plan;
 use App\Models\SocialAccount;
 use App\Models\Subscription;
+use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 use Laravel\Cashier\Cashier;
@@ -28,6 +29,7 @@ beforeEach(function () {
     Cashier::useSubscriptionModel(RecordingChannelSubscription::class);
     RecordingChannelSubscription::$calls = [];
     RecordingChannelSubscription::$refuses = false;
+    RecordingChannelSubscription::$asksForAuthentication = false;
     RecordingChannelSubscription::$earlierInvoiceUnpaid = false;
 });
 
@@ -121,6 +123,15 @@ test('a card declined on the move keeps the plan and throws', function () {
         ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
 });
 
+test('a card that asks for authentication on the move keeps the plan and throws a refusal', function () {
+    RecordingChannelSubscription::$asksForAuthentication = true;
+    $account = accountWithSubscription(Slug::Socials, 1);
+    SocialAccount::factory()->count(31)->create(['workspace_id' => Workspace::factory()->create(['account_id' => $account->id])->id]);
+
+    expect(fn () => app(ApplyChannelCount::class)->movePlan($account))->toThrow(ChannelChargeRefused::class)
+        ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
+});
+
 test('the owner moving the plan for the channels they have is charged on every channel', function () {
     $account = accountWithSubscription(Slug::Socials, 1);
     SocialAccount::factory()->count(30)->create(['workspace_id' => Workspace::factory()->create(['account_id' => $account->id])->id]);
@@ -181,6 +192,20 @@ test('a new channel count is tracked on the account', function () {
         && $job->properties === ['from' => 5, 'to' => 6]);
 });
 
+test('a new channel count is tracked on the member who connected it', function () {
+    enablePostHog();
+    Bus::fake([CaptureAccountEvent::class]);
+    $account = accountWithSubscription(Slug::Channels, 5);
+    User::factory()->create(['account_id' => $account->id]);
+    $member = User::factory()->create(['account_id' => $account->id]);
+    $this->actingAs($member);
+
+    app(ApplyChannelCount::class)->execute($account, 6);
+
+    Bus::assertDispatched(CaptureAccountEvent::class, fn (CaptureAccountEvent $job): bool => $job->event === ChannelBillingEvent::ChannelsChanged
+        && $job->distinctId === (string) $member->id);
+});
+
 test('a legacy account moving to the per-channel plan is tracked', function () {
     enablePostHog();
     Bus::fake([CaptureAccountEvent::class]);
@@ -215,6 +240,8 @@ class RecordingChannelSubscription extends Subscription
 
     public static bool $earlierInvoiceUnpaid = false;
 
+    public static bool $asksForAuthentication = false;
+
     public function getForeignKey(): string
     {
         return 'subscription_id';
@@ -244,6 +271,16 @@ class RecordingChannelSubscription extends Subscription
 
         if (self::$refuses) {
             throw CardException::factory('Your card was declined.', 402, stripeCode: 'card_declined');
+        }
+
+        if (self::$asksForAuthentication) {
+            throw IncompletePayment::requiresAction(new Payment(StripePaymentIntent::constructFrom([
+                'id' => 'pi_authentication',
+                'object' => 'payment_intent',
+                'amount' => 7800,
+                'currency' => 'usd',
+                'status' => StripePaymentIntent::STATUS_REQUIRES_ACTION,
+            ])));
         }
 
         return $this;

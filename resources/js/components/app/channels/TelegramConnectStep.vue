@@ -19,7 +19,8 @@ import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useWorkspaceEcho } from '@/composables/app/echo/useWorkspaceEcho';
 import dayjs from '@/dayjs';
-import { filled, isString } from '@/lib/helpers';
+import { errorBody, errorStatus } from '@/lib/app/httpError';
+import { filled } from '@/lib/helpers';
 import { connect as connectTelegram } from '@/routes/app/social/telegram';
 import type { PendingChannelCharge } from '@/types/app/plan';
 
@@ -75,23 +76,6 @@ interface ConnectErrorBody {
     message?: string;
     charge?: PendingChannelCharge;
 }
-
-const errorBody = (error: unknown): ConnectErrorBody => {
-    const data = (error as { response?: { data?: unknown } })?.response?.data;
-
-    if (!isString(data)) {
-        return {};
-    }
-
-    try {
-        return JSON.parse(data) as ConnectErrorBody;
-    } catch {
-        return {};
-    }
-};
-
-const errorStatus = (error: unknown): number | undefined =>
-    (error as { response?: { status?: number } })?.response?.status;
 
 const httpConnect = useHttp<{ confirm_charge: boolean }, ConnectResponse>({
     confirm_charge: false,
@@ -196,7 +180,7 @@ const start = async (withConfirmedCharge = false): Promise<void> => {
             Math.max(0, dayjs(response.expires_at).diff(dayjs())),
         );
     } catch (error) {
-        const body = errorBody(error);
+        const body = errorBody(error) as ConnectErrorBody;
 
         if (errorStatus(error) === HTTP_CONFLICT && filled(body.charge)) {
             pendingCharge.value = body.charge;

@@ -50,6 +50,11 @@ class Plan extends Model
         return $query->where('is_archived', false);
     }
 
+    public function scopeBillsPerChannel(Builder $query, bool $bills = true): Builder
+    {
+        return $query->where('bills_extra_channels', $bills);
+    }
+
     /**
      * @param  array<int, string>  $priceIds
      */
@@ -63,7 +68,7 @@ class Plan extends Model
 
     public static function perChannel(): self
     {
-        return self::active()->where('bills_extra_channels', true)->firstOrFail();
+        return self::active()->billsPerChannel()->firstOrFail();
     }
 
     public static function intervalForStripePrice(?string $stripePriceId): ?Interval
