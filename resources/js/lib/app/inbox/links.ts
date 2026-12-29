@@ -1,6 +1,6 @@
 import { safeHref } from '@/lib/app/safeHref';
 
-export interface TextPart {
+interface TextPart {
     text: string;
     href?: string;
 }

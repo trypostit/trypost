@@ -18,7 +18,7 @@ import {
 } from '@/types/app/inbox';
 
 /** A prop of the inbox page, or the shared sidebar counts it reloads with them. */
-export type InboxReloadProp = InboxPageProp | 'inboxCounts';
+type InboxReloadProp = InboxPageProp | 'inboxCounts';
 
 export const INBOX_RELOAD_KEYS: InboxReloadProp[] = [
     'conversations',
@@ -34,14 +34,14 @@ export const INBOX_RELOAD_KEYS: InboxReloadProp[] = [
     'inboxScore',
 ];
 
-export const INBOX_SCROLL_KEYS: InboxPageProp[] = [
+const INBOX_SCROLL_KEYS: InboxPageProp[] = [
     'conversations',
     'messages',
     'directMessages',
 ];
 
 /** Leaving the open post (another post, tab or filters) also starts its comments over. */
-export const INBOX_NAVIGATION_SCROLL_KEYS: InboxPageProp[] = [
+const INBOX_NAVIGATION_SCROLL_KEYS: InboxPageProp[] = [
     ...INBOX_SCROLL_KEYS,
     'conversationMessages',
 ];
@@ -69,7 +69,7 @@ const OPEN_CONVERSATION_KEYS: InboxReloadProp[] = [
     'directMessages',
 ];
 
-export const INBOX_COUNT_KEYS: InboxReloadProp[] = [
+const INBOX_COUNT_KEYS: InboxReloadProp[] = [
     'inboxCounts',
     'inboxChannels',
     'visibleTabs',
@@ -84,7 +84,7 @@ const withoutOpenConversation = <Key extends InboxReloadProp>(
 const cancelTokens: Record<string, { cancel: () => void }> = {};
 
 /** Cancels the previous reload of the same kind, so an older response never lands after a newer one. */
-export const cancelsPreviousReload = (key: string) => ({
+const cancelsPreviousReload = (key: string) => ({
     onCancelToken: (token: { cancel: () => void }) => {
         cancelTokens[key]?.cancel();
         cancelTokens[key] = token;
@@ -158,7 +158,7 @@ const loadedListMessage = (messageId: string): InboxMessage | null =>
  * other loaded page stays. Under a status filter, a card that did not come back
  * no longer matches it and leaves the list.
  */
-export const reloadListMessage = (messageId: string): void => {
+const reloadListMessage = (messageId: string): void => {
     const before = loadedListMessage(messageId);
 
     router.reload({
@@ -363,7 +363,7 @@ const withoutRow = (
  * every page is loaded. Under a status filter, a row the filters no longer
  * keep leaves the list.
  */
-export const placeConversationRow = (
+const placeConversationRow = (
     rows: InboxListedConversation[],
     before: InboxListedConversation | null,
     row: InboxListedConversation | null,
@@ -470,7 +470,7 @@ const isCardOf = (message: InboxMessage, conversationId: string): boolean =>
  * oldest-first list once every page is loaded). Under a status filter, a card
  * the filters no longer keep leaves the list.
  */
-export const placeListCards = (
+const placeListCards = (
     messages: InboxMessage[],
     conversationId: string,
     cards: InboxMessage[],

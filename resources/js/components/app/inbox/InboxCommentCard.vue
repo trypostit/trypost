@@ -7,7 +7,7 @@ import {
     IconLink,
     IconRefresh,
 } from '@tabler/icons-vue';
-import { computed, ref } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import InboxCardFooter from '@/components/app/inbox/InboxCardFooter.vue';
@@ -64,6 +64,11 @@ const props = defineProps<{
     showsSubject?: boolean;
 }>();
 
+const emit = defineEmits<{
+    selectReplyTarget: [message: InboxMessage];
+    moveReplyTarget: [direction: ReplyTargetStep];
+}>();
+
 /** The channel to reconnect before a reply can go out: its token is gone, so a reply could only fail. */
 const disconnectedChannel = computed((): InboxChannel | null => {
     if (!props.canReply) {
@@ -81,16 +86,11 @@ const disconnectedChannel = computed((): InboxChannel | null => {
     return props.channel;
 });
 
-const emit = defineEmits<{
-    'select-reply-target': [message: InboxMessage];
-    'move-reply-target': [direction: ReplyTargetStep];
-}>();
-
 const { retry, isSending, errorFor } = useInboxReplies();
 const { toggleResolved, isPending } = useInboxResolutions();
 const { deleteReply } = useInboxReplyDeletes();
 
-const deleteModal = ref<InstanceType<typeof ConfirmDeleteModal> | null>(null);
+const deleteModal = useTemplateRef('deleteModal');
 const networkLabel = computed(() => getPlatformLabel(props.platform));
 
 const root = computed(() => props.thread.root);
@@ -116,16 +116,20 @@ const isReview = computed(() => kindKey.value === InboxConversationKind.Review);
 
 const viewKey = computed((): string => VIEW_KEYS[kindKey.value]);
 
-const ratingFor = (message: InboxMessage): number | null => {
+const reviewRating = computed((): number | null => {
     if (props.conversation?.kind !== InboxConversationKind.Review) {
         return null;
     }
 
+    return props.conversation.rating;
+});
+
+const ratingFor = (message: InboxMessage): number | null => {
     if (message.id !== root.value.id) {
         return null;
     }
 
-    return props.conversation.rating;
+    return reviewRating.value;
 };
 
 const subjectConversation = computed((): InboxThreadConversation | null => {
@@ -322,7 +326,7 @@ const chooseReplyTarget = (message: InboxMessage): void => {
     const target = replyTargetOf(message);
 
     if (filled(target)) {
-        emit('select-reply-target', target);
+        emit('selectReplyTarget', target);
     }
 };
 
@@ -358,7 +362,7 @@ const copyLink = (): void => {
 };
 
 const moveReplyTarget = (direction: ReplyTargetStep): void => {
-    emit('move-reply-target', direction);
+    emit('moveReplyTarget', direction);
 };
 </script>
 

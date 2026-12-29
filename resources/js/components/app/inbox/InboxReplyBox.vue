@@ -33,7 +33,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    'move-reply-target': [direction: ReplyTargetStep];
+    moveReplyTarget: [direction: ReplyTargetStep];
 }>();
 
 const { draftFor, updateDraft, isSending, errorFor, send } = useInboxReplies();
@@ -247,7 +247,7 @@ const handleKeydown = (
     }
 
     event.preventDefault();
-    emit('move-reply-target', step);
+    emit('moveReplyTarget', step);
 };
 </script>
 

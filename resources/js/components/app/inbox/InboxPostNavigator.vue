@@ -22,7 +22,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    'show-posts': [];
+    showPosts: [];
     previous: [];
     next: [];
 }>();
@@ -38,7 +38,7 @@ const answeredPercentage = computed(() =>
 const hasOpen = computed(() => props.conversation.open_count > 0);
 
 const showPosts = (): void => {
-    emit('show-posts');
+    emit('showPosts');
 };
 
 const goToPrevious = (): void => {
