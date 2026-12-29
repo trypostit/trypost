@@ -346,7 +346,7 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                                     </button>
                                 </TableHead>
                                 <TableHead
-                                    class="sticky right-0 h-10 w-12 border-r-0 bg-muted px-2 py-1 text-right sm:pe-3"
+                                    class="sticky end-0 h-10 w-12 border-r-0 bg-muted px-2 py-1 text-end sm:pe-3"
                                 >
                                     <DropdownMenu>
                                         <DropdownMenuTrigger as-child>
@@ -410,7 +410,7 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                                 <TableCell class="border-r-0 px-4 py-3 sm:ps-5">
                                     <button
                                         type="button"
-                                        class="flex max-w-md min-w-0 items-center gap-3 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                        class="flex max-w-md min-w-0 items-center gap-3 rounded-md text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                         :data-testid="`insights-posts-link-${row.id}`"
                                         @click="openRow(row)"
                                     >
@@ -490,7 +490,7 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                                     {{ display(row, column) }}
                                 </TableCell>
                                 <TableCell
-                                    class="border-r-0 px-2 py-3 text-right sm:pe-3"
+                                    class="border-r-0 px-2 py-3 text-end sm:pe-3"
                                 >
                                     <DropdownMenu>
                                         <DropdownMenuTrigger as-child>
