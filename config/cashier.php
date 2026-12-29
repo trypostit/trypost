@@ -40,6 +40,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Billing Portal That Cancels At Once
+    |--------------------------------------------------------------------------
+    |
+    | The Stripe billing portal configuration the channel review screen opens:
+    | it cancels the subscription immediately and credits the unused time.
+    |
+    */
+
+    'portal_cancel_now' => env('STRIPE_PORTAL_CANCEL_NOW'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Stripe Webhooks
     |--------------------------------------------------------------------------
     |

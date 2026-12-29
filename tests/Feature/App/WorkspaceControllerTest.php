@@ -641,15 +641,13 @@ test('store redirects additional workspace to /accounts', function () {
     expect(Workspace::where('account_id', $account->id)->count())->toBe(2);
 });
 
-test('store blocks a second workspace without an active subscription', function () {
+test('store creates a second workspace without a paid subscription', function () {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $user->id]);
 
-    // The account already owns one workspace and has no subscription, so a
-    // direct POST must not bootstrap a second (billable) workspace.
     $existing = Workspace::factory()->create(['account_id' => $account->id, 'user_id' => $user->id]);
     $existing->members()->attach($user->id, membershipPivot('member'));
 
@@ -657,6 +655,6 @@ test('store blocks a second workspace without an active subscription', function 
         'name' => 'Second Workspace',
     ]);
 
-    $response->assertRedirect(route('app.billing.index'));
-    expect(Workspace::where('account_id', $account->id)->count())->toBe(1);
+    $response->assertRedirect(route('app.posts.index'));
+    expect(Workspace::where('account_id', $account->id)->count())->toBe(2);
 });

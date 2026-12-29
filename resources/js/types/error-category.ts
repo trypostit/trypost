@@ -12,4 +12,5 @@ export type ErrorCategory =
     | 'job_failed'
     | 'refused'
     | 'insufficient_balance'
-    | 'daily_limit';
+    | 'daily_limit'
+    | 'channel_over_plan';

@@ -43,6 +43,7 @@ return [
         'error_generic' => 'Impossibile avviare il collegamento. Riprova.',
         'network_taken' => 'Questo workspace ha già un canale Telegram collegato. Scollegalo prima.',
         'wrong_chat' => 'Pubblica il comando nel canale che stai ricollegando.',
+        'not_covered' => 'Il tuo piano non copre ancora questo canale. Chiudi e collegalo di nuovo per aggiungerlo.',
         'busy' => 'Una connessione precedente è ancora in corso. Invia di nuovo il comando tra un istante.',
         'help' => [
             'channel_admins' => 'Aggiungere amministratori a un canale',

@@ -1,6 +1,8 @@
 import { trans } from 'laravel-vue-i18n';
 import { toast } from 'vue-sonner';
 
+import { errorStatus } from '@/lib/app/httpError';
+
 export interface PopupResult {
     type?: string;
     source?: string;
@@ -21,9 +23,6 @@ const RATE_LIMIT_BACKOFF_MS = 60 * 1000;
 const MAX_RATE_LIMIT_BACKOFF_MS = 5 * 60 * 1000;
 const WAIT_LIMIT_MS = 60 * 60 * 1000;
 const TOO_MANY_REQUESTS = 429;
-
-const responseStatus = (error: unknown): number | undefined =>
-    (error as { response?: { status?: number } } | null)?.response?.status;
 
 export const createPopupNonce = (): string => {
     const bytes = crypto.getRandomValues(new Uint8Array(24));
@@ -123,7 +122,7 @@ export const waitForPopupResult = <T>(options: PopupWait<T>): Promise<T | null> 
                 }
             } catch (error) {
                 rateLimitBackoff =
-                    responseStatus(error) === TOO_MANY_REQUESTS
+                    errorStatus(error) === TOO_MANY_REQUESTS
                         ? Math.min(
                               Math.max(rateLimitBackoff * 2, RATE_LIMIT_BACKOFF_MS),
                               MAX_RATE_LIMIT_BACKOFF_MS,

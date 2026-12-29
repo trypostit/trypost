@@ -47,7 +47,9 @@ return [
     ],
     'plan_title' => 'Activez votre compte',
     'plan_description' => 'Connectez vos réseaux et programmez votre premier post dès aujourd’hui.',
-    'plan_terms' => 'Puis :price/mois. Annulez à tout moment',
     'plan_checkout_button' => 'Activer mon compte',
     'plan_cancel_anytime' => 'Annulez à tout moment',
+    'plan_up_to_channels' => 'jusqu\'à :count canaux',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/mois par canal supplémentaire',
 ];

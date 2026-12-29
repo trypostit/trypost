@@ -10,8 +10,9 @@ withDefaults(
         selected: boolean;
         testid: string;
         multiple?: boolean;
+        description?: string;
     }>(),
-    { multiple: false },
+    { multiple: false, description: undefined },
 );
 
 const emit = defineEmits<{
@@ -58,11 +59,20 @@ const select = (): void => {
             />
             <span v-else class="text-xl leading-none">{{ art.emoji }}</span>
         </span>
-        <span
-            class="min-w-0 flex-1 text-sm font-medium text-foreground"
-            :data-testid="`${testid}-label`"
-        >
-            {{ label }}
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span
+                class="text-sm font-medium text-foreground"
+                :data-testid="`${testid}-label`"
+            >
+                {{ label }}
+            </span>
+            <span
+                v-if="description"
+                class="text-sm text-pretty text-muted-foreground"
+                :data-testid="`${testid}-description`"
+            >
+                {{ description }}
+            </span>
         </span>
         <span
             v-if="multiple"

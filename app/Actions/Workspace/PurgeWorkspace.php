@@ -7,6 +7,7 @@ namespace App\Actions\Workspace;
 use App\Actions\Analytics\PurgeYouTubeData;
 use App\Actions\Media\DeleteOwnedMedia;
 use App\Enums\SocialAccount\Platform;
+use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Jobs\RevokeGoogleGrant;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -36,5 +37,7 @@ class PurgeWorkspace
 
         DeleteOwnedMedia::forWorkspace($workspace);
         $workspace->delete();
+
+        ShrinkChannelQuantity::queueFor($workspace->account_id);
     }
 }

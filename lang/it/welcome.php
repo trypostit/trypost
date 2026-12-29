@@ -47,7 +47,9 @@ return [
     ],
     'plan_title' => 'Attiva il tuo account',
     'plan_description' => 'Collega i tuoi canali e programma il tuo primo post oggi.',
-    'plan_terms' => 'Poi :price/mese. Disdici quando vuoi',
     'plan_checkout_button' => 'Attiva il mio account',
     'plan_cancel_anytime' => 'Disdici quando vuoi',
+    'plan_up_to_channels' => 'fino a :count canali',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/mese per ogni canale in più',
 ];

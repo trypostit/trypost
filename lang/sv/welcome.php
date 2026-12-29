@@ -47,7 +47,9 @@ return [
     ],
     'plan_title' => 'Aktivera ditt konto',
     'plan_description' => 'Anslut dina kanaler och schemalägg ditt första inlägg idag.',
-    'plan_terms' => 'Därefter :price/månad. Avsluta när som helst',
     'plan_checkout_button' => 'Aktivera mitt konto',
     'plan_cancel_anytime' => 'Avsluta när som helst',
+    'plan_up_to_channels' => 'upp till :count kanaler',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/månad per extra kanal',
 ];

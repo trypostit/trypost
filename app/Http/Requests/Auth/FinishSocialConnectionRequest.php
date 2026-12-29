@@ -34,6 +34,7 @@ class FinishSocialConnectionRequest extends FormRequest
                 Rule::in($pending?->identityKeys() ?? []),
                 Rule::notIn($pending?->lockedIdentityKeys() ?? []),
             ],
+            'confirm_charge' => ['boolean'],
         ];
     }
 

@@ -47,7 +47,9 @@ return [
     ],
     'plan_title' => 'Aktiviere dein Konto',
     'plan_description' => 'Verbinde deine Kanäle und plane noch heute deinen ersten Post.',
-    'plan_terms' => 'Danach :price/Monat. Jederzeit kündbar',
     'plan_checkout_button' => 'Mein Konto aktivieren',
     'plan_cancel_anytime' => 'Jederzeit kündbar',
+    'plan_up_to_channels' => 'bis zu :count Kanäle',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/Monat pro zusätzlichem Kanal',
 ];

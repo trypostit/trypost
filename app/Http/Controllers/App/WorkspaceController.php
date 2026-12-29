@@ -8,14 +8,11 @@ use App\Actions\Workspace\CreateWorkspace;
 use App\Actions\Workspace\DeleteWorkspace;
 use App\Http\Requests\App\Workspace\StoreWorkspaceRequest;
 use App\Http\Requests\App\Workspace\UpdateWorkspaceRequest;
-use App\Jobs\PostHog\TrackWorkspaceLimitHit;
 use App\Models\Invite;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Services\PostHogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,79 +34,32 @@ class WorkspaceController extends Controller
         ]);
     }
 
-    public function create(Request $request): Response|RedirectResponse
+    public function create(Request $request): Response
     {
         $this->authorize('create', Workspace::class);
 
-        $user = $request->user();
-
-        if ($redirect = $this->denyAdditionalWorkspace($user)) {
-            return $redirect;
-        }
-
-        if ($user->atWorkspaceLimit() && $user->currentWorkspace) {
-            rescue(function () use ($user): void {
-                TrackWorkspaceLimitHit::dispatchIf(PostHogService::isEnabled(), (string) $user->id, $user->account?->plan?->slug->value, $user->account?->workspaceLimit(), now());
-            });
-
-            return redirect()->route('app.workspaces.index')
-                ->with('flash.error', __('workspaces.limit_reached'));
-        }
+        $this->abortWhileInvited($request->user());
 
         return Inertia::render('app/workspaces/Create');
     }
 
-    private function denyAdditionalWorkspace(User $user): ?RedirectResponse
+    /**
+     * An invitee's own account stays empty until the invite is accepted.
+     */
+    private function abortWhileInvited(User $user): void
     {
-        // Invitee signup shells must stay empty until accept — otherwise they become billable.
         if (Invite::query()->forEmail($user->email)->pending()->exists()) {
             abort(403);
         }
-
-        if (! $user->workspaceLimitApplies()) {
-            return null;
-        }
-
-        if (! $user->account?->hasActiveSubscription()) {
-            return redirect()->route('app.billing.index')
-                ->with('flash.error', __('workspaces.subscription_required'));
-        }
-
-        return null;
     }
 
     public function store(StoreWorkspaceRequest $request): RedirectResponse
     {
         $user = $request->user();
 
-        $limitReached = false;
+        $this->abortWhileInvited($user);
 
-        $redirect = DB::transaction(function () use ($user, $request, &$limitReached): ?RedirectResponse {
-            $user->account?->lock();
-
-            if ($redirect = $this->denyAdditionalWorkspace($user)) {
-                return $redirect;
-            }
-
-            if ($user->atWorkspaceLimit()) {
-                $limitReached = true;
-
-                return redirect()->route('app.workspaces.index')
-                    ->with('flash.error', __('workspaces.limit_reached'));
-            }
-
-            CreateWorkspace::execute($user, $request->validated());
-
-            return null;
-        });
-
-        if ($redirect) {
-            rescue(function () use ($user, $limitReached): void {
-                TrackWorkspaceLimitHit::dispatchIf(PostHogService::isEnabled() && $limitReached, (string) $user->id, $user->account?->plan?->slug->value, $user->account?->workspaceLimit(), now());
-            });
-
-            return $redirect;
-        }
+        CreateWorkspace::execute($user, $request->validated());
 
         return redirect()->route('app.posts.index')
             ->with('success', __('workspaces.create.success'));

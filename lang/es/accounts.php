@@ -43,6 +43,7 @@ return [
         'error_generic' => 'No se pudo iniciar la conexión. Inténtalo de nuevo.',
         'network_taken' => 'Este workspace ya tiene un canal de Telegram conectado. Desconéctalo primero.',
         'wrong_chat' => 'Publica el comando en el canal que estás reconectando.',
+        'not_covered' => 'Tu plan aún no incluye este canal. Cierra esto y vuelve a conectarlo para añadirlo.',
         'busy' => 'Otra conexión aún se está completando. Vuelve a enviar el comando en un momento.',
         'help' => [
             'channel_admins' => 'Añadir administradores a un canal',

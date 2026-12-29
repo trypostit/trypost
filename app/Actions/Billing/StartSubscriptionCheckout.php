@@ -6,7 +6,6 @@ namespace App\Actions\Billing;
 
 use App\Enums\Billing\CheckoutOrigin;
 use App\Enums\Billing\Interval;
-use App\Enums\Plan\Slug;
 use App\Enums\PostHog\CheckoutEvent;
 use App\Jobs\PostHog\CaptureAccountEvent;
 use App\Models\Account;
@@ -30,6 +29,10 @@ class StartSubscriptionCheckout
         $account->syncOrCreateStripeCustomer();
 
         $subscription = $account->newSubscription(Account::SUBSCRIPTION_NAME, $priceId);
+
+        if ($plan?->bills_extra_channels) {
+            $subscription->quantity($account->billedChannelQuantity(), $priceId);
+        }
 
         $offer = $this->qualifiesForOffer($plan, $priceId) ? $offer : null;
 
@@ -73,11 +76,12 @@ class StartSubscriptionCheckout
         return Inertia::location($session->url);
     }
 
-    /**
-     * Offers are written for Socials monthly, so no other price gets one.
-     */
     private function qualifiesForOffer(?Plan $plan, string $priceId): bool
     {
-        return $plan?->slug === Slug::Socials && $plan->stripe_monthly_price_id === $priceId;
+        if (! $plan?->bills_extra_channels) {
+            return false;
+        }
+
+        return $plan->stripe_monthly_price_id === $priceId;
     }
 }

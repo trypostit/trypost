@@ -43,6 +43,7 @@ return [
         'error_generic' => 'Koneksi gagal dimulai. Coba lagi.',
         'network_taken' => 'Workspace ini sudah punya channel Telegram yang terhubung. Putuskan dulu koneksinya.',
         'wrong_chat' => 'Kirim perintahnya di channel yang sedang kamu hubungkan kembali.',
+        'not_covered' => 'Paket Anda belum mencakup kanal ini. Tutup ini lalu hubungkan lagi untuk menambahkannya.',
         'busy' => 'Koneksi lain masih diproses. Kirim ulang perintahnya sebentar lagi.',
         'help' => [
             'channel_admins' => 'Menambahkan administrator ke channel',

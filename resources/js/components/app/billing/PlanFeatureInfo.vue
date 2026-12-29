@@ -12,10 +12,9 @@ withDefaults(
     defineProps<{
         label: string;
         testid: string;
-        spacious?: boolean;
         contentClass?: string;
     }>(),
-    { spacious: false, contentClass: '' },
+    { contentClass: '' },
 );
 </script>
 
@@ -24,10 +23,7 @@ withDefaults(
         <PopoverTrigger as-child>
             <button
                 type="button"
-                :class="[
-                    'inline-flex size-4 shrink-0 cursor-pointer items-center justify-center text-muted-foreground transition-control hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
-                    spacious ? 'mt-0.5 sm:mt-1' : 'mt-0.5',
-                ]"
+                class="mt-0.5 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center text-muted-foreground transition-control hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring sm:mt-1"
                 :aria-label="label"
                 :data-testid="testid"
             >

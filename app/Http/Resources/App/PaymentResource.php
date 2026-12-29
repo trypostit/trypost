@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\App;
 
+use App\Enums\Invoice\PaymentDescription;
 use App\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -16,7 +17,7 @@ use Laravel\Cashier\Cashier;
 class PaymentResource extends JsonResource
 {
     /**
-     * @return array{id: string, date: string, kind: string, total: string, invoice_url: string}
+     * @return array{id: string, date: string, kind: string, description: string, number: ?string, total: string, refunded: bool, invoice_url: string}
      */
     public function toArray(Request $request): array
     {
@@ -24,7 +25,10 @@ class PaymentResource extends JsonResource
             'id' => $this->id,
             'date' => $this->paid_at->toIso8601String(),
             'kind' => $this->kind->value,
+            'description' => PaymentDescription::of($this->kind, $this->billing_reason)->value,
+            'number' => $this->number,
             'total' => Cashier::formatAmount($this->amount_paid, $this->currency->value, App::currentLocale()),
+            'refunded' => filled($this->refunded_at),
             'invoice_url' => route('app.billing.invoices.show', $this->resource),
         ];
     }

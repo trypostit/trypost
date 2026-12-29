@@ -19,6 +19,7 @@ enum ErrorCategory: string
     case Refused = 'refused';
     case InsufficientBalance = 'insufficient_balance';
     case DailyLimit = 'daily_limit';
+    case ChannelOverPlan = 'channel_over_plan';
 
     public function isResumable(): bool
     {
@@ -31,7 +32,7 @@ enum ErrorCategory: string
     public function needsUserAction(): bool
     {
         return match ($this) {
-            self::MediaFormat, self::RateLimit, self::Permission, self::ContentPolicy, self::InsufficientBalance, self::DailyLimit => true,
+            self::MediaFormat, self::RateLimit, self::Permission, self::ContentPolicy, self::InsufficientBalance, self::DailyLimit, self::ChannelOverPlan => true,
             default => false,
         };
     }
@@ -39,7 +40,7 @@ enum ErrorCategory: string
     public function isRetryableByUser(): bool
     {
         return match ($this) {
-            self::InsufficientBalance => true,
+            self::InsufficientBalance, self::ChannelOverPlan => true,
             self::MediaFormat,
             self::RateLimit,
             self::Permission,
