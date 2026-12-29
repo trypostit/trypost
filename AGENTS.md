@@ -469,9 +469,9 @@ yearly price. The older flat plans stay for the subscribers already on them.
   `pending_if_incomplete` on a swap that carries tax rates), so the plan
   stays as it was; a removal is
   credited by Stripe on the next invoice. Disconnecting queues
-  `ShrinkChannelQuantity`, and `billing:sync-channel-quantity` (daily) lowers a
-  quantity above the count, never raises one, and logs one below it once the
-  count is past the included channels.
+  `ShrinkChannelQuantity`, which logs the account with `Log::error` when it
+  gives up, so a quantity left above the count shows in Nightwatch; nothing
+  reconciles it on a schedule.
 - **Legacy accounts above their cap** (`Account::mustReviewChannels()`) are
   sent to `app.billing.channels.review` by `EnsureChannelsReviewed` on every
   app page until they move (`ApplyChannelCount`), remove channels down to the

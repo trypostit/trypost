@@ -10,7 +10,6 @@ use App\Console\Commands\Analytics\DispatchPublicationMetrics;
 use App\Console\Commands\Analytics\ExpireYouTubeData;
 use App\Console\Commands\Analytics\RankPostingStreaks;
 use App\Console\Commands\Analytics\VerifyYouTubeData;
-use App\Console\Commands\Billing\SyncChannelQuantity;
 use App\Console\Commands\CheckSocialConnections;
 use App\Console\Commands\CheckUpcomingPostConnections;
 use App\Console\Commands\Inbox\DispatchInboxSync;
@@ -55,7 +54,6 @@ Schedule::command(PruneTemporaryUploadsCommand::class)->hourly()->withoutOverlap
 Schedule::command(ReconcileWallets::class)->hourly()->when(WalletBilling::isEnabled(...))->withoutOverlapping()->onOneServer();
 Schedule::command(WarnXPostsAtRisk::class)->hourly()->when(WalletBilling::isEnabled(...))->withoutOverlapping()->onOneServer();
 Schedule::command(CheckStaleWalletAutoTopUps::class)->hourly()->when(WalletBilling::isEnabled(...))->withoutOverlapping()->onOneServer();
-Schedule::command(SyncChannelQuantity::class)->dailyAt('05:00')->timezone('UTC')->withoutOverlapping()->onOneServer();
 Schedule::command(PollRepurposes::class)->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command(PollRssFeeds::class)->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command(DispatchInboxSync::class)->everyMinute()->withoutOverlapping()->onOneServer();

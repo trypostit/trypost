@@ -13,7 +13,9 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use RuntimeException;
 
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
@@ -146,4 +148,13 @@ test('a channel removed while a shrink runs queues another, so the quantity ends
     ShrinkChannelQuantity::queueFor($account->id);
 
     Queue::assertPushed(ShrinkChannelQuantity::class, 1);
+});
+
+test('a shrink that gives up reports the account whose subscription still bills the removed channels', function () {
+    Log::spy();
+
+    (new ShrinkChannelQuantity('account-id'))->failed(new RuntimeException('Stripe is down.'));
+
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => data_get($context, 'account_id') === 'account-id'
+        && data_get($context, 'error') === 'Stripe is down.');
 });

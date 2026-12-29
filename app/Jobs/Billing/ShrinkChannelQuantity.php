@@ -12,6 +12,8 @@ use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class ShrinkChannelQuantity implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
@@ -57,6 +59,14 @@ class ShrinkChannelQuantity implements ShouldBeUniqueUntilProcessing, ShouldQueu
         if ($reserved === false) {
             $this->release(self::RETRY_SECONDS);
         }
+    }
+
+    public function failed(Throwable $exception): void
+    {
+        Log::error('A per-channel subscription still bills channels that were removed.', [
+            'account_id' => $this->accountId,
+            'error' => $exception->getMessage(),
+        ]);
     }
 
     private function shrink(ApplyChannelCount $applyChannelCount): bool
