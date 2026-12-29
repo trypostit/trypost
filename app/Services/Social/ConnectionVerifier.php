@@ -25,6 +25,7 @@ use App\Services\Social\Mastodon\MastodonApi;
 use App\Services\Social\Meta\GraphError;
 use App\Services\Social\Telegram\TelegramApi;
 use App\Support\GoogleBusinessResourceName;
+use App\Support\Inbox\DeliveryAttempt;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -270,7 +271,7 @@ class ConnectionVerifier
                 return false;
             }
 
-            match ($account->platform) {
+            app(DeliveryAttempt::class)->unwatched(fn () => match ($account->platform) {
                 Platform::LinkedIn, Platform::LinkedInPage => $this->refreshLinkedInToken($account),
                 Platform::X => $this->refreshXToken($account),
                 Platform::Bluesky => $this->refreshBlueskyToken($account),
@@ -280,7 +281,7 @@ class ConnectionVerifier
                 Platform::Threads => $this->refreshThreadsToken($account),
                 Platform::Instagram => $this->refreshInstagramToken($account),
                 Platform::GoogleBusiness => $this->refreshGoogleBusinessToken($account),
-            };
+            });
 
             return true;
         } finally {

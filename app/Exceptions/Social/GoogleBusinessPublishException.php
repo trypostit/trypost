@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Social;
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Http\Client\Response;
 
@@ -77,9 +78,9 @@ class GoogleBusinessPublishException extends SocialPublishException
         );
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'google_business';
+        return Platform::GoogleBusiness;
     }
 
     /**

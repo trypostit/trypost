@@ -6,6 +6,7 @@ namespace App\Services\Analytics\Collectors\Publications;
 
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
@@ -21,7 +22,7 @@ use Carbon\CarbonImmutable;
  *
  * @see https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/stories
  */
-class InstagramPublicationCollector extends AbstractMetaPublicationCollector
+class InstagramPublicationCollector extends AbstractMetaPublicationCollector implements FindsPublication
 {
     private const PAGE_SIZE = 50;
 
@@ -67,6 +68,29 @@ class InstagramPublicationCollector extends AbstractMetaPublicationCollector
     }
 
     /**
+     * @see https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/
+     */
+    public function find(SocialAccount $account, string $remoteId): ?DiscoveredPublication
+    {
+        $row = (array) $this->get(
+            $account,
+            "{$account->platform->graphApiUrl()}/{$remoteId}",
+            ['fields' => $this->fields($account)],
+        )->json();
+        $publishedAt = $this->publishedAt(data_get($row, 'timestamp'));
+
+        if (blank($publishedAt)) {
+            return null;
+        }
+
+        if (blank(data_get($row, 'id'))) {
+            return null;
+        }
+
+        return $this->publication($row, $publishedAt, $this->contentType($row, $account->platform));
+    }
+
+    /**
      * Stories skip the cutoff: the edge only returns the last 24 hours, and a
      * story older than the discovery overlap is still one nobody has seen.
      * A refused stories read never costs the feed page; throttling still does.
@@ -82,7 +106,7 @@ class InstagramPublicationCollector extends AbstractMetaPublicationCollector
                 ['fields' => $this->fields($account), 'limit' => self::STORIES_LIMIT],
             );
         } catch (AnalyticsCollectionException $exception) {
-            if (! in_array($exception->category, ['permission', 'malformed'], true)) {
+            if (! collect([CollectionError::Permission, CollectionError::Malformed])->containsStrict($exception->category)) {
                 throw $exception;
             }
 

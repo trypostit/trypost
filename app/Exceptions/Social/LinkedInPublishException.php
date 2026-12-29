@@ -68,9 +68,9 @@ class LinkedInPublishException extends SocialPublishException
         ))->asNetworkRejectionIf(in_array($statusCode, self::USER_REJECTION_STATUSES, true));
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'linkedin';
+        return Platform::LinkedIn;
     }
 
     /**

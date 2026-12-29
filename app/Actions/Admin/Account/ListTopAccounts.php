@@ -29,7 +29,7 @@ class ListTopAccounts
 
         return $ids
             ->map(fn (string $accountId): array => [
-                ...AccountSummary::of($accountId, $accounts->get($accountId)),
+                ...AccountSummary::forAccount($accountId, $accounts->get($accountId)),
                 'posts' => $activity->sentBy($accountId),
                 'automated' => $activity->automatedBy($accountId),
                 'channels' => (int) $channels->get($accountId, 0),

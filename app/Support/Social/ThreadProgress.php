@@ -65,7 +65,7 @@ final class ThreadProgress
     public static function failureMessage(Post $post, string $message, ?array $context): string
     {
         $published = self::publishedCount($context);
-        $total = 1 + count(ThreadReplies::of($post->meta));
+        $total = 1 + count(ThreadReplies::fromMeta($post->meta));
 
         if ($published > 0 && $published < $total) {
             return __('posts.errors.thread_incomplete', [

@@ -49,7 +49,7 @@ final class WalletStripeMetadata
      * @param  array<string, mixed>  $object
      * @return array<string, mixed>
      */
-    public static function of(array $object): array
+    public static function fromObject(array $object): array
     {
         return (array) data_get($object, 'metadata', []);
     }
@@ -130,7 +130,7 @@ final class WalletStripeMetadata
      */
     private static function matchesQuote(array $object, int $amount): bool
     {
-        $metadata = self::of($object);
+        $metadata = self::fromObject($object);
         $paymentCurrency = data_get($metadata, self::PAYMENT_CURRENCY);
 
         if (blank($paymentCurrency) || data_get($object, 'currency') !== $paymentCurrency) {

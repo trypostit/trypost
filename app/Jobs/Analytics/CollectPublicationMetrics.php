@@ -6,6 +6,7 @@ namespace App\Jobs\Analytics;
 
 use App\Actions\Analytics\WritePublicationDailySnapshot;
 use App\Actions\Post\AssignTikTokVideoId;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\PublicationAvailability;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\Platform;
@@ -137,12 +138,12 @@ class CollectPublicationMetrics implements ShouldQueue
                 return;
             }
 
-            $log->record($channel, 'publication_metrics', $this->observationDate, $this->attempts(), $exception->category);
+            $log->record($channel, 'publication_metrics', $this->observationDate, $this->attempts(), $exception->category->value);
             $this->recordTerminalFailure($publication, $exception, $readStartedAt);
             $this->retry($publication, $date, $exception->category, $exception->retryAt, $log);
         } catch (ConnectionException) {
-            $log->record($channel, 'publication_metrics', $this->observationDate, $this->attempts(), 'transient');
-            $this->retry($publication, $date, 'transient', null, $log);
+            $log->record($channel, 'publication_metrics', $this->observationDate, $this->attempts(), CollectionError::Transient->value);
+            $this->retry($publication, $date, CollectionError::Transient, null, $log);
         }
     }
 
@@ -154,7 +155,7 @@ class CollectPublicationMetrics implements ShouldQueue
             return;
         }
 
-        if (! $this->baseline || ! in_array($exception->category, ['malformed', 'unsupported'], true)) {
+        if (! $this->baseline || ! collect([CollectionError::Malformed, CollectionError::Unsupported])->containsStrict($exception->category)) {
             return;
         }
 
@@ -199,7 +200,7 @@ class CollectPublicationMetrics implements ShouldQueue
         }
 
         $isStory = $publication->content_type === PublicationContentType::Story
-            && in_array($publication->platform, [Platform::Instagram, Platform::InstagramFacebook], true);
+            && collect([Platform::Instagram, Platform::InstagramFacebook])->containsStrict($publication->platform);
 
         if ($isStory && CarbonImmutable::now('UTC')->greaterThanOrEqualTo($publication->provider_published_at->addDay())) {
             return false;
@@ -228,11 +229,11 @@ class CollectPublicationMetrics implements ShouldQueue
     private function retry(
         AnalyticsPublication $publication,
         CarbonImmutable $date,
-        string $category,
+        CollectionError $category,
         ?CarbonImmutable $providerRetryAt,
         AnalyticsJobLog $log,
     ): void {
-        if (! in_array($category, ['rate_limited', 'transient', 'delayed'], true) || $this->retryNumber >= 5) {
+        if (! collect([CollectionError::RateLimited, CollectionError::Transient, CollectionError::Delayed])->containsStrict($category) || $this->retryNumber >= 5) {
             return;
         }
 

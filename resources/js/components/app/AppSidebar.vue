@@ -5,12 +5,12 @@ import {
     IconCalendarEvent,
     IconTrendingUp,
     IconFileText,
+    IconMessages,
     IconLayoutGrid,
     IconPlus,
     IconRepeat,
     IconUsers,
 } from '@tabler/icons-vue';
-import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 
 import { index as postsIndex } from '@/actions/App/Http/Controllers/App/PostController';
@@ -44,13 +44,16 @@ import {
 import { useHasUnfinishedPost } from '@/composables/app/useComposerAutosave';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
+import { useInboxCounts } from '@/composables/app/useInboxCounts';
 import { usePublishView } from '@/composables/app/usePublishView';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
+import { filled } from '@/lib/helpers';
 import { insights } from '@/routes/app';
 import { index as ideasIndex, create as createIdea } from '@/routes/app/create/ideas';
+import { index as inboxIndex } from '@/routes/app/inbox';
 import { index as repurposes } from '@/routes/app/repurposes';
-import type { NavItem } from '@/types';
 import type { SidebarChannel } from '@/types/app/channel';
+import type { MainNavItem } from '@/types/app/navigation';
 
 const page = usePage();
 const currentWorkspace = computed(
@@ -84,39 +87,73 @@ const scheduledPostsCount = computed(() =>
     ),
 );
 
-const mainNavItems = computed<NavItem[]>(() => [
-    ...(canCreatePost.value
-        ? [
-              {
-                  title: trans('sidebar.create'),
-                  href: ideasIndex.url(),
-                  icon: IconBulb,
-                  activePattern: '/create',
-              },
-          ]
-        : []),
+const { inboxCounts } = useInboxCounts();
+
+const inboxNavItems = computed((): MainNavItem[] => {
+    const counts = inboxCounts.value;
+
+    if (!filled(counts)) {
+        return [];
+    }
+
+    return [
+        {
+            titleKey: 'sidebar.inbox',
+            href: inboxIndex.url(),
+            icon: IconMessages,
+            count: counts.total,
+            countTestId: 'sidebar-inbox-count',
+            countHighlighted: true,
+        },
+    ];
+});
+
+const createNavItems = computed((): MainNavItem[] => {
+    if (!canCreatePost.value) {
+        return [];
+    }
+
+    return [
+        {
+            titleKey: 'sidebar.create',
+            href: ideasIndex.url(),
+            icon: IconBulb,
+            activePattern: '/create',
+        },
+    ];
+});
+
+const repurposeNavItems = computed((): MainNavItem[] => {
+    if (!canManageRepurposes.value) {
+        return [];
+    }
+
+    return [
+        {
+            titleKey: 'sidebar.repurposes',
+            href: repurposes.url(),
+            icon: IconRepeat,
+        },
+    ];
+});
+
+const mainNavItems = computed<MainNavItem[]>(() => [
+    ...createNavItems.value,
     {
-        title: trans('sidebar.groups.posts'),
+        titleKey: 'sidebar.groups.posts',
         href: publishUrl.value,
         activePattern: postsIndex.url(),
         icon: IconCalendarEvent,
         count: scheduledPostsCount.value,
         countTestId: 'sidebar-publish-count',
     },
+    ...inboxNavItems.value,
     {
-        title: trans('channels.insights'),
+        titleKey: 'channels.insights',
         href: insights.url(),
         icon: IconTrendingUp,
     },
-    ...(canManageRepurposes.value
-        ? [
-              {
-                  title: trans('sidebar.repurposes'),
-                  href: repurposes.url(),
-                  icon: IconRepeat,
-              },
-          ]
-        : []),
+    ...repurposeNavItems.value,
 ]);
 </script>
 

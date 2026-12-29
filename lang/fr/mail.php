@@ -34,6 +34,27 @@ return [
         'ignore' => 'Si vous n’avez pas créé de compte, vous pouvez ignorer cet e-mail.',
     ],
 
+    'inbox_comments' => [
+        'subject' => '{1} :count personne a commenté votre publication :network|[0,*] :count personnes ont commenté votre publication :network',
+        'title' => 'Nouveaux commentaires sur votre publication',
+        'heading' => '{1} :count personne a commenté votre publication|[0,*] :count personnes ont commenté votre publication',
+        'subtitle' => 'Répondez tant que c’est frais pour faire vivre la conversation.',
+        'published_at' => 'Publiée le :time (:timezone)',
+        'button' => 'Voir les commentaires',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => 'Nouvel avis :stars sur :channel',
+        'subject' => 'Nouvel avis sur :channel',
+        'title' => 'Nouvel avis',
+        'heading_rated' => 'Nouvel avis :stars',
+        'heading' => 'Nouvel avis',
+        'subtitle' => 'Remerciez ou répondez tant que l’avis est récent.',
+        'reviewed_at' => 'Avis du :time (:timezone)',
+        'without_text' => 'Note sans avis écrit',
+        'button' => 'Voir l’avis',
+    ],
+
     'password_reset' => [
         'subject' => 'Réinitialisez votre mot de passe',
         'preview' => 'Réinitialisez votre mot de passe.',

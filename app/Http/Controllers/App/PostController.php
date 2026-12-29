@@ -144,8 +144,12 @@ class PostController extends Controller
             $this->flashQueuedToast($posts->first(), trans_choice('posts.composer.queue.added', $posts->count(), ['count' => $posts->count()]));
         }
 
-        return redirect($this->originPageUrl($tab))
-            ->with('created_post_ids', $posts->pluck('id')->all());
+        Inertia::flash('createdPosts', $posts->map(fn (Post $post): array => [
+            'id' => $post->id,
+            'social_account_id' => $post->social_account_id,
+        ])->values()->all());
+
+        return redirect($this->originPageUrl($tab));
     }
 
     public function edit(Request $request, Post $post): RedirectResponse

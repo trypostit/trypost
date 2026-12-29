@@ -34,6 +34,27 @@ return [
         'ignore' => 'If you did not create an account, you can safely ignore this email.',
     ],
 
+    'inbox_comments' => [
+        'subject' => '{1} :count person commented on your :network post|[0,*] :count people commented on your :network post',
+        'title' => 'New comments on your post',
+        'heading' => '{1} :count person commented on your post|[0,*] :count people commented on your post',
+        'subtitle' => "Reply while it's fresh to keep the conversation going.",
+        'published_at' => 'Published :time (:timezone)',
+        'button' => 'View comments',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => 'New :stars review on :channel',
+        'subject' => 'New review on :channel',
+        'title' => 'New review',
+        'heading_rated' => 'New review :stars',
+        'heading' => 'New review',
+        'subtitle' => 'Thank the reviewer or answer them while the review is fresh.',
+        'reviewed_at' => 'Reviewed :time (:timezone)',
+        'without_text' => 'Rating without a written review',
+        'button' => 'View review',
+    ],
+
     'password_reset' => [
         'subject' => 'Reset your password',
         'preview' => 'Reset your password.',

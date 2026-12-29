@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Social;
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Http\Client\Response;
 
@@ -138,9 +139,9 @@ class PinterestPublishException extends SocialPublishException
         );
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'pinterest';
+        return Platform::Pinterest;
     }
 
     /**

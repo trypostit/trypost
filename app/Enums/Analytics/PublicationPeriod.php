@@ -11,7 +11,7 @@ enum PublicationPeriod: string
     case Current = 'current';
     case Previous = 'previous';
 
-    public function of(DateRange $current): DateRange
+    public function rangeFrom(DateRange $current): DateRange
     {
         return match ($this) {
             self::Current => $current,

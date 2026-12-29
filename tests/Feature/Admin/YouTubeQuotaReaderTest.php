@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Console\Commands\Admin\SyncPlatformQuotas;
+use App\Console\Commands\Admin\SyncYouTubeQuota;
 use App\Enums\Admin\QuotaSource;
 use App\Services\Admin\Quota\YouTubeQuotaReader;
 use App\Support\Admin\Quota\QuotaSnapshot;
@@ -12,14 +12,12 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     config()->set('admin.quotas.youtube', [
         'enabled' => true,
         'project_id' => 'trypost-test',
         'credentials' => base64_encode(json_encode(['client_id' => 'quota-reader.apps.googleusercontent.com', 'client_secret' => 'secret'])),
-        'timezone' => 'America/Los_Angeles',
     ]);
 });
 
@@ -67,20 +65,17 @@ test('reads no series when Google reports none', function () {
     expect(app(YouTubeQuotaReader::class)->fetchTimeSeries(['filter' => 'metric.type="x"']))->toBe([]);
 });
 
-test('keeps the YouTube reading when X fails', function () {
-    config()->set('admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
-    Http::fake(['*' => Http::response(['title' => 'Service Unavailable'], 503)]);
+test('writes the youtube snapshot read from Google Monitoring', function () {
     adminFakeGoogleMonitoring([
         ['timeSeries' => [['metric' => ['labels' => ['quota_metric' => 'youtube.googleapis.com/default']], 'points' => [['value' => ['int64Value' => '3200']]]]]],
         ['timeSeries' => [['metric' => ['labels' => ['quota_metric' => 'youtube.googleapis.com/default', 'limit_name' => 'defaultPerDayPerProject']], 'points' => [['value' => ['int64Value' => '10000']]]]]],
     ]);
 
-    $this->artisan(SyncPlatformQuotas::class)->assertSuccessful();
+    $this->artisan(SyncYouTubeQuota::class)->assertSuccessful();
 
     expect(data_get(QuotaSnapshot::latest(QuotaSource::YouTube), 'data.quotas.0'))->toBe([
         'metric' => 'youtube.googleapis.com/default',
         'usage' => 3200,
         'limits' => [['name' => 'defaultPerDayPerProject', 'value' => 10000]],
-    ])
-        ->and(QuotaSnapshot::latest(QuotaSource::X))->toBeNull();
+    ]);
 });

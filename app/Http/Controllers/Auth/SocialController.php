@@ -174,17 +174,18 @@ class SocialController extends Controller
             });
         }
 
-        PendingConnection::forget();
-
         $created = $accounts->first(fn (SocialAccount $account): bool => $account->wasRecentlyCreated && $reconnect === null);
         $channel = $created ?? $accounts->first();
+        $finishedUrl = $this->finishedUrl($pending, $workspace, $channel);
+
+        PendingConnection::forget();
 
         Inertia::flash('connectedChannel', [
             'accountId' => $channel->id,
             'created' => $created !== null,
         ]);
 
-        return redirect()->route('app.channels.publish', $channel);
+        return redirect()->to($finishedUrl);
     }
 
     private function askForChannelCharge(ChannelChargeRefused $refusal): RedirectResponse
@@ -562,6 +563,25 @@ class SocialController extends Controller
             'type' => data_get($identity, 'type'),
             'locked' => in_array(data_get($identity, 'key'), $locked, true),
         ], $pending->identities());
+    }
+
+    /**
+     * A new channel connected from inside the composer leaves the composer
+     * closed (`edit` dropped), so the posting goal never opens on top of it.
+     */
+    private function finishedUrl(PendingConnection $pending, Workspace $workspace, SocialAccount $channel): string
+    {
+        $returnChannelId = $pending->returnChannelId();
+
+        if (filled($returnChannelId) && ! $workspace->socialAccounts()->whereKey($returnChannelId)->exists()) {
+            return route('app.channels.publish', $channel);
+        }
+
+        if (blank($pending->reconnectId())) {
+            return $pending->returnUrl(withoutQuery: ['edit']);
+        }
+
+        return $pending->returnUrl();
     }
 
     private function startUrl(?PendingConnection $pending, bool $switchingAccount = false): ?string

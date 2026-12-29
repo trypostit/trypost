@@ -9,7 +9,7 @@ use App\Models\Account;
 final class AccountSummary
 {
     /** @return array{account_id: string, user_id: ?string, name: ?string, email: ?string, plan: ?string} */
-    public static function of(string $accountId, ?Account $account): array
+    public static function forAccount(string $accountId, ?Account $account): array
     {
         return [
             'account_id' => $accountId,

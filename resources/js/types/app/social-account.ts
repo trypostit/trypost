@@ -43,6 +43,9 @@ export interface ConnectedAccount {
     missing_permissions?: MissingPermissions;
     analytics_enabled: boolean;
     can_toggle_x_analytics: boolean;
+    x_inbox_enabled: boolean;
+    can_toggle_x_inbox: boolean;
+    is_x_inbox_available: boolean;
 }
 
 /** Networks connected in several ways, whose accounts name the way they were connected ("LinkedIn Page"). */

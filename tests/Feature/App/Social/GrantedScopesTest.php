@@ -313,7 +313,7 @@ test('a login that granted the required and optional scopes connects with the gr
         ->get(route($definition['route'], ['code' => 'code-1', 'state' => 'issued-state']))
         ->assertRedirect(route('app.social.connect.show', $definition['platform']));
 
-    assertFinishedOnChannel(finishSocialConnect($definition['platform']));
+    assertFinishedConnecting(finishSocialConnect($definition['platform']));
 
     expect(SocialAccount::query()->sole())
         ->platform->toBe($definition['platform'])
@@ -357,7 +357,7 @@ test('a YouTube grant with an alternative upload scope connects and schedules a 
     $this->actingAs($this->owner)->get(route($definition['route'], ['code' => 'code-1']))
         ->assertRedirect(route('app.social.connect.show', Platform::YouTube));
     expect(socialConnectFailure())->toBeNull();
-    assertFinishedOnChannel(finishSocialConnect(Platform::YouTube));
+    assertFinishedConnecting(finishSocialConnect(Platform::YouTube));
     $channel = SocialAccount::query()->sole();
     expect($channel->scopes)->toEqualCanonicalizing($grant)
         ->and(ChannelPermissions::missing($channel))->toBe([]);

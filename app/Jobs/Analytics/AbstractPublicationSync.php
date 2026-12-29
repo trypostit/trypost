@@ -8,6 +8,7 @@ use App\Actions\Analytics\AdvanceAnalyticsSyncState;
 use App\Actions\Analytics\QueueFirstPublicationReads;
 use App\Actions\Post\ImportExternalPosts;
 use App\Dto\Analytics\PublicationPage;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
 use App\Enums\SocialAccount\GatedFeature;
@@ -124,8 +125,8 @@ abstract class AbstractPublicationSync implements ShouldQueue
                 return;
             }
 
-            if ($exception->category === 'invalid_cursor') {
-                $log->record($channel, $collector, $cursorLabel, $this->attempts(), $exception->category);
+            if ($exception->category === CollectionError::InvalidCursor) {
+                $log->record($channel, $collector, $cursorLabel, $this->attempts(), $exception->category->value);
                 $this->handleInvalidCursor($sync, $channel, $capture['revision']);
 
                 return;
@@ -135,7 +136,7 @@ abstract class AbstractPublicationSync implements ShouldQueue
 
             return;
         } catch (ConnectionException $exception) {
-            $this->recordFailure($sync, $log, $channel, $capture['revision'], $cursorLabel, 'transient', null, releaseReservedReads: self::neverReachedProvider($exception));
+            $this->recordFailure($sync, $log, $channel, $capture['revision'], $cursorLabel, CollectionError::Transient, null, releaseReservedReads: self::neverReachedProvider($exception));
 
             return;
         }
@@ -212,15 +213,15 @@ abstract class AbstractPublicationSync implements ShouldQueue
         SocialAccount $account,
         int $revision,
         string $cursorLabel,
-        string $category,
+        CollectionError $category,
         ?CarbonImmutable $providerRetryAt,
         bool $releaseReservedReads = false,
     ): void {
         $collector = $this->collector()->value;
-        $transient = in_array($category, ['transient', 'rate_limited'], true);
+        $transient = $category->isTransient();
 
         $terminal = ! $transient || $this->transientRetries >= self::MAX_TRANSIENT_RETRIES;
-        $failureCategory = $category;
+        $failureCategory = $category->value;
         if ($terminal && $transient) {
             $failureCategory = 'queue_failed';
         }
@@ -228,13 +229,13 @@ abstract class AbstractPublicationSync implements ShouldQueue
         $sync->recordFailure($this->syncStateId, $revision, $failureCategory, $terminal, $account->id, $releaseReservedReads);
 
         if ($terminal) {
-            $log->record($account, $collector, $cursorLabel, $this->attempts(), $category);
+            $log->record($account, $collector, $cursorLabel, $this->attempts(), $category->value);
 
             return;
         }
 
         $delay = $this->transientDelaySeconds($providerRetryAt);
-        $log->record($account, $collector, $cursorLabel, $this->attempts(), $category, CarbonImmutable::now('UTC')->addSeconds($delay)->toIso8601String());
+        $log->record($account, $collector, $cursorLabel, $this->attempts(), $category->value, CarbonImmutable::now('UTC')->addSeconds($delay)->toIso8601String());
         static::dispatch($account->id, $this->syncStateId, $this->transientRetries + 1)->delay($delay);
     }
 

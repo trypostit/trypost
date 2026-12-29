@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
@@ -25,7 +26,7 @@ test('Meta history classifies revoked tokens from Graph error codes on HTTP 400'
 
     expect(fn () => app(InstagramPublicationCollector::class)
         ->page($account, null, CarbonImmutable::today('UTC')->subYear()))
-        ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'authentication');
+        ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::Authentication);
 });
 
 test('Meta history resets an invalid saved paging cursor without treating it as a revoked token', function () {
@@ -34,7 +35,7 @@ test('Meta history resets an invalid saved paging cursor without treating it as 
 
     expect(fn () => app(InstagramPublicationCollector::class)
         ->page($account, 'expired-cursor', CarbonImmutable::today('UTC')->subYear()))
-        ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'invalid_cursor');
+        ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::InvalidCursor);
 });
 
 test('instagram reads one owned media page without claiming expired stories', function () {

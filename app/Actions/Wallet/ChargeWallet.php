@@ -88,6 +88,11 @@ class ChargeWallet
         throw new InsufficientBalanceException($costMicros, $wallet->balance_micros);
     }
 
+    public function assertCoversOne(Account $account, Operation $operation): void
+    {
+        $this->assertCovers($account, $operation->priceMicros(), $operation);
+    }
+
     public function affordableQuantity(Account $account, Operation $operation, int $wanted): int
     {
         if (! WalletBilling::isEnabled()) {

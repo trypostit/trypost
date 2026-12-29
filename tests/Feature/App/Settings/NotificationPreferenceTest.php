@@ -11,6 +11,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->user = User::factory()->create([]);
@@ -194,3 +195,53 @@ test('the legacy queued notification types are not offered or accepted as prefer
         ->and($this->user->wantsEmailFor(Type::PostReady))->toBeFalse()
         ->and($this->user->wantsEmailFor(Type::MentionedInComment))->toBeFalse();
 });
+
+test('the comments and reviews email is on by default and follows its preference', function () {
+    expect($this->user->wantsEmailFor(Type::InboxActivity))->toBeTrue();
+
+    $this->actingAs($this->user)->get(route('app.notifications.preferences'));
+
+    expect(NotificationPreference::query()->where('user_id', $this->user->id)->sole()->inbox_activity)->toBeTrue();
+
+    $this->actingAs($this->user)
+        ->patchJson(route('app.notifications.preferences.update'), ['inbox_activity' => false])
+        ->assertNoContent();
+
+    $preference = NotificationPreference::query()->where('user_id', $this->user->id)->sole();
+
+    expect($preference->inbox_activity)->toBeFalse()
+        ->and($preference->post_published)->toBeTrue()
+        ->and($this->user->fresh()->wantsEmailFor(Type::InboxActivity))->toBeFalse();
+});
+
+test('the comments and reviews switch follows the shared inbox flag of the install', function () {
+    useInboxFeatureClass();
+
+    $this->actingAs($this->user)->get(route('app.notifications.preferences'))
+        ->assertInertia(fn ($page) => $page->where('featureFlags.inbox', false));
+
+    setInboxNetworksEnabled(true);
+    Feature::flushCache();
+
+    $this->actingAs($this->user)->get(route('app.notifications.preferences'))
+        ->assertInertia(fn ($page) => $page->where('featureFlags.inbox', true)->where('preferences.inbox_activity', true));
+});
+
+test('the comments and reviews preference must be a boolean', function () {
+    $this->actingAs($this->user)
+        ->patchJson(route('app.notifications.preferences.update'), ['inbox_activity' => 'nope'])
+        ->assertJsonValidationErrors(['inbox_activity']);
+});
+
+test('the comments and reviews switch is offered on cloud only to an account with the inbox flag', function (bool $active) {
+    config()->set('trypost.self_hosted', false);
+    subscribeAccount($this->workspace->account);
+    setInboxNetworksEnabled(true);
+    defineInboxFlag($active);
+
+    $this->actingAs($this->user)->get(route('app.notifications.preferences'))
+        ->assertInertia(fn ($page) => $page->where('featureFlags.inbox', $active));
+})->with([
+    'with the flag' => [true],
+    'without the flag' => [false],
+]);

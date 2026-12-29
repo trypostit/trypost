@@ -4,11 +4,24 @@ declare(strict_types=1);
 
 namespace App\Support\Analytics;
 
+use App\Enums\Analytics\CollectionError;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use Illuminate\Http\Client\Response;
 
 class MetaAnalyticsResponse
 {
+    private const array RATE_LIMIT_CODES = [4, 17, 32, 80001, 80002];
+
+    private const int EXPIRED_TOKEN_CODE = 190;
+
+    private const array PERMISSION_CODES = [10, 200];
+
+    private const array TRANSIENT_CODES = [1, 2];
+
+    private const int INVALID_PARAMETER_CODE = 100;
+
+    private const int MISSING_OBJECT_SUBCODE = 33;
+
     public static function successful(Response $response, string $context): Response
     {
         if ($response->successful()) {
@@ -18,11 +31,11 @@ class MetaAnalyticsResponse
         $code = (int) data_get($response->json(), 'error.code', 0);
         $subcode = (int) data_get($response->json(), 'error.error_subcode', 0);
         $category = match (true) {
-            $response->status() === 429, in_array($code, [4, 17, 32, 80001, 80002], true) => 'rate_limited',
-            $response->status() === 401, $code === 190 => 'authentication',
-            $response->status() === 403, in_array($code, [10, 200], true) => 'permission',
-            $response->serverError(), in_array($code, [1, 2], true) => 'transient',
-            default => 'malformed',
+            $response->tooManyRequests(), collect(self::RATE_LIMIT_CODES)->containsStrict($code) => CollectionError::RateLimited,
+            $response->unauthorized(), $code === self::EXPIRED_TOKEN_CODE => CollectionError::Authentication,
+            $response->forbidden(), collect(self::PERMISSION_CODES)->containsStrict($code) => CollectionError::Permission,
+            $response->serverError(), collect(self::TRANSIENT_CODES)->containsStrict($code) => CollectionError::Transient,
+            default => CollectionError::Malformed,
         };
 
         throw new AnalyticsCollectionException(
@@ -40,6 +53,6 @@ class MetaAnalyticsResponse
      */
     private static function isMissingObject(int $code, int $subcode): bool
     {
-        return $code === 100 && $subcode === 33;
+        return $code === self::INVALID_PARAMETER_CODE && $subcode === self::MISSING_OBJECT_SUBCODE;
     }
 }

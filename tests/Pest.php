@@ -2,8 +2,26 @@
 
 declare(strict_types=1);
 
+use App\Actions\Inbox\RecountInboxConversation;
+use App\Actions\Inbox\StoreInboxMedia;
 use App\Actions\Wallet\RecordWalletEntry;
 use App\Actions\Wallet\VerifyWalletLedger;
+use App\Dto\Inbox\ChannelSelection;
+use App\Dto\Inbox\InboxFilters;
+use App\Dto\Inbox\InboxSyncRead;
+use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
+use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\MessageLimit;
+use App\Dto\Inbox\SentMessage;
+use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxDateRange;
+use App\Enums\Inbox\InboxTab;
+use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\PostsFilter;
+use App\Enums\Inbox\ReplyLengthUnit;
+use App\Enums\Inbox\Sort;
+use App\Enums\Inbox\StatusFilter;
 use App\Enums\Plan\Slug;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
@@ -14,13 +32,18 @@ use App\Enums\User\Persona;
 use App\Enums\User\PreviousSoftware;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\TransactionType;
+use App\Features\Inbox;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
+use App\Jobs\Inbox\StoreInboxMediaJob;
+use App\Jobs\Media\ImportRemoteMedia;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\AccessToken;
 use App\Models\Account;
 use App\Models\AnalyticsPublication;
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
 use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -30,11 +53,17 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Services\Http\HostResolver;
+use App\Services\Inbox\Contracts\DirectMessageDriver;
+use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\Contracts\SendsDirectMessages;
+use App\Services\Inbox\Contracts\SendsReplies;
+use App\Services\Inbox\InboxDrivers;
 use App\Services\Social\Meta\PublishingQuota;
 use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
 use App\Support\Wallet\WalletLock;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -42,6 +71,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -49,8 +79,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Inertia\Support\SessionKey;
 use Laravel\Cashier\Events\WebhookReceived;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
+use Laravel\Pennant\Feature;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as SocialiteUser;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
 use Stripe\HttpClient\CurlClient;
@@ -82,7 +116,8 @@ pest()->extend(TestCase::class)
         fakePwnedPasswords();
         fakeChatGptEgressRanges();
         withoutPublishingQuota();
-        Queue::fake([BootstrapAccountAnalytics::class]);
+        Queue::fake([BootstrapAccountAnalytics::class, StoreInboxMediaJob::class]);
+        Feature::define('inbox', true);
     })
     ->in('Feature', 'Unit');
 
@@ -91,6 +126,7 @@ pest()->extend(BrowserTestCase::class)
     ->beforeEach(function (): void {
         fakePwnedPasswords();
         config(['trypost.tours.enabled' => false]);
+        Feature::define('inbox', true);
     })
     ->in('Browser');
 
@@ -170,6 +206,12 @@ expect()->extend('toBeOne', function () {
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
+
+/** @param Closure(Event): Event $frequency */
+function cronOf(Closure $frequency): string
+{
+    return $frequency((new Schedule)->call(fn (): null => null))->expression;
+}
 
 /**
  * Issue a real Passport personal access token bound to a workspace and return
@@ -371,7 +413,7 @@ function billingAccount(string $price, array $subscriptionAttributes = [], int $
  */
 function startSocialConnect(Workspace|string $workspace, Platform $platform, SocialAccount|string|null $reconnect = null, ?string $returnTo = null): PendingConnection
 {
-    $workspace = $workspace instanceof Workspace ? $workspace : (new Workspace)->forceFill(['id' => $workspace]);
+    $workspace = $workspace instanceof Workspace ? $workspace : Workspace::query()->findOrFail($workspace);
 
     return PendingConnection::start($platform, $workspace, $reconnect instanceof SocialAccount ? $reconnect->id : $reconnect, $returnTo);
 }
@@ -393,22 +435,144 @@ function finishSocialConnect(Platform $platform, ?array $identities = null): Tes
 }
 
 /**
- * Finish always lands on the publish page of the channel it connected: the given
- * one, else any channel of the test workspace.
+ * Finish goes back to the page the connection started from (the channels list
+ * when none was given) and flashes the channel it connected: the given one,
+ * else any channel of the test workspace.
  */
-function assertFinishedOnChannel(TestResponse $response, ?SocialAccount $channel = null): TestResponse
+function assertFinishedConnecting(TestResponse $response, ?SocialAccount $channel = null, ?string $returnUrl = null): TestResponse
 {
+    $response->assertRedirect($returnUrl ?? PendingConnection::defaultReturnUrl());
+
+    $accountId = data_get(session(SessionKey::FLASH_DATA), 'connectedChannel.accountId');
+
     if ($channel !== null) {
-        return $response->assertRedirect(route('app.channels.publish', $channel));
+        expect($accountId)->toBe($channel->id);
+
+        return $response;
     }
 
-    $location = (string) $response->headers->get('Location');
-
-    preg_match('#/channels/([^/]+)/publish$#', $location, $matches);
-
-    expect(SocialAccount::query()->whereKey($matches[1] ?? '')->exists())->toBeTrue("Finish redirected to {$location}");
+    expect(SocialAccount::query()->whereKey((string) $accountId)->exists())->toBeTrue('Finish flashed no connected channel');
 
     return $response;
+}
+
+/**
+ * The ids of the posts the last composer save created, from its `createdPosts` flash.
+ *
+ * @return list<string>
+ */
+function createdPostIds(): array
+{
+    return Arr::pluck(data_get(session(SessionKey::FLASH_DATA), 'createdPosts', []), 'id');
+}
+
+function connectFlowAdmin(): User
+{
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
+    $workspace->members()->attach($user->id, membershipPivot('admin'));
+    $user->update(['current_workspace_id' => $workspace->id]);
+
+    return $user->fresh();
+}
+
+/**
+ * The network's consent screen sends the browser straight back to the callback,
+ * with the query a real network would add, and the login it returns.
+ *
+ * @param  array<string, string>  $callbackQuery
+ */
+function stubConnectProvider(string $driver, string $callbackRoute, array $callbackQuery, ?SocialiteUser $login, string $fragment = ''): void
+{
+    $stub = Mockery::mock();
+    $stub->shouldReceive('redirect')->andReturn(Mockery::mock([
+        'getTargetUrl' => route($callbackRoute, $callbackQuery).$fragment,
+    ]));
+
+    if ($login === null) {
+        $stub->shouldReceive('user')->andThrow(new RuntimeException('Token exchange failed'));
+    } else {
+        $stub->shouldReceive('user')->andReturn($login);
+    }
+
+    $stub->shouldIgnoreMissing($stub);
+
+    Socialite::shouldReceive('driver')->with($driver)->andReturn($stub);
+}
+
+/**
+ * @param  array<int, string>  $scopes
+ */
+function connectXLogin(string $id = 'x-brand', array $scopes = ['tweet.read', 'tweet.write', 'users.read']): SocialiteUser
+{
+    $login = new SocialiteUser;
+    $login->map(['id' => $id, 'nickname' => 'brand', 'name' => 'Brand on X', 'avatar' => null]);
+    $login->setToken('x-access-token')->setRefreshToken('x-refresh-token')->setExpiresIn(7200)->setApprovedScopes($scopes);
+
+    return $login;
+}
+
+/**
+ * An X login that comes straight back from the consent screen, with the X API
+ * the connection reads once it is stored.
+ *
+ * @param  array<int, string>  $scopes
+ * @param  array<string, string>  $callbackQuery
+ */
+function fakeXConnect(string $id = 'x-brand', array $scopes = ['tweet.read', 'tweet.write', 'users.read'], array $callbackQuery = ['code' => 'code-1']): void
+{
+    stubConnectProvider('x', 'app.social.x.callback', $callbackQuery, connectXLogin($id, $scopes));
+
+    Http::fake([config('trypost.platforms.x.api').'/*' => Http::response(['data' => ['id' => $id, 'username' => 'brand', 'name' => 'Brand on X']])]);
+}
+
+/**
+ * @param  list<string>  $permissions
+ */
+function fakeFacebookPagesLogin(array $permissions = ['pages_show_list', 'pages_manage_posts']): void
+{
+    $login = new SocialiteUser;
+    $login->map(['id' => 'fb-user', 'name' => 'Owner']);
+    $login->setToken('fb-user-token');
+
+    stubConnectProvider('facebook', 'app.social.facebook.callback', ['code' => 'code-1'], $login);
+
+    $graphApi = config('trypost.platforms.facebook.graph_api');
+
+    Http::fake([
+        "{$graphApi}/me/permissions*" => Http::response(['data' => Arr::map($permissions, fn (string $permission): array => ['permission' => $permission, 'status' => 'granted'])]),
+        "{$graphApi}/me/businesses*" => Http::response(['data' => []]),
+        "{$graphApi}/me/accounts*" => Http::response(['data' => [
+            ['id' => 'page-1', 'name' => 'Bakery Downtown', 'picture' => ['data' => ['url' => null]], 'access_token' => 'token-1'],
+            ['id' => 'page-2', 'name' => 'Bakery Uptown', 'picture' => ['data' => ['url' => null]], 'access_token' => 'token-2'],
+            ['id' => 'page-3', 'name' => 'Bakery Airport', 'picture' => ['data' => ['url' => null]], 'access_token' => 'token-3'],
+        ]]),
+        "{$graphApi}/*" => Http::response(['id' => 'fb-user', 'name' => 'Owner']),
+    ]);
+}
+
+function fakeBlueskyLogin(string $did = 'did:plc:confirm'): void
+{
+    $service = config('trypost.platforms.bluesky.default_service');
+    Http::fake([
+        "{$service}/xrpc/com.atproto.server.createSession" => Http::response([
+            'emailConfirmed' => true,
+            'did' => $did, 'handle' => 'confirm.bsky.social', 'accessJwt' => 'access', 'refreshJwt' => 'refresh',
+        ]),
+        "{$service}/xrpc/com.atproto.server.getSession" => Http::response(['did' => $did, 'handle' => 'confirm.bsky.social', 'emailConfirmed' => true]),
+        "{$service}/xrpc/app.bsky.actor.getProfile*" => Http::response(['displayName' => 'Confirm Bluesky']),
+    ]);
+}
+
+function finishBlueskyConnect(mixed $page): void
+{
+    waitFor($page, '@bluesky-identifier');
+    $page->type('@bluesky-identifier', 'confirm.bsky.social')
+        ->type('@bluesky-password', 'xxxx-xxxx-xxxx-xxxx')
+        ->click('@bluesky-submit');
+    waitFor($page, '@connect-finish');
+
+    $page->assertSee('Confirm Bluesky')->click('@connect-finish');
 }
 
 /**
@@ -490,6 +654,104 @@ function setSignedInWalletBalance(int $balanceMicros): Wallet
 function walletLedgerFailedChecks(Wallet $wallet): array
 {
     return app(VerifyWalletLedger::class)->failedChecks($wallet->fresh());
+}
+
+/**
+ * @return Collection<int, WalletTransaction>
+ */
+function walletCharges(): Collection
+{
+    return WalletTransaction::query()->where('type', TransactionType::Charge)->orderBy('id')->get();
+}
+
+/**
+ * @return Collection<int, WalletTransaction>
+ */
+function walletRefunds(): Collection
+{
+    return WalletTransaction::query()->where('type', TransactionType::Refund)->orderBy('id')->get();
+}
+
+function walletRefundedMicros(): int
+{
+    return (int) walletRefunds()->sum('amount_micros');
+}
+
+/**
+ * @return Collection<int, HttpClientRequest>
+ */
+function recordedRequests(string $path): Collection
+{
+    return Http::recorded(fn (HttpClientRequest $request): bool => Str::contains($request->url(), $path))
+        ->map(fn (array $pair): HttpClientRequest => Arr::first($pair))
+        ->values();
+}
+
+function failPutRequests(mixed $page): void
+{
+    $page->script(<<<'JS'
+        (() => {
+            const open = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                return open.call(this, method, method.toUpperCase() === 'PUT' ? 'http://127.0.0.1:9/' : url, ...rest);
+            };
+        })()
+    JS);
+}
+
+function holdRequests(mixed $page, string $method): void
+{
+    $page->script(<<<JS
+        (() => {
+            const open = XMLHttpRequest.prototype.open;
+            const send = XMLHttpRequest.prototype.send;
+            window.__heldRequests = [];
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                this.__method = method.toUpperCase();
+                return open.call(this, method, url, ...rest);
+            };
+            XMLHttpRequest.prototype.send = function (...args) {
+                if (this.__method === '{$method}') {
+                    window.__heldRequests.push(() => send.apply(this, args));
+                    return;
+                }
+                return send.apply(this, args);
+            };
+        })()
+    JS);
+}
+
+/**
+ * Holds every Inertia partial reload that asks for `$prop` until
+ * `releaseHeldRequests()`, and counts in `window.__heldRequestsDone` those
+ * that finished once released.
+ */
+function holdInboxPartialReloads(mixed $page, string $prop): void
+{
+    $page->script(<<<JS
+        (() => {
+            const prototype = XMLHttpRequest.prototype;
+            const { setRequestHeader, send } = prototype;
+            window.__heldRequests = [];
+            window.__heldRequestsDone = 0;
+            prototype.setRequestHeader = function (name, value) {
+                if (String(name).toLowerCase() === 'x-inertia-partial-data' && String(value).split(',').includes('{$prop}')) this.__held = true;
+                return setRequestHeader.call(this, name, value);
+            };
+            prototype.send = function (...args) {
+                if (!this.__held) return send.apply(this, args);
+                this.addEventListener('loadend', () => { window.__heldRequestsDone++; });
+                window.__heldRequests.push(() => send.apply(this, args));
+            };
+        })()
+    JS);
+}
+
+function releaseHeldRequests(mixed $page): void
+{
+    waitForCondition($page, 'window.__heldRequests.length > 0');
+
+    $page->script('window.__heldRequests.splice(0).forEach((send) => send())');
 }
 
 function putOnGenericTrial(Account $account): void
@@ -916,6 +1178,53 @@ function mcpAccessToken(
     return $token->refresh();
 }
 
+function setInboxNetworksEnabled(bool $isEnabled): void
+{
+    config()->set('trypost.inbox.networks', array_map(
+        fn (array $tabs): array => array_map(fn (): bool => $isEnabled, $tabs),
+        config()->array('trypost.inbox.networks'),
+    ));
+}
+
+/**
+ * Pennant stores the value it resolves and reads the stored one before a new
+ * definition, and creating a channel already reads the flag, so the stored
+ * values are purged with the definition.
+ */
+function removeAppAccess(Account $account): void
+{
+    config()->set('trypost.self_hosted', false);
+    $account->subscriptions()->delete();
+    useInboxFeatureClass();
+    $account->features()->activate(Inbox::class);
+    Feature::flushCache();
+}
+
+function defineInboxFlag(bool $active): void
+{
+    Feature::define('inbox', $active);
+    Feature::purge('inbox');
+}
+
+/**
+ * Tests define the flag as always active, which skips the feature class; this
+ * puts the class back, so its install rule (no inbox network, no Inbox) applies.
+ */
+function useInboxFeatureClass(): void
+{
+    Feature::define(Inbox::class);
+    Feature::purge('inbox');
+}
+
+function enableInboxOnlyFor(Platform $platform, InboxTab ...$tabs): void
+{
+    setInboxNetworksEnabled(false);
+
+    foreach (array_keys(config()->array("trypost.inbox.networks.{$platform->value}")) as $tab) {
+        config()->set("trypost.inbox.networks.{$platform->value}.{$tab}", blank($tabs) || in_array(InboxTab::from($tab), $tabs, true));
+    }
+}
+
 /**
  * Connects an AI to the user's current workspace, as connecting one through
  * MCP does, so the in-app invitation to connect one (`McpPromptTour`) is not
@@ -1276,6 +1585,73 @@ function waitForState(mixed $page, string $selector, string $expression, int $se
 }
 
 /**
+ * Wait until the elements matching the selector have kept the same text and
+ * place for half a second, so a measure is not taken halfway through an
+ * animation or a resize.
+ */
+function waitForStill(mixed $page, string $selector): void
+{
+    $selector = jsSelector($selector);
+    $page->script('delete window.__still');
+
+    waitForCondition($page, <<<JS
+        ((elements) => {
+            const now = JSON.stringify(elements.map((element) => {
+                const { left, top, width } = element.getBoundingClientRect();
+
+                return [element.textContent, left, top, width].map(String);
+            }));
+
+            if (elements.length === 0 || window.__still?.value !== now) {
+                window.__still = { value: now, since: performance.now() };
+
+                return false;
+            }
+
+            return performance.now() - window.__still.since > 500;
+        })([...document.querySelectorAll({$selector})])
+    JS);
+}
+
+/**
+ * The labels a chart axis prints, in page order, once they stop moving.
+ *
+ * @return Collection<int, array{label: string, left: float, right: float, clipped: bool}>
+ */
+function chartAxisLabels(mixed $page, string $ticks): Collection
+{
+    $labels = "{$ticks} text";
+    waitFor($page, $labels);
+    waitForWebFonts($page);
+    waitForStill($page, $labels);
+
+    return collect(elementsMap($page, $labels, <<<'JS'
+        (() => {
+            const box = element.getBoundingClientRect();
+            const chart = element.ownerSVGElement.getBoundingClientRect();
+
+            return { label: element.textContent, left: box.left, right: box.right, clipped: box.left < chart.left - 1 || box.right > chart.right + 1 || box.bottom > chart.bottom + 1 };
+        })()
+    JS))->filter(fn (array $label): bool => filled(data_get($label, 'label')))->sortBy('left')->values();
+}
+
+/**
+ * The dates under a chart, after checking that none overlaps another or is cut off.
+ *
+ * @return Collection<int, string>
+ */
+function expectReadableDates(mixed $page, string $chart): Collection
+{
+    $dates = chartAxisLabels($page, "{$chart} @chart-x-tick");
+    $overlapping = $dates->sliding(2)->filter(fn (Collection $pair): bool => data_get($pair->first(), 'right') > data_get($pair->last(), 'left'));
+
+    expect($overlapping->all())->toBe([])
+        ->and($dates->where('clipped', true)->all())->toBe([]);
+
+    return $dates->pluck('label');
+}
+
+/**
  * Keeps the element matching the selector as `window.__remembered[$name]`, so
  * a later wait can tell whether the page still shows that same element
  * (`element === window.__remembered.<name>`) or replaced it.
@@ -1355,6 +1731,17 @@ function waitForCount(mixed $page, string $selector, int $count, string $operato
     $selector = jsSelector($selector);
 
     waitForCondition($page, "document.querySelectorAll({$selector}).length {$operator} {$count}");
+}
+
+/**
+ * Wait until exactly that many elements matching the selector make the
+ * expression, written about `element`, true: "element.complete".
+ */
+function waitForCountWhere(mixed $page, string $selector, string $expression, int $count): void
+{
+    $selector = jsSelector($selector);
+
+    waitForCondition($page, "[...document.querySelectorAll({$selector})].filter((element) => {$expression}).length === {$count}");
 }
 
 /**
@@ -1499,6 +1886,68 @@ function letPageRun(mixed $page, int $milliseconds): void
 }
 
 /**
+ * Keeps, from now on, the fewest and the most elements that ever matched the
+ * selector as `window.__watched[$name]`, so a test can tell that a list never
+ * started over, or that a spinner showed, even when it is gone again by the
+ * time the test looks.
+ */
+function watchMatches(mixed $page, string $selector, string $name): void
+{
+    $selector = jsSelector($selector);
+    $name = json_encode($name);
+
+    $page->script("(() => { const count = () => document.querySelectorAll({$selector}).length; const seen = { fewest: count(), most: count() }; window.__watched = { ...window.__watched, [{$name}]: seen }; new MutationObserver(() => { seen.fewest = Math.min(seen.fewest, count()); seen.most = Math.max(seen.most, count()); }).observe(document.body, { childList: true, subtree: true }); })()");
+}
+
+/**
+ * The fewest and the most elements that matched since `watchMatches()`.
+ *
+ * @return array{fewest: int, most: int}
+ */
+function watchedMatches(mixed $page, string $name): array
+{
+    $name = json_encode($name);
+
+    return $page->script("window.__watched[{$name}]");
+}
+
+/**
+ * Wait until the expression, written about `seen` (the `fewest` and the
+ * `most` elements that matched since `watchMatches()`), is true.
+ */
+function waitForWatched(mixed $page, string $name, string $expression): void
+{
+    $name = json_encode($name);
+
+    waitForCondition($page, "((seen) => seen && ({$expression}))(window.__watched?.[{$name}])");
+}
+
+/**
+ * Records, from now on, whether the expression about `element` (the element
+ * matching the selector) ever held, as `window.__statesSeen[$name]`, so a test
+ * can tell that a state showed even when it is gone by the time it looks.
+ */
+function watchState(mixed $page, string $selector, string $expression, string $name): void
+{
+    waitFor($page, $selector);
+
+    $selector = jsSelector($selector);
+    $name = json_encode($name);
+
+    $page->script("(() => { const element = document.querySelector({$selector}); window.__statesSeen = { ...window.__statesSeen, [{$name}]: false }; new MutationObserver(() => { if ({$expression}) { window.__statesSeen[{$name}] = true; } }).observe(element, { attributes: true }); })()");
+}
+
+/**
+ * Wait until the state watched by `watchState()` has held at least once.
+ */
+function waitForStateSeen(mixed $page, string $name): void
+{
+    $name = json_encode($name);
+
+    waitForCondition($page, "window.__statesSeen?.[{$name}] === true");
+}
+
+/**
  * Fires a click on the element matching the selector without moving the
  * pointer there, for an element an open modal layer keeps out of the
  * pointer's reach (a click through `$page->click()` would never land).
@@ -1510,6 +1959,19 @@ function clickWithoutPointer(mixed $page, string $selector): void
     $selector = jsSelector($selector);
 
     $page->script("document.querySelector({$selector}).click()");
+}
+
+/**
+ * Reloads props the page itself never reloads (a server change landing mid-save), through the mounted app's Inertia router.
+ *
+ * @param  list<string>  $only
+ */
+function reloadInertiaProps(mixed $page, array $only): void
+{
+    $props = json_encode($only);
+
+    $page->script("(() => { window.__propsReloaded = false; document.getElementById('app').__vue_app__.config.globalProperties.\$inertia.reload({ only: {$props}, onFinish: () => { window.__propsReloaded = true; } }); })()");
+    waitForCondition($page, 'window.__propsReloaded === true');
 }
 
 /**
@@ -1689,6 +2151,260 @@ function gateFeature(Platform $platform, GatedFeature $feature, array $scopes, a
         "trypost.platforms.{$platform->value}.permissions.{$feature->value}" => ['scopes' => $scopes, ...$copy],
         "trypost.platforms.{$platform->value}.scopes" => [...ChannelPermissions::requestedScopes($platform), ...$scopes],
     ]);
+}
+
+/**
+ * Runs the copy of every inbox file still waiting, as the queued
+ * StoreInboxMediaJob would (it is faked in every feature test).
+ */
+function storeAllInboxMedia(): void
+{
+    InboxMessage::query()->get()->each(fn (InboxMessage $message): bool => StoreInboxMedia::execute($message, true, ImportRemoteMedia::timeoutSeconds()));
+    InboxConversation::query()->get()->each(fn (InboxConversation $conversation): bool => StoreInboxMedia::execute($conversation, true, ImportRemoteMedia::timeoutSeconds()));
+}
+
+/**
+ * The inbox tests' fixed day: the 16th of last month, read once from the clock
+ * so a test that travels in time keeps the same day.
+ */
+function inboxDay(int $days = 0): CarbonImmutable
+{
+    static $anchor = null;
+
+    $anchor ??= CarbonImmutable::now('UTC')->subMonthNoOverflow()->startOfMonth()->addDays(15);
+
+    return $anchor->addDays($days);
+}
+
+/**
+ * @param  array<string, mixed>  $query
+ */
+function inboxFilters(array $query = []): InboxFilters
+{
+    return new InboxFilters(
+        channels: ChannelSelection::requested((array) data_get($query, 'channels', [])),
+        status: StatusFilter::tryFrom((string) data_get($query, 'status')) ?? StatusFilter::DEFAULT,
+        sort: Sort::tryFrom((string) data_get($query, 'sort')) ?? Sort::DEFAULT,
+        range: InboxDateRange::tryFrom((string) data_get($query, 'range')) ?? InboxDateRange::DEFAULT,
+        tab: InboxTab::tryFrom((string) data_get($query, 'tab')) ?? InboxTab::DEFAULT,
+        posts: PostsFilter::tryFrom((string) data_get($query, 'posts')) ?? PostsFilter::DEFAULT,
+    );
+}
+
+function inboxTime(string $clock, int $days = 0): CarbonImmutable
+{
+    return inboxDay($days)->setTimeFromTimeString($clock);
+}
+
+function inboxWatermarkCursor(CarbonInterface $at): string
+{
+    return (string) json_encode(['watermark' => $at->toIso8601String()]);
+}
+
+function incomingComment(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, ?CarbonImmutable $at = null): IncomingMessage
+{
+    return new IncomingMessage(
+        kind: ConversationKind::Comment,
+        subject: IncomingSubject::channelPost('at://did:plc:me/app.bsky.feed.post/root1', 'My post', [], 'https://bsky.app/profile/me/post/root1', inboxDay(-1), 'root1'),
+        platformMessageId: $id,
+        platformParentId: $parent,
+        direction: $direction,
+        authorPlatformId: $direction === MessageDirection::Outbound ? 'did:plc:me' : 'did:plc:fan',
+        authorName: 'Fan',
+        authorUsername: 'fan.bsky.social',
+        authorAvatarUrl: null,
+        body: 'Nice post',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: $at ?? inboxTime('10:00'),
+    );
+}
+
+function incomingMention(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $subjectId = 'at://did:plc:fan/app.bsky.feed.post/m1', ?CarbonImmutable $at = null): IncomingMessage
+{
+    return new IncomingMessage(
+        kind: ConversationKind::Mention,
+        subject: IncomingSubject::post($subjectId, 'Hey @me look', [], 'https://bsky.app/profile/fan/post/m1', inboxDay(), new IncomingParticipant('Fan', 'fan.bsky.social', null)),
+        platformMessageId: $id,
+        platformParentId: $parent,
+        direction: $direction,
+        authorPlatformId: $direction === MessageDirection::Outbound ? 'did:plc:me' : 'did:plc:fan',
+        authorName: 'Fan',
+        authorUsername: 'fan.bsky.social',
+        authorAvatarUrl: null,
+        body: 'Hey @me look',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: $at ?? inboxTime('10:00'),
+    );
+}
+
+function blueskyJwtWithScope(string $scope): string
+{
+    $encode = fn (array $part): string => rtrim(strtr(base64_encode((string) json_encode($part)), '+/', '-_'), '=');
+
+    return "{$encode(['alg' => 'ES256K', 'typ' => 'at+jwt'])}.{$encode(['scope' => $scope, 'sub' => 'did:plc:me'])}.signature";
+}
+
+function fakeInboxDriver(InboxDriver $driver): void
+{
+    app()->instance(InboxDrivers::class, new class($driver) extends InboxDrivers
+    {
+        public function __construct(private InboxDriver $driver) {}
+
+        public function forPlatform(Platform $platform): ?InboxDriver
+        {
+            return $this->driver;
+        }
+    });
+}
+
+function fakeDirectMessageDriver(?int $windowHours = 24, int $maxLength = 1000, ReplyLengthUnit $lengthUnit = ReplyLengthUnit::Bytes): InboxDriver&DirectMessageDriver
+{
+    $driver = new class($windowHours, $maxLength, $lengthUnit) implements DirectMessageDriver, InboxDriver, SendsDirectMessages, SendsReplies
+    {
+        /** @var list<array{conversation: string, text: string}> */
+        public array $sent = [];
+
+        public function __construct(private ?int $windowHours, private int $max, private ReplyLengthUnit $unit) {}
+
+        public function conversationKinds(): array
+        {
+            return [ConversationKind::Comment, ConversationKind::DirectMessage];
+        }
+
+        public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+        {
+            return InboxSyncRead::caughtUp([], $cursor);
+        }
+
+        public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
+        {
+            return new SentMessage('reply-'.Str::random(6), null, CarbonImmutable::now());
+        }
+
+        public function replyLimit(SocialAccount $account): MessageLimit
+        {
+            return new MessageLimit(1000, ReplyLengthUnit::Characters);
+        }
+
+        public function prefillsMention(): bool
+        {
+            return false;
+        }
+
+        public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
+        {
+            $this->sent[] = ['conversation' => $conversation->id, 'text' => $text];
+
+            return new SentMessage('mid-'.count($this->sent), null, CarbonImmutable::now());
+        }
+
+        public function directMessageText(InboxConversation $conversation, string $text): string
+        {
+            return $text;
+        }
+
+        public function directMessageLimit(SocialAccount $account): MessageLimit
+        {
+            return new MessageLimit($this->max, $this->unit);
+        }
+
+        public function hasReplyWindow(): bool
+        {
+            return $this->windowHours !== null;
+        }
+
+        public function replyWindowEndsAt(?CarbonImmutable $lastInboundAt): ?CarbonImmutable
+        {
+            return $this->windowHours === null ? null : $lastInboundAt?->addHours($this->windowHours);
+        }
+    };
+
+    fakeInboxDriver($driver);
+
+    return $driver;
+}
+
+function incomingDirectMessage(string $id, MessageDirection $direction = MessageDirection::Inbound, ?CarbonImmutable $at = null, string $participant = 'igsid-1', bool $removed = false): IncomingMessage
+{
+    $isOutbound = $direction === MessageDirection::Outbound;
+
+    return new IncomingMessage(
+        kind: ConversationKind::DirectMessage,
+        subject: IncomingSubject::directConversation($participant, new IncomingParticipant('Ana Fan', 'ana.fan', 'https://cdn.example/ana.jpg'), null),
+        platformMessageId: $id,
+        platformParentId: null,
+        direction: $direction,
+        authorPlatformId: $isOutbound ? 'ig-me' : $participant,
+        authorName: $isOutbound ? 'Me' : 'Ana Fan',
+        authorUsername: $isOutbound ? 'me' : 'ana.fan',
+        authorAvatarUrl: null,
+        body: 'Hi there',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: $at ?? inboxTime('10:00'),
+        removed: $removed,
+    );
+}
+
+/**
+ * A JavaScript expression, about `element`, true once the element is laid out
+ * and fully inside the viewport. Pass it to waitForState().
+ */
+function inViewport(): string
+{
+    return '(r => r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth)(element.getBoundingClientRect())';
+}
+
+/**
+ * Wait until both elements exist and the expression, written about their
+ * boxes `a` and `b` (DOMRect), is true: "a.bottom <= b.top".
+ */
+function waitForLayout(mixed $page, string $first, string $second, string $expression): void
+{
+    $first = jsSelector($first);
+    $second = jsSelector($second);
+
+    waitForCondition($page, "((x, y) => Boolean(x && y && ((a, b) => {$expression})(x.getBoundingClientRect(), y.getBoundingClientRect())))(document.querySelector({$first}), document.querySelector({$second}))");
+}
+
+/**
+ * A second post with one open comment in the same workspace.
+ */
+function createSecondInboxConversation(InboxConversation $conversation, string $subject = 'Second post'): InboxConversation
+{
+    $second = InboxConversation::factory()->create([
+        'social_account_id' => $conversation->social_account_id,
+        'workspace_id' => $conversation->workspace_id,
+        'subject_text' => $subject,
+    ]);
+    InboxMessage::factory()->for($second, 'conversation')->create(['body' => 'Nice one']);
+    RecountInboxConversation::execute($second);
+
+    return $second;
+}
+
+/**
+ * A mention conversation of the channel with one open mention.
+ */
+function createInboxMention(InboxConversation $commentConversation): InboxMessage
+{
+    $conversation = InboxConversation::factory()->create([
+        'social_account_id' => $commentConversation->social_account_id,
+        'kind' => ConversationKind::Mention,
+        'subject_text' => 'Shoutout to @me',
+        'participant_username' => 'fan.bsky.social',
+    ]);
+    $mention = InboxMessage::factory()->for($conversation, 'conversation')->create([
+        'platform_message_id' => $conversation->platform_conversation_id,
+        'platform_message_hash' => $conversation->platform_conversation_hash,
+        'body' => 'Shoutout to @me',
+        'author_username' => 'fan.bsky.social',
+    ]);
+    RecountInboxConversation::execute($conversation);
+
+    return $mention;
 }
 
 function offerTestOwner(): User

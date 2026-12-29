@@ -9,8 +9,11 @@ import type {
     WeekStart,
 } from '@/preferences';
 import type { CropPresetValue } from '@/types/app/crop-preset';
+import type { FeatureFlags } from '@/types/app/feature-flags';
+import type { InboxCounts } from '@/types/app/inbox';
 import type { AuthPlan } from '@/types/app/plan';
 import type { PostingStreak } from '@/types/app/posting-streak';
+import type { AvailablePlatform } from '@/types/app/social-account';
 import type { WalletStatus, XPublishPrices } from '@/types/app/wallet';
 import type { ScrollChangelogEntries, SharedChangelog } from '@/types/changelog';
 
@@ -62,6 +65,7 @@ export interface FlashData {
     plainToken?: string;
     conversion_event?: string;
     createdLabel?: { id: string; name: string; color: string };
+    createdPosts?: { id: string; social_account_id: string | null }[];
     [key: string]: unknown;
 }
 
@@ -76,6 +80,7 @@ export interface NavItem {
     badge?: string;
     count?: number;
     countTestId?: string;
+    countHighlighted?: boolean;
 }
 
 export interface LegalLinks {
@@ -112,11 +117,14 @@ export interface SharedData {
     legal: LegalLinks;
     contentTypeMediaRules?: Record<string, ContentTypeMediaRule>;
     defaultCropPresets?: CropPresetValue[];
+    featureFlags?: FeatureFlags | null;
     usage?: Usage | null;
     mediaSources?: { menu: MediaSourceOption[] } | null;
     referralSources?: string[] | null;
     mcpPrompt?: { mcp_url: string } | null;
     postingStreak?: PostingStreak | null;
+    inboxCounts?: InboxCounts;
+    connectablePlatforms?: AvailablePlatform[];
     changelog?: SharedChangelog | null;
     changelogEntries?: ScrollChangelogEntries;
     mediaUploadLimits?: MediaUploadLimits | null;

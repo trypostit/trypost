@@ -90,4 +90,5 @@ return [
         'go_to' => ':number. öğeyi göster',
         'open' => 'Önizlemeyi aç',
     ],
+    'feature_unavailable' => 'Bu özellik hesabınız için henüz açılmadı.',
 ];

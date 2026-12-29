@@ -53,17 +53,17 @@ class ProcessWalletStripeEvent implements ShouldQueue
     {
         $paymentIntent = Cashier::stripe()->paymentIntents->retrieve((string) data_get($this->object, 'payment_intent'));
 
-        $creditTopUp->forStripePayment(WalletStripeMetadata::of($this->object), $paymentIntent->id, $paymentIntent->payment_method);
+        $creditTopUp->forStripePayment(WalletStripeMetadata::fromObject($this->object), $paymentIntent->id, $paymentIntent->payment_method);
     }
 
     private function creditPaymentIntent(CreditWalletTopUp $creditTopUp): void
     {
-        $creditTopUp->forStripePayment(WalletStripeMetadata::of($this->object), (string) data_get($this->object, 'id'), data_get($this->object, 'payment_method'));
+        $creditTopUp->forStripePayment(WalletStripeMetadata::fromObject($this->object), (string) data_get($this->object, 'id'), data_get($this->object, 'payment_method'));
     }
 
     private function failAutoTopUp(FailWalletAutoTopUp $failAutoTopUp): void
     {
-        $failAutoTopUp->forStripeEvent(WalletStripeMetadata::of($this->object), (string) data_get($this->object, 'id'));
+        $failAutoTopUp->forStripeEvent(WalletStripeMetadata::fromObject($this->object), (string) data_get($this->object, 'id'));
     }
 
     /**

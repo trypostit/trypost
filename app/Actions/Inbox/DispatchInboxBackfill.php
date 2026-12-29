@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Inbox;
+
+use App\Jobs\Inbox\SyncInboxAccount;
+use App\Models\InboxSyncState;
+use App\Models\SocialAccount;
+use App\Services\Inbox\InboxDrivers;
+use App\Support\Inbox\RedactedError;
+use Throwable;
+
+/**
+ * The webhook subscription follows once a backfill completes
+ * (SyncInboxAccount), so realtime starts from a complete inbox.
+ */
+class DispatchInboxBackfill
+{
+    public function handle(SocialAccount $socialAccount): void
+    {
+        try {
+            InboxSyncState::makeDue($socialAccount->id);
+
+            $channel = SocialAccount::query()->connected()->find($socialAccount->id);
+
+            if (blank($channel) || ! $channel->syncsInbox()) {
+                return;
+            }
+
+            foreach (app(InboxDrivers::class)->enabledKinds($channel) as $kind) {
+                SyncInboxAccount::dispatch($channel->id, $kind, true)->afterCommit();
+            }
+        } catch (Throwable $exception) {
+            RedactedError::report($exception);
+        }
+    }
+}

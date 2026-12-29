@@ -706,10 +706,14 @@ test('a length of zero saves the shortest poll and seven days locks hours and mi
 test('on a phone the poll editor fits the screen', function () {
     $post = seedXPollPost(ContentType::XPoll, ['meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440]]]);
     $page = visit(route('app.posts.edit', $post))->resize(390, 844);
-    waitFor($page, '@x-poll-minutes');
+    waitForOpen($page, '@post-composer-dialog');
 
-    expect($page->script("(() => { const poll = document.querySelector('[data-testid=\"x-poll\"]'); return poll.scrollWidth <= poll.clientWidth; })()"))->toBeTrue()
-        ->and($page->script("['days', 'hours', 'minutes'].every((part) => { const box = document.querySelector(`[data-testid=\"x-poll-\${part}\"]`).getBoundingClientRect(); return box.left >= 0 && box.right <= window.innerWidth; })"))->toBeTrue();
+    waitForState($page, '@x-poll', 'element.scrollWidth <= element.clientWidth');
+
+    foreach (['days', 'hours', 'minutes'] as $part) {
+        waitForState($page, "@x-poll-{$part}", 'element.getBoundingClientRect().left >= 0 && element.getBoundingClientRect().right <= window.innerWidth');
+    }
+
     $page->assertNoJavaScriptErrors();
 });
 

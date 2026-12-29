@@ -75,7 +75,7 @@ test('a multi-channel request sends every approver one email per post', function
         ->post(route('app.posts.store'), approvalEmailPayload([$this->linkedin, $this->x]))
         ->assertSessionHasNoErrors();
 
-    $postIds = session('created_post_ids');
+    $postIds = createdPostIds();
     $approvers = collect([$this->owner->id, $this->publisher->id]);
 
     expect($postIds)->toHaveCount(2)
@@ -107,7 +107,7 @@ test('editing a scheduled post into pending emails approvers once', function () 
     $this->actingAs($this->publisher)
         ->post(route('app.posts.store'), approvalEmailPayload([$this->linkedin]))
         ->assertSessionHasNoErrors();
-    $post = Post::query()->findOrFail(session('created_post_ids')[0]);
+    $post = Post::query()->findOrFail(createdPostIds()[0]);
 
     UpdatePost::execute($this->workspace, $post, ['status' => 'scheduled', 'queue' => 'next', 'content' => 'Edit one'], $this->requester);
     UpdatePost::execute($this->workspace, $post->refresh(), ['status' => 'scheduled', 'queue' => 'next', 'content' => 'Edit two'], $this->requester);

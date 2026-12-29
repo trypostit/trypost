@@ -34,6 +34,27 @@ return [
         'ignore' => 'アカウントを作成していない場合は、このメールを無視してください。',
     ],
 
+    'inbox_comments' => [
+        'subject' => '{1} :network の投稿に :count 人がコメントしました|[0,*] :network の投稿に :count 人がコメントしました',
+        'title' => '投稿に新しいコメント',
+        'heading' => '{1} 投稿に :count 人がコメントしました|[0,*] 投稿に :count 人がコメントしました',
+        'subtitle' => '会話が続くよう、新しいうちに返信しましょう。',
+        'published_at' => '公開日時: :time (:timezone)',
+        'button' => 'コメントを見る',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => ':channel に新しいレビュー :stars',
+        'subject' => ':channel に新しいレビュー',
+        'title' => '新しいレビュー',
+        'heading_rated' => '新しいレビュー :stars',
+        'heading' => '新しいレビュー',
+        'subtitle' => 'レビューが新しいうちに、お礼や返信をしましょう。',
+        'reviewed_at' => 'レビュー日時: :time (:timezone)',
+        'without_text' => 'コメントなしの評価',
+        'button' => 'レビューを見る',
+    ],
+
     'password_reset' => [
         'subject' => 'パスワードを再設定してください',
         'preview' => 'パスワードを再設定してください。',

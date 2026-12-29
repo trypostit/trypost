@@ -126,7 +126,7 @@ test('creating from the channel page returns to that page', function () {
             ]],
         ])
         ->assertRedirect(route('app.channels.publish', [$this->channel, 'tab' => 'drafts']))
-        ->assertSessionHas('created_post_ids');
+        ->assertInertiaFlash('createdPosts.0.social_account_id', $this->channel->id);
 });
 
 test('a post created from another page of the app returns to that page as it was', function (array $schedule, string $origin) {

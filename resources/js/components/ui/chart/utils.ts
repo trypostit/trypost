@@ -2,7 +2,7 @@ import { type AppContext, type Component, h, render } from 'vue';
 
 import { activeLocale } from '@/language';
 
-import type { ChartConfig } from '.';
+import type { ChartConfig } from '@/components/ui/chart';
 
 export const componentToString = (
     config: ChartConfig,

@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
-use App\Models\User;
-use App\Models\Workspace;
 use Illuminate\Support\Facades\Http;
-use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as SocialiteUser;
 
 function waitForConnectConfirmTestId(mixed $page, string $testId): void
 {
@@ -30,86 +26,15 @@ function connectConfirmPollFor(mixed $page, string $condition, int $attempts = 1
     JS);
 }
 
-function connectConfirmAdmin(): User
-{
-    $user = User::factory()->create();
-    $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
-    $workspace->members()->attach($user->id, membershipPivot('admin'));
-    $user->update(['current_workspace_id' => $workspace->id]);
-
-    return $user->fresh();
-}
-
-/**
- * The network's consent screen sends the browser straight back to the callback,
- * with the query a real network would add, and the login it returns.
- *
- * @param  array<string, string>  $callbackQuery
- */
-function stubConnectConfirmProvider(string $driver, string $callbackRoute, array $callbackQuery, ?SocialiteUser $login, string $fragment = ''): void
-{
-    $stub = Mockery::mock();
-    $stub->shouldReceive('redirect')->andReturn(Mockery::mock([
-        'getTargetUrl' => route($callbackRoute, $callbackQuery).$fragment,
-    ]));
-
-    if ($login === null) {
-        $stub->shouldReceive('user')->andThrow(new RuntimeException('Token exchange failed'));
-    } else {
-        $stub->shouldReceive('user')->andReturn($login);
-    }
-
-    $stub->shouldIgnoreMissing($stub);
-
-    Socialite::shouldReceive('driver')->with($driver)->andReturn($stub);
-}
-
-/**
- * @param  array<int, string>  $scopes
- */
-function connectConfirmXLogin(string $id = 'x-brand', array $scopes = ['tweet.read', 'tweet.write', 'users.read']): SocialiteUser
-{
-    $login = new SocialiteUser;
-    $login->map(['id' => $id, 'nickname' => 'brand', 'name' => 'Brand on X', 'avatar' => null]);
-    $login->setToken('x-access-token')->setRefreshToken('x-refresh-token')->setExpiresIn(7200)->setApprovedScopes($scopes);
-
-    return $login;
-}
-
-function connectConfirmFacebookPages(): void
-{
-    $login = new SocialiteUser;
-    $login->map(['id' => 'fb-user', 'name' => 'Owner']);
-    $login->setToken('fb-user-token');
-
-    stubConnectConfirmProvider('facebook', 'app.social.facebook.callback', ['code' => 'code-1'], $login);
-
-    $graphApi = config('trypost.platforms.facebook.graph_api');
-
-    Http::fake([
-        "{$graphApi}/me/permissions*" => Http::response(['data' => [
-            ['permission' => 'pages_show_list', 'status' => 'granted'],
-            ['permission' => 'pages_manage_posts', 'status' => 'granted'],
-        ]]),
-        "{$graphApi}/me/businesses*" => Http::response(['data' => []]),
-        "{$graphApi}/me/accounts*" => Http::response(['data' => [
-            ['id' => 'page-1', 'name' => 'Bakery Downtown', 'picture' => ['data' => ['url' => null]], 'access_token' => 'token-1'],
-            ['id' => 'page-2', 'name' => 'Bakery Uptown', 'picture' => ['data' => ['url' => null]], 'access_token' => 'token-2'],
-            ['id' => 'page-3', 'name' => 'Bakery Airport', 'picture' => ['data' => ['url' => null]], 'access_token' => 'token-3'],
-        ]]),
-        "{$graphApi}/*" => Http::response(['id' => 'fb-user', 'name' => 'Owner']),
-    ]);
-}
-
 function connectConfirmPath(string $route, mixed ...$parameters): string
 {
     return (string) parse_url(route($route, ...$parameters), PHP_URL_PATH);
 }
 
-test('several pages: pick some, select all, and finish on the first connected channel', function () {
-    $user = connectConfirmAdmin();
+test('several pages: pick some, select all, and finish back on the channels page', function () {
+    $user = connectFlowAdmin();
     $this->actingAs($user);
-    connectConfirmFacebookPages();
+    fakeFacebookPagesLogin();
 
     $page = visit(route('app.social.facebook.connect', ['return_to' => connectConfirmPath('app.workspace.channels')]))->resize(1280, 900);
     waitForConnectConfirmTestId($page, 'connect-identities');
@@ -137,6 +62,7 @@ test('several pages: pick some, select all, and finish on the first connected ch
     $page->click('@connect-finish');
 
     waitForConnectConfirmTestId($page, 'goal-flow');
+    waitForPath($page, connectConfirmPath('app.workspace.channels'));
 
     expect($user->currentWorkspace->socialAccounts()->pluck('platform_user_id')->sort()->values()->all())->toBe(['page-1', 'page-3']);
 
@@ -144,14 +70,14 @@ test('several pages: pick some, select all, and finish on the first connected ch
 });
 
 test('pages already connected stay in place, locked, uncounted and skipped by select all', function () {
-    $user = connectConfirmAdmin();
+    $user = connectFlowAdmin();
     $connected = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $user->current_workspace_id,
         'platform_user_id' => 'page-2',
         'access_token' => 'old-token',
     ]);
     $this->actingAs($user);
-    connectConfirmFacebookPages();
+    fakeFacebookPagesLogin();
 
     $page = visit(route('app.social.facebook.connect', ['return_to' => connectConfirmPath('app.workspace.channels')]))->resize(1280, 900);
     waitForConnectConfirmTestId($page, 'connect-identities');
@@ -191,7 +117,7 @@ test('pages already connected stay in place, locked, uncounted and skipped by se
 });
 
 test('when every page is already connected the list is locked and says so', function () {
-    $user = connectConfirmAdmin();
+    $user = connectFlowAdmin();
     foreach (['page-1', 'page-2', 'page-3'] as $pageId) {
         SocialAccount::factory()->facebook()->create([
             'workspace_id' => $user->current_workspace_id,
@@ -199,7 +125,7 @@ test('when every page is already connected the list is locked and says so', func
         ]);
     }
     $this->actingAs($user);
-    connectConfirmFacebookPages();
+    fakeFacebookPagesLogin();
 
     $page = visit(route('app.social.facebook.connect'))->resize(1280, 900);
     waitForConnectConfirmTestId($page, 'connect-all-connected');
@@ -225,9 +151,9 @@ test('when every page is already connected the list is locked and says so', func
 });
 
 test('a cancelled consent shows the cancelled state with try again and back', function () {
-    $user = connectConfirmAdmin();
+    $user = connectFlowAdmin();
     $this->actingAs($user);
-    stubConnectConfirmProvider('x', 'app.social.x.callback', ['error' => 'access_denied'], connectConfirmXLogin());
+    stubConnectProvider('x', 'app.social.x.callback', ['error' => 'access_denied'], connectXLogin());
 
     $postsPath = connectConfirmPath('app.posts.index');
     $page = visit(route('app.social.x.connect', ['return_to' => $postsPath]))->resize(1280, 900);
@@ -248,8 +174,8 @@ test('a cancelled consent shows the cancelled state with try again and back', fu
 });
 
 test('the close button leaves without connecting, back to where the connection started', function () {
-    $this->actingAs(connectConfirmAdmin());
-    connectConfirmFacebookPages();
+    $this->actingAs(connectFlowAdmin());
+    fakeFacebookPagesLogin();
 
     $postsPath = connectConfirmPath('app.posts.index');
     $page = visit(route('app.social.facebook.connect', ['return_to' => $postsPath]))->resize(1280, 900);
@@ -263,8 +189,8 @@ test('the close button leaves without connecting, back to where the connection s
 });
 
 test('need help opens the connection guide, the docs and what to do when an account is missing', function () {
-    $this->actingAs(connectConfirmAdmin());
-    connectConfirmFacebookPages();
+    $this->actingAs(connectFlowAdmin());
+    fakeFacebookPagesLogin();
 
     $page = visit(route('app.social.facebook.connect'))->resize(1280, 900);
     waitForConnectConfirmTestId($page, 'connect-help');
@@ -288,8 +214,8 @@ test('need help opens the connection guide, the docs and what to do when an acco
 });
 
 test('on a phone the cards fill the width and the footer stays in view', function () {
-    $this->actingAs(connectConfirmAdmin());
-    connectConfirmFacebookPages();
+    $this->actingAs(connectFlowAdmin());
+    fakeFacebookPagesLogin();
 
     $page = visit(route('app.social.facebook.connect'))->resize(390, 640);
     waitForConnectConfirmTestId($page, 'connect-identities');
@@ -318,7 +244,7 @@ test('on a phone the cards fill the width and the footer stays in view', functio
 });
 
 test('the bluesky and mastodon steps use the same page with the TryPost mark next to the network logo', function (string $route, string $platform, string $title, string $hint) {
-    $this->actingAs(connectConfirmAdmin());
+    $this->actingAs(connectFlowAdmin());
 
     $page = visit(route($route))->resize(1280, 900);
     waitForConnectConfirmTestId($page, $hint);
@@ -345,7 +271,7 @@ test('the bluesky and mastodon steps use the same page with the TryPost mark nex
 ]);
 
 test('bluesky shows the email confirmation requirement instead of allowing connection', function () {
-    $user = connectConfirmAdmin();
+    $user = connectFlowAdmin();
     $this->actingAs($user);
 
     Http::fake([
@@ -372,40 +298,59 @@ test('bluesky shows the email confirmation requirement instead of allowing conne
     expect($user->currentWorkspace->socialAccounts()->count())->toBe(0);
 });
 
-test('a bluesky connection started without a return page finishes on its channel page', function () {
-    $user = connectConfirmAdmin();
+test('a bluesky connection started without a return page finishes on the channels page', function () {
+    $user = connectFlowAdmin();
     $this->actingAs($user);
-    $service = config('trypost.platforms.bluesky.default_service');
-    Http::fake([
-        "{$service}/xrpc/com.atproto.server.createSession" => Http::response([
-            'emailConfirmed' => true,
-            'did' => 'did:plc:confirm', 'handle' => 'confirm.bsky.social', 'accessJwt' => 'access', 'refreshJwt' => 'refresh',
-        ]),
-        "{$service}/xrpc/com.atproto.server.getSession" => Http::response(['did' => 'did:plc:confirm', 'handle' => 'confirm.bsky.social', 'emailConfirmed' => true]),
-        "{$service}/xrpc/app.bsky.actor.getProfile*" => Http::response(['displayName' => 'Confirm Bluesky']),
-    ]);
+    fakeBlueskyLogin();
 
     $page = visit(route('app.social.bluesky.connect'))->resize(1280, 900);
-    waitForConnectConfirmTestId($page, 'bluesky-identifier');
-    $page->type('@bluesky-identifier', 'confirm.bsky.social')
-        ->type('@bluesky-password', 'xxxx-xxxx-xxxx-xxxx')
-        ->click('@bluesky-submit');
-    waitForConnectConfirmTestId($page, 'connect-finish');
-
-    $page->assertSee('Confirm Bluesky')->click('@connect-finish');
+    finishBlueskyConnect($page);
 
     waitForConnectConfirmTestId($page, 'goal-flow');
+    waitForPath($page, route('app.workspace.channels', absolute: false));
 
-    $channel = $user->currentWorkspace->socialAccounts()->sole();
-
-    expect(connectConfirmPollFor($page, "window.location.pathname === '".connectConfirmPath('app.channels.publish', $channel)."'"))->toBeTrue()
-        ->and($channel->platform_user_id)->toBe('did:plc:confirm');
-
+    expect($user->currentWorkspace->socialAccounts()->sole()->platform_user_id)->toBe('did:plc:confirm');
     $page->assertNoJavaScriptErrors();
 });
 
+test('finish returns to the page and query the connection started from', function () {
+    $user = connectFlowAdmin();
+    $this->actingAs($user);
+    fakeBlueskyLogin();
+
+    $page = visit(route('app.posts.index', ['tab' => 'drafts']))->resize(1280, 900);
+    waitFor($page, '@publish-page');
+    $page->navigate(route('app.social.bluesky.connect', ['return_to' => route('app.posts.index', ['tab' => 'drafts'], absolute: false)]));
+    finishBlueskyConnect($page);
+
+    waitForPath($page, route('app.posts.index', absolute: false));
+    waitForConnectConfirmTestId($page, 'goal-flow');
+
+    expect($page->script("new URLSearchParams(location.search).get('tab')"))->toBe('drafts');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('back after finishing never shows the confirmation page again', function () {
+    $user = connectFlowAdmin();
+    $this->actingAs($user);
+    fakeBlueskyLogin();
+
+    $page = visit(route('app.workspace.channels'))->resize(1280, 900);
+    waitForPath($page, route('app.workspace.channels', absolute: false));
+    $page->navigate(route('app.social.bluesky.connect', ['return_to' => route('app.workspace.channels', absolute: false)]));
+    finishBlueskyConnect($page);
+    waitForPath($page, route('app.workspace.channels', absolute: false));
+    waitForConnectConfirmTestId($page, 'goal-flow');
+
+    $page->back();
+    waitForPath($page, route('app.social.bluesky.connect', absolute: false));
+
+    $page->assertPathIsNot(route('app.social.connect.show', Platform::Bluesky, absolute: false))
+        ->assertMissing('@connect-finish');
+});
+
 test('the fragment a network appends to its redirect is cleared from the address bar', function () {
-    $this->actingAs(connectConfirmAdmin());
+    $this->actingAs(connectFlowAdmin());
 
     $page = visit(route('app.social.connect.show', Platform::Threads).'#_')->resize(1280, 900);
     waitForConnectConfirmTestId($page, 'connect-state-expired');
@@ -415,7 +360,7 @@ test('the fragment a network appends to its redirect is cleared from the address
 });
 
 test('the bluesky and mastodon forms use the standard field layout with hints under the inputs', function () {
-    $this->actingAs(connectConfirmAdmin());
+    $this->actingAs(connectFlowAdmin());
 
     $page = visit(route('app.social.bluesky.connect'))->resize(600, 700);
     waitForConnectConfirmTestId($page, 'bluesky-app-password-hint');
@@ -434,8 +379,8 @@ test('the bluesky and mastodon forms use the standard field layout with hints un
 });
 
 test('the fragment a network appends to the callback is gone once the confirmation page shows', function (string $fragment) {
-    $this->actingAs(connectConfirmAdmin());
-    stubConnectConfirmProvider('x', 'app.social.x.callback', ['code' => 'code-1'], connectConfirmXLogin(), $fragment);
+    $this->actingAs(connectFlowAdmin());
+    stubConnectProvider('x', 'app.social.x.callback', ['code' => 'code-1'], connectXLogin(), $fragment);
 
     $page = visit(route('app.social.x.connect'))->resize(1280, 900);
     waitForConnectConfirmTestId($page, 'connect-finish');
@@ -446,9 +391,9 @@ test('the fragment a network appends to the callback is gone once the confirmati
 })->with(['#_=_']);
 
 test('finish shows its loading state and stays disabled while the connection is saved', function () {
-    $user = connectConfirmAdmin();
+    $user = connectFlowAdmin();
     $this->actingAs($user);
-    connectConfirmFacebookPages();
+    fakeFacebookPagesLogin();
 
     $page = visit(route('app.social.facebook.connect', ['return_to' => connectConfirmPath('app.workspace.channels')]))->resize(1280, 900);
     waitForConnectConfirmTestId($page, 'connect-identities');
@@ -483,7 +428,7 @@ test('finish shows its loading state and stays disabled while the connection is 
 });
 
 test('the header shows the TryPost mark and the network logo on tiles of the same size, each logo centered in its tile', function (string $route, string $platform) {
-    $this->actingAs(connectConfirmAdmin());
+    $this->actingAs(connectFlowAdmin());
 
     $page = visit(route($route))->resize(1280, 900);
     waitFor($page, '@connect-header-logos');

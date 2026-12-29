@@ -83,7 +83,7 @@ const hasNoPayments = computed((): boolean => blank(props.payments?.data));
                                 {{ $t('billing.payments.columns.status') }}
                             </TableHead>
                             <TableHead
-                                class="h-10 border-r-0 px-4 text-right text-xs"
+                                class="h-10 border-r-0 px-4 text-end text-xs"
                             >
                                 {{ $t('billing.payments.columns.amount') }}
                             </TableHead>
@@ -150,11 +150,11 @@ const hasNoPayments = computed((): boolean => blank(props.payments?.data));
                                 </Badge>
                             </TableCell>
                             <TableCell
-                                class="border-r-0 px-4 py-3.5 text-right font-medium whitespace-nowrap text-foreground tabular-nums"
+                                class="border-r-0 px-4 py-3.5 text-end font-medium whitespace-nowrap text-foreground tabular-nums"
                             >
                                 {{ payment.total }}
                             </TableCell>
-                            <TableCell class="border-r-0 py-2 pr-3 pl-1 text-right">
+                            <TableCell class="border-r-0 py-2 pe-3 ps-1 text-end">
                                 <Button
                                     variant="ghost"
                                     size="icon-sm"

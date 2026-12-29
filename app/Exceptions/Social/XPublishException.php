@@ -33,7 +33,7 @@ class XPublishException extends SocialPublishException
 
         $title = data_get($body, 'title', '');
         $detail = data_get($body, 'detail', $title);
-        $problem = ProblemType::of($body);
+        $problem = ProblemType::fromProblem($body);
         $problemCode = $problem?->value ?? data_get($body, 'type');
 
         if (self::isConfirmedDeadToken($response)) {
@@ -88,9 +88,9 @@ class XPublishException extends SocialPublishException
         ))->withNetworkReset($response)->asNetworkRejectionIf(in_array($problem, self::USER_REJECTION_TYPES, true));
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'x';
+        return Platform::X;
     }
 
     /**
@@ -101,6 +101,6 @@ class XPublishException extends SocialPublishException
      */
     public static function isConfirmedDeadToken(Response $response): bool
     {
-        return $response->status() === 401 || ProblemType::of($response->json()) === ProblemType::UnsupportedAuthentication;
+        return $response->status() === 401 || ProblemType::fromProblem($response->json()) === ProblemType::UnsupportedAuthentication;
     }
 }

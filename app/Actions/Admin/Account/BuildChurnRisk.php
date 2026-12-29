@@ -108,7 +108,7 @@ class BuildChurnRisk
         $stage = ResolveLifecycleStage::forAccount($account);
 
         return [
-            ...AccountSummary::of($account->id, $account),
+            ...AccountSummary::forAccount($account->id, $account),
             'posts' => $activity->sentBy($account->id),
             'previous_posts' => $activity->previousSentBy($account->id),
             'stage' => $stage->value,

@@ -68,7 +68,7 @@ function postQueueStore(object $test, SocialAccount $channel, string $position =
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('app.posts.index', ['tab' => 'queue']));
 
-    return Post::findOrFail(session('created_post_ids')[0]);
+    return Post::findOrFail(createdPostIds()[0]);
 }
 
 function postQueueSlot(Post $post, string $timezone = 'America/Sao_Paulo'): string
@@ -89,7 +89,7 @@ test('storing with queue next gives each channel its own first slot', function (
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('app.posts.index', ['tab' => 'queue']));
 
-    $posts = Post::query()->whereIn('id', session('created_post_ids'))->get()
+    $posts = Post::query()->whereIn('id', createdPostIds())->get()
         ->keyBy(fn (Post $post): string => $post->social_account_id);
 
     expect($posts)->toHaveCount(2)
@@ -244,7 +244,7 @@ test('adding a draft to the queue puts it at the end', function () {
     $this->actingAs($this->user)->from(route('app.posts.index'))
         ->post(route('app.posts.store'), postQueuePayload([$this->channel], ['status' => 'draft', 'queue' => null]))
         ->assertSessionHasNoErrors();
-    $draft = Post::findOrFail(session('created_post_ids')[0]);
+    $draft = Post::findOrFail(createdPostIds()[0]);
 
     $this->actingAs($this->user)->from(route('app.posts.index'))
         ->put(route('app.posts.update', $draft), ['content_type' => ContentType::LinkedInPost->value, 'status' => 'scheduled', 'queue' => 'next', 'content' => 'Joining'])
@@ -487,7 +487,7 @@ test('storing at a free posting slot places the post in that slot as a queue pos
     postQueueStoreAtSlot($this, $this->user, $this->channel, CarbonImmutable::parse('2026-10-07 09:00', 'America/Sao_Paulo'))
         ->assertSessionHasNoErrors();
 
-    $post = Post::findOrFail(session('created_post_ids')[0]);
+    $post = Post::findOrFail(createdPostIds()[0]);
     $next = postQueueStore($this, $this->channel);
 
     expect(postQueueSlot($post))->toBe('Wed 09:00')
@@ -633,7 +633,7 @@ test('recovering an empty legacy draft into the queue gives it a slot', function
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('app.posts.index', ['tab' => 'queue']));
 
-    $recovered = Post::findOrFail(session('created_post_ids')[0]);
+    $recovered = Post::findOrFail(createdPostIds()[0]);
 
     expect(Post::find($legacy->id))->toBeNull()
         ->and($recovered->schedule_mode)->toBe(ScheduleMode::Queue)
@@ -724,5 +724,5 @@ test('storing into the queue for several channels says how many were added and l
         ->assertSessionHasNoErrors();
 
     expect(session('flash.success'))->toBe(trans_choice('posts.composer.queue.added', 2, ['count' => 2]))
-        ->and(session('flash.link.url'))->toBe(route('app.posts.index', ['post' => data_get(session('created_post_ids'), 0)]));
+        ->and(session('flash.link.url'))->toBe(route('app.posts.index', ['post' => createdPostIds()[0]]));
 });

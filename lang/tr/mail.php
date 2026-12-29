@@ -34,6 +34,27 @@ return [
         'ignore' => 'Bir hesap oluşturmadıysan bu e-postayı yok sayabilirsin.',
     ],
 
+    'inbox_comments' => [
+        'subject' => '{1} :count kişi :network gönderine yorum yaptı|[0,*] :count kişi :network gönderine yorum yaptı',
+        'title' => 'Gönderine yeni yorumlar var',
+        'heading' => '{1} :count kişi gönderine yorum yaptı|[0,*] :count kişi gönderine yorum yaptı',
+        'subtitle' => 'Sohbet sürsün diye konu tazeyken yanıtla.',
+        'published_at' => 'Paylaşıldı: :time (:timezone)',
+        'button' => 'Yorumları gör',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => ':channel için yeni :stars değerlendirme',
+        'subject' => ':channel için yeni değerlendirme',
+        'title' => 'Yeni değerlendirme',
+        'heading_rated' => 'Yeni değerlendirme :stars',
+        'heading' => 'Yeni değerlendirme',
+        'subtitle' => 'Değerlendirme yeniyken teşekkür et ya da yanıtla.',
+        'reviewed_at' => 'Değerlendirildi: :time (:timezone)',
+        'without_text' => 'Yazısız puan',
+        'button' => 'Değerlendirmeyi gör',
+    ],
+
     'password_reset' => [
         'subject' => 'Parolanı sıfırla',
         'preview' => 'Parolanı sıfırla.',

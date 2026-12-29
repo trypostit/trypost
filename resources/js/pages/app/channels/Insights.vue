@@ -13,15 +13,16 @@ import PostingActivityCard from '@/components/app/analytics/PostingActivityCard.
 import ImportCoverage from '@/components/app/analytics/workspace/ImportCoverage.vue';
 import SummaryCards from '@/components/app/analytics/workspace/SummaryCards.vue';
 import ChannelInsightsPermissionNotice from '@/components/app/channels/ChannelInsightsPermissionNotice.vue';
-import XAnalyticsBalanceNotice from '@/components/app/channels/XAnalyticsBalanceNotice.vue';
 import XAnalyticsEmpty from '@/components/app/channels/XAnalyticsEmpty.vue';
 import XAnalyticsNotice from '@/components/app/channels/XAnalyticsNotice.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
-import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
+import XBalanceWarning from '@/components/app/XBalanceWarning.vue';
+import { useXChannelSwitchBalance } from '@/composables/app/channels/useXChannelSwitchBalance';
 import { provideInsightsPlatforms } from '@/composables/app/insights/useYouTubeInsights';
 import { useAnalyticsCoveragePoll } from '@/composables/app/useAnalyticsCoveragePoll';
+import { useBalanceReloadOnFocus } from '@/composables/app/useBalanceReloadOnFocus';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
@@ -107,10 +108,12 @@ const xAnalyticsNoticeEstimate = computed((): XAnalyticsEstimate | null => {
     return props.xAnalyticsEstimate;
 });
 
-const unfundedXWallet = useUnfundedXReads(
+const unfundedXWallet = useXChannelSwitchBalance(
     () => props.xReadsUnfunded,
     () => props.channel.analytics_enabled,
 );
+
+useBalanceReloadOnFocus(['xReadsUnfunded', 'walletStatus'], unfundedXWallet);
 
 const url = computed(() => insights.url(props.channel.id));
 
@@ -309,9 +312,12 @@ watch(selectedTypes, applyFilters, { deep: true });
                 :estimate="xAnalyticsNoticeEstimate"
             />
 
-            <XAnalyticsBalanceNotice
+            <XBalanceWarning
                 v-if="unfundedXWallet"
                 :wallet="unfundedXWallet"
+                message-group="channels.x_analytics.unfunded"
+                test-id-prefix="x-analytics-unfunded"
+                data-testid="x-analytics-unfunded"
             />
 
             <EmptyState

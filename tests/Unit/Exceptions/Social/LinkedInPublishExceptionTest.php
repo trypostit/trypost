@@ -94,7 +94,7 @@ test('platform returns linkedin', function () {
 
     $exception = LinkedInPublishException::fromApiResponse($fakeResponse);
 
-    expect($exception->platform())->toBe('linkedin');
+    expect($exception->platform())->toBe(Platform::LinkedIn);
 });
 
 test('only a status LinkedIn documents as caused by the member is marked as a network rejection', function (int $status, bool $marked) {

@@ -4,6 +4,7 @@ import { IconPencil } from '@tabler/icons-vue';
 import { createReusableTemplate } from '@vueuse/core';
 import { computed } from 'vue';
 
+import ProgressPie from '@/components/app/ProgressPie.vue';
 import { Button } from '@/components/ui/button';
 import {
     Popover,
@@ -39,33 +40,7 @@ const toDo = computed(() =>
 <template>
     <span class="contents">
         <DefineSummary>
-            <svg
-                viewBox="0 0 14 14"
-                class="size-3.5 shrink-0 -rotate-90"
-                aria-hidden="true"
-                :data-testid="`${testId}-pie`"
-                :data-percent="percent"
-            >
-                <circle
-                    cx="7"
-                    cy="7"
-                    r="6.25"
-                    fill="none"
-                    stroke-width="1.5"
-                    class="stroke-success"
-                />
-                <circle
-                    v-if="percent > 0"
-                    cx="7"
-                    cy="7"
-                    r="2.25"
-                    fill="none"
-                    stroke-width="4.5"
-                    pathLength="100"
-                    :stroke-dasharray="`${percent} 100`"
-                    class="stroke-success"
-                />
-            </svg>
+            <ProgressPie :percent="percent" :test-id="`${testId}-pie`" />
             <span class="truncate">{{
                 $t('posts.publish.goal', {
                     sent: String(sent),
@@ -131,7 +106,9 @@ const toDo = computed(() =>
                     :data-testid="`${testId}-summary`"
                 >
                     <span
-                        ><span class="font-emphasis text-foreground">{{ sent }}</span>
+                        ><span class="font-emphasis text-foreground">{{
+                            sent
+                        }}</span>
                         {{ $t('posts.publish.goal_popover.sent') }}</span
                     >
                     <span aria-hidden="true">·</span>
@@ -143,7 +120,9 @@ const toDo = computed(() =>
                     >
                     <span aria-hidden="true">·</span>
                     <span
-                        ><span class="font-emphasis text-foreground">{{ toDo }}</span>
+                        ><span class="font-emphasis text-foreground">{{
+                            toDo
+                        }}</span>
                         {{ $t('posts.publish.goal_popover.to_do') }}</span
                     >
                 </div>

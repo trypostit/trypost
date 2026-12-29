@@ -34,6 +34,27 @@ return [
         'ignore' => 'Se non hai creato un account, puoi ignorare questa email.',
     ],
 
+    'inbox_comments' => [
+        'subject' => '{1} :count persona ha commentato il tuo post su :network|[0,*] :count persone hanno commentato il tuo post su :network',
+        'title' => 'Nuovi commenti al tuo post',
+        'heading' => '{1} :count persona ha commentato il tuo post|[0,*] :count persone hanno commentato il tuo post',
+        'subtitle' => 'Rispondi finché è fresco per mantenere viva la conversazione.',
+        'published_at' => 'Pubblicato il :time (:timezone)',
+        'button' => 'Vedi i commenti',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => 'Nuova recensione :stars su :channel',
+        'subject' => 'Nuova recensione su :channel',
+        'title' => 'Nuova recensione',
+        'heading_rated' => 'Nuova recensione :stars',
+        'heading' => 'Nuova recensione',
+        'subtitle' => 'Ringrazia o rispondi finché la recensione è recente.',
+        'reviewed_at' => 'Recensione del :time (:timezone)',
+        'without_text' => 'Valutazione senza testo',
+        'button' => 'Vedi la recensione',
+    ],
+
     'password_reset' => [
         'subject' => 'Reimposta la tua password',
         'preview' => 'Reimposta la tua password.',

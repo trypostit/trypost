@@ -2,12 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
+use App\Features\Inbox;
+use App\Models\Account;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Inbox\InboxDrivers;
+use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -70,4 +78,90 @@ test('google business asks for its configured scopes and the identity and publis
     'profile URL without email' => ['openid https://www.googleapis.com/auth/userinfo.profile', ['openid', 'https://www.googleapis.com/auth/userinfo.profile', 'https://www.googleapis.com/auth/business.manage']],
     'email without profile' => ['email', ['openid', 'email', 'https://www.googleapis.com/auth/business.manage']],
     'email URL without profile' => ['https://www.googleapis.com/auth/userinfo.email', ['openid', 'https://www.googleapis.com/auth/userinfo.email', 'https://www.googleapis.com/auth/business.manage']],
+]);
+
+test('connecting a network asks for the scopes of each inbox tab only while that tab is on', function (Platform $platform) {
+    $sharedWithPublishing = [Platform::Mastodon->value => ['read:statuses']];
+    $configured = collect(config("trypost.platforms.{$platform->value}.scopes"));
+    $first = fn (array $scopes): array => collect($scopes)->map(fn (string|array $scope): string => Arr::first(Arr::wrap($scope)))->all();
+    $notAskedOtherwise = fn (array $scopes): array => collect($scopes)->diff($configured)->diff($first(ChannelPermissions::inboxScopes($platform, InboxTab::Comments)))->values()->all();
+    $tabScopes = [
+        InboxTab::Mentions->value => $notAskedOtherwise($first(ChannelPermissions::inboxScopes($platform, InboxTab::Mentions))),
+        InboxTab::Messages->value => $notAskedOtherwise($first(ChannelPermissions::inboxScopes($platform, InboxTab::Messages))),
+    ];
+    $account = Account::factory()->create();
+
+    expect($configured
+        ->intersect([...$first(ChannelPermissions::inboxScopes($platform, InboxTab::Mentions)), ...$first(ChannelPermissions::inboxScopes($platform, InboxTab::Messages))])
+        ->diff(data_get($sharedWithPublishing, $platform->value, []))
+        ->values()
+        ->all())->toBe([]);
+
+    setInboxNetworksEnabled(false);
+    expect(collect(ChannelPermissions::scopesForConsent($platform, $account))->intersect([...$notAskedOtherwise($first(ChannelPermissions::inboxScopes($platform, InboxTab::Comments))), ...$tabScopes[InboxTab::Mentions->value], ...$tabScopes[InboxTab::Messages->value]])->values()->all())->toBe([]);
+
+    foreach ($tabScopes as $tab => $scopes) {
+        enableInboxOnlyFor($platform, InboxTab::Comments);
+        expect(collect(ChannelPermissions::scopesForConsent($platform, $account))->intersect($scopes)->values()->all())->toBe([]);
+
+        enableInboxOnlyFor($platform, InboxTab::from($tab));
+        expect(collect($scopes)->diff(ChannelPermissions::scopesForConsent($platform, $account))->values()->all())->toBe([]);
+    }
+})->with(fn (): array => collect(Platform::cases())
+    ->filter(fn (Platform $platform): bool => app(InboxDrivers::class)->supportsPlatform($platform))
+    ->mapWithKeys(fn (Platform $platform): array => [$platform->value => [$platform]])
+    ->all());
+
+test('connecting x asks for direct messages only while the inbox messages tab is on', function () {
+    enableInboxOnlyFor(Platform::X, InboxTab::Comments, InboxTab::Mentions);
+    $withoutMessages = connectRedirectScopes($this->actingAs($this->user)->get(route('app.social.x.connect'))->headers->get('Location'));
+
+    enableInboxOnlyFor(Platform::X, InboxTab::Messages);
+    $withMessages = connectRedirectScopes($this->actingAs($this->user)->get(route('app.social.x.connect'))->headers->get('Location'));
+
+    expect($withoutMessages)->toContain('tweet.read', 'users.read')->not->toContain('dm.read')->not->toContain('dm.write')
+        ->and($withMessages)->toContain('dm.read', 'dm.write');
+});
+
+test('an account without the inbox flag is asked for no inbox scope when it connects', function () {
+    setInboxNetworksEnabled(true);
+    defineInboxFlag(false);
+
+    $redirect = $this->actingAs($this->user)->get(route('app.social.instagram.connect'));
+    $scopes = connectRedirectScopes($redirect->headers->get('Location'));
+
+    expect($scopes)->toBe(ChannelPermissions::requestedScopes(Platform::Instagram))
+        ->and($scopes)->toContain('instagram_business_manage_comments')
+        ->and($scopes)->not->toContain('instagram_business_manage_messages');
+});
+
+test('an account with the inbox flag is asked for the inbox scopes when it connects', function () {
+    setInboxNetworksEnabled(true);
+
+    $redirect = $this->actingAs($this->user)->get(route('app.social.instagram.connect'));
+
+    expect(connectRedirectScopes($redirect->headers->get('Location')))->toContain('instagram_business_manage_messages');
+});
+
+test('without the inbox flag the consent keeps every scope the network asks for', function (Platform $platform) {
+    setInboxNetworksEnabled(true);
+    defineInboxFlag(false);
+
+    expect(ChannelPermissions::scopesForConsent($platform, $this->user->account))->toBe(ChannelPermissions::requestedScopes($platform));
+})->with([Platform::Instagram, Platform::InstagramFacebook, Platform::Facebook, Platform::Threads, Platform::X]);
+
+test('a self-hosted account with no stored inbox flag is asked for the inbox scopes, a cloud one is not', function (bool $selfHosted, bool $asked) {
+    setInboxNetworksEnabled(true);
+    Feature::define(Inbox::class);
+    Feature::purge('inbox');
+    config()->set('trypost.self_hosted', $selfHosted);
+    subscribeAccount($this->user->account);
+
+    $scopes = ChannelPermissions::scopesForConsent(Platform::Instagram, $this->user->account);
+
+    expect(collect($scopes)->contains('instagram_business_manage_messages'))->toBe($asked)
+        ->and(DB::table('feature_flags')->where('name', 'inbox')->exists())->toBe(! $selfHosted);
+})->with([
+    'self-hosted' => [true, true],
+    'cloud' => [false, false],
 ]);

@@ -52,7 +52,7 @@ enum GatedFeature: string
     {
         return match ($this) {
             self::Publish => true,
-            self::ThreadReplies => filled(ThreadReplies::of($meta)),
+            self::ThreadReplies => filled(ThreadReplies::fromMeta($meta)),
             self::FacebookReelCover => self::usesFacebookReelCover($type, $media),
             self::Followers, self::PostInsights, self::PostInsightsExtended, self::PostHistory, self::PrivatePostRead => false,
         };

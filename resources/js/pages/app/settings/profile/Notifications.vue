@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { Head, useHttp } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
 
 import NotificationPreferenceController from '@/actions/App/Http/Controllers/App/Settings/NotificationPreferenceController';
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useFeatureFlag } from '@/composables/app/useFeatureFlag';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 
 type PreferenceField =
@@ -15,7 +16,8 @@ type PreferenceField =
     | 'post_failed'
     | 'account_disconnected'
     | 'post_note_added'
-    | 'collaboration';
+    | 'collaboration'
+    | 'inbox_activity';
 
 type Preferences = Record<PreferenceField, boolean>;
 
@@ -23,17 +25,30 @@ const props = defineProps<{
     preferences: Preferences;
 }>();
 
-const fields: PreferenceField[] = [
+const inboxEnabled = useFeatureFlag('inbox');
+
+const allFields: PreferenceField[] = [
     'post_published',
     'post_failed',
     'account_disconnected',
     'post_note_added',
     'collaboration',
+    'inbox_activity',
 ];
+
+const isShownField = (field: PreferenceField): boolean => {
+    if (field === 'inbox_activity') {
+        return inboxEnabled.value;
+    }
+
+    return true;
+};
+
+const fields = computed<PreferenceField[]>(() => allFields.filter(isShownField));
 
 const values = ref<Preferences>(
     Object.fromEntries(
-        fields.map((field) => [field, Boolean(props.preferences[field])]),
+        allFields.map((field) => [field, Boolean(props.preferences[field])]),
     ) as Preferences,
 );
 const savedField = ref<PreferenceField | null>(null);

@@ -90,4 +90,5 @@ return [
         'go_to' => 'Item :number tonen',
         'open' => 'Voorbeeld openen',
     ],
+    'feature_unavailable' => 'Deze functie is nog niet ingeschakeld voor je account.',
 ];

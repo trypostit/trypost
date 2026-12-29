@@ -37,7 +37,7 @@ Closes #
 
 - [ ] The tests for the changed behavior pass, and a test for a fix fails without it
 - [ ] `vendor/bin/pint --dirty` and `npm run lint` are clean
-- [ ] New lang keys are in all 16 locales
+- [ ] New lang keys are in all locales
 - [ ] A query or migration works on PostgreSQL and MySQL, or the PR has none
 
 ## Test checklist

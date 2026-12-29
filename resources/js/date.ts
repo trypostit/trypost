@@ -1,5 +1,6 @@
 import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';
+import { blank } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import { timeFormat, userTimezone } from '@/preferences';
 import type { DateRange } from '@/types/analytics';
@@ -46,7 +47,8 @@ const rangeStart = (range: DateRange): string => {
 };
 
 /** A period with its last day in full: "25 – 31 Oct 2026", or the day alone when it is one day. */
-const dayMonthYearRange = (range: DateRange): string => spanOf(range, 'D MMM YYYY');
+const dayMonthYearRange = (range: DateRange): string =>
+    spanOf(range, 'D MMM YYYY');
 
 /** A period ending on its last day in `endFormat`, the day alone when the period is one day. */
 const spanOf = (range: DateRange, endFormat: string): string => {
@@ -63,7 +65,10 @@ const spanOf = (range: DateRange, endFormat: string): string => {
 const withinYearOf = (range: DateRange, other: DateRange): boolean => {
     const year = localized(other.end).year();
 
-    return localized(range.start).year() === year && localized(range.end).year() === year;
+    return (
+        localized(range.start).year() === year &&
+        localized(range.end).year() === year
+    );
 };
 
 /**
@@ -77,6 +82,24 @@ const yearUnlessCurrent = (
     instant.tz(timezone).year() === dayjs().tz(timezone).year()
         ? {}
         : { year: 'numeric' };
+
+const monthDayFormat = (year: number): Intl.DateTimeFormatOptions => {
+    if (year === userNow().year()) {
+        return { month: 'short', day: 'numeric' };
+    }
+
+    return { month: 'short', day: 'numeric', year: 'numeric' };
+};
+
+const localMonthDayTime = (value: string): string => {
+    const instant = localized(value);
+    const day = new Intl.DateTimeFormat(
+        activeLocale.value,
+        monthDayFormat(instant.year()),
+    ).format(instant.toDate());
+
+    return `${day}, ${instant.format(timeToken())}`;
+};
 
 /** Resolve scheduled local datetime for platform previews, else now. */
 const resolvePreviewPostedAt = (postedAt?: string | null) => {
@@ -162,6 +185,20 @@ export default {
             .format(`LL ${timeToken()}`);
     },
 
+    /**
+     * An instant as short month + day + clock time in the user's zone
+     * ("Oct 15, 12:53 PM"), with the year only when it is not the current one.
+     */
+    formatMonthDayTime(date: string | null | undefined): string {
+        if (blank(date)) {
+            return '—';
+        }
+
+        return localMonthDayTime(
+            dayjs.utc(date).tz(getUserTimezone()).format('YYYY-MM-DDTHH:mm:ss'),
+        );
+    },
+
     formatDateShort(date: string | null | undefined) {
         if (!date) return '—';
         return dayjs
@@ -187,16 +224,7 @@ export default {
      * A local datetime as short month + day + clock time ("Oct 1, 00:47"), with
      * the year only when it is not the current one.
      */
-    formatLocalMonthDayTime(value: string): string {
-        const instant = localized(value);
-        const day = new Intl.DateTimeFormat(activeLocale.value, {
-            month: 'short',
-            day: 'numeric',
-            ...(instant.year() === userNow().year() ? {} : { year: 'numeric' }),
-        }).format(instant.toDate());
-
-        return `${day}, ${instant.format(timeToken())}`;
-    },
+    formatLocalMonthDayTime: localMonthDayTime,
 
     /**
      * Weekday + month + day of a UTC instant in an explicit time zone, in the
@@ -233,6 +261,14 @@ export default {
         return localized(date).format('D MMM');
     },
 
+    /** The day and month in numbers, in the language's own order: "04/12", "12/04", "04.12". */
+    formatNumericMonthDay(date: string) {
+        return new Intl.DateTimeFormat(activeLocale.value, {
+            day: '2-digit',
+            month: '2-digit',
+        }).format(localized(date).toDate());
+    },
+
     /** A weekday by its number (0 = Sunday), short: "Mon". */
     formatShortWeekday(weekday: number) {
         return localized().day(weekday).format('ddd');
@@ -255,10 +291,7 @@ export default {
      * The period compared with `current`, without the year when it falls in
      * the same one: "18 – 24 Oct" next to "25 – 31 Oct 2026".
      */
-    formatComparedRange(
-        range: DateRange,
-        current: DateRange,
-    ): string {
+    formatComparedRange(range: DateRange, current: DateRange): string {
         if (!withinYearOf(range, current)) {
             return dayMonthYearRange(range);
         }
@@ -472,12 +505,19 @@ export default {
      * "11.26.2026 2:32 PM" in en.
      */
     formatBuildDate(date: string): string {
-        return dayjs
-            .utc(date)
-            .tz(getUserTimezone())
-            .locale(activeLocale.value.toLowerCase())
-            .format(`L ${timeToken()}`)
-            .replace(/[/-]/g, '.');
+        const builtAt = dayjs.utc(date).tz(getUserTimezone());
+        const day = new Intl.DateTimeFormat(activeLocale.value, {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            timeZone: getUserTimezone(),
+        })
+            .formatToParts(builtAt.toDate())
+            .filter((part) => part.type !== 'literal')
+            .map((part) => part.value)
+            .join('.');
+
+        return `${day} ${builtAt.locale(activeLocale.value.toLowerCase()).format(timeToken())}`;
     },
 
     /** The signed-in user's time zone (`users.timezone`), never the browser's. */

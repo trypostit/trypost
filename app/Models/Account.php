@@ -25,12 +25,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Cashier;
+use Laravel\Pennant\Concerns\HasFeatures;
 
 #[ObservedBy([AccountObserver::class])]
 class Account extends Model
 {
     /** @use HasFactory<AccountFactory> */
-    use BillsOwnerAsStripeCustomer, HasFactory, HasUsage, HasUuids;
+    use BillsOwnerAsStripeCustomer, HasFactory, HasFeatures, HasUsage, HasUuids;
 
     public const SUBSCRIPTION_NAME = 'default';
 

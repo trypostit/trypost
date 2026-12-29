@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Analytics\WriteAccountDailySnapshot;
 use App\Dto\Analytics\AccountDailyObservation;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\MetricPrecision;
 use App\Enums\Analytics\ObservationProvenance;
 use App\Enums\SocialAccount\Platform;
@@ -114,9 +115,9 @@ test('collection job retries at spaced windows and honors a later provider retry
     $collector = Mockery::mock(AbstractFollowerCollector::class);
     $collector->shouldReceive('collect')->twice()
         ->andThrowExceptions([
-            new AnalyticsCollectionException('transient', 'temporarily unavailable'),
+            new AnalyticsCollectionException(CollectionError::Transient, 'temporarily unavailable'),
             new AnalyticsCollectionException(
-                'rate_limited',
+                CollectionError::RateLimited,
                 'rate limited',
                 CarbonImmutable::parse('2026-09-23 07:30:00', 'UTC'),
             ),
@@ -154,7 +155,7 @@ test('collection job stops when provider retry time falls outside the observatio
     $account = SocialAccount::factory()->x()->create();
     $collector = Mockery::mock(AbstractFollowerCollector::class);
     $collector->shouldReceive('collect')->once()->andThrow(new AnalyticsCollectionException(
-        'rate_limited',
+        CollectionError::RateLimited,
         'rate limited',
         CarbonImmutable::parse('2026-09-24 01:00:00', 'UTC'),
     ));
@@ -169,7 +170,7 @@ test('collection job stops when provider retry time falls outside the observatio
     $job->assertNotReleased();
 });
 
-test('analytics authorization failures do not disconnect an otherwise connected account', function (string $category) {
+test('analytics authorization failures do not disconnect an otherwise connected account', function (CollectionError $category) {
     $account = SocialAccount::factory()->instagram()->create();
     $collector = Mockery::mock(AbstractFollowerCollector::class);
     $collector->shouldReceive('collect')->once()->andThrow(new AnalyticsCollectionException(
@@ -187,7 +188,7 @@ test('analytics authorization failures do not disconnect an otherwise connected 
     expect($account->fresh()->status)->toBe(Status::Connected)
         ->and(AnalyticsAccountDailySnapshot::query()->where('social_account_id', $account->id)->exists())->toBeFalse();
     $job->assertNotReleased();
-})->with(['authentication', 'permission']);
+})->with([CollectionError::Authentication, CollectionError::Permission]);
 
 test('finalizer carries the latest measured total and does not invent missing history', function () {
     $workspace = Workspace::factory()->create();

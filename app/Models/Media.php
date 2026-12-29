@@ -147,6 +147,10 @@ class Media extends Model
                 ->whereIn('id', RssFeedItem::query()->whereKey($this->rss_feed_item_id)->select('rss_feed_id'))
                 ->value('workspace_id'),
             $this->mediable_type === Relation::getMorphAlias(Workspace::class) => $this->mediable_id,
+            $this->mediable_type === Relation::getMorphAlias(InboxMessage::class) => InboxConversation::query()
+                ->whereIn('id', InboxMessage::query()->whereKey($this->mediable_id)->select('inbox_conversation_id'))
+                ->value('workspace_id'),
+            $this->mediable_type === Relation::getMorphAlias(InboxConversation::class) => InboxConversation::query()->whereKey($this->mediable_id)->value('workspace_id'),
             default => null,
         };
     }

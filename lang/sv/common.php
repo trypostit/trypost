@@ -90,4 +90,5 @@ return [
         'go_to' => 'Visa objekt :number',
         'open' => 'Öppna förhandsvisning',
     ],
+    'feature_unavailable' => 'Den här funktionen är inte aktiverad för ditt konto än.',
 ];

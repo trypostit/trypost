@@ -9,7 +9,7 @@ import {
     VisStackedBarSelectors,
     VisXYContainer,
 } from '@unovis/vue';
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 
 import ChannelMetricsTooltip from '@/components/app/analytics/channel/ChannelMetricsTooltip.vue';
 import {
@@ -17,8 +17,11 @@ import {
     ChartContainer,
     ChartCrosshair,
     ChartTooltip,
+    ChartXAxis,
     componentToString,
     numericTick,
+    useChartMargin,
+    useDateAxisLabels,
 } from '@/components/ui/chart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import {
@@ -32,7 +35,6 @@ import {
     type ChartMode,
     type SeriesSpec,
 } from '@/lib/app/channelMetrics';
-import { axisBucketLabel } from '@/lib/bucketLabels';
 import type {
     ChannelMetricSeries,
     MetricSeriesPoint,
@@ -206,16 +208,6 @@ const axisTickAttributes = (axis: SeriesSpec['axis']): Record<string, Record<str
     [VisAxisSelectors.tick]: { 'data-testid': `insights-metrics-${axis}-tick` },
 });
 
-const xTick = numericTick((tick): string => {
-    const point = props.series[shownPeriod(props.mode)][Math.round(tick)];
-
-    if (!point) {
-        return '';
-    }
-
-    return axisBucketLabel(point, props.series.resolution);
-});
-
 const dateLabel = (point: MetricSeriesPoint | undefined): string =>
     bucketLabel(point, props.series.resolution);
 
@@ -249,30 +241,16 @@ const barAttributes = {
 const groupedBarAttributes = {
     [VisGroupedBarSelectors.bar]: { 'data-testid': 'insights-metrics-bar' },
 };
-/** Room for an axis' tick labels, and the plain edge on the right when no metric uses that axis. */
-const MARGIN = { top: 12, bottom: 28, axis: 56, edge: 12 };
 
-const rightMargin = (): number => {
-    if (domains.value.right) {
-        return MARGIN.axis;
-    }
+const dates = useDateAxisLabels(() => props.series[shownPeriod(props.mode)]);
 
-    return MARGIN.edge;
-};
-
-const margin = computed(() => ({
-    top: MARGIN.top,
-    right: rightMargin(),
-    bottom: MARGIN.bottom,
-    left: MARGIN.axis,
-}));
-const numTicks = computed(() =>
-    Math.min(props.series.current.length, 6),
-);
+const chart = useTemplateRef<InstanceType<typeof ChartContainer>>('chart');
+const margin = useChartMargin(chart, () => ({ ...axisLabels.value, bottom: dates.value }));
 </script>
 
 <template>
     <ChartContainer
+        ref="chart"
         :config="config"
         cursor
         aria-hidden="true"
@@ -326,14 +304,7 @@ const numTicks = computed(() =>
                     curve-type="monotoneX"
                 />
             </template>
-            <VisAxis
-                type="x"
-                :tick-format="xTick"
-                :num-ticks="numTicks"
-                :grid-line="false"
-                :domain-line="false"
-                :tick-line="false"
-            />
+            <ChartXAxis :labels="dates" />
             <VisAxis
                 type="y"
                 :tick-format="tickLabel('left')"

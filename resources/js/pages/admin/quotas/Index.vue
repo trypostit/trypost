@@ -21,7 +21,11 @@ import date from '@/date';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { filled } from '@/lib/helpers';
 import { index as quotasIndex } from '@/routes/admin/quotas';
-import type { AdminQuotaUsage, AdminXChargeDay, QuotaSource } from '@/types/admin/quotas';
+import type {
+    AdminQuotaUsage,
+    AdminXChargeDay,
+    QuotaSource,
+} from '@/types/admin/quotas';
 import type { AdminRangeProps } from '@/types/admin/shared';
 
 const YOUTUBE_ENV_LINES = [
@@ -45,18 +49,18 @@ const props = defineProps<
     }
 >();
 
-const updatedLabel = (takenAt: string | null): string => {
+const updatedLabel = (takenAt: string | null, cadence: string): string => {
     if (filled(takenAt)) {
         return `Updated ${date.diffForHumans(takenAt)}`;
     }
 
-    return 'Not read yet: it runs every 6 hours';
+    return `Not read yet: it runs ${cadence}`;
 };
 
 const hasYouTubeQuotas = computed(() => filled(props.quotas.youtube.quotas));
 
 const youtubeSubtitle = computed((): string => {
-    const updated = updatedLabel(props.quotas.youtube.taken_at);
+    const updated = updatedLabel(props.quotas.youtube.taken_at, 'every hour');
 
     if (filled(props.quotas.youtube.since)) {
         return `${updated} · Today since ${date.formatDateTime(props.quotas.youtube.since)}`;
@@ -65,7 +69,9 @@ const youtubeSubtitle = computed((): string => {
     return updated;
 });
 
-const xSubtitle = computed((): string => updatedLabel(props.quotas.x.taken_at));
+const xSubtitle = computed((): string =>
+    updatedLabel(props.quotas.x.taken_at, 'every 6 hours'),
+);
 
 const hasEstimate = computed(() => filled(props.quotas.x.estimate));
 
@@ -112,16 +118,20 @@ const chargeDays = computed((): AdminXChargeDay[] => {
                             :env-lines="YOUTUBE_ENV_LINES"
                             test-id="admin-quota-youtube-off"
                         >
-                            Reads the project quota from Google Cloud Monitoring.
-                            Create a service account with only the Monitoring Viewer
-                            role in the project of the YouTube app, then set:
+                            Reads the project quota from Google Cloud
+                            Monitoring. Create a service account with only the
+                            Monitoring Viewer role in the project of the YouTube
+                            app, then set:
                         </QuotaSetupHint>
                         <div
                             v-else
                             class="flex flex-col gap-5 border-t border-border px-4 py-5 sm:px-5"
                             data-testid="admin-quota-youtube"
                         >
-                            <EmptyMessage v-if="!hasYouTubeQuotas" variant="inset">
+                            <EmptyMessage
+                                v-if="!hasYouTubeQuotas"
+                                variant="inset"
+                            >
                                 No usage reported by Google yet.
                             </EmptyMessage>
                             <QuotaBar
@@ -162,15 +172,26 @@ const chargeDays = computed((): AdminXChargeDay[] => {
                             test-id="admin-quota-x-off"
                         >
                             Reads the credit balance and the post usage with the
-                            app's bearer token, from the X developer console. Set:
+                            app's bearer token, from the X developer console.
+                            Set:
                         </QuotaSetupHint>
                         <template v-else>
-                            <XCreditBalance v-if="filled(quotas.x.credits)" :credits="quotas.x.credits" />
-                            <XUsageCap v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />
+                            <XCreditBalance
+                                v-if="filled(quotas.x.credits)"
+                                :credits="quotas.x.credits"
+                            />
+                            <XUsageCap
+                                v-if="filled(quotas.x.usage)"
+                                :usage="quotas.x.usage"
+                            />
                         </template>
                     </AnalyticsSection>
 
-                    <XCostPerDay v-if="hasEstimate" :estimate="quotas.x.estimate" :prices="quotas.x.prices" />
+                    <XCostPerDay
+                        v-if="hasEstimate"
+                        :estimate="quotas.x.estimate"
+                        :prices="quotas.x.prices"
+                    />
 
                     <template v-if="comparesCharges">
                         <Skeleton
@@ -183,7 +204,10 @@ const chargeDays = computed((): AdminXChargeDay[] => {
                     </template>
 
                     <template v-if="quotas.x.configured">
-                        <XReadsPerDay v-if="filled(quotas.x.usage)" :usage="quotas.x.usage" />
+                        <XReadsPerDay
+                            v-if="filled(quotas.x.usage)"
+                            :usage="quotas.x.usage"
+                        />
                     </template>
                 </TabsContent>
             </PageTabs>

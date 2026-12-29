@@ -55,7 +55,7 @@ class BuildChannelInsights
         $context = $this->context($channel, $user, $validated);
         $current = data_get($context, 'resolved.range');
         $filters = $this->filters($channel, $context, $validated);
-        $range = data_get($context, 'period')->of($current);
+        $range = data_get($context, 'period')->rangeFrom($current);
 
         return [
             'filters' => $filters,

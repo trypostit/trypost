@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\PinterestPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -82,7 +83,7 @@ test('HTTP 500 maps to ServerError category', function () {
 test('platform returns pinterest', function () {
     $exception = PinterestPublishException::fromProcessingStatus('unknown');
 
-    expect($exception->platform())->toBe('pinterest');
+    expect($exception->platform())->toBe(Platform::Pinterest);
 });
 
 test('only a Pinterest rejection caused by the user is marked as a network rejection', function (int $status, array $body, bool $marked) {

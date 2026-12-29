@@ -53,6 +53,98 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Inbox
+    |--------------------------------------------------------------------------
+    |
+    | Comments, reviews, mentions and direct messages, read and answered from
+    | TryPost. Each network has one switch per inbox tab it has (comments,
+    | which hold Google reviews, mentions and messages), off by default. A
+    | switch also decides whether the network's connect flow asks for that
+    | tab's scopes, so turn one on only once the app was granted them. With
+    | every switch off, the inbox does not exist.
+    |
+    */
+
+    'inbox' => [
+        'networks' => [
+            'bluesky' => [
+                'comments' => (bool) env('INBOX_BLUESKY_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_BLUESKY_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_BLUESKY_MESSAGES_ENABLED', false),
+            ],
+            'facebook' => [
+                'comments' => (bool) env('INBOX_FACEBOOK_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_FACEBOOK_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_FACEBOOK_MESSAGES_ENABLED', false),
+            ],
+            'google_business' => [
+                'comments' => (bool) env('INBOX_GOOGLE_BUSINESS_COMMENTS_ENABLED', false),
+            ],
+            'instagram' => [
+                'comments' => (bool) env('INBOX_INSTAGRAM_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_INSTAGRAM_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_INSTAGRAM_MESSAGES_ENABLED', false),
+            ],
+            'instagram-facebook' => [
+                'comments' => (bool) env('INBOX_INSTAGRAM_FACEBOOK_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_INSTAGRAM_FACEBOOK_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_INSTAGRAM_FACEBOOK_MESSAGES_ENABLED', false),
+            ],
+            'mastodon' => [
+                'comments' => (bool) env('INBOX_MASTODON_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_MASTODON_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_MASTODON_MESSAGES_ENABLED', false),
+            ],
+            'threads' => [
+                'comments' => (bool) env('INBOX_THREADS_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_THREADS_MENTIONS_ENABLED', false),
+            ],
+            'x' => [
+                'comments' => (bool) env('INBOX_X_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_X_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_X_MESSAGES_ENABLED', false),
+            ],
+            'youtube' => [
+                'comments' => (bool) env('INBOX_YOUTUBE_COMMENTS_ENABLED', false),
+            ],
+        ],
+        'backfill_days' => 30,
+        'retention_months' => 12,
+        'poll_budget_seconds' => 90,
+        'sends_per_account_per_minute' => 60,
+        'http_timeout_seconds' => 20,
+        'poll_minutes' => [
+            'bluesky' => 15,
+            'instagram' => 15,
+            'instagram-facebook' => 15,
+            'facebook' => 15,
+            'threads' => 15,
+            'youtube' => (int) env('INBOX_YOUTUBE_POLL_MINUTES', 30),
+            'mastodon' => 15,
+            'google_business' => 60,
+            'x' => (int) env('INBOX_X_POLL_MINUTES', 5),
+            'messages' => [
+                'bluesky' => 5,
+                'mastodon' => 5,
+                'instagram' => 5,
+                'instagram-facebook' => 5,
+                'facebook' => 5,
+                'x' => (int) env('INBOX_X_MESSAGES_POLL_MINUTES', 5),
+            ],
+        ],
+        'webhook_reconcile_minutes' => 360,
+        'webhook_recent_hours' => 24,
+        'youtube' => [
+            'daily_units' => (int) env('INBOX_YOUTUBE_DAILY_UNITS', 5000),
+            'reply_reserve_units' => (int) env('INBOX_YOUTUBE_REPLY_RESERVE_UNITS', 1000),
+        ],
+        'webhooks' => [
+            'meta_verify_token' => env('META_WEBHOOK_VERIFY_TOKEN'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | In-app tours
     |--------------------------------------------------------------------------
     |
@@ -96,6 +188,7 @@ return [
 
     'well_known' => [
         'openai-apps-challenge' => env('OPENAI_APPS_CHALLENGE'),
+        'muse-challenge/cbb706488297205c60acb8134dfe5648dc6fc77308c1444f06879fdd835c8749' => env('MUSE_CHALLENGE'),
     ],
 
     /*
@@ -538,7 +631,11 @@ return [
     | followers, post_insights, post_insights_extended, post_history, private_post_read): its
     | `scopes`, a list of requirements, each a scope or a list of alternatives,
     | and optionally its own `message` / `member_message` lang keys. Read only
-    | through App\Support\ChannelPermissions.
+    | through App\Support\ChannelPermissions. The inbox keeps its own entries
+    | there: `inbox_comments`, `inbox_mentions` and `inbox_messages` (one per
+    | inbox tab, the comment scopes read by every tab) and `inbox_removal`
+    | (asked on connect, never required), asked for only on an account with
+    | the Inbox feature (ChannelPermissions::inboxConnectScopes()).
     |
     */
 
@@ -581,8 +678,11 @@ return [
                 'followers' => ['scopes' => ['tweet.read', 'users.read']],
                 'post_insights' => ['scopes' => ['tweet.read', 'users.read']],
                 'post_history' => ['scopes' => ['tweet.read', 'users.read']],
+                'inbox_comments' => ['scopes' => ['tweet.read', 'users.read']],
+                'inbox_messages' => ['scopes' => ['dm.read', 'dm.write']],
             ],
             'api' => ConfigEnvironment::baseUrl('X_API', 'https://api.x.com/2'),
+            'web' => ConfigEnvironment::baseUrl('X_WEB', 'https://x.com'),
             'replies' => ['max' => ThreadReplies::MAX_REPLIES],
         ],
         'tiktok' => [
@@ -612,10 +712,12 @@ return [
                 'post_insights' => ['scopes' => [YouTubeScopes::READ]],
                 'post_insights_extended' => ['scopes' => [YouTubeScopes::ANALYTICS]],
                 'post_history' => ['scopes' => [YouTubeScopes::READ]],
+                'inbox_comments' => ['scopes' => [YouTubeScopes::COMMENTS]],
             ],
             'data_api' => ConfigEnvironment::baseUrl('YOUTUBE_DATA_API', 'https://www.googleapis.com/youtube/v3'),
             'analytics_api' => ConfigEnvironment::baseUrl('YOUTUBE_ANALYTICS_API', 'https://youtubeanalytics.googleapis.com/v2'),
             'oauth_api' => ConfigEnvironment::baseUrl('YOUTUBE_OAUTH_API', 'https://oauth2.googleapis.com'),
+            'web' => ConfigEnvironment::baseUrl('YOUTUBE_WEB', 'https://www.youtube.com'),
         ],
         'facebook' => [
             'enabled' => env('FACEBOOK_ENABLED', true),
@@ -630,6 +732,8 @@ return [
                 'post_insights_extended' => ['scopes' => ['read_insights']],
                 'post_history' => ['scopes' => ['pages_read_engagement']],
                 'facebook_reel_cover' => ['scopes' => ['pages_read_user_content', 'pages_manage_engagement']],
+                'inbox_comments' => ['scopes' => ['pages_read_user_content', 'pages_manage_engagement', 'pages_manage_metadata']],
+                'inbox_messages' => ['scopes' => ['pages_messaging', 'pages_manage_metadata']],
             ],
             'graph_api' => ConfigEnvironment::baseUrl('FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v27.0'),
             'rupload_host' => env('FACEBOOK_RUPLOAD_HOST', 'rupload.facebook.com'),
@@ -645,8 +749,10 @@ return [
                 'followers' => ['scopes' => ['instagram_business_basic']],
                 'post_insights' => ['scopes' => ['instagram_business_basic', 'instagram_business_manage_insights']],
                 'post_history' => ['scopes' => ['instagram_business_basic']],
+                'inbox_comments' => ['scopes' => ['instagram_business_manage_comments']],
+                'inbox_messages' => ['scopes' => ['instagram_business_manage_messages']],
             ],
-            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_GRAPH_API', 'https://graph.instagram.com/v25.0'),
+            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_GRAPH_API', 'https://graph.instagram.com/v27.0'),
             // graph.instagram.com (no version) is the auth/refresh host.
             'auth_api' => ConfigEnvironment::baseUrl('INSTAGRAM_AUTH_API', 'https://graph.instagram.com'),
             'oauth_url' => ConfigEnvironment::baseUrl('INSTAGRAM_OAUTH_URL', 'https://www.instagram.com'),
@@ -669,8 +775,10 @@ return [
                 'followers' => ['scopes' => ['instagram_basic', 'pages_read_engagement']],
                 'post_insights' => ['scopes' => ['instagram_basic', 'instagram_manage_insights', 'pages_read_engagement']],
                 'post_history' => ['scopes' => ['instagram_basic']],
+                'inbox_comments' => ['scopes' => ['instagram_manage_comments', 'pages_manage_metadata', 'pages_read_engagement']],
+                'inbox_messages' => ['scopes' => ['instagram_manage_messages', 'pages_manage_metadata']],
             ],
-            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v25.0'),
+            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v27.0'),
             'replies' => [
                 'max' => 1,
                 'standalone_types' => [
@@ -689,6 +797,9 @@ return [
                 'followers' => ['scopes' => ['threads_basic', 'threads_manage_insights']],
                 'post_insights' => ['scopes' => ['threads_basic', 'threads_manage_insights']],
                 'post_history' => ['scopes' => ['threads_basic']],
+                'inbox_comments' => ['scopes' => ['threads_read_replies', 'threads_manage_replies']],
+                'inbox_mentions' => ['scopes' => ['threads_manage_mentions']],
+                'inbox_removal' => ['scopes' => ['threads_delete']],
             ],
             'graph_api' => ConfigEnvironment::baseUrl('THREADS_GRAPH_API', 'https://graph.threads.net/v1.0'),
             // graph.threads.net (no version) is the auth/refresh host.
@@ -722,6 +833,8 @@ return [
             'default_service' => ConfigEnvironment::baseUrl('BLUESKY_DEFAULT_SERVICE', 'https://bsky.social'),
             // Web client where published posts are viewed (profile/post URLs).
             'web_app' => ConfigEnvironment::baseUrl('BLUESKY_WEB_APP', 'https://bsky.app'),
+            // Chat service the PDS proxies chat.bsky.* calls to (atproto-proxy header).
+            'chat_proxy' => env('BLUESKY_CHAT_PROXY', 'did:web:api.bsky.chat#bsky_chat'),
             // Video upload service (separate from the PDS). Videos are processed
             // here, then the resulting blob is embedded in the post record.
             'video_service' => ConfigEnvironment::baseUrl('BLUESKY_VIDEO_SERVICE', 'https://video.bsky.app'),
@@ -744,6 +857,8 @@ return [
             'permissions' => [
                 'publish' => ['scopes' => [['write:statuses', 'write']]],
                 'private_post_read' => ['scopes' => [['read:statuses', 'read']]],
+                'inbox_comments' => ['scopes' => [['read:notifications', 'read']]],
+                'inbox_messages' => ['scopes' => [['read:statuses', 'read']]],
             ],
             // Default instance used when the account has no `meta.instance` override.
             'default_instance' => ConfigEnvironment::baseUrl('MASTODON_DEFAULT_INSTANCE', 'https://mastodon.social'),
@@ -787,6 +902,7 @@ return [
             'required_scopes' => ['openid', ['profile', 'https://www.googleapis.com/auth/userinfo.profile', 'email', 'https://www.googleapis.com/auth/userinfo.email']],
             'permissions' => [
                 'publish' => ['scopes' => ['https://www.googleapis.com/auth/business.manage']],
+                'inbox_comments' => ['scopes' => ['https://www.googleapis.com/auth/business.manage']],
             ],
             // Account Management API — lists the Business accounts a user administers.
             'account_management_api' => ConfigEnvironment::baseUrl('GOOGLE_BUSINESS_ACCOUNT_MANAGEMENT_API', 'https://mybusinessaccountmanagement.googleapis.com/v1'),
@@ -794,6 +910,8 @@ return [
             'business_information_api' => ConfigEnvironment::baseUrl('GOOGLE_BUSINESS_BUSINESS_INFORMATION_API', 'https://mybusinessbusinessinformation.googleapis.com/v1'),
             // Legacy but still-active v4 API — the only home for Local Post create/update/delete.
             'local_posts_api' => ConfigEnvironment::baseUrl('GOOGLE_BUSINESS_LOCAL_POSTS_API', 'https://mybusiness.googleapis.com/v4'),
+            // Legacy v4 API — the only home for reviews and their replies.
+            'reviews_api' => ConfigEnvironment::baseUrl('GOOGLE_BUSINESS_REVIEWS_API', 'https://mybusiness.googleapis.com/v4'),
             // OAuth token endpoint, same host Google uses for every OAuth2 client.
             'oauth_api' => ConfigEnvironment::baseUrl('GOOGLE_BUSINESS_OAUTH_API', 'https://oauth2.googleapis.com'),
             // Business Profile web UI — post URL fallback and the social-account profile link.

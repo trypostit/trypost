@@ -21,8 +21,12 @@ function singleLineCopyLength(string $translation): int
         ->max();
 }
 
-test('single-line copy stays within its length in every locale', function (string $locale) {
-    $budgets = require base_path('tests/fixtures/single-line-copy.php');
+/**
+ * @return list<string>
+ */
+function copyOverBudget(string $locale, string $fixture): array
+{
+    $budgets = require base_path("tests/fixtures/{$fixture}.php");
     $files = [];
     $tooLong = [];
 
@@ -40,5 +44,11 @@ test('single-line copy stays within its length in every locale', function (strin
         }
     }
 
-    expect($tooLong)->toBe([], "{$locale} copy no longer fits its one-line slot; shorten it: ".implode('; ', $tooLong));
-})->with(Locale::values());
+    return $tooLong;
+}
+
+test('copy stays within the length of its slot in every locale', function (string $fixture, string $locale) {
+    $tooLong = copyOverBudget($locale, $fixture);
+
+    expect($tooLong)->toBe([], "{$locale} copy in {$fixture} no longer fits its slot; shorten it: ".implode('; ', $tooLong));
+})->with(['single-line-copy', 'two-line-copy', 'three-line-copy'])->with(Locale::values());

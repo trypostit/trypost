@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Analytics;
 
+use App\Enums\Analytics\CollectionError;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -20,10 +21,10 @@ class RefreshYouTubeChannelIdentity
         $avatar = uploadFromUrl($thumbnail);
 
         if (filled($thumbnail) && blank($avatar)) {
-            throw new AnalyticsCollectionException('transient', 'YouTube channel avatar could not be downloaded');
+            throw new AnalyticsCollectionException(CollectionError::Transient, 'YouTube channel avatar could not be downloaded');
         }
 
-        $previousAvatars = ChannelAvatarFiles::of($channel);
+        $previousAvatars = ChannelAvatarFiles::forChannel($channel);
 
         try {
             DB::transaction(function () use ($channel, $row, $avatar, $previousAvatars): void {

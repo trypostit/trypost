@@ -22,6 +22,17 @@ export const axisBucketLabel = (
     return date.formatMonthDay(bucket.start);
 };
 
+export const numericBucketLabel = (
+    bucket: { start: string },
+    resolution: BucketResolution,
+): string => {
+    if (resolution === 'monthly') {
+        return axisBucketLabel(bucket, resolution);
+    }
+
+    return date.formatNumericMonthDay(bucket.start);
+};
+
 export const bucketRangeLabel = (
     bucket: DateRange,
     resolution: BucketResolution,

@@ -90,4 +90,5 @@ return [
         'go_to' => '显示第 :number 项',
         'open' => '打开预览',
     ],
+    'feature_unavailable' => '此功能尚未为你的账户开启。',
 ];

@@ -468,7 +468,7 @@ class SyncOwnedMedia
     private static function repliesOf(Post|Idea $owner): array
     {
         if ($owner instanceof Post) {
-            return ThreadReplies::of($owner->meta);
+            return ThreadReplies::fromMeta($owner->meta);
         }
 
         return [];

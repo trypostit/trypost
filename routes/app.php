@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Analytics\ExportFormat;
+use App\Features\Inbox;
 use App\Http\Controllers\App\ApiKeyController;
 use App\Http\Controllers\App\BillingController;
 use App\Http\Controllers\App\BillingInvoiceController;
@@ -12,11 +13,14 @@ use App\Http\Controllers\App\ChangelogEntryViewController;
 use App\Http\Controllers\App\ChannelChargeController;
 use App\Http\Controllers\App\ChannelConnectCheckController;
 use App\Http\Controllers\App\ChannelController;
+use App\Http\Controllers\App\ChannelInboxController;
+use App\Http\Controllers\App\ChannelInboxListController;
 use App\Http\Controllers\App\ChannelPlanController;
 use App\Http\Controllers\App\ChannelPostingScheduleController;
 use App\Http\Controllers\App\ChannelQueueController;
 use App\Http\Controllers\App\ChannelReviewController;
 use App\Http\Controllers\App\ChannelXAnalyticsController;
+use App\Http\Controllers\App\ChannelXInboxController;
 use App\Http\Controllers\App\ComposerAccountDataController;
 use App\Http\Controllers\App\ComposerLiveDataController;
 use App\Http\Controllers\App\DiscordController as AppDiscordController;
@@ -27,6 +31,14 @@ use App\Http\Controllers\App\GooglePhotosSessionController;
 use App\Http\Controllers\App\IdeaController;
 use App\Http\Controllers\App\IdeaGenerateController;
 use App\Http\Controllers\App\IdeaStageController;
+use App\Http\Controllers\App\InboxCannedResponseController;
+use App\Http\Controllers\App\InboxChannelSyncController;
+use App\Http\Controllers\App\InboxConversationController;
+use App\Http\Controllers\App\InboxConversationMessageController;
+use App\Http\Controllers\App\InboxListController;
+use App\Http\Controllers\App\InboxMessageController;
+use App\Http\Controllers\App\InboxReplyController;
+use App\Http\Controllers\App\InboxResolutionController;
 use App\Http\Controllers\App\InsightsController;
 use App\Http\Controllers\App\InstagramAudioController;
 use App\Http\Controllers\App\IntegrationController;
@@ -96,6 +108,7 @@ use App\Http\Middleware\App\EnsureHasWorkspace;
 use App\Http\Middleware\EnsureWalletEnabled;
 use App\Support\TemplateLibrary;
 use Illuminate\Support\Facades\Route;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
 Route::middleware(['auth'])->group(function () {
 
@@ -201,6 +214,27 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class,
     Route::get('discord/accounts/{account}/mentions', [AppDiscordController::class, 'mentions'])
         ->middleware('throttle:60,1')
         ->name('app.discord.mentions');
+
+    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
+        Route::get('inbox', [InboxConversationController::class, 'index'])->name('app.inbox.index');
+        Route::get('inbox/list', [InboxListController::class, 'index'])->name('app.inbox.list.index');
+        Route::get('inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])->name('app.inbox.conversations.show');
+        Route::post('inbox/conversations/{conversation}/messages', [InboxConversationMessageController::class, 'store'])->name('app.inbox.conversations.messages.store');
+        Route::post('inbox/messages/{message}/replies', [InboxReplyController::class, 'store'])->name('app.inbox.replies.store');
+        Route::post('inbox/messages/{message}/retry', [InboxMessageController::class, 'retry'])->name('app.inbox.messages.retry');
+        Route::delete('inbox/replies/{message}', [InboxReplyController::class, 'destroy'])->name('app.inbox.replies.destroy');
+        Route::post('inbox/resolutions', [InboxResolutionController::class, 'store'])->name('app.inbox.resolutions.store');
+        Route::delete('inbox/messages/{message}/resolution', [InboxResolutionController::class, 'destroy'])->name('app.inbox.resolutions.destroy');
+        Route::post('inbox/channels/{socialAccount}/sync', [InboxChannelSyncController::class, 'store'])->middleware('throttle:inbox-sync')->name('app.inbox.channel-sync.store');
+        Route::get('channels/{account}/inbox', [ChannelInboxController::class, 'index'])->name('app.channels.inbox');
+        Route::get('channels/{account}/inbox/list', [ChannelInboxListController::class, 'index'])->name('app.channels.inbox.list');
+        Route::get('channels/{account}/inbox/conversations/{conversation}', [ChannelInboxController::class, 'show'])->name('app.channels.inbox.conversations.show');
+        Route::put('channels/{account}/x-inbox', [ChannelXInboxController::class, 'update'])->middleware(EnsureWalletEnabled::class)->name('app.channels.x-inbox.update');
+        Route::get('settings/workspace/canned-responses', [InboxCannedResponseController::class, 'index'])->name('app.inbox.canned-responses.index');
+        Route::post('settings/workspace/canned-responses', [InboxCannedResponseController::class, 'store'])->name('app.inbox.canned-responses.store');
+        Route::put('settings/workspace/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'update'])->name('app.inbox.canned-responses.update');
+        Route::delete('settings/workspace/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'destroy'])->name('app.inbox.canned-responses.destroy');
+    });
 
     Route::get('instagram/accounts/{account}/audio', [InstagramAudioController::class, 'index'])
         ->middleware('throttle:60,1')

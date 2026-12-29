@@ -203,6 +203,7 @@ const submitConnection = (confirmCharge: boolean): void => {
     form.confirm_charge = confirmCharge;
     form.post(finish.url(props.platform), {
         preserveScroll: true,
+        replace: true,
         onFlash: (flash) => {
             pendingCharge.value = flashedCharge(flash.channelCharge);
         },

@@ -34,6 +34,27 @@ return [
         'ignore' => 'Als je geen account hebt aangemaakt, kun je deze e-mail negeren.',
     ],
 
+    'inbox_comments' => [
+        'subject' => '{1} :count persoon reageerde op je :network-post|[0,*] :count mensen reageerden op je :network-post',
+        'title' => 'Nieuwe reacties op je post',
+        'heading' => '{1} :count persoon reageerde op je post|[0,*] :count mensen reageerden op je post',
+        'subtitle' => 'Reageer nu het nog vers is, zodat het gesprek doorgaat.',
+        'published_at' => 'Gepubliceerd op :time (:timezone)',
+        'button' => 'Reacties bekijken',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => 'Nieuwe review :stars voor :channel',
+        'subject' => 'Nieuwe review voor :channel',
+        'title' => 'Nieuwe review',
+        'heading_rated' => 'Nieuwe review :stars',
+        'heading' => 'Nieuwe review',
+        'subtitle' => 'Bedank de reviewer of geef antwoord nu de review nog vers is.',
+        'reviewed_at' => 'Beoordeeld op :time (:timezone)',
+        'without_text' => 'Sterren zonder geschreven review',
+        'button' => 'Review bekijken',
+    ],
+
     'password_reset' => [
         'subject' => 'Stel je wachtwoord opnieuw in',
         'preview' => 'Stel je wachtwoord opnieuw in.',

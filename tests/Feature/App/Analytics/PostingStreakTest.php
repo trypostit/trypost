@@ -17,7 +17,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -232,10 +231,9 @@ test('a streak longer than the window reads as the window', function () {
 });
 
 test('the ranking runs every day', function () {
-    $ranking = collect(app(Schedule::class)->events())
-        ->first(fn (Event $event): bool => str_contains((string) $event->command, 'analytics:rank-posting-streaks'));
+    $ranking = scheduledEvent('analytics:rank-posting-streaks');
 
-    expect($ranking?->expression)->toBe('0 0 * * *');
+    expect($ranking?->expression)->toBe(cronOf(fn (Event $event): Event => $event->daily()));
 });
 
 test('the sidebar reads the streak from the cache on the next page, with or without a streak', function (bool $posted) {

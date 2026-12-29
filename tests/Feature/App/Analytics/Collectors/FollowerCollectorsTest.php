@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\MetricPrecision;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
@@ -101,7 +102,7 @@ test('YouTube follower quota failures are rate limited rather than permission fa
 
     expect(fn () => app(FollowerCollectorFactory::class)->for(Platform::YouTube)
         ->collect($account, CarbonImmutable::today('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'rate_limited');
+        ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::RateLimited);
 })->with(['quotaExceeded', 'rateLimitExceeded', 'userRateLimitExceeded']);
 
 test('missing follower fields are unavailable rather than measured zero', function () {

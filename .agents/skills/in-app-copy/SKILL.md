@@ -1,6 +1,6 @@
 ---
 name: in-app-copy
-description: "Use this skill to write, rewrite or review any text the end user reads inside the TryPost app: lang keys in lang/*/*.php, labels, buttons, tabs, menu items, tooltips, popovers that ask for an action, empty states, dialogs and confirmations, errors, validation messages, toasts, tour steps, settings descriptions and onboarding steps. Trigger on requests like 'improve this text', 'rewrite this popover', 'this copy is bad', 'review the product copy', 'translate this key', or any new UI string. Covers the three-step pattern for action prompts, tone, per-component rules, the 16-locale workflow and a review checklist. Not for marketing pages, emails' visual layout or AI prompts (see copywriting, the Maizzle rules and the AI agents rules)."
+description: "Use this skill to write, rewrite or review any text the end user reads inside the TryPost app: lang keys in lang/*/*.php, labels, buttons, tabs, menu items, tooltips, popovers that ask for an action, empty states, dialogs and confirmations, errors, validation messages, toasts, tour steps, settings descriptions and onboarding steps. Trigger on requests like 'improve this text', 'rewrite this popover', 'this copy is bad', 'review the product copy', 'translate this key', or any new UI string. Covers the three-step pattern for action prompts, tone, per-component rules, the every-locale workflow and a review checklist. Not for marketing pages, emails' visual layout or AI prompts (see copywriting, the Maizzle rules and the AI agents rules)."
 metadata:
   author: trypost
 ---
@@ -128,9 +128,9 @@ After (approved):
 > **Filter by period**
 > Filter your data by recent days or by specific dates.
 
-## Localization (16 locales)
+## Localization (all locales)
 
-Every string ships in `lang/{ar,de,el,en,es,fr,it,ja,ko,nl,pl,pt-BR,ru,tr,uk,zh}`. `LocalizationParityTest` fails when a key is missing in one.
+Every string ships in every `lang/<locale>` folder. `LocalizationParityTest` fails when a key is missing in one.
 
 - **Same structure, written natively.** Keep the three steps and the meaning; do not translate word for word.
 - **Reuse each locale's existing word** for the feature: queue is "fila", "Warteschlange", "file", "cola", "kolejka"; posting times is "horários de postagem", "Posting-Zeiten", "horaires de publication". Search the locale's file before choosing a term.
@@ -151,7 +151,7 @@ For each key under review:
    - Does it use the words the user sees on screen, and the same name as the button or tab it refers to?
    - Is there any system vocabulary, apology, blame, filler, or a mechanism explained before the action?
    - Is a member without permission shown something they cannot do?
-4. **Rewrite all 16 locales together**, natively, with each locale's existing terms.
+4. **Rewrite all locales together**, natively, with each locale's existing terms.
 5. **Run the guards:** `php artisan test --compact --filter="LocalizationParity|SingleLineCopy"`, update the budget in `tests/fixtures/single-line-copy.php` for single-line controls, and run the browser tests that assert the text (`grep -rn "the.key" tests`).
 6. **Look at it in the browser** in English and in the longest locale before marking it done.
 

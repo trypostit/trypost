@@ -11,7 +11,7 @@ use App\Models\Post;
 use App\Models\PostNote;
 use App\Models\WorkspaceLabel;
 use App\Support\PostHistoryRetention;
-use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -130,11 +130,10 @@ test('dry run reports the count and deletes nothing', function () {
 });
 
 test('the prune is scheduled daily next to the webhook log prune', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn ($event) => str_contains($event->command, 'posts:prune-history'));
+    $event = scheduledEvent('posts:prune-history');
 
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe('0 0 * * *')
+        ->and($event->expression)->toBe(cronOf(fn (ScheduledEvent $event): ScheduledEvent => $event->daily()))
         ->and($event->withoutOverlapping)->toBeTrue()
         ->and($event->onOneServer)->toBeTrue();
 });

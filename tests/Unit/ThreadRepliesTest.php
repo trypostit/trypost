@@ -168,7 +168,7 @@ test('a reply publishes as its network post type and takes that type media rules
         ->and(ThreadReplies::replyContentType(Platform::Threads))->toBe(ContentType::ThreadsPost)
         ->and(ThreadReplies::replyPoll(Platform::Threads)::contentType())->toBe(ContentType::ThreadsPoll)
         ->and(ThreadReplies::replyContentType(Platform::Telegram))->toBeNull()
-        ->and(ThreadReplies::of(['thread_replies' => ['Two', ['text' => 'Three', 'media' => [$image]]]]))->toBe([
+        ->and(ThreadReplies::fromMeta(['thread_replies' => ['Two', ['text' => 'Three', 'media' => [$image]]]]))->toBe([
             ['text' => 'Two', 'media' => []],
             ['text' => 'Three', 'media' => [$image]],
         ])

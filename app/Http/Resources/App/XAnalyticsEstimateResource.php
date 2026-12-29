@@ -18,8 +18,6 @@ class XAnalyticsEstimateResource extends JsonResource
 {
     private const int FIRST_METRICS_READ = 1;
 
-    private const int READS_PER_IMPORTED_POST = 2;
-
     private const int FOLLOWER_READS_PER_MONTH = 30;
 
     public function __construct(SocialAccount $channel, private readonly bool $hasPendingHistory)
@@ -52,7 +50,7 @@ class XAnalyticsEstimateResource extends JsonResource
 
         return [
             'count' => $count,
-            'cost' => Micros::format(Operation::XPostRead->costMicros($count * self::READS_PER_IMPORTED_POST)),
+            'cost' => Micros::format(Operation::XPostRead->costMicros($count)),
         ];
     }
 }

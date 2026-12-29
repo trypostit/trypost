@@ -15,14 +15,18 @@ class SettleWalletCharge
 {
     public function __construct(private RecordWalletEntry $recordWalletEntry) {}
 
+    /**
+     * @param  array{type: string, ids: list<string>, day: string}|array{}  $paidXResources
+     */
     public function execute(
         WalletTransaction $charge,
         ChargeOutcome $outcome,
         int $returnedQuantity = 0,
         ?string $xPostId = null,
         bool $skipsIfResent = false,
+        array $paidXResources = [],
     ): bool {
-        return WalletLock::run($charge->wallet_id, function (Wallet $wallet) use ($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent): bool {
+        return WalletLock::run($charge->wallet_id, function (Wallet $wallet) use ($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent, $paidXResources): bool {
             $charge = $charge->fresh();
 
             if (filled($charge->settled_at)) {
@@ -41,7 +45,11 @@ class SettleWalletCharge
 
             $this->refund($wallet, $charge, $outcome, $this->refundMicros($charge, $outcome, $returnedQuantity));
 
-            $charge->update(['settled_at' => now(), 'x_post_id' => $charge->operation->isXPostCreate() ? $xPostId : null]);
+            $charge->update([
+                'settled_at' => now(),
+                'x_post_id' => $charge->operation->isXPostCreate() ? $xPostId : null,
+                ...$this->paidXResourcesMeta($charge, $paidXResources),
+            ]);
 
             if (! $charge->operation->isWrite()) {
                 CheckWalletBalance::dispatch($wallet)->afterCommit();
@@ -49,6 +57,19 @@ class SettleWalletCharge
 
             return true;
         });
+    }
+
+    /**
+     * @param  array{type: string, ids: list<string>, day: string}|array{}  $paidXResources
+     * @return array{meta?: array<string, mixed>}
+     */
+    private function paidXResourcesMeta(WalletTransaction $charge, array $paidXResources): array
+    {
+        if (blank($paidXResources)) {
+            return [];
+        }
+
+        return ['meta' => [...($charge->meta ?? []), 'x_resources' => $paidXResources]];
     }
 
     private function refundMicros(WalletTransaction $charge, ChargeOutcome $outcome, int $returnedQuantity): int

@@ -170,7 +170,7 @@ test('reconnecting a channel never asks to pay', function () {
 
     finishOnePage($this->owner, id: 'p-old')
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('app.channels.publish', $existing));
+        ->assertRedirect(PendingConnection::defaultReturnUrl());
 
     expect($this->workspace->socialAccounts()->count())->toBe(31)
         ->and($existing->fresh()->access_token)->toBe('page-token');

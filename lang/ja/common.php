@@ -90,4 +90,5 @@ return [
         'go_to' => '項目 :number を表示',
         'open' => 'プレビューを開く',
     ],
+    'feature_unavailable' => 'この機能は、お使いのアカウントではまだ有効になっていません。',
 ];

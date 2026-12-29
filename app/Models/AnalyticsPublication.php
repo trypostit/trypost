@@ -105,6 +105,30 @@ class AnalyticsPublication extends Model
         return $this->hasMany(AnalyticsPublicationDailySnapshot::class, 'publication_id');
     }
 
+    public function scopeOfChannelPost(Builder $query, SocialAccount $account, string $remoteId): Builder
+    {
+        return $query->ofChannelPosts($account, [$remoteId]);
+    }
+
+    /**
+     * Linked to the channel, or left unlinked by a disconnect of the same
+     * identity, which a reconnect owns again before the analytics sync links it.
+     *
+     * @param  list<string>  $remoteIds
+     */
+    public function scopeOfChannelPosts(Builder $query, SocialAccount $account, array $remoteIds): Builder
+    {
+        return $query
+            ->whereIn('remote_id', $remoteIds)
+            ->where(fn (Builder $channel) => $channel
+                ->where('social_account_id', $account->id)
+                ->orWhere(fn (Builder $unlinked) => $unlinked
+                    ->whereNull('social_account_id')
+                    ->where('workspace_id', $account->workspace_id)
+                    ->where('network', $account->platform->network())
+                    ->where('platform_user_id', $account->platform_user_id)));
+    }
+
     public function scopeAvailable(Builder $query): Builder
     {
         return $query->where('availability', PublicationAvailability::Available);

@@ -7,6 +7,7 @@ namespace App\Http\Middleware\App;
 use App\Actions\AccessToken\HasConnectedMcpClient;
 use App\Actions\Analytics\ShowPostingStreak;
 use App\Actions\Changelog\BuildChangelogProps;
+use App\Actions\Inbox\CountOpenInboxMessages;
 use App\Actions\Wallet\ShowWalletStatus;
 use App\Enums\Auth\SocialAuthProvider;
 use App\Enums\Media\CropPreset;
@@ -16,6 +17,7 @@ use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\User\Locale;
 use App\Enums\User\ReferralSource;
+use App\Features\Inbox;
 use App\Http\Resources\App\HandleInertiaRequests\AuthAccountResource;
 use App\Http\Resources\App\HandleInertiaRequests\AuthPlanResource;
 use App\Http\Resources\App\HandleInertiaRequests\AuthUserResource;
@@ -34,6 +36,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Middleware;
+use Laravel\Pennant\Feature;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -81,6 +84,8 @@ class HandleInertiaRequests extends Middleware
             'impersonating' => $impersonating,
             'tracking' => Inertia::always(! $impersonating && ! $request->routeIs('admin.*')),
             'usage' => fn (): ?array => $account && ! $isSelfHosted ? $account->usage() : null,
+            'featureFlags' => fn (): ?array => $this->featureFlags($user),
+            ...$this->inboxProps($user),
             'walletStatus' => fn (): ?array => ShowWalletStatus::forPage($user),
             ...($user ? BuildChangelogProps::execute($user) : []),
             'flash' => Inertia::always(fn (): array => $request->session()->get('flash', [])),
@@ -170,6 +175,41 @@ class HandleInertiaRequests extends Middleware
             'xLinkTlds' => fn (): array => LinkTlds::all(),
             'xPublishPrices' => fn (): array => XPublishPricesResource::make(null)->resolve(),
         ];
+    }
+
+    /**
+     * @return array<string, callable(): array<array-key, mixed>>
+     */
+    private function inboxProps(?User $user): array
+    {
+        if (! $this->sharesInbox($user)) {
+            return [];
+        }
+
+        return ['inboxCounts' => fn (): array => CountOpenInboxMessages::forSidebar($user->currentWorkspace)];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function featureFlags(?User $user): ?array
+    {
+        $workspaceAccount = $user?->currentWorkspace?->account;
+
+        if (blank($workspaceAccount)) {
+            return null;
+        }
+
+        return Feature::for($workspaceAccount)->all();
+    }
+
+    private function sharesInbox(?User $user): bool
+    {
+        if (blank($user?->currentWorkspace)) {
+            return false;
+        }
+
+        return Feature::active(Inbox::class);
     }
 
     /**

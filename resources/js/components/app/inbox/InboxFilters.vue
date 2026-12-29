@@ -1,0 +1,489 @@
+<script setup lang="ts">
+import {
+    IconCheck,
+    IconChevronDown,
+    IconFilter2,
+    IconMessages,
+} from '@tabler/icons-vue';
+import { computed, ref, watch } from 'vue';
+
+import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
+import PostChannelFilter from '@/components/app/posts/PostChannelFilter.vue';
+import ResponsivePopover from '@/components/app/ResponsivePopover.vue';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { tabAccess } from '@/lib/app/inbox/channels';
+import { resetInboxFilters } from '@/lib/app/inbox/filters';
+import { blank, filled } from '@/lib/helpers';
+import { formatNumberCompact } from '@/lib/utils';
+import { channelName } from '@/types/app/channel';
+import {
+    InboxDateRange,
+    InboxSort,
+    InboxStatusFilter,
+    InboxTab,
+    type InboxChannel,
+    type InboxFilterChannel,
+    type InboxFilters,
+    type InboxVisibleTab,
+} from '@/types/app/inbox';
+import type { MultiSelectDisabledReason } from '@/types/multi-select';
+import type { Translate, TranslateChoice } from '@/types/translate';
+
+const props = defineProps<{
+    filters: InboxFilters;
+    channels: InboxChannel[];
+    filterChannels: InboxFilterChannel[];
+    tabs: InboxVisibleTab[];
+    showsTabsOnly?: boolean;
+}>();
+
+const emit = defineEmits<{
+    change: [filters: InboxFilters];
+}>();
+
+const STATUSES = Object.values(InboxStatusFilter);
+const SORTS = Object.values(InboxSort);
+const RANGES = Object.values(InboxDateRange);
+
+const STATUS_LABEL_KEYS: Record<InboxTab, string> = {
+    [InboxTab.Comments]: 'inbox.filters.status_label',
+    [InboxTab.Mentions]: 'inbox.filters.status_label_mentions',
+    [InboxTab.Messages]: 'inbox.filters.status_label_messages',
+};
+
+const TAB_COUNT_KEYS: Record<InboxTab, string> = {
+    [InboxTab.Comments]: 'inbox.posts.open',
+    [InboxTab.Mentions]: 'inbox.mentions.open_count',
+    [InboxTab.Messages]: 'inbox.direct_messages.open_count',
+};
+
+const activeTab = computed((): InboxVisibleTab => {
+    const openTab = props.tabs.find((item) => item.tab === props.filters.tab);
+
+    if (filled(openTab)) {
+        return openTab;
+    }
+
+    return props.tabs[0];
+});
+
+type ReasonKeys = { unsupported: string; reconnect: string };
+
+const TAB_REASON_KEYS: Partial<Record<InboxTab, ReasonKeys>> = {
+    [InboxTab.Mentions]: {
+        unsupported: 'inbox.mentions.unsupported_channel',
+        reconnect: 'inbox.mentions.reconnect_channel',
+    },
+    [InboxTab.Messages]: {
+        unsupported: 'inbox.direct_messages.unsupported_channel',
+        reconnect: 'inbox.direct_messages.reconnect_channel',
+    },
+};
+
+/**
+ * On Mentions and Messages, a channel whose network has no such tab, or that
+ * must be reconnected for it, cannot be picked.
+ */
+const reasonFor = (
+    tab: InboxTab,
+    channel: InboxChannel,
+): MultiSelectDisabledReason | null => {
+    const keys = TAB_REASON_KEYS[tab];
+
+    if (!filled(keys)) {
+        return null;
+    }
+
+    const access = tabAccess(channel, tab);
+
+    if (!filled(access)) {
+        return {
+            key: keys.unsupported,
+            params: { network: getPlatformLabel(channel.platform) },
+        };
+    }
+
+    if (access.has_access) {
+        return null;
+    }
+
+    return { key: keys.reconnect };
+};
+
+const NO_INBOX_REASON: MultiSelectDisabledReason = {
+    key: 'inbox.filters.unavailable.network',
+};
+
+/** Why a channel cannot be picked here: its network has no inbox, or the current tab does not cover it. */
+const unavailableReasonFor = (
+    channel: InboxFilterChannel,
+): MultiSelectDisabledReason | null => {
+    const inboxChannel = props.channels.find((item) => item.id === channel.id);
+
+    if (!channel.has_inbox) {
+        return NO_INBOX_REASON;
+    }
+
+    if (!filled(inboxChannel)) {
+        return NO_INBOX_REASON;
+    }
+
+    return reasonFor(props.filters.tab, inboxChannel);
+};
+
+const channelOptions = computed(() =>
+    props.filterChannels.map((channel) => ({
+        id: channel.id,
+        platform: channel.platform,
+        display_label: channelName(channel),
+        username: channel.username,
+        avatar_url: channel.avatar_url,
+        status: channel.status,
+        disabled_reason: unavailableReasonFor(channel),
+    })),
+);
+
+const change = (patch: Partial<InboxFilters>): void => {
+    emit('change', { ...props.filters, ...patch });
+};
+
+const hasSameIds = (left: string[], right: string[]): boolean => {
+    if (left.length !== right.length) {
+        return false;
+    }
+
+    return left.every((id) => right.includes(id));
+};
+
+const selectedChannelIds = ref<string[]>([...props.filters.channels]);
+
+watch(
+    () => props.filters.channels,
+    (channels) => {
+        if (!hasSameIds(selectedChannelIds.value, channels)) {
+            selectedChannelIds.value = [...channels];
+        }
+    },
+);
+
+watch(
+    selectedChannelIds,
+    (channelIds) => {
+        if (!hasSameIds(channelIds, props.filters.channels)) {
+            change({ channels: channelIds });
+        }
+    },
+    { deep: true },
+);
+
+const channelsUsableOn = (tab: InboxTab): string[] =>
+    props.filters.channels.filter((id) => {
+        const channel = props.channels.find((item) => item.id === id);
+
+        if (!filled(channel)) {
+            return false;
+        }
+
+        return blank(reasonFor(tab, channel));
+    });
+
+const selectStatus = (status: InboxStatusFilter): void => {
+    change({ status });
+};
+
+const selectSort = (sort: InboxSort): void => {
+    change({ sort });
+};
+
+const selectRange = (range: InboxDateRange): void => {
+    change({ range });
+};
+
+const resetFilters = (): void => {
+    emit('change', resetInboxFilters(props.filters));
+};
+
+const isTabSheetOpen = ref<boolean>(false);
+
+const selectTab = (tab: InboxTab): void => {
+    isTabSheetOpen.value = false;
+
+    if (tab === props.filters.tab) {
+        return;
+    }
+
+    change({ tab, channels: channelsUsableOn(tab) });
+};
+
+const isActiveTab = (item: InboxVisibleTab): boolean =>
+    item.tab === activeTab.value.tab;
+
+const tabAriaCurrent = (item: InboxVisibleTab): 'page' | undefined => {
+    if (isActiveTab(item)) {
+        return 'page';
+    }
+
+    return undefined;
+};
+
+const tabClass = (item: InboxVisibleTab): string => {
+    if (isActiveTab(item)) {
+        return 'text-foreground';
+    }
+
+    return 'text-muted-foreground hover:text-foreground';
+};
+
+const tabCountLabel = (
+    translateChoice: TranslateChoice,
+    item: InboxVisibleTab,
+): string =>
+    translateChoice(TAB_COUNT_KEYS[item.tab], item.count, {
+        count: String(item.count),
+    });
+
+const isSelectedStatus = (status: InboxStatusFilter): boolean =>
+    props.filters.status === status;
+
+const isSelectedSort = (sort: InboxSort): boolean =>
+    props.filters.sort === sort;
+
+const isSelectedRange = (range: InboxDateRange): boolean =>
+    props.filters.range === range;
+
+const statusFilterLabel = (translate: Translate): string =>
+    translate('inbox.filters.status_aria', {
+        label: translate(STATUS_LABEL_KEYS[props.filters.tab]),
+        status: translate(`inbox.filters.status.${props.filters.status}`),
+    });
+</script>
+
+<template>
+    <div
+        class="mx-4 mt-2 flex h-12 min-w-0 shrink-0 items-center justify-between gap-4 border-b border-border-strong md:mx-8"
+        data-testid="inbox-filters"
+    >
+        <nav
+            class="flex shrink-0 gap-4 self-end max-md:hidden"
+            :aria-label="$t('inbox.title')"
+        >
+            <button
+                v-for="item in tabs"
+                :key="item.tab"
+                type="button"
+                :aria-current="tabAriaCurrent(item)"
+                class="group relative inline-flex h-[45px] shrink-0 items-center gap-2 px-2 text-sm font-medium transition-control after:absolute after:inset-x-0.5 after:-bottom-px after:h-px after:bg-primary-text after:opacity-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:after:opacity-100"
+                :class="tabClass(item)"
+                :data-testid="`inbox-tab-${item.tab}`"
+                @click="selectTab(item.tab)"
+            >
+                {{ $t(`inbox.tabs.${item.tab}`) }}
+                <span
+                    class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-secondary px-1 text-xs font-medium text-foreground tabular-nums group-aria-[current=page]:bg-primary-selected group-aria-[current=page]:text-primary-text"
+                    :aria-label="tabCountLabel($tChoice, item)"
+                    :data-testid="`inbox-${item.tab}-count`"
+                    >{{ formatNumberCompact(item.count) }}</span
+                >
+            </button>
+        </nav>
+
+        <ResponsivePopover
+            v-model:open="isTabSheetOpen"
+            :title="$t('inbox.title')"
+            test-id="inbox-tab-sheet"
+            align="start"
+            content-class="w-56 p-1"
+            sheet-class="px-4 pb-6"
+        >
+            <template #trigger>
+                <button
+                    type="button"
+                    class="-ms-1 inline-flex h-8 min-w-0 items-center gap-1 rounded-lg px-1 text-base font-medium text-foreground transition-control hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring md:hidden"
+                    data-testid="inbox-tab-menu"
+                >
+                    <span class="truncate">{{
+                        $t(`inbox.tabs.${activeTab.tab}`)
+                    }}</span>
+                    <span
+                        class="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-secondary px-1 text-xs font-medium text-foreground tabular-nums"
+                        data-testid="inbox-tab-menu-count"
+                        >{{ formatNumberCompact(activeTab.count) }}</span
+                    >
+                    <IconChevronDown
+                        class="size-4 shrink-0 text-muted-foreground"
+                    />
+                </button>
+            </template>
+            <nav class="flex flex-col gap-1" :aria-label="$t('inbox.title')">
+                <button
+                    v-for="item in tabs"
+                    :key="item.tab"
+                    type="button"
+                    :aria-current="tabAriaCurrent(item)"
+                    class="flex h-9 items-center gap-2 rounded-md px-2 text-start text-sm font-medium text-foreground transition-control hover:bg-accent focus-visible:bg-accent focus-visible:outline-none max-sm:h-11 max-sm:text-base"
+                    :data-testid="`inbox-tab-sheet-${item.tab}`"
+                    @click="selectTab(item.tab)"
+                >
+                    {{ $t(`inbox.tabs.${item.tab}`) }}
+                    <span
+                        class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 text-xs font-medium text-foreground tabular-nums"
+                        >{{ formatNumberCompact(item.count) }}</span
+                    >
+                    <IconCheck
+                        v-if="isActiveTab(item)"
+                        class="ms-auto size-4 text-foreground"
+                    />
+                </button>
+            </nav>
+        </ResponsivePopover>
+
+        <div
+            v-if="!showsTabsOnly"
+            class="flex min-w-0 items-center gap-1 max-md:shrink-0 md:gap-3"
+        >
+            <PostChannelFilter
+                v-if="!filters.channel"
+                v-model="selectedChannelIds"
+                :channels="channelOptions"
+                test-id="inbox-channel"
+                bare-on-mobile
+            />
+
+            <div class="contents max-md:hidden">
+                <InboxTooltip
+                    :label="$t(STATUS_LABEL_KEYS[filters.tab])"
+                    wraps-trigger
+                >
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <Button
+                                variant="ghost"
+                                class="shrink-0 data-[state=open]:bg-accent"
+                                :aria-label="statusFilterLabel($t)"
+                                data-testid="inbox-status-filter"
+                            >
+                                <IconMessages
+                                    class="size-4 text-muted-foreground"
+                                />
+                                <span class="hidden sm:inline">{{
+                                    $t(`inbox.filters.status.${filters.status}`)
+                                }}</span>
+                                <IconChevronDown
+                                    class="size-4 text-muted-foreground"
+                                />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                                v-for="status in STATUSES"
+                                :key="status"
+                                :data-testid="`inbox-status-${status}`"
+                                @select="selectStatus(status)"
+                            >
+                                <IconCheck
+                                    class="size-4"
+                                    :class="{
+                                        invisible: !isSelectedStatus(status),
+                                    }"
+                                />
+                                {{ $t(`inbox.filters.status.${status}`) }}
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </InboxTooltip>
+            </div>
+
+            <InboxTooltip :label="$t('inbox.filters.menu')" wraps-trigger>
+                <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            class="shrink-0 data-[state=open]:bg-accent"
+                            :aria-label="$t('inbox.filters.menu')"
+                            data-testid="inbox-filters-menu"
+                        >
+                            <IconFilter2 class="size-4 text-muted-foreground" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" class="w-56">
+                        <div class="md:hidden">
+                            <DropdownMenuLabel
+                                class="text-xs font-normal text-muted-foreground"
+                            >
+                                {{ $t(STATUS_LABEL_KEYS[filters.tab]) }}
+                            </DropdownMenuLabel>
+                            <DropdownMenuItem
+                                v-for="status in STATUSES"
+                                :key="status"
+                                :data-testid="`inbox-menu-status-${status}`"
+                                @select="selectStatus(status)"
+                            >
+                                {{ $t(`inbox.filters.status.${status}`) }}
+                                <IconCheck
+                                    v-if="isSelectedStatus(status)"
+                                    class="ms-auto size-4"
+                                />
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                        </div>
+                        <DropdownMenuLabel
+                            class="text-xs font-normal text-muted-foreground"
+                        >
+                            {{ $t('inbox.filters.sort_by') }}
+                        </DropdownMenuLabel>
+                        <DropdownMenuItem
+                            v-for="sort in SORTS"
+                            :key="sort"
+                            :data-testid="`inbox-sort-${sort}`"
+                            @select="selectSort(sort)"
+                        >
+                            {{ $t(`inbox.filters.sort.${sort}`) }}
+                            <IconCheck
+                                v-if="isSelectedSort(sort)"
+                                class="ms-auto size-4"
+                            />
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuLabel
+                            class="text-xs font-normal text-muted-foreground"
+                        >
+                            {{ $t('inbox.filters.range_label') }}
+                        </DropdownMenuLabel>
+                        <DropdownMenuItem
+                            v-for="range in RANGES"
+                            :key="range"
+                            :data-testid="`inbox-range-${range}`"
+                            @select="selectRange(range)"
+                        >
+                            {{ $t(`inbox.filters.range.${range}`) }}
+                            <IconCheck
+                                v-if="isSelectedRange(range)"
+                                class="ms-auto size-4"
+                            />
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            data-testid="inbox-reset-filters"
+                            @select="resetFilters"
+                        >
+                            {{ $t('inbox.filters.reset') }}
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </InboxTooltip>
+
+            <slot name="actions" />
+            <slot name="view" />
+        </div>
+    </div>
+</template>

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Uri;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -43,7 +44,7 @@ final class PendingConnection
             'workspace_id' => $workspace->id,
             'reconnect_id' => $reconnectId,
             'switching_account' => $switchingAccount,
-            'requested_scopes' => ChannelPermissions::scopesForConsent($platform),
+            'requested_scopes' => ChannelPermissions::scopesForConsent($platform, $workspace->account),
             'return' => self::returnTarget($returnPath),
             'identities' => null,
             'expires_at' => null,
@@ -234,24 +235,35 @@ final class PendingConnection
 
     /**
      * The route name of the page the flow started from, which is also where
-     * close, Back and the error states return.
+     * "Finish connection", close, Back and the error states return.
      */
     public function returnRouteName(): string
     {
         return (string) data_get($this->data, 'return.name', self::DEFAULT_RETURN_ROUTE);
     }
 
-    public function returnUrl(): string
+    /**
+     * @param  list<string>  $withoutQuery
+     */
+    public function returnUrl(array $withoutQuery = []): string
     {
-        return self::urlFor(data_get($this->data, 'return'));
+        return self::urlFor(data_get($this->data, 'return'), $withoutQuery);
     }
 
     /**
-     * The path the flow returns to, for a retry that must come back to the same place.
+     * The path and query the flow returns to, for a retry that must come back to the same place.
      */
     public function returnPath(): string
     {
-        return (string) parse_url($this->returnUrl(), PHP_URL_PATH);
+        return self::urlFor(data_get($this->data, 'return'), absolute: false);
+    }
+
+    /**
+     * The channel the return page belongs to, when it is a channel's page.
+     */
+    public function returnChannelId(): ?string
+    {
+        return data_get($this->data, 'return.parameters.account');
     }
 
     public static function defaultReturnUrl(): string
@@ -287,14 +299,15 @@ final class PendingConnection
     }
 
     /**
-     * Only a named internal app page is kept, as its route name and parameters,
-     * never the raw path: the URL is rebuilt from the route when the flow ends.
+     * Only a named internal app page is kept, as its route name, parameters and
+     * query, never the raw path: the URL is rebuilt from the route when the flow
+     * ends, and the query is added after it, so it can never change the page.
      *
-     * @return array{name: string, parameters: array<string, string>}
+     * @return array{name: string, parameters: array<string, string>, query: array<string, mixed>}
      */
     private static function returnTarget(?string $path): array
     {
-        $fallback = ['name' => self::DEFAULT_RETURN_ROUTE, 'parameters' => []];
+        $fallback = ['name' => self::DEFAULT_RETURN_ROUTE, 'parameters' => [], 'query' => []];
 
         if (! is_string($path) || ! str_starts_with($path, '/') || str_starts_with($path, '//')) {
             return $fallback;
@@ -315,14 +328,21 @@ final class PendingConnection
         return [
             'name' => $name,
             'parameters' => array_map(strval(...), array_filter($route->parameters(), is_scalar(...))),
+            'query' => Uri::of($path)->query()->all(),
         ];
     }
 
-    private static function urlFor(mixed $target): string
+    /**
+     * @param  list<string>  $withoutQuery
+     */
+    private static function urlFor(mixed $target, array $withoutQuery = [], bool $absolute = true): string
     {
         return rescue(
-            fn (): string => route((string) data_get($target, 'name'), (array) data_get($target, 'parameters', [])),
-            fn (): string => self::defaultReturnUrl(),
+            fn (): string => Uri::route((string) data_get($target, 'name'), (array) data_get($target, 'parameters', []), $absolute)
+                ->withQuery((array) data_get($target, 'query', []))
+                ->withoutQuery($withoutQuery)
+                ->value(),
+            fn (): string => route(self::DEFAULT_RETURN_ROUTE, absolute: $absolute),
             report: false,
         );
     }

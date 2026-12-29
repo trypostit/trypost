@@ -26,7 +26,7 @@ enum ProblemType: string
     /**
      * The problem a response body, or one of its `errors`, names in its `type`.
      */
-    public static function of(mixed $problem): ?self
+    public static function fromProblem(mixed $problem): ?self
     {
         $path = Uri::of((string) data_get($problem, 'type'))->path();
 

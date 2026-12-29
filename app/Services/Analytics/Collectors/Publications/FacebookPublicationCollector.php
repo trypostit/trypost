@@ -14,7 +14,7 @@ use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 use Throwable;
 
-class FacebookPublicationCollector extends AbstractMetaPublicationCollector
+class FacebookPublicationCollector extends AbstractMetaPublicationCollector implements FindsPublication
 {
     private const PAGE_SIZE = 50;
 
@@ -53,36 +53,86 @@ class FacebookPublicationCollector extends AbstractMetaPublicationCollector
                 break;
             }
 
-            $attachment = (array) data_get($row, 'attachments.data.0', []);
-            $previewUrl = data_get($attachment, 'media.image.src');
-            $permalink = data_get($row, 'permalink_url');
-
-            $videoId = $this->isVideo($attachment) ? data_get($attachment, 'target.id') : null;
-            $photoId = $this->isSinglePhotoPost($row, $attachment) ? data_get($attachment, 'target.id') : null;
-
-            if (filled($videoId)) {
-                $hydrated = $this->hydratePreview($account, (string) $videoId);
-                $previewUrl = data_get($hydrated, 'picture') ?: $previewUrl;
-                $permalink = $permalink ?: data_get($hydrated, 'permalink_url');
-            }
-
-            $publications[] = new DiscoveredPublication(
-                providerPostId: (string) data_get($row, 'id'),
-                publishedAt: $publishedAt,
-                contentType: $this->contentType($attachment),
-                providerContentType: data_get($attachment, 'type') ?: data_get($attachment, 'media_type') ?: data_get($row, 'status_type'),
-                permalink: $permalink,
-                excerpt: data_get($row, 'message'),
-                previewMetadata: $this->preview($previewUrl),
-                providerMetadata: match (true) {
-                    filled($videoId) => [FacebookMediaKey::Video->value => (string) $videoId],
-                    filled($photoId) => [FacebookMediaKey::Photo->value => (string) $photoId],
-                    default => null,
-                },
-            );
+            $publications[] = $this->publication($account, $row, $publishedAt);
         }
 
         return $this->result($publications, $response, $crossedCutoff, $providerLimited);
+    }
+
+    /**
+     * @see https://developers.facebook.com/docs/graph-api/reference/pagepost/
+     */
+    public function find(SocialAccount $account, string $remoteId): ?DiscoveredPublication
+    {
+        $row = (array) $this->get(
+            $account,
+            config('trypost.platforms.facebook.graph_api')."/{$remoteId}",
+            ['fields' => self::FIELDS.',from{id}'],
+        )->json();
+        $publishedAt = $this->publishedAt(data_get($row, 'created_time'));
+
+        if ((string) data_get($row, 'from.id') !== (string) $account->platform_user_id) {
+            return null;
+        }
+
+        if (blank($publishedAt)) {
+            return null;
+        }
+
+        if (blank(data_get($row, 'id'))) {
+            return null;
+        }
+
+        return $this->publication($account, $row, $publishedAt);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  array<string, mixed>  $attachment
+     */
+    private function providerContentType(array $row, array $attachment): ?string
+    {
+        if (filled(data_get($attachment, 'type'))) {
+            return data_get($attachment, 'type');
+        }
+
+        if (filled(data_get($attachment, 'media_type'))) {
+            return data_get($attachment, 'media_type');
+        }
+
+        return data_get($row, 'status_type');
+    }
+
+    /** @param array<string, mixed> $row */
+    private function publication(SocialAccount $account, array $row, CarbonImmutable $publishedAt): DiscoveredPublication
+    {
+        $attachment = (array) data_get($row, 'attachments.data.0', []);
+        $previewUrl = data_get($attachment, 'media.image.src');
+        $permalink = data_get($row, 'permalink_url');
+
+        $videoId = $this->isVideo($attachment) ? data_get($attachment, 'target.id') : null;
+        $photoId = $this->isSinglePhotoPost($row, $attachment) ? data_get($attachment, 'target.id') : null;
+
+        if (filled($videoId)) {
+            $hydrated = $this->hydratePreview($account, (string) $videoId);
+            $previewUrl = data_get($hydrated, 'picture') ?: $previewUrl;
+            $permalink = $permalink ?: data_get($hydrated, 'permalink_url');
+        }
+
+        return new DiscoveredPublication(
+            providerPostId: (string) data_get($row, 'id'),
+            publishedAt: $publishedAt,
+            contentType: $this->contentType($attachment),
+            providerContentType: $this->providerContentType($row, $attachment),
+            permalink: $permalink,
+            excerpt: data_get($row, 'message'),
+            previewMetadata: $this->preview($previewUrl),
+            providerMetadata: match (true) {
+                filled($videoId) => [FacebookMediaKey::Video->value => (string) $videoId],
+                filled($photoId) => [FacebookMediaKey::Photo->value => (string) $photoId],
+                default => null,
+            },
+        );
     }
 
     /** @param array<string, mixed> $attachment */

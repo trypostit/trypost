@@ -17,9 +17,17 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useBelowBreakpoint } from '@/composables/useBreakpoint';
+import { blank, filled, isString } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import type { MultiSelectOption } from '@/types/multi-select';
+import type { Translate } from '@/types/translate';
 
 const props = withDefaults(
     defineProps<{
@@ -37,6 +45,7 @@ const props = withDefaults(
         align?: 'start' | 'center' | 'end';
         compact?: boolean;
         iconOnlyOnMobile?: boolean;
+        bareOnMobile?: boolean;
         sheetBelowSm?: boolean;
     }>(),
     {
@@ -47,13 +56,23 @@ const props = withDefaults(
         align: 'end',
         compact: false,
         iconOnlyOnMobile: false,
+        bareOnMobile: false,
         sheetBelowSm: false,
     },
 );
 
 const [DefinePanel, ReusePanel] = createReusableTemplate();
+const [DefineOption, ReuseOption] = createReusableTemplate<{
+    option: MultiSelectOption;
+}>();
 const belowSm = useBelowBreakpoint('sm');
-const asSheet = computed(() => props.sheetBelowSm && belowSm.value);
+const asSheet = computed((): boolean => {
+    if (!props.sheetBelowSm) {
+        return false;
+    }
+
+    return belowSm.value;
+});
 
 const emit = defineEmits<{ clear: []; close: [] }>();
 
@@ -68,18 +87,139 @@ watch(open, (isOpen) => {
     }
 });
 
+const searchTextOf = (option: MultiSelectOption): string => {
+    if (isString(option.searchText)) {
+        return option.searchText;
+    }
+
+    return option.label;
+};
+
 const visibleOptions = computed(() =>
     filterBySearch(props.options, search.value, (option) => [
-        option.searchText ?? option.label,
+        searchTextOf(option),
     ]),
 );
 
-const pickableOptions = computed(() =>
-    visibleOptions.value.filter((option) => !option.disabled),
-);
+const hasDisabledReason = (option: MultiSelectOption): boolean => {
+    if (!option.disabled) {
+        return false;
+    }
 
-const disabledOptions = computed(() =>
-    visibleOptions.value.filter((option) => option.disabled),
+    return filled(option.disabledReason);
+};
+
+/** A disabled option says why on hover and focus; a sheet has no hover, so it shows the reason under the label. */
+const showsReasonTooltip = (option: MultiSelectOption): boolean => {
+    if (asSheet.value) {
+        return false;
+    }
+
+    return hasDisabledReason(option);
+};
+
+const reasonText = (
+    t: Translate,
+    option: MultiSelectOption,
+): string => {
+    if (!filled(option.disabledReason)) {
+        return '';
+    }
+
+    return t(option.disabledReason.key, option.disabledReason.params);
+};
+
+const checkboxAtStart = computed(() => props.checkboxPosition === 'start');
+
+const checkboxAtEnd = computed(() => props.checkboxPosition === 'end');
+
+const reasonId = (option: MultiSelectOption): string =>
+    `${props.testId}-reason-text-${option.id}`;
+
+const reasonDescribedBy = (option: MultiSelectOption): string | undefined => {
+    if (blank(option.disabledReason)) {
+        return undefined;
+    }
+
+    return reasonId(option);
+};
+
+const isSelected = (option: MultiSelectOption): boolean =>
+    selectedIds.value.includes(option.id);
+
+/** A disabled option can no longer be picked, but one already picked can still be dropped. */
+const isLocked = (option: MultiSelectOption): boolean => {
+    if (!option.disabled) {
+        return false;
+    }
+
+    return !isSelected(option);
+};
+
+const optionStateClass = (option: MultiSelectOption): string => {
+    if (isLocked(option)) {
+        return 'cursor-not-allowed opacity-60';
+    }
+
+    if (option.disabled) {
+        return 'cursor-pointer opacity-60';
+    }
+
+    return 'cursor-pointer hover:bg-accent';
+};
+
+const optionAriaDisabled = (option: MultiSelectOption): 'true' | undefined => {
+    if (isLocked(option)) {
+        return 'true';
+    }
+
+    return undefined;
+};
+
+const optionDataDisabled = (option: MultiSelectOption): '' | undefined => {
+    if (option.disabled) {
+        return '';
+    }
+
+    return undefined;
+};
+
+const optionAriaLabel = (option: MultiSelectOption): string => {
+    if (filled(option.ariaLabel)) {
+        return option.ariaLabel;
+    }
+
+    return option.label;
+};
+
+const reasonClass = computed((): string => {
+    if (asSheet.value) {
+        return 'mt-0.5 block text-xs leading-[18px] text-muted-foreground';
+    }
+
+    return 'sr-only';
+});
+
+const bordersTriggerOnMobile = computed((): boolean => {
+    if (!props.iconOnlyOnMobile) {
+        return false;
+    }
+
+    return !props.bareOnMobile;
+});
+
+const isHintedOption = (option: MultiSelectOption): boolean => {
+    if (!option.disabled) {
+        return false;
+    }
+
+    return !hasDisabledReason(option);
+};
+
+const hintedOptions = computed(() => visibleOptions.value.filter(isHintedOption));
+
+const listedOptions = computed(() =>
+    visibleOptions.value.filter((option) => !isHintedOption(option)),
 );
 
 const optionRowClass = computed((): string => {
@@ -102,6 +242,14 @@ const toggle = (id: string): void => {
     selectedIds.value = [...selectedIds.value, id];
 };
 
+const toggleOption = (option: MultiSelectOption): void => {
+    if (isLocked(option)) {
+        return;
+    }
+
+    toggle(option.id);
+};
+
 const selectedCount = computed(
     () => selectedIds.value.length + props.extraCount,
 );
@@ -109,6 +257,22 @@ const selectedCount = computed(
 const close = (): void => {
     open.value = false;
 };
+
+const toggleAllLabel = computed((): string => {
+    if (selectedCount.value) {
+        return props.deselectAllLabel;
+    }
+
+    return props.selectAllLabel;
+});
+
+const triggerAriaLabel = computed((): string | undefined => {
+    if (props.iconOnlyOnMobile) {
+        return props.label;
+    }
+
+    return undefined;
+});
 
 const toggleAll = (): void => {
     if (selectedCount.value) {
@@ -125,6 +289,49 @@ const toggleAll = (): void => {
 </script>
 
 <template>
+    <DefineOption v-slot="{ option }">
+        <div
+            class="flex items-center gap-3 rounded-lg text-sm transition-control"
+            :class="[optionRowClass, optionStateClass(option)]"
+            :aria-disabled="optionAriaDisabled(option)"
+            :data-disabled="optionDataDisabled(option)"
+            :data-testid="`${testId}-option-${option.id}`"
+            @click="toggleOption(option)"
+        >
+            <Checkbox
+                v-if="checkboxAtStart"
+                :model-value="isSelected(option)"
+                :aria-label="optionAriaLabel(option)"
+                :disabled="isLocked(option)"
+                :aria-describedby="reasonDescribedBy(option)"
+                :data-testid="`${testId}-checkbox-${option.id}`"
+                @click.stop
+                @update:model-value="toggle(option.id)"
+            />
+            <span class="min-w-0 flex-1">
+                <slot name="option" :option="option">{{
+                    option.label
+                }}</slot>
+                <span
+                    v-if="hasDisabledReason(option)"
+                    :id="reasonId(option)"
+                    :class="reasonClass"
+                    :data-testid="`${testId}-unavailable-${option.id}`"
+                    >{{ reasonText($t, option) }}</span
+                >
+            </span>
+            <Checkbox
+                v-if="checkboxAtEnd"
+                :model-value="isSelected(option)"
+                :aria-label="optionAriaLabel(option)"
+                :disabled="isLocked(option)"
+                :aria-describedby="reasonDescribedBy(option)"
+                :data-testid="`${testId}-checkbox-${option.id}`"
+                @click.stop
+                @update:model-value="toggle(option.id)"
+            />
+        </div>
+    </DefineOption>
     <DefinePanel>
         <slot v-if="$slots.panel" name="panel" />
         <template v-else>
@@ -154,7 +361,7 @@ const toggleAll = (): void => {
                 :data-testid="`${testId}-toggle-all`"
                 @click="toggleAll"
             >
-                {{ selectedCount ? deselectAllLabel : selectAllLabel }}
+                {{ toggleAllLabel }}
             </button>
         </div>
 
@@ -174,38 +381,29 @@ const toggleAll = (): void => {
                     </p>
                 </slot>
             </template>
-            <div
-                v-for="option in pickableOptions"
-                :key="option.id"
-                class="flex cursor-pointer items-center gap-3 rounded-lg text-sm transition-control hover:bg-accent"
-                :class="optionRowClass"
-                :data-testid="`${testId}-option-${option.id}`"
-                @click="toggle(option.id)"
-            >
-                <Checkbox
-                    v-if="checkboxPosition === 'start'"
-                    :model-value="selectedIds.includes(option.id)"
-                    :aria-label="option.ariaLabel ?? option.label"
-                    :data-testid="`${testId}-checkbox-${option.id}`"
-                    @click.stop
-                    @update:model-value="toggle(option.id)"
-                />
-                <span class="min-w-0 flex-1">
-                    <slot name="option" :option="option">{{
-                        option.label
-                    }}</slot>
-                </span>
-                <Checkbox
-                    v-if="checkboxPosition === 'end'"
-                    :model-value="selectedIds.includes(option.id)"
-                    :aria-label="option.ariaLabel ?? option.label"
-                    :data-testid="`${testId}-checkbox-${option.id}`"
-                    @click.stop
-                    @update:model-value="toggle(option.id)"
-                />
-            </div>
+            <TooltipProvider :delay-duration="0">
+                <template v-for="option in listedOptions" :key="option.id">
+                    <Tooltip v-if="showsReasonTooltip(option)">
+                        <TooltipTrigger
+                            as="div"
+                            tabindex="0"
+                            class="rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+                            :data-testid="`${testId}-reason-trigger-${option.id}`"
+                        >
+                            <ReuseOption :option="option" />
+                        </TooltipTrigger>
+                        <TooltipContent
+                            side="top"
+                            :data-testid="`${testId}-reason-${option.id}`"
+                        >
+                            {{ reasonText($t, option) }}
+                        </TooltipContent>
+                    </Tooltip>
+                    <ReuseOption v-else :option="option" />
+                </template>
+            </TooltipProvider>
             <HoverCard
-                v-for="option in disabledOptions"
+                v-for="option in hintedOptions"
                 :key="option.id"
                 :open-delay="100"
                 :close-delay="150"
@@ -219,9 +417,9 @@ const toggleAll = (): void => {
                         :data-testid="`${testId}-option-${option.id}`"
                     >
                         <Checkbox
-                            v-if="checkboxPosition === 'start'"
+                            v-if="checkboxAtStart"
                             disabled
-                            :aria-label="option.ariaLabel ?? option.label"
+                            :aria-label="optionAriaLabel(option)"
                             :data-testid="`${testId}-checkbox-${option.id}`"
                         />
                         <span class="min-w-0 flex-1">
@@ -230,9 +428,9 @@ const toggleAll = (): void => {
                             }}</slot>
                         </span>
                         <Checkbox
-                            v-if="checkboxPosition === 'end'"
+                            v-if="checkboxAtEnd"
                             disabled
-                            :aria-label="option.ariaLabel ?? option.label"
+                            :aria-label="optionAriaLabel(option)"
                             :data-testid="`${testId}-checkbox-${option.id}`"
                         />
                     </div>
@@ -258,10 +456,11 @@ const toggleAll = (): void => {
                     variant="ghost"
                     role="combobox"
                     :aria-expanded="open"
-                    :aria-label="iconOnlyOnMobile ? label : undefined"
+                    :aria-label="triggerAriaLabel"
                     :class="[
                         'shrink-0 data-[state=open]:bg-accent',
-                        { 'max-sm:border max-sm:border-border-strong': iconOnlyOnMobile },
+                        { 'max-sm:border max-sm:border-border-strong': bordersTriggerOnMobile },
+                        { 'max-sm:px-2': bareOnMobile },
                     ]"
                     :data-testid="`${testId}-filter`"
                 >
@@ -281,6 +480,7 @@ const toggleAll = (): void => {
                     >
                     <IconChevronDown
                         class="size-4 shrink-0 text-muted-foreground"
+                        :class="{ 'max-sm:hidden': bareOnMobile }"
                     />
                 </Button>
             </slot>

@@ -5,12 +5,14 @@ declare(strict_types=1);
 use App\Actions\Wallet\PriceUnpaidXPost;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\Operation;
 use App\Http\Resources\App\HandleInertiaRequests\XPublishPricesResource;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Social\ContentSanitizer;
 use App\Support\LinkTlds;
 use App\Support\ThreadReplies;
+use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Arr;
 
 /**
@@ -36,7 +38,7 @@ function composerSegments(Post $post): array
 
     return [
         ['text' => $sanitizer->sanitize((string) $post->content, Platform::X), 'media' => $post->media ?? [], 'isPoll' => $post->content_type === ContentType::XPoll],
-        ...Arr::map(ThreadReplies::of($post->meta), fn (array $reply): array => [
+        ...Arr::map(ThreadReplies::fromMeta($post->meta), fn (array $reply): array => [
             'text' => $sanitizer->sanitize(data_get($reply, 'text'), Platform::X),
             'media' => data_get($reply, 'media'),
             'isPoll' => filled(data_get($reply, 'poll')),
@@ -79,4 +81,25 @@ test('the composer prices an X post as the publisher charges it', function () {
 
     expect(collect($cases)->keys()->combine($fromTypeScript)->all())->toBe($fromPhp)
         ->and($fromPhp)->toMatchArray(['plain' => 15_000, 'scheme' => 200_000, 'bare host' => 200_000, 'not a domain' => 15_000, 'alt text' => 20_000]);
+});
+
+test('the inbox prices an X reply as the server charges it', function () {
+    $texts = ['plain' => '@fan thanks!', 'scheme' => '@fan read https://acme.com/post', 'bare host' => '@fan read acme.com', 'not a domain' => '@fan built with Node.js'];
+
+    $prices = XPublishPricesResource::make(null)->resolve();
+    $fromTypeScript = callTypeScript('lib/app/xPostCost', 'xCreatePriceMicros', collect($texts)
+        ->map(fn (string $text): array => [$text, LinkTlds::all(), $prices])
+        ->values()
+        ->all());
+
+    $fromPhp = Arr::map($texts, fn (string $text): int => XPublishCost::segmentOperation($text)->priceMicros());
+
+    expect(collect($texts)->keys()->combine($fromTypeScript)->all())->toBe($fromPhp)
+        ->and($fromPhp)->toBe(['plain' => 15_000, 'scheme' => 200_000, 'bare host' => 200_000, 'not a domain' => 15_000]);
+});
+
+test('the inbox reads the X direct message price the server charges', function () {
+    expect(XPublishPricesResource::make(null)->resolve()['direct_message_create_micros'])
+        ->toBe(Operation::XDirectMessageCreate->priceMicros())
+        ->toBe(15_000);
 });

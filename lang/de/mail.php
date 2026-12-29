@@ -34,6 +34,27 @@ return [
         'ignore' => 'Wenn du kein Konto erstellt hast, kannst du diese E-Mail ignorieren.',
     ],
 
+    'inbox_comments' => [
+        'subject' => '{1} :count Person hat deinen :network-Beitrag kommentiert|[0,*] :count Personen haben deinen :network-Beitrag kommentiert',
+        'title' => 'Neue Kommentare zu deinem Beitrag',
+        'heading' => '{1} :count Person hat deinen Beitrag kommentiert|[0,*] :count Personen haben deinen Beitrag kommentiert',
+        'subtitle' => 'Antworte, solange es frisch ist, damit das Gespräch weitergeht.',
+        'published_at' => 'Veröffentlicht am :time (:timezone)',
+        'button' => 'Kommentare ansehen',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => 'Neue Bewertung :stars für :channel',
+        'subject' => 'Neue Bewertung für :channel',
+        'title' => 'Neue Bewertung',
+        'heading_rated' => 'Neue Bewertung :stars',
+        'heading' => 'Neue Bewertung',
+        'subtitle' => 'Bedanke dich oder antworte, solange die Bewertung frisch ist.',
+        'reviewed_at' => 'Bewertet am :time (:timezone)',
+        'without_text' => 'Sterne ohne geschriebene Bewertung',
+        'button' => 'Bewertung ansehen',
+    ],
+
     'password_reset' => [
         'subject' => 'Setze dein Passwort zurück',
         'preview' => 'Setze dein Passwort zurück.',

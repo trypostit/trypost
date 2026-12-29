@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/vue3';
 import {
     IconLayoutGrid,
     IconBell,
+    IconClipboardText,
     IconCoin,
     IconCode,
     IconSignature,
@@ -17,10 +18,12 @@ import {
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
+import { useFeatureFlag } from '@/composables/app/useFeatureFlag';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { members } from '@/routes/app';
 import { index as apiKeys } from '@/routes/app/api-keys';
 import { index as billing } from '@/routes/app/billing';
+import { index as cannedResponses } from '@/routes/app/inbox/canned-responses';
 import { index as integrations } from '@/routes/app/integrations';
 import { index as labels } from '@/routes/app/labels';
 import { index as mcp } from '@/routes/app/mcp';
@@ -46,12 +49,25 @@ export const useSettingsNavigation = () => {
         canManageAccounts,
         canManageWebhooks,
         canManageBilling,
+        canPublishDirectly,
     } = useWorkspaceAbilities();
 
     const hasWorkspace = computed(() =>
         Boolean(page.props.auth?.currentWorkspace),
     );
     const selfHosted = computed(() => Boolean(page.props.selfHosted));
+    const inboxEnabled = useFeatureFlag('inbox');
+    const showsCannedResponses = computed((): boolean => {
+        if (!hasWorkspace.value) {
+            return false;
+        }
+
+        if (!inboxEnabled.value) {
+            return false;
+        }
+
+        return canPublishDirectly.value;
+    });
     const channelCount = computed(
         () => ((page.props.channels as unknown[] | undefined) ?? []).length,
     );
@@ -149,6 +165,12 @@ export const useSettingsNavigation = () => {
                         labels.url(),
                         IconTag,
                         workspace && canCreatePost.value,
+                    ),
+                    ...item(
+                        'canned_responses',
+                        cannedResponses.url(),
+                        IconClipboardText,
+                        showsCannedResponses.value,
                     ),
                 ],
             },

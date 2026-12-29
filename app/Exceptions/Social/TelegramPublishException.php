@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Social;
 
+use App\Enums\SocialAccount\Platform;
 use Illuminate\Http\Client\Response;
 
 class TelegramPublishException extends SocialPublishException
@@ -61,9 +62,9 @@ class TelegramPublishException extends SocialPublishException
         );
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'telegram';
+        return Platform::Telegram;
     }
 
     /**

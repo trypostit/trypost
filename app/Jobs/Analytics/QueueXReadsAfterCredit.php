@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Jobs\Analytics;
 
 use App\Actions\Analytics\QueueXReads;
+use App\Enums\Inbox\SyncError;
+use App\Enums\SocialAccount\Platform;
 use App\Models\Account;
+use App\Models\InboxSyncState;
+use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -38,5 +42,20 @@ class QueueXReadsAfterCredit implements ShouldBeUniqueUntilProcessing, ShouldQue
         }
 
         $queueXReads->forAccount($account);
+        $this->bringForwardInboxSync($account);
+    }
+
+    private function bringForwardInboxSync(Account $account): void
+    {
+        $channelsWithInboxEnabled = SocialAccount::query()
+            ->where('platform', Platform::X)
+            ->whereNotNull('x_inbox_enabled_at')
+            ->whereIn('workspace_id', $account->workspaces()->select('id'))
+            ->select('id');
+
+        InboxSyncState::query()
+            ->whereIn('social_account_id', $channelsWithInboxEnabled)
+            ->where('sync_error', SyncError::Unfunded)
+            ->update(['next_sync_at' => now()]);
     }
 }

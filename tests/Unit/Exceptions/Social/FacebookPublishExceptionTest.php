@@ -7,6 +7,7 @@ use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\FacebookPublishException;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Uri;
 
 test('code 1363031 maps to MediaFormat category', function () {
     $response = Http::response([
@@ -203,7 +204,7 @@ test('only a Graph code caused by the Page is marked as a network rejection', fu
 
 test('no rupload failure is marked as a network rejection', function (string $type) {
     $fakeResponse = Http::fake(['*' => Http::response(['debug_info' => ['type' => $type, 'message' => 'Failed']], 400)])
-        ->post('https://'.config('trypost.platforms.facebook.rupload_host').'/video-upload/v25.0/1');
+        ->post('https://'.config('trypost.platforms.facebook.rupload_host').'/video-upload'.Uri::of(config('trypost.platforms.facebook.graph_api'))->path().'/1');
 
     expect(FacebookPublishException::fromApiResponse($fakeResponse)->isNetworkRejection())->toBeFalse();
 })->with([
@@ -214,7 +215,7 @@ test('no rupload failure is marked as a network rejection', function (string $ty
 
 test('a rupload failure without a usable type has no platform error code', function (mixed $type) {
     $fakeResponse = Http::fake(['*' => Http::response(['debug_info' => ['type' => $type, 'message' => 'Failed']], 400)])
-        ->post('https://'.config('trypost.platforms.facebook.rupload_host').'/video-upload/v25.0/1');
+        ->post('https://'.config('trypost.platforms.facebook.rupload_host').'/video-upload'.Uri::of(config('trypost.platforms.facebook.graph_api'))->path().'/1');
 
     $exception = FacebookPublishException::fromApiResponse($fakeResponse);
 

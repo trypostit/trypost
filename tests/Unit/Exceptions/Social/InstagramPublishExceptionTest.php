@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\InstagramPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -180,7 +181,7 @@ test('platform returns instagram', function () {
 
     $exception = InstagramPublishException::fromApiResponse($fakeResponse);
 
-    expect($exception->platform())->toBe('instagram');
+    expect($exception->platform())->toBe(Platform::Instagram);
 });
 
 test('only an Instagram error caused by the account is marked as a network rejection', function (int $code, ?int $subcode, bool $marked) {

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
+use App\Support\ChannelPermissions;
 use App\Support\Timezone;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -97,6 +99,36 @@ class SocialAccountFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'platform' => Platform::Instagram,
             'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights'],
+        ]);
+    }
+
+    public function instagramFacebook(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'platform' => Platform::InstagramFacebook,
+            'scopes' => ['public_profile', 'pages_show_list', 'pages_read_engagement', 'business_management', 'instagram_basic', 'instagram_content_publish', 'instagram_manage_insights'],
+            'meta' => ['page_id' => (string) $this->faker->randomNumber(9)],
+        ]);
+    }
+
+    public function withDirectMessageScopes(): static
+    {
+        return $this->withInboxCommentScopes()->withInboxTabScopes(InboxTab::Messages);
+    }
+
+    public function withInboxCommentScopes(): static
+    {
+        return $this->withInboxTabScopes(InboxTab::Comments);
+    }
+
+    private function withInboxTabScopes(InboxTab $tab): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'scopes' => collect(data_get($attributes, 'scopes', []))
+                ->merge(ChannelPermissions::firstAlternatives(ChannelPermissions::inboxScopes(data_get($attributes, 'platform'), $tab)))
+                ->unique()
+                ->values()
+                ->all(),
         ]);
     }
 

@@ -6,22 +6,28 @@ namespace App\Models;
 
 use App\Actions\Analytics\DispatchAccountAnalytics;
 use App\Actions\Analytics\MoveAnalyticsIdentity;
+use App\Actions\Inbox\DispatchInboxBackfill;
 use App\Actions\SocialAccount\ApplyChannelDefaults;
 use App\Actions\SocialAccount\RealignChannelPosts;
 use App\Casts\PostingScheduleCast;
+use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Notification\Type;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
+use App\Features\Inbox;
 use App\Jobs\SendNotification;
 use App\Mail\AccountDisconnected;
 use App\Models\Scopes\SocialAccountOrderScope;
 use App\Observers\ComposerVersionObserver;
 use App\Observers\SocialAccountObserver;
+use App\Services\Inbox\InboxDrivers;
 use App\Support\Analytics\YouTubeDataLifetime;
 use App\Support\ChannelPermissions;
 use App\Support\GoogleBusinessResourceName;
+use App\Support\Social\BlueskyTokenScope;
 use App\Support\Timezone;
 use App\Support\Wallet\WalletBilling;
 use Carbon\CarbonInterface;
@@ -66,6 +72,7 @@ class SocialAccount extends Model
      */
     protected $attributes = [
         'timezone' => Timezone::DEFAULT,
+        'x_inbox_switch_version' => 0,
     ];
 
     protected $fillable = [
@@ -115,6 +122,8 @@ class SocialAccount extends Model
             'last_verified_at' => 'datetime',
             'stored_data_expires_at' => 'datetime',
             'x_analytics_enabled_at' => 'datetime',
+            'x_inbox_enabled_at' => 'datetime',
+            'x_inbox_switch_version' => 'integer',
             'scopes' => 'array',
             'meta' => 'array',
             'position' => 'integer',
@@ -181,6 +190,7 @@ class SocialAccount extends Model
             if ((! $account->wasRecentlyCreated || $reconnect?->id === $account->id)
                 && ! $account->wasChanged('status')) {
                 app(DispatchAccountAnalytics::class)->handle($account);
+                app(DispatchInboxBackfill::class)->handle($account);
             }
 
             return $account;
@@ -253,6 +263,11 @@ class SocialAccount extends Model
         return $account;
     }
 
+    public function isAuthor(string $authorId): bool
+    {
+        return filled($authorId) && $authorId === (string) $this->platform_user_id;
+    }
+
     /**
      * Whether an identity a provider returned is this account: the same
      * platform user id, or, across the two Instagram platforms, the same
@@ -284,7 +299,7 @@ class SocialAccount extends Model
      * Instagram Login (stored on connect, and filled in for older accounts by
      * the daily connection check).
      */
-    private function instagramAccountId(): ?string
+    public function instagramAccountId(): ?string
     {
         return match ($this->platform) {
             SocialPlatform::InstagramFacebook => (string) $this->platform_user_id,
@@ -597,6 +612,142 @@ class SocialAccount extends Model
         return $query->whereIn('platform', SocialPlatform::analyticsValues());
     }
 
+    public function scopeOnInboxNetworks(Builder $query): Builder
+    {
+        return $query->whereIn('platform', app(InboxDrivers::class)->networkValues());
+    }
+
+    public function inboxSyncStates(): HasMany
+    {
+        return $this->hasMany(InboxSyncState::class);
+    }
+
+    public function inboxConversations(): HasMany
+    {
+        return $this->hasMany(InboxConversation::class);
+    }
+
+    public function authorName(): ?string
+    {
+        if (filled($this->display_name)) {
+            return $this->display_name;
+        }
+
+        return $this->username;
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeFacebookPage(Builder $query, string $pageId): Builder
+    {
+        return $query->identityOn(SocialPlatform::Facebook, $pageId);
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeIdentityOn(Builder $query, SocialPlatform $platform, string $platformUserId): Builder
+    {
+        return $query->where('platform', $platform)->where('platform_user_id', $platformUserId);
+    }
+
+    /**
+     * One Instagram account under either connection method: through a
+     * Facebook Page its id is the channel's, through Instagram Login it is
+     * kept in the meta.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeInstagramIdentity(Builder $query, string $instagramId): Builder
+    {
+        return $query->where(fn (Builder $identity) => $identity
+            ->where(fn (Builder $viaFacebook) => $viaFacebook->identityOn(SocialPlatform::InstagramFacebook, $instagramId))
+            ->orWhere(fn (Builder $direct) => $direct->where('platform', SocialPlatform::Instagram)->where('meta->ig_user_id', $instagramId)));
+    }
+
+    /**
+     * Whether the inbox reads this channel now: connected, its network's
+     * inbox on, its grant enough and its account allowed the Inbox.
+     */
+    public function syncsInbox(): bool
+    {
+        if ($this->status !== Status::Connected || ! app(InboxDrivers::class)->isEnabled($this->platform)) {
+            return false;
+        }
+
+        if (! $this->hasInboxCommentAccess()) {
+            return false;
+        }
+
+        return $this->accountHasInbox();
+    }
+
+    public function accountHasInbox(): bool
+    {
+        return $this->workspace->account->features()->active(Inbox::class);
+    }
+
+    public function hasInboxCommentAccess(): bool
+    {
+        if (! app(InboxDrivers::class)->supportsPlatform($this->platform)) {
+            return false;
+        }
+
+        if ($this->platform === SocialPlatform::Bluesky) {
+            return true;
+        }
+
+        return filled($this->scopes)
+            && ChannelPermissions::grants($this, ChannelPermissions::inboxScopes($this->platform, InboxTab::Comments));
+    }
+
+    public function hasInboxAccessFor(ConversationKind $kind): bool
+    {
+        return match ($kind) {
+            ConversationKind::Comment, ConversationKind::Review => $this->hasInboxCommentAccess(),
+            ConversationKind::Mention => $this->hasInboxMentionAccess(),
+            ConversationKind::DirectMessage => $this->hasInboxDirectMessageAccess(),
+        };
+    }
+
+    public function acceptsDirectMessages(): bool
+    {
+        if ($this->status !== Status::Connected) {
+            return false;
+        }
+
+        if (! app(InboxDrivers::class)->readsKind($this->platform, ConversationKind::DirectMessage)) {
+            return false;
+        }
+
+        return $this->hasInboxAccessFor(ConversationKind::DirectMessage);
+    }
+
+    public function hasInboxMentionAccess(): bool
+    {
+        return $this->hasInboxCommentAccess()
+            && ChannelPermissions::grants($this, ChannelPermissions::inboxScopes($this->platform, InboxTab::Mentions));
+    }
+
+    private function hasInboxDirectMessageAccess(): bool
+    {
+        if (! $this->hasInboxCommentAccess()) {
+            return false;
+        }
+
+        if ($this->platform === SocialPlatform::Bluesky) {
+            return BlueskyTokenScope::allowsDirectMessages($this->access_token);
+        }
+
+        $scopes = ChannelPermissions::inboxScopes($this->platform, InboxTab::Messages);
+
+        return filled($scopes) && ChannelPermissions::grants($this, $scopes);
+    }
+
     /**
      * YouTube's API policy lets a token be used only for an active user.
      */
@@ -630,6 +781,32 @@ class SocialAccount extends Model
         }
 
         return filled($this->x_analytics_enabled_at);
+    }
+
+    public function isInboxEnabled(): bool
+    {
+        if (! $this->billsXReads()) {
+            return true;
+        }
+
+        return filled($this->x_inbox_enabled_at);
+    }
+
+    public function isXInboxStillEnabled(): bool
+    {
+        if (! $this->isInboxEnabled()) {
+            return false;
+        }
+
+        if (! $this->billsXReads()) {
+            return true;
+        }
+
+        return static::query()
+            ->whereKey($this->getKey())
+            ->whereNotNull('x_inbox_enabled_at')
+            ->where('x_inbox_switch_version', $this->x_inbox_switch_version)
+            ->exists();
     }
 
     public function firstAnalyticsReadSince(): ?CarbonInterface

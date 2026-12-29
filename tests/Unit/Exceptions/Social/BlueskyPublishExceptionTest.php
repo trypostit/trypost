@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\BlueskyPublishException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\TokenExpiredException;
@@ -93,7 +94,7 @@ test('platform returns bluesky', function () {
 
     $exception = BlueskyPublishException::fromApiResponse($fakeResponse);
 
-    expect($exception->platform())->toBe('bluesky');
+    expect($exception->platform())->toBe(Platform::Bluesky);
 });
 
 test('an invalid request and a rate limit from Bluesky are not network rejections', function (string $error, int $status) {
