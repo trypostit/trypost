@@ -269,7 +269,7 @@ test('a threads delete removes the reply from every channel that keeps a copy', 
     $author = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-2', 'token_expires_at' => now()->addDays(30)]);
     $answered = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]);
     $bystander = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-3', 'token_expires_at' => now()->addDays(30)]);
-    $copy = ['platform_message_id' => 'reply-1', 'platform_message_hash' => PlatformIdHash::of('reply-1')];
+    $copy = ['platform_message_id' => 'reply-1', 'platform_message_hash' => PlatformIdHash::hash('reply-1')];
     $sent = InboxMessage::factory()->sentFromTryPost()->for(InboxConversation::factory()->for($author, 'socialAccount'), 'conversation')->create($copy);
     $received = InboxMessage::factory()->for(InboxConversation::factory()->for($answered, 'socialAccount'), 'conversation')->create($copy);
     $other = InboxMessage::factory()->for(InboxConversation::factory()->for($bystander, 'socialAccount'), 'conversation')->create();
@@ -503,8 +503,8 @@ test('a threads delete of a reply still waiting for its post drops it and keeps 
     InboxPendingMessage::factory()->create([
         'social_account_id' => $account->id,
         'platform_post_id' => 'root-1',
-        'platform_post_hash' => PlatformIdHash::of('root-1'),
-        'platform_message_hash' => PlatformIdHash::of('reply-1'),
+        'platform_post_hash' => PlatformIdHash::hash('root-1'),
+        'platform_message_hash' => PlatformIdHash::hash('reply-1'),
     ]);
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root-1']);
     Http::fake();
@@ -589,7 +589,7 @@ test('a live comment delivery lands like a comment, and only on a channel with i
 
     expect(HandleMetaWebhook::isRelevant($payload))->toBeTrue()
         ->and(InboxConversation::query()->where('social_account_id', $account->id)->where('kind', ConversationKind::Comment)->where('post_id', $post->id)->count())->toBe($stored)
-        ->and(InboxMessage::query()->where('social_account_id', $account->id)->where('platform_message_hash', PlatformIdHash::of('17900000000000001'))->count())->toBe($stored);
+        ->and(InboxMessage::query()->where('social_account_id', $account->id)->where('platform_message_hash', PlatformIdHash::hash('17900000000000001'))->count())->toBe($stored);
 })->with([
     'with inbox access' => [fn (SocialAccount $account) => null, 1],
     'without inbox access' => [fn (SocialAccount $account) => $account->forceFill(['scopes' => ['instagram_business_basic']])->save(), 0],

@@ -224,7 +224,7 @@ class ReadPublicationAnalytics
             ]);
         }
 
-        $rate = EngagementRate::of($snapshot->engagement_count, $snapshot->exposure_count);
+        $rate = EngagementRate::calculate($snapshot->engagement_count, $snapshot->exposure_count);
 
         if (filled($rate)) {
             $metrics[MetricKey::EngagementRate->value] = (new MetricValue(

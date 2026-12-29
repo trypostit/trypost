@@ -169,7 +169,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsReplies
      */
     private function knownRoots(SocialAccount $account, Collection $threads): array
     {
-        $hashes = $threads->map(fn (array $thread): string => PlatformIdHash::of((string) data_get($thread, 'id')))->all();
+        $hashes = $threads->map(fn (array $thread): string => PlatformIdHash::hash((string) data_get($thread, 'id')))->all();
 
         return InboxMessage::query()
             ->where('social_account_id', $account->id)
@@ -185,7 +185,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsReplies
      */
     private function hasChanged(array $thread, array $known): bool
     {
-        $stored = data_get($known, PlatformIdHash::of((string) data_get($thread, 'id')));
+        $stored = data_get($known, PlatformIdHash::hash((string) data_get($thread, 'id')));
 
         if (! $stored instanceof InboxMessage) {
             return true;

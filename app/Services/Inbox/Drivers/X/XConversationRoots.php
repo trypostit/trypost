@@ -43,7 +43,7 @@ class XConversationRoots
 
     private function key(SocialAccount $account, string $conversationId): string
     {
-        $hash = PlatformIdHash::of($conversationId);
+        $hash = PlatformIdHash::hash($conversationId);
 
         return "inbox:x:root:{$account->id}:{$hash}";
     }

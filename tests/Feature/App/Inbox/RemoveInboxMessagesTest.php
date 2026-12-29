@@ -105,11 +105,11 @@ test('a removed reply reopens only the messages it alone answered', function () 
 test('a removed answer in a direct conversation reopens the messages before it', function () {
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create(['kind' => ConversationKind::DirectMessage]);
     $inbound = InboxMessage::factory()->for($conversation, 'conversation')->create([
-        'social_account_id' => $this->account->id, 'platform_message_id' => 'm1', 'platform_message_hash' => PlatformIdHash::of('m1'),
+        'social_account_id' => $this->account->id, 'platform_message_id' => 'm1', 'platform_message_hash' => PlatformIdHash::hash('m1'),
         'platform_created_at' => inboxTime('10:00'), 'answered_at' => inboxTime('11:00'),
     ]);
     InboxMessage::factory()->outbound()->for($conversation, 'conversation')->create([
-        'social_account_id' => $this->account->id, 'platform_message_id' => 'm2', 'platform_message_hash' => PlatformIdHash::of('m2'),
+        'social_account_id' => $this->account->id, 'platform_message_id' => 'm2', 'platform_message_hash' => PlatformIdHash::hash('m2'),
         'platform_created_at' => inboxTime('11:00'), 'delivery_status' => DeliveryStatus::Sent,
     ]);
 

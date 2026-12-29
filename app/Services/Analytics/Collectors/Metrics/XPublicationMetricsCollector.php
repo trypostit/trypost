@@ -135,7 +135,7 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
      */
     private function namesDeletedPost(array $error, string $id): bool
     {
-        return ProblemType::of($error) === ProblemType::ResourceNotFound
+        return ProblemType::fromProblem($error) === ProblemType::ResourceNotFound
             && data_get($error, 'resource_type') === 'tweet'
             && data_get($error, 'resource_id') === $id;
     }

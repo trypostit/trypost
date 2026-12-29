@@ -83,7 +83,7 @@ test('a pending reply is rechecked until google decides', function () {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
     InboxMessage::factory()->outbound()->for($conversation, 'conversation')->create([
         'platform_message_id' => "{$this->location}/reviews/r1/reply",
-        'platform_message_hash' => PlatformIdHash::of("{$this->location}/reviews/r1/reply"),
+        'platform_message_hash' => PlatformIdHash::hash("{$this->location}/reviews/r1/reply"),
         'review_reply_state' => ReviewReplyState::Pending,
     ]);
     Http::fake([
@@ -117,7 +117,7 @@ test('a review reply in a state Google added later reads as approved on a poll a
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
     $review = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => "{$this->location}/reviews/r1",
-        'platform_message_hash' => PlatformIdHash::of("{$this->location}/reviews/r1"),
+        'platform_message_hash' => PlatformIdHash::hash("{$this->location}/reviews/r1"),
     ]);
     $newState = ['comment' => 'Thanks!', 'updateTime' => inboxTime('11:00')->toIso8601ZuluString(), 'reviewReplyState' => 'A_STATE_GOOGLE_ADDS_LATER'];
     Http::fake([
@@ -136,7 +136,7 @@ test('a reply puts the review reply and comes back pending', function () {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
     $review = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => "{$this->location}/reviews/r1",
-        'platform_message_hash' => PlatformIdHash::of("{$this->location}/reviews/r1"),
+        'platform_message_hash' => PlatformIdHash::hash("{$this->location}/reviews/r1"),
     ]);
     Http::fake(["{$this->api}/{$this->location}/reviews/r1/reply" => Http::response(['comment' => 'Thanks!', 'updateTime' => inboxTime('12:00')->toIso8601ZuluString(), 'reviewReplyState' => 'PENDING'])]);
 
@@ -174,7 +174,7 @@ function pendingGoogleReply(SocialAccount $account, string $id, ?string $updated
     $review = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'social_account_id' => $account->id,
         'platform_message_id' => "{$location}/reviews/{$id}",
-        'platform_message_hash' => PlatformIdHash::of("{$location}/reviews/{$id}"),
+        'platform_message_hash' => PlatformIdHash::hash("{$location}/reviews/{$id}"),
     ]);
 
     $reply = InboxMessage::factory()->outbound()->for($conversation, 'conversation')->create([
@@ -182,7 +182,7 @@ function pendingGoogleReply(SocialAccount $account, string $id, ?string $updated
         'parent_id' => $review->id,
         'root_id' => $review->id,
         'platform_message_id' => "{$location}/reviews/{$id}/reply",
-        'platform_message_hash' => PlatformIdHash::of("{$location}/reviews/{$id}/reply"),
+        'platform_message_hash' => PlatformIdHash::hash("{$location}/reviews/{$id}/reply"),
         'review_reply_state' => ReviewReplyState::Pending,
     ]);
 

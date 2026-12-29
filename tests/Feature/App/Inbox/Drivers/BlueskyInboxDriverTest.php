@@ -127,7 +127,7 @@ test('reply posts under the parent with the root reference', function () {
     $conversation = InboxConversation::factory()->create([
         'social_account_id' => $this->account->id,
         'platform_conversation_id' => 'at://did:plc:me/app.bsky.feed.post/root1',
-        'platform_conversation_hash' => PlatformIdHash::of('at://did:plc:me/app.bsky.feed.post/root1'),
+        'platform_conversation_hash' => PlatformIdHash::hash('at://did:plc:me/app.bsky.feed.post/root1'),
         'reply_target' => new BlueskyReplyTarget('cid-root1'),
     ]);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([

@@ -38,7 +38,7 @@ function composerSegments(Post $post): array
 
     return [
         ['text' => $sanitizer->sanitize((string) $post->content, Platform::X), 'media' => $post->media ?? [], 'isPoll' => $post->content_type === ContentType::XPoll],
-        ...Arr::map(ThreadReplies::of($post->meta), fn (array $reply): array => [
+        ...Arr::map(ThreadReplies::fromMeta($post->meta), fn (array $reply): array => [
             'text' => $sanitizer->sanitize(data_get($reply, 'text'), Platform::X),
             'media' => data_get($reply, 'media'),
             'isPoll' => filled(data_get($reply, 'poll')),

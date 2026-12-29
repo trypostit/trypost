@@ -52,7 +52,7 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
 
     public function uniqueId(): string
     {
-        $postHash = PlatformIdHash::of($this->platformPostId);
+        $postHash = PlatformIdHash::hash($this->platformPostId);
 
         return "{$this->socialAccountId}:{$postHash}";
     }

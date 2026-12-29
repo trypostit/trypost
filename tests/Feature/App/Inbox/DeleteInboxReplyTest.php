@@ -28,11 +28,11 @@ beforeEach(function () {
     ]);
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->answered()->create([
         'platform_message_id' => 'comment-1',
-        'platform_message_hash' => PlatformIdHash::of('comment-1'),
+        'platform_message_hash' => PlatformIdHash::hash('comment-1'),
     ]);
     $this->reply = InboxMessage::factory()->for($this->conversation, 'conversation')->sentFromTryPost()->create([
         'platform_message_id' => 'reply-1',
-        'platform_message_hash' => PlatformIdHash::of('reply-1'),
+        'platform_message_hash' => PlatformIdHash::hash('reply-1'),
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
         'platform_created_at' => now(),

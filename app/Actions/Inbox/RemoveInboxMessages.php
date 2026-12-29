@@ -27,7 +27,7 @@ class RemoveInboxMessages
             return 0;
         }
 
-        $hashes = PlatformIdHash::ofEach($platformMessageIds);
+        $hashes = PlatformIdHash::hashAll($platformMessageIds);
         $targets = InboxMessage::query()
             ->where('social_account_id', $account->id)
             ->whereIn('platform_message_hash', $hashes)
@@ -78,7 +78,7 @@ class RemoveInboxMessages
      */
     public static function wasRemoved(SocialAccount $account, string $platformMessageId): bool
     {
-        return Cache::has(self::tombstoneKey($account, PlatformIdHash::of($platformMessageId)));
+        return Cache::has(self::tombstoneKey($account, PlatformIdHash::hash($platformMessageId)));
     }
 
     private static function tombstoneKey(SocialAccount $account, string $hash): string

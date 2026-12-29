@@ -144,7 +144,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
     {
         return Attribute::make(set: fn (?string $platformId): array => [
             'platform_message_id' => $platformId,
-            'platform_message_hash' => transform($platformId, PlatformIdHash::of(...)),
+            'platform_message_hash' => transform($platformId, PlatformIdHash::hash(...)),
         ]);
     }
 
@@ -152,7 +152,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
     {
         return Attribute::make(set: fn (?string $platformId): array => [
             'platform_parent_id' => $platformId,
-            'platform_parent_hash' => transform($platformId, PlatformIdHash::of(...)),
+            'platform_parent_hash' => transform($platformId, PlatformIdHash::hash(...)),
         ]);
     }
 
@@ -161,7 +161,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
      */
     public function scopeWherePlatformId(Builder $query, string $platformId): Builder
     {
-        return $query->where('platform_message_hash', PlatformIdHash::of($platformId));
+        return $query->where('platform_message_hash', PlatformIdHash::hash($platformId));
     }
 
     /**
@@ -170,7 +170,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
      */
     public function scopeWherePlatformIds(Builder $query, array $platformIds): Builder
     {
-        return $query->whereIn('platform_message_hash', PlatformIdHash::ofEach($platformIds));
+        return $query->whereIn('platform_message_hash', PlatformIdHash::hashAll($platformIds));
     }
 
     /**

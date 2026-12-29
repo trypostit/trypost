@@ -60,7 +60,7 @@ class PurgeYouTubeData
 
     private static function deleteAvatar(SocialAccount $account): void
     {
-        $paths = ChannelAvatarFiles::of($account);
+        $paths = ChannelAvatarFiles::forChannel($account);
 
         if ($paths->isEmpty()) {
             return;

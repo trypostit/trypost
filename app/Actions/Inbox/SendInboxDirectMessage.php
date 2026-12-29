@@ -22,7 +22,7 @@ class SendInboxDirectMessage
     {
         $text = Str::trim($text);
         $account = $conversation->socialAccount;
-        $driver = DirectMessageReplyWindow::of($conversation)->driver();
+        $driver = DirectMessageReplyWindow::forConversation($conversation)->driver();
 
         if (! $driver) {
             throw ValidationException::withMessages(['conversation' => __('inbox.errors.not_direct_message')]);
@@ -58,7 +58,7 @@ class SendInboxDirectMessage
      */
     public static function assertWindowOpen(InboxConversation $conversation): void
     {
-        if (DirectMessageReplyWindow::of($conversation)->isOpen()) {
+        if (DirectMessageReplyWindow::forConversation($conversation)->isOpen()) {
             return;
         }
 
@@ -71,7 +71,7 @@ class SendInboxDirectMessage
 
     private static function windowHours(InboxConversation $conversation): int
     {
-        $endsAt = DirectMessageReplyWindow::of($conversation)->endsAt();
+        $endsAt = DirectMessageReplyWindow::forConversation($conversation)->endsAt();
 
         if (blank($endsAt) || blank($conversation->last_inbound_at)) {
             return self::DEFAULT_WINDOW_HOURS;

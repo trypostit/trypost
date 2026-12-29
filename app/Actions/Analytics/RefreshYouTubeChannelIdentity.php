@@ -24,7 +24,7 @@ class RefreshYouTubeChannelIdentity
             throw new AnalyticsCollectionException(CollectionError::Transient, 'YouTube channel avatar could not be downloaded');
         }
 
-        $previousAvatars = ChannelAvatarFiles::of($channel);
+        $previousAvatars = ChannelAvatarFiles::forChannel($channel);
 
         try {
             DB::transaction(function () use ($channel, $row, $avatar, $previousAvatars): void {

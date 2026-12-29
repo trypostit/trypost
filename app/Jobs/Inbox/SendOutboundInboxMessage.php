@@ -262,7 +262,7 @@ class SendOutboundInboxMessage implements ShouldQueue
 
     private function storeSentMessage(InboxMessage $message, SentMessage $sent): InboxMessage
     {
-        $hash = PlatformIdHash::of($sent->platformMessageId);
+        $hash = PlatformIdHash::hash($sent->platformMessageId);
 
         $echo = $this->findEcho($message, $hash);
 

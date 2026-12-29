@@ -95,7 +95,7 @@ class SyncStripeInvoice
      */
     private static function kind(array $stripeInvoice): Kind
     {
-        if (WalletStripeMetadata::isWallet(WalletStripeMetadata::of($stripeInvoice))) {
+        if (WalletStripeMetadata::isWallet(WalletStripeMetadata::fromObject($stripeInvoice))) {
             return Kind::Wallet;
         }
 

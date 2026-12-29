@@ -42,7 +42,7 @@ abstract class AbstractPublicationMetricsCollector extends AbstractApiPublicatio
         $post = $publication->post()->first(['id', 'meta', 'thread_reply_ids']);
         $replyIds = (array) $post?->thread_reply_ids;
 
-        return collect(ThreadReplies::of($post?->meta))
+        return collect(ThreadReplies::fromMeta($post?->meta))
             ->filter(fn (array $reply, int $index): bool => ThreadReplies::hasPoll($reply) && is_string(data_get($replyIds, $index)))
             ->map(fn (array $reply, int $index): string => (string) data_get($replyIds, $index))
             ->all();

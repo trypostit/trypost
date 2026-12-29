@@ -103,7 +103,7 @@ class ThreadReplies
     /**
      * @return list<array{text: string, media: list<array<string, mixed>>, poll?: array{options: list<string>, duration_minutes?: int}}>
      */
-    public static function of(mixed $meta): array
+    public static function fromMeta(mixed $meta): array
     {
         return array_values(array_map(
             self::reply(...),
@@ -176,7 +176,7 @@ class ThreadReplies
 
         $poll = self::replyPoll($platform);
 
-        $meta['thread_replies'] = collect(self::of($meta))
+        $meta['thread_replies'] = collect(self::fromMeta($meta))
             ->map(function (array $reply) use ($poll): array {
                 if (! self::hasPoll($reply)) {
                     return $reply;
@@ -207,7 +207,7 @@ class ThreadReplies
             return [];
         }
 
-        return collect(self::of($meta))
+        return collect(self::fromMeta($meta))
             ->filter(self::hasPoll(...))
             ->flatMap(fn (array $reply, int $index): array => $poll::formatErrors($reply, "thread_replies.{$index}."))
             ->all();
@@ -225,7 +225,7 @@ class ThreadReplies
             return [];
         }
 
-        return collect(self::of($meta))
+        return collect(self::fromMeta($meta))
             ->filter(fn (array $reply): bool => self::hasPoll($reply) && filled($reply['media']))
             ->mapWithKeys(fn (array $reply, int $index): array => ["thread_replies.{$index}.media" => __('posts.errors.media_not_accepted')])
             ->all();
@@ -251,7 +251,7 @@ class ThreadReplies
 
         $sanitizer = app(ContentSanitizer::class);
 
-        return collect(self::of($post->meta))
+        return collect(self::fromMeta($post->meta))
             ->map(function (array $reply, int $index) use ($post, $sanitizer): ThreadSegmentToPublish {
                 $text = $sanitizer->sanitize(data_get($reply, 'text'), $post->platform);
                 $media = self::mediaItems($reply);
@@ -273,7 +273,7 @@ class ThreadReplies
      */
     public static function violation(Platform $platform, ContentType $type, mixed $meta, ?SocialAccount $account = null): ?array
     {
-        $replies = self::of($meta);
+        $replies = self::fromMeta($meta);
 
         if (blank($replies)) {
             return null;
@@ -414,7 +414,7 @@ class ThreadReplies
         $errors = [];
         $pollsTakeReplies = filled(self::replyPoll($platform));
 
-        foreach (self::of($meta) as $index => $reply) {
+        foreach (self::fromMeta($meta) as $index => $reply) {
             $key = "thread_replies.{$index}.media";
 
             if ($pollsTakeReplies && self::hasPoll($reply)) {

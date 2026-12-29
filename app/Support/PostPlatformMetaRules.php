@@ -357,7 +357,7 @@ class PostPlatformMetaRules
         }
 
         if (is_array(data_get($meta, 'thread_replies'))) {
-            $meta['thread_replies'] = ThreadReplies::of($meta);
+            $meta['thread_replies'] = ThreadReplies::fromMeta($meta);
         }
 
         if (is_array(data_get($meta, 'poll'))) {
@@ -452,7 +452,7 @@ class PostPlatformMetaRules
             if (filled($threadViolation)) {
                 return $threadViolation;
             }
-        } elseif (filled(ThreadReplies::of($meta))) {
+        } elseif (filled(ThreadReplies::fromMeta($meta))) {
             return ['thread_replies', __('posts.form.thread.unsupported')];
         }
 

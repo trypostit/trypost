@@ -40,7 +40,7 @@ class DailyPostingLimit
             return 1;
         }
 
-        return 1 + count(ThreadReplies::of($meta));
+        return 1 + count(ThreadReplies::fromMeta($meta));
     }
 
     public static function reachedBy(Post $post): ?DailyLimit

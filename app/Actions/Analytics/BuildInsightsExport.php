@@ -156,7 +156,7 @@ class BuildInsightsExport
             $values = [
                 'reactions' => $this->integer($row->reactions_count),
                 'comments' => $this->integer($row->comments_count),
-                'engagement_rate' => EngagementRate::of($row->engagement_count, $row->exposure_count),
+                'engagement_rate' => EngagementRate::calculate($row->engagement_count, $row->exposure_count),
                 'reposts' => $this->measured($metrics, MetricKey::Reposts),
                 'impressions' => $this->integer($row->impressions_count),
                 'clicks' => $this->measured($metrics, MetricKey::Clicks) ?? $this->measured($metrics, MetricKey::LinkClicks),

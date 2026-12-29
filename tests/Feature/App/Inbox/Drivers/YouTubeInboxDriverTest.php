@@ -106,7 +106,7 @@ test('an unchanged thread is skipped without reading its replies', function () {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
-        'platform_message_hash' => PlatformIdHash::of('c1'),
+        'platform_message_hash' => PlatformIdHash::hash('c1'),
         'platform_reply_count' => 3, 'platform_updated_at' => inboxTime('10:00'),
     ]);
     Http::fake([
@@ -124,7 +124,7 @@ test('a thread whose reply count changed fetches its replies', function () {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
-        'platform_message_hash' => PlatformIdHash::of('c1'),
+        'platform_message_hash' => PlatformIdHash::hash('c1'),
         'platform_reply_count' => 0, 'platform_updated_at' => inboxTime('10:00', -26),
     ]);
     Http::fake([
@@ -178,8 +178,8 @@ test('a dead token surfaces as token expired', function () {
 
 test('a reply always targets the top-level comment and spends 50 units', function () {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'vid1']);
-    $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::of('c1')]);
-    $nested = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1.r1', 'platform_message_hash' => PlatformIdHash::of('c1.r1'), 'parent_id' => $root->id, 'root_id' => $root->id]);
+    $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::hash('c1')]);
+    $nested = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1.r1', 'platform_message_hash' => PlatformIdHash::hash('c1.r1'), 'parent_id' => $root->id, 'root_id' => $root->id]);
     Http::fake(["{$this->api}/comments*" => Http::response(youtubeComment('c1.r9', 'UCme', inboxTime('12:00')->toIso8601ZuluString(), 'c1'))]);
 
     $sent = app(YouTubeInboxDriver::class)->reply($this->account, $nested, '@fan thanks');
@@ -238,7 +238,7 @@ test('an edited top-level comment is read again although its reply count is the 
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
-        'platform_message_hash' => PlatformIdHash::of('c1'),
+        'platform_message_hash' => PlatformIdHash::hash('c1'),
         'platform_reply_count' => 0, 'platform_updated_at' => inboxTime('09:00'),
     ]);
     Http::fake([
@@ -321,7 +321,7 @@ test('a poll whose quota runs out midway fails as a limit until midnight pacific
 test('a reply past the reserve fails before anything is sent', function () {
     app(YouTubeQuota::class)->exhaust();
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'vid1']);
-    $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::of('c1')]);
+    $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::hash('c1')]);
     Http::fake();
 
     expect(fn () => app(YouTubeInboxDriver::class)->reply($this->account, $root, 'Thanks'))
@@ -331,7 +331,7 @@ test('a reply past the reserve fails before anything is sent', function () {
 
 test('a reply refused for quota spends the day', function () {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'vid1']);
-    $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::of('c1')]);
+    $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::hash('c1')]);
     Http::fake(["{$this->api}/comments*" => Http::response(['error' => ['code' => 403, 'message' => 'quota', 'errors' => [['reason' => 'quotaExceeded']]]], 403)]);
 
     expect(fn () => app(YouTubeInboxDriver::class)->reply($this->account, $root, 'Thanks'))
@@ -343,7 +343,7 @@ test('a reply YouTube refuses fails and can be sent again', function (int $statu
     Queue::fake();
     setInboxNetworksEnabled(true);
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create(['platform_conversation_id' => 'vid1']);
-    $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::of('c1')]);
+    $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::hash('c1')]);
     Http::fake(["{$this->api}/comments*" => Http::response(['error' => ['code' => $status, 'message' => $reason, 'errors' => [['reason' => $reason]]]], $status)]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($root, $this->account->workspace->owner, 'Thanks');

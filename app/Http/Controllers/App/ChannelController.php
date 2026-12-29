@@ -255,7 +255,7 @@ class ChannelController extends Controller
             'publications' => function () use ($resolve, $performance, $account, $accountKey, $period, $sort, $filter, $request): LengthAwarePaginator {
                 $current = data_get($resolve(), 'range');
 
-                return $performance->insightsPage($account, $period->of($current), $sort(), $accountKey, $filter, (int) $request->validated('page', 1));
+                return $performance->insightsPage($account, $period->rangeFrom($current), $sort(), $accountKey, $filter, (int) $request->validated('page', 1));
             },
         ]);
     }

@@ -26,7 +26,7 @@ class RecountInboxConversation
                 'inbound_count' => (clone $inbound)->notRemoved()->count(),
                 'last_message_at' => (clone $messages)->max('platform_created_at'),
                 'last_inbound_at' => $lastInbound,
-                'reply_window_ends_at' => DirectMessageReplyWindow::of($conversation)->endsAt(),
+                'reply_window_ends_at' => DirectMessageReplyWindow::forConversation($conversation)->endsAt(),
             ])->save();
         });
     }

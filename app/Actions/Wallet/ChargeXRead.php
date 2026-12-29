@@ -141,7 +141,7 @@ class ChargeXRead
     /** @return list<string> */
     private function billableIds(WalletTransaction $charge, Response $response): array
     {
-        return collect(XResponseIds::of($response))->unique()->take($charge->quantity)->values()->all();
+        return collect(XResponseIds::fromResponse($response))->unique()->take($charge->quantity)->values()->all();
     }
 
     private function refund(?WalletTransaction $charge): void

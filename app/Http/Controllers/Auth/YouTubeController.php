@@ -151,6 +151,6 @@ class YouTubeController extends SocialController
             return collect();
         }
 
-        return ChannelAvatarFiles::of($reconnect);
+        return ChannelAvatarFiles::forChannel($reconnect);
     }
 }

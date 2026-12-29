@@ -30,7 +30,7 @@ class InboxPendingMessageFactory extends Factory
         return [
             'social_account_id' => SocialAccount::factory()->instagram(),
             'platform_post_id' => $postId,
-            'platform_message_hash' => PlatformIdHash::of($messageId),
+            'platform_message_hash' => PlatformIdHash::hash($messageId),
             'incoming_message' => fn (array $attributes): array => (new IncomingMessage(
                 kind: ConversationKind::Comment,
                 subject: IncomingSubject::channelPostId((string) $attributes['platform_post_id']),

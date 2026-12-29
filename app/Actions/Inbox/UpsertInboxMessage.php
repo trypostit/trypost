@@ -70,7 +70,7 @@ class UpsertInboxMessage
         return DB::transaction(function () use ($account, $incoming): UpsertedInboxMessage {
             $identity = [
                 'social_account_id' => $account->id,
-                'platform_message_hash' => PlatformIdHash::of($incoming->platformMessageId),
+                'platform_message_hash' => PlatformIdHash::hash($incoming->platformMessageId),
             ];
             $existing = self::lockedExisting($identity);
             $parent = self::parent($account, $incoming) ?? self::storedParent($existing);
@@ -422,7 +422,7 @@ class UpsertInboxMessage
             [
                 'social_account_id' => $account->id,
                 'kind' => $incoming->kind,
-                'platform_conversation_hash' => PlatformIdHash::of($subject->platformId),
+                'platform_conversation_hash' => PlatformIdHash::hash($subject->platformId),
             ],
             fn (): array => InboxMediaSlots::fromNetwork([
                 'workspace_id' => $account->workspace_id,

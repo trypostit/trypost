@@ -10,7 +10,7 @@ namespace App\Support\Inbox;
  */
 class PlatformIdHash
 {
-    public static function of(string $platformId): string
+    public static function hash(string $platformId): string
     {
         return hash('sha256', $platformId);
     }
@@ -19,8 +19,8 @@ class PlatformIdHash
      * @param  list<string>  $platformIds
      * @return list<string>
      */
-    public static function ofEach(array $platformIds): array
+    public static function hashAll(array $platformIds): array
     {
-        return collect($platformIds)->unique()->map(fn (string $platformId): string => self::of($platformId))->values()->all();
+        return collect($platformIds)->unique()->map(fn (string $platformId): string => self::hash($platformId))->values()->all();
     }
 }

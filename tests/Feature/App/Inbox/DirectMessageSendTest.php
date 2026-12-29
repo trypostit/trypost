@@ -154,7 +154,7 @@ test('a conversation the person never wrote in cannot be messaged on a network w
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('echo-1', MessageDirection::Outbound, inboxTime('11:00'), participant: 'igsid-echo'));
     $echoOnly = InboxConversation::query()->where('platform_conversation_id', 'igsid-echo')->sole();
 
-    expect(DirectMessageReplyWindow::of($echoOnly)->isOpen())->toBeFalse()
+    expect(DirectMessageReplyWindow::forConversation($echoOnly)->isOpen())->toBeFalse()
         ->and(fn () => SendInboxDirectMessage::execute($echoOnly, $this->user, 'Hi'))->toThrow(ReplyWindowClosedException::class);
 
     $queued = InboxMessage::query()->forceCreate([
@@ -193,8 +193,8 @@ test('a Meta conversation stops taking messages 24 hours after the person wrote'
     UpsertInboxMessage::execute($page, incomingDirectMessage('fb-1', at: inboxTime('06:00', -1), participant: 'psid-1'));
     $conversation = InboxConversation::query()->where('social_account_id', $page->id)->sole();
 
-    expect(DirectMessageReplyWindow::of($conversation)->isOpen())->toBeFalse()
-        ->and(DirectMessageReplyWindow::of($conversation)->endsAt()->toIso8601String())->toBe(inboxTime('06:00')->toIso8601String())
+    expect(DirectMessageReplyWindow::forConversation($conversation)->isOpen())->toBeFalse()
+        ->and(DirectMessageReplyWindow::forConversation($conversation)->endsAt()->toIso8601String())->toBe(inboxTime('06:00')->toIso8601String())
         ->and(fn () => SendInboxDirectMessage::execute($conversation, $this->user, 'Hi'))->toThrow(ReplyWindowClosedException::class);
 });
 

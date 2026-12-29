@@ -14,7 +14,7 @@ final class XResponseIds
      *
      * @return list<string>
      */
-    public static function of(Response $response): array
+    public static function fromResponse(Response $response): array
     {
         $resources = (array) $response->json('data', []);
 

@@ -21,10 +21,10 @@ class BlueskyTokenScope
 
     public static function allowsDirectMessages(?string $accessJwt): bool
     {
-        return collect(self::DIRECT_MESSAGE_SCOPES)->containsStrict(self::of($accessJwt));
+        return collect(self::DIRECT_MESSAGE_SCOPES)->containsStrict(self::fromToken($accessJwt));
     }
 
-    public static function of(?string $accessJwt): ?string
+    public static function fromToken(?string $accessJwt): ?string
     {
         $parts = Str::of((string) $accessJwt)->explode('.');
 

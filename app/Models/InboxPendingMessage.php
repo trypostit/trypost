@@ -55,7 +55,7 @@ class InboxPendingMessage extends Model
     {
         return Attribute::make(set: fn (string $platformPostId): array => [
             'platform_post_id' => $platformPostId,
-            'platform_post_hash' => PlatformIdHash::of($platformPostId),
+            'platform_post_hash' => PlatformIdHash::hash($platformPostId),
         ]);
     }
 
@@ -74,12 +74,12 @@ class InboxPendingMessage extends Model
     /** @param Builder<self> $query */
     public function scopeForPost(Builder $query, string $socialAccountId, string $platformPostId): Builder
     {
-        return $query->where('social_account_id', $socialAccountId)->where('platform_post_hash', PlatformIdHash::of($platformPostId));
+        return $query->where('social_account_id', $socialAccountId)->where('platform_post_hash', PlatformIdHash::hash($platformPostId));
     }
 
     /** @param Builder<self> $query */
     public function scopeWherePlatformMessageId(Builder $query, string $platformMessageId): Builder
     {
-        return $query->where('platform_message_hash', PlatformIdHash::of($platformMessageId));
+        return $query->where('platform_message_hash', PlatformIdHash::hash($platformMessageId));
     }
 }

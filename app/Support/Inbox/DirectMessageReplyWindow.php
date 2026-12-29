@@ -13,7 +13,7 @@ final readonly class DirectMessageReplyWindow
 {
     public function __construct(private InboxConversation $conversation) {}
 
-    public static function of(InboxConversation $conversation): self
+    public static function forConversation(InboxConversation $conversation): self
     {
         return new self($conversation);
     }

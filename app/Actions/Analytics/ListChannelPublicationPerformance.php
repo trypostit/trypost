@@ -100,7 +100,7 @@ class ListChannelPublicationPerformance
             'metrics' => [
                 'reactions' => $this->integer($row->reactions_count),
                 'comments' => $this->integer($row->comments_count),
-                'engagement_rate' => EngagementRate::of($row->engagement_count, $row->exposure_count),
+                'engagement_rate' => EngagementRate::calculate($row->engagement_count, $row->exposure_count),
                 'views' => $this->integer($row->views_count),
                 'impressions' => $this->integer($row->impressions_count),
                 'shares' => $this->integer($row->shares_count),

@@ -158,7 +158,7 @@ test('an imported echo of a reply sent from the inbox keeps the TryPost origin',
         'parent_id' => $comment->id,
         'root_id' => $comment->id,
         'platform_message_id' => 'r1',
-        'platform_message_hash' => PlatformIdHash::of('r1'),
+        'platform_message_hash' => PlatformIdHash::hash('r1'),
         'sent_by_user_id' => $this->user->id,
     ]);
 

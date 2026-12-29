@@ -22,7 +22,7 @@ test('a post is the channel\'s own when TryPost has it, its analytics read it, o
         'workspace_id' => $this->account->workspace_id,
         'kind' => ConversationKind::Comment,
         'platform_conversation_id' => 'commented',
-        'platform_conversation_hash' => PlatformIdHash::of('commented'),
+        'platform_conversation_hash' => PlatformIdHash::hash('commented'),
         'post_id' => null,
     ]);
     analyticsPublicationFor($this->account, ['social_account_id' => null, 'platform_user_id' => 'someone-else', 'remote_id' => 'foreign']);

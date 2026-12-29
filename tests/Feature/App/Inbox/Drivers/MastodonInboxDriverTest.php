@@ -114,7 +114,7 @@ test('a reply keeps the parent visibility and content warning', function () {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'root']);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
-        'platform_message_hash' => PlatformIdHash::of('c1'),
+        'platform_message_hash' => PlatformIdHash::hash('c1'),
         'reply_target' => new MastodonReplyTarget('unlisted', 'spoilers'),
     ]);
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(mastodonStatus('r1', '100', 'c1', 'unlisted'))]);
@@ -314,7 +314,7 @@ test('a reply to a direct or unknown visibility goes out public and a refused on
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'root']);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
-        'platform_message_hash' => PlatformIdHash::of('c1'),
+        'platform_message_hash' => PlatformIdHash::hash('c1'),
         'reply_target' => new MastodonReplyTarget('direct'),
     ]);
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::sequence()

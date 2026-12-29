@@ -136,7 +136,7 @@ test('a thread read past the daily share stores only the replies it read, so a l
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'social_account_id' => $account->id,
         'platform_message_id' => 't1',
-        'platform_message_hash' => PlatformIdHash::of('t1'),
+        'platform_message_hash' => PlatformIdHash::hash('t1'),
         ...$first->messages[0]->meta,
     ]);
     $this->travelTo(now()->addDay());

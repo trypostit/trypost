@@ -308,7 +308,7 @@ test('a linkedin post takes one comment and a second one is refused the same way
     TryPostServer::actingAs($this->user)->tool(CreatePostsTool::class, $payload(['Two', 'Three']))->assertHasErrors([$message]);
     TryPostServer::actingAs($this->user)->tool(CreatePostsTool::class, $payload(['Link below']))->assertOk();
 
-    expect(Post::query()->where('social_account_id', $account->id)->get()->map(fn (Post $post): array => ThreadReplies::of($post->meta))->all())
+    expect(Post::query()->where('social_account_id', $account->id)->get()->map(fn (Post $post): array => ThreadReplies::fromMeta($post->meta))->all())
         ->toBe([[['text' => 'Link below', 'media' => []]], [['text' => 'Link below', 'media' => []]]]);
 });
 

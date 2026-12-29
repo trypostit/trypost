@@ -26,7 +26,7 @@ class StorePendingInboxMessages
         foreach ($messages as $message) {
             $platformPostId = LinkInboxConversationPost::remoteIdOf($account, $message->subject);
             $observedAt = $message->observedAt ?? CarbonImmutable::now();
-            $identity = ['social_account_id' => $account->id, 'platform_message_hash' => PlatformIdHash::of($message->platformMessageId)];
+            $identity = ['social_account_id' => $account->id, 'platform_message_hash' => PlatformIdHash::hash($message->platformMessageId)];
             $values = [
                 'platform_post_id' => $platformPostId,
                 'incoming_message' => $message->toArray(),

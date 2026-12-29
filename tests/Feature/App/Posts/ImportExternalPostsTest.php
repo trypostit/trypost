@@ -1290,7 +1290,7 @@ test('a sent post that claims its publication by text takes the comment conversa
         'workspace_id' => $account->workspace_id,
         'kind' => ConversationKind::Comment,
         'platform_conversation_id' => 'media-1',
-        'platform_conversation_hash' => PlatformIdHash::of('media-1'),
+        'platform_conversation_hash' => PlatformIdHash::hash('media-1'),
     ]);
 
     ImportExternalPosts::execute($account);

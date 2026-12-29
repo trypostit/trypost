@@ -96,7 +96,7 @@ test('deleting a reply the server refuses says so, keeps the dialog open and lea
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->answered()->create(['body' => 'Nice one']);
     $reply = InboxMessage::factory()->for($conversation, 'conversation')->sentFromTryPost()->create([
         'platform_message_id' => 'threads-reply-1',
-        'platform_message_hash' => PlatformIdHash::of('threads-reply-1'),
+        'platform_message_hash' => PlatformIdHash::hash('threads-reply-1'),
         'parent_id' => $comment->id,
         'root_id' => $comment->id,
         'body' => 'Thanks a lot',

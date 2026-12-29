@@ -170,7 +170,7 @@ test('a comment waits instead of being stored while its post cannot be imported,
 test('after its last attempt a post that never came drops its waiting comments and is reported once', function () {
     Exceptions::fake();
     Http::fake(["{$this->ig}/18000000000000001*" => Http::response(['error' => ['code' => 10, 'message' => 'no permission']], 403)]);
-    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::of('18000000000000001')]);
+    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::hash('18000000000000001')]);
 
     $job = (new ImportInboxPost($this->account->id, '18000000000000001'))->withFakeQueueInteractions();
     $job->job->attempts = ImportInboxPost::MAX_ATTEMPTS;
@@ -187,8 +187,8 @@ test('a comment stays waiting when storing it under its imported post fails', fu
     InboxPendingMessage::factory()->create([
         'social_account_id' => $this->account->id,
         'platform_post_id' => '18000000000000001',
-        'platform_post_hash' => PlatformIdHash::of('18000000000000001'),
-        'platform_message_hash' => PlatformIdHash::of('c1'),
+        'platform_post_hash' => PlatformIdHash::hash('18000000000000001'),
+        'platform_message_hash' => PlatformIdHash::hash('c1'),
         'incoming_message' => incomingCommentOnPost('c1')->toArray(),
     ]);
     InboxMessage::creating(fn (): never => throw new RuntimeException('Storing failed.'));
@@ -214,7 +214,7 @@ test('a newer delivery of a waiting comment the import takes meanwhile still wai
 test('a post read that fails for any other reason is tried again with backoff, then dropped and reported', function () {
     Exceptions::fake();
     Http::fake(["{$this->ig}/18000000000000001*" => fn () => throw new RuntimeException('Read failed.')]);
-    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::of('18000000000000001')]);
+    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::hash('18000000000000001')]);
 
     $job = (new ImportInboxPost($this->account->id, '18000000000000001'))->withFakeQueueInteractions();
     $job->handle();
@@ -241,7 +241,7 @@ test('a post the workspace removed from TryPost is not imported again and its co
         'remote_id' => '18000000000000001',
         'post_dismissed_at' => now(),
     ]);
-    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::of('18000000000000001')]);
+    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::hash('18000000000000001')]);
 
     $job = (new ImportInboxPost($this->account->id, '18000000000000001'))->withFakeQueueInteractions();
     $job->handle();
@@ -364,8 +364,8 @@ test('a mention only a webhook delivers is stored at once, with no post', functi
 
 test('the dispatcher queues the import again for comments still waiting', function () {
     Queue::fake([ImportInboxPost::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    InboxPendingMessage::factory()->count(2)->create(['social_account_id' => $this->account->id, 'platform_post_id' => 'p1', 'platform_post_hash' => PlatformIdHash::of('p1')]);
-    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => 'old', 'platform_post_hash' => PlatformIdHash::of('old'), 'created_at' => now()->subDays(InboxPendingMessage::KEEP_DAYS + 1)]);
+    InboxPendingMessage::factory()->count(2)->create(['social_account_id' => $this->account->id, 'platform_post_id' => 'p1', 'platform_post_hash' => PlatformIdHash::hash('p1')]);
+    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => 'old', 'platform_post_hash' => PlatformIdHash::hash('old'), 'created_at' => now()->subDays(InboxPendingMessage::KEEP_DAYS + 1)]);
 
     $this->artisan('inbox:dispatch-sync')->assertSuccessful();
 
@@ -513,8 +513,8 @@ test('a comment that starts waiting while its post is imported is stored in the 
     $pending = fn (string $id): InboxPendingMessage => InboxPendingMessage::factory()->create([
         'social_account_id' => $this->account->id,
         'platform_post_id' => '18000000000000001',
-        'platform_post_hash' => PlatformIdHash::of('18000000000000001'),
-        'platform_message_hash' => PlatformIdHash::of($id),
+        'platform_post_hash' => PlatformIdHash::hash('18000000000000001'),
+        'platform_message_hash' => PlatformIdHash::hash($id),
         'incoming_message' => incomingCommentOnPost($id)->toArray(),
     ]);
     $pending('c1');
@@ -539,7 +539,7 @@ test('a comment that starts waiting while its post is imported is stored in the 
 
 test('each later attempt waits longer before the post is read again', function (int $attempts, int $delay) {
     Http::fake(["{$this->ig}/18000000000000001*" => Http::response(['error' => ['code' => 10, 'message' => 'no permission']], 403)]);
-    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::of('18000000000000001')]);
+    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::hash('18000000000000001')]);
 
     $job = (new ImportInboxPost($this->account->id, '18000000000000001'))->withFakeQueueInteractions();
     $job->job->attempts = $attempts;
@@ -552,7 +552,7 @@ test('an import for a channel that is gone or with nothing waiting reads nothing
     Http::preventStrayRequests();
 
     if ($channelGone) {
-        InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::of('18000000000000001')]);
+        InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::hash('18000000000000001')]);
         $this->account->delete();
     }
 
@@ -568,8 +568,8 @@ function createPendingComment(SocialAccount $account, string $postId, string $co
     InboxPendingMessage::factory()->create([
         'social_account_id' => $account->id,
         'platform_post_id' => $postId,
-        'platform_post_hash' => PlatformIdHash::of($postId),
-        'platform_message_hash' => PlatformIdHash::of($commentId),
+        'platform_post_hash' => PlatformIdHash::hash($postId),
+        'platform_message_hash' => PlatformIdHash::hash($commentId),
         'incoming_message' => incomingCommentOnPost($commentId, $postId)->toArray(),
     ]);
 }
@@ -729,7 +729,7 @@ test('a waiting comment the import could not store under its post keeps waiting 
     (new ImportInboxPost($page->id, 'page-1_post-9'))->handle();
 
     expect(InboxMessage::query()->count())->toBe(0)
-        ->and(InboxPendingMessage::query()->sole()->platform_message_hash)->toBe(PlatformIdHash::of('fc1'));
+        ->and(InboxPendingMessage::query()->sole()->platform_message_hash)->toBe(PlatformIdHash::hash('fc1'));
 });
 
 test('an import for an account without the inbox reads nothing and leaves its comments to the prune', function (Closure $withoutInbox) {
@@ -743,7 +743,7 @@ test('an import for an account without the inbox reads nothing and leaves its co
     $job->assertNotReleased();
     expect(Post::query()->count())->toBe(0)
         ->and(InboxMessage::query()->count())->toBe(0)
-        ->and(InboxPendingMessage::query()->sole()->platform_message_hash)->toBe(PlatformIdHash::of('c1'));
+        ->and(InboxPendingMessage::query()->sole()->platform_message_hash)->toBe(PlatformIdHash::hash('c1'));
 })->with([
     'the inbox flag off' => [fn () => defineInboxFlag(false)],
     'no app access' => [fn (SocialAccount $account) => removeAppAccess($account->workspace->account)],
