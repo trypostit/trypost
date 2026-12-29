@@ -101,6 +101,14 @@ test('pinterestWorkflow reads a filled workflow and ignores an empty or malforme
     'string' => ['123', null],
 ]);
 
+test('linkedInMedia reads a filled checkpoint and ignores an empty or malformed one', function (mixed $media, ?array $expected) {
+    expect(PublishCheckpoint::linkedInMedia([PublishCheckpoint::LINKEDIN_MEDIA => $media]))->toBe($expected);
+})->with([
+    'upload' => [['key' => 'abc', 'urn' => 'urn:li:video:1'], ['key' => 'abc', 'urn' => 'urn:li:video:1']],
+    'empty' => [[], null],
+    'string' => ['123', null],
+]);
+
 test('pinterestPinIsUnconfirmed is true only for a pin marked as sent', function (mixed $pending, bool $expected) {
     expect(PublishCheckpoint::pinterestPinIsUnconfirmed([PublishCheckpoint::PINTEREST_PIN_PENDING => $pending]))->toBe($expected);
 })->with([
@@ -109,22 +117,24 @@ test('pinterestPinIsUnconfirmed is true only for a pin marked as sent', function
     'malformed' => ['1', false],
 ]);
 
-test('pinterestMediaKey changes with the media item and its url', function () {
-    $key = PublishCheckpoint::pinterestMediaKey('media-1', 'https://example.com/a.mp4');
+test('uploadedMediaKey changes with the media item and its url', function () {
+    $key = PublishCheckpoint::uploadedMediaKey('media-1', 'https://example.com/a.mp4');
 
-    expect(PublishCheckpoint::pinterestMediaKey('media-1', 'https://example.com/a.mp4'))->toBe($key)
-        ->and(PublishCheckpoint::pinterestMediaKey('media-2', 'https://example.com/a.mp4'))->not->toBe($key)
-        ->and(PublishCheckpoint::pinterestMediaKey('media-1', 'https://example.com/b.mp4'))->not->toBe($key);
+    expect(PublishCheckpoint::uploadedMediaKey('media-1', 'https://example.com/a.mp4'))->toBe($key)
+        ->and(PublishCheckpoint::uploadedMediaKey('media-2', 'https://example.com/a.mp4'))->not->toBe($key)
+        ->and(PublishCheckpoint::uploadedMediaKey('media-1', 'https://example.com/b.mp4'))->not->toBe($key);
 });
 
 test('keptForReschedule keeps the uploads and containers a reschedule may reuse and drops the failure', function () {
     $threads = ['segment' => 'segment-key', 'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container-1', PublishCheckpoint::PUBLISH_SENT => false];
     $pinterest = ['key' => 'media-key', 'media_id' => 'pinterest-media-1'];
+    $linkedIn = ['key' => 'media-key', 'urn' => 'urn:li:video:1'];
     $altText = PublishCheckpoint::xAltTextKey('uploaded-1', 'alt');
 
     $kept = PublishCheckpoint::keptForReschedule([
         PublishCheckpoint::THREADS_WORKFLOW => $threads,
         PublishCheckpoint::PINTEREST_WORKFLOW => $pinterest,
+        PublishCheckpoint::LINKEDIN_MEDIA => $linkedIn,
         PublishCheckpoint::X_MEDIA => ['photo' => 'uploaded-1'],
         PublishCheckpoint::X_ALT_TEXT => [$altText],
         'category' => ErrorCategory::DailyLimit->value,
@@ -135,6 +145,7 @@ test('keptForReschedule keeps the uploads and containers a reschedule may reuse 
     expect($kept)->toBe([
         PublishCheckpoint::THREADS_WORKFLOW => $threads,
         PublishCheckpoint::PINTEREST_WORKFLOW => $pinterest,
+        PublishCheckpoint::LINKEDIN_MEDIA => $linkedIn,
         PublishCheckpoint::X_MEDIA => ['photo' => 'uploaded-1'],
         PublishCheckpoint::X_ALT_TEXT => [$altText],
     ])->and(PublishCheckpoint::mayHaveReachedNetwork($kept))->toBeFalse();

@@ -265,6 +265,31 @@ test('it keeps a pinterest upload checkpoint only when the failure can resume', 
     'media format' => ['media_format', false],
 ]);
 
+test('it keeps a linkedin upload checkpoint only when the failure can resume', function (string $category, bool $kept) {
+    Bus::fake([PublishToSocialPlatform::class]);
+
+    $upload = ['key' => 'media-key', 'urn' => 'urn:li:video:1'];
+    $account = SocialAccount::factory()->linkedin()->create([
+        'workspace_id' => $this->workspace->id,
+    ]);
+    $failedLinkedIn = Post::factory()->forAccount($account, ContentType::LinkedInPost)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => [
+            'linkedin_media' => $upload,
+            'category' => $category,
+        ],
+    ]);
+
+    expect(app(RetryFailedPost::class)->execute($failedLinkedIn->fresh()))->toBe(RetryOutcome::Queued);
+
+    expect(data_get($failedLinkedIn->fresh()->error_context, 'linkedin_media'))->toEqual($kept ? $upload : null);
+})->with([
+    'platform unavailable' => ['platform_unavailable', true],
+    'job failed' => ['job_failed', true],
+    'server error' => ['server_error', false],
+    'media format' => ['media_format', false],
+]);
+
 test('it waits for a check on pinterest before retrying a pin that may be live, keeping its upload', function (string $category) {
     Bus::fake([PublishToSocialPlatform::class]);
 

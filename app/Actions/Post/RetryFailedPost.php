@@ -210,6 +210,7 @@ class RetryFailedPost
             PublishCheckpoint::INSTAGRAM_WORKFLOW => PublishCheckpoint::instagramWorkflow($context),
             PublishCheckpoint::THREADS_WORKFLOW => PublishCheckpoint::threadsWorkflow($context),
             PublishCheckpoint::PINTEREST_WORKFLOW => PublishCheckpoint::pinterestWorkflow($context),
+            PublishCheckpoint::LINKEDIN_MEDIA => PublishCheckpoint::linkedInMedia($context),
         ];
     }
 

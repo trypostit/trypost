@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Social;
 
+use App\Dto\MediaItem;
 use App\Dto\Post\ThreadSegmentToPublish;
+use App\Enums\LinkedIn\AssetStatus;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
@@ -20,8 +22,11 @@ use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
 use App\Support\Social\MediaDownload;
+use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
+use Closure;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\File;
@@ -59,6 +64,15 @@ abstract class AbstractLinkedInPublisher
     private const int COMMENT_MAX_RETRIES = 10;
 
     /**
+     * LinkedIn processes most videos within seconds and a large one in several
+     * minutes, so its status is read often at first, then less and less, for
+     * about an hour in total.
+     *
+     * @var list<int>
+     */
+    private const array MEDIA_PROCESSING_RETRY_LADDER_SECONDS = [5, 15, 30, 60, 120, 300, 600, 900, 1800];
+
+    /**
      * Characters `little` reserves for mentions, hashtags and templates. Any of
      * them left unescaped ends the plain text there, so LinkedIn publishes the
      * commentary cut at that character without an error.
@@ -80,6 +94,8 @@ abstract class AbstractLinkedInPublisher
     private string $accessToken;
 
     protected SocialAccount $account;
+
+    private Post $post;
 
     private bool $hasRetried = false;
 
@@ -110,6 +126,7 @@ abstract class AbstractLinkedInPublisher
 
         $content = app(ContentSanitizer::class)->forPost($post);
 
+        $this->post = $post;
         $this->account = $post->socialAccount;
         $this->hasRetried = false;
 
@@ -339,14 +356,7 @@ abstract class AbstractLinkedInPublisher
             );
         }
 
-        $documentUrn = $this->uploadDocument($document);
-
-        if (! $documentUrn) {
-            throw new LinkedInPublishException(
-                userMessage: "{$this->label()} did not accept the document. Please try again.",
-                category: ErrorCategory::ServerError,
-            );
-        }
+        $documentUrn = $this->processedAsset($document, 'document', $this->uploadDocument(...));
 
         $payload = $this->basePayload($content);
         $payload['content'] = ['media' => ['id' => $documentUrn, 'title' => $title]];
@@ -479,7 +489,7 @@ abstract class AbstractLinkedInPublisher
     private function uploadMedia($mediaItem): ?string
     {
         return match (true) {
-            $mediaItem->isVideo() => $this->uploadVideo($mediaItem),
+            $mediaItem->isVideo() => $this->processedAsset($mediaItem, 'video', $this->uploadVideo(...)),
             $mediaItem->isImage() => $this->uploadImage($mediaItem),
             default => null,
         };
@@ -570,18 +580,18 @@ abstract class AbstractLinkedInPublisher
         return $imageUrn;
     }
 
-    private function uploadVideo($mediaItem): ?string
+    private function uploadVideo(MediaItem $mediaItem): string
     {
         $tempFile = $this->downloadToTempFile($mediaItem->url, 'li_video_');
 
         try {
-            return $this->doUploadVideo($tempFile, $mediaItem);
+            return $this->doUploadVideo($tempFile);
         } finally {
             File::delete($tempFile);
         }
     }
 
-    private function doUploadVideo(string $tempFile, $mediaItem): ?string
+    private function doUploadVideo(string $tempFile): string
     {
         $fileSize = File::size($tempFile);
 
@@ -664,12 +674,10 @@ abstract class AbstractLinkedInPublisher
             $this->handleMediaApiError($finalizeResponse);
         }
 
-        $this->waitForProcessing('videos', $videoUrn, 'video');
-
         return $videoUrn;
     }
 
-    private function uploadDocument($mediaItem): ?string
+    private function uploadDocument(MediaItem $mediaItem): string
     {
         $initResponse = $this->getHttpClient()
             ->post("{$this->baseUrl()}/rest/documents?action=initializeUpload", [
@@ -716,67 +724,104 @@ abstract class AbstractLinkedInPublisher
             File::delete($tempFile);
         }
 
-        $this->waitForProcessing('documents', $documentUrn, 'document');
-
         return $documentUrn;
     }
 
     /**
-     * Poll an asset until it finishes processing. LinkedIn rejects a post that
-     * references an asset still being processed, so we wait for AVAILABLE and
-     * fail loudly if it never gets there — publishing against an unprocessed
-     * asset would error out at the API anyway, with a far less obvious message.
+     * The URN of a video or document LinkedIn finished processing. The upload is
+     * checkpointed before its status is read, so the retry the queue runs later
+     * reads the same upload instead of sending the file again.
+     *
+     * @param  Closure(MediaItem): string  $upload
      */
-    private function waitForProcessing(string $resource, string $assetUrn, string $label): void
+    private function processedAsset(MediaItem $media, string $asset, Closure $upload): string
     {
-        $encodedUrn = urlencode($assetUrn);
+        $key = PublishCheckpoint::uploadedMediaKey($media->id, $media->url);
+        $urn = $this->uploadedUrn($key);
 
-        for ($i = 0; $i < $this->processingMaxAttempts(); $i++) {
-            $response = $this->getHttpClient()->get("{$this->baseUrl()}/rest/{$resource}/{$encodedUrn}");
-
-            if ($response->failed()) {
-                Log::warning("{$this->label()} {$label} status check failed", ['attempt' => $i]);
-                sleep($this->processingPollSeconds());
-
-                continue;
-            }
-
-            $status = data_get($response->json(), 'status', 'UNKNOWN');
-
-            if ($status === 'AVAILABLE') {
-                return;
-            }
-
-            if ($status === 'PROCESSING_FAILED') {
-                throw new LinkedInPublishException(
-                    userMessage: "{$this->label()} {$label} processing failed.",
-                    category: ErrorCategory::ServerError,
-                );
-            }
-
-            sleep($this->processingPollSeconds());
+        if (blank($urn)) {
+            $urn = $upload($media);
+            $this->post->writeErrorContext([PublishCheckpoint::LINKEDIN_MEDIA => ['key' => $key, 'urn' => $urn]]);
         }
 
-        throw new LinkedInPublishException(
-            userMessage: "{$this->label()} {$label} processing did not complete in time.",
-            category: ErrorCategory::ServerError,
+        $this->ensureProcessed($asset, $urn);
+
+        return $urn;
+    }
+
+    private function uploadedUrn(string $key): ?string
+    {
+        $upload = PublishCheckpoint::linkedInMedia($this->post->error_context);
+
+        if (data_get($upload, 'key') !== $key) {
+            return null;
+        }
+
+        return data_get($upload, 'urn');
+    }
+
+    private function ensureProcessed(string $asset, string $urn): void
+    {
+        try {
+            $response = $this->getHttpClient()->get("{$this->baseUrl()}/rest/{$asset}s/".rawurlencode($urn));
+        } catch (ConnectionException) {
+            throw $this->stillProcessing($asset, $urn);
+        }
+
+        if ($response->notFound() || $response->tooManyRequests() || $response->serverError()) {
+            throw $this->stillProcessing($asset, $urn, $response);
+        }
+
+        if ($response->failed()) {
+            $this->handleApiError($response);
+        }
+
+        $status = AssetStatus::tryFrom((string) $response->json('status'));
+
+        if ($status === AssetStatus::Available) {
+            return;
+        }
+
+        if ($status === AssetStatus::ProcessingFailed) {
+            throw new LinkedInPublishException(
+                userMessage: "{$this->label()} {$asset} processing failed.",
+                category: ErrorCategory::ServerError,
+                platformErrorCode: $status->value,
+                rawResponse: $response->body(),
+            );
+        }
+
+        throw $this->stillProcessing($asset, $urn, $response);
+    }
+
+    private function stillProcessing(string $asset, string $urn, ?Response $response = null): PlatformUnavailableException
+    {
+        $answer = $this->statusAnswer($response);
+
+        return new PlatformUnavailableException(
+            message: "{$this->label()} {$asset} {$urn} is not ready: {$answer}",
+            httpStatus: $response?->status(),
+            failure: new LinkedInPublishException(
+                userMessage: "{$this->label()} {$asset} processing did not complete in time.",
+                category: ErrorCategory::ServerError,
+                platformErrorCode: $answer,
+                rawResponse: $response?->body(),
+            ),
+            retryLadderSeconds: self::MEDIA_PROCESSING_RETRY_LADDER_SECONDS,
         );
     }
 
-    /**
-     * How many times to poll an uploaded asset for AVAILABLE before giving up.
-     */
-    protected function processingMaxAttempts(): int
+    private function statusAnswer(?Response $response): string
     {
-        return 30;
-    }
+        if ($response === null) {
+            return 'no response';
+        }
 
-    /**
-     * Seconds to wait between asset processing status checks.
-     */
-    protected function processingPollSeconds(): int
-    {
-        return 5;
+        if ($response->failed()) {
+            return "HTTP {$response->status()}";
+        }
+
+        return (string) $response->json('status', "HTTP {$response->status()}");
     }
 
     private function downloadToTempFile(string $url, string $prefix): string

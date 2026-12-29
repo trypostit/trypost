@@ -365,8 +365,8 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
      * an edit through another path): recheck it against the same rule every
      * save runs, and fail without calling the network. A resume of a publish
      * already accepted by the provider (Instagram or Threads container, TikTok
-     * publish id, Pinterest upload) is not rechecked: its media is already on
-     * the network. Neither is a target scheduled before TryPost 2.0
+     * publish id, Pinterest or LinkedIn upload) is not rechecked: its media is
+     * already on the network. Neither is a target scheduled before TryPost 2.0
      * (`scheduled_before_media_checks`), which publishes its media as the
      * pre-2.0 publishers did.
      */
@@ -387,6 +387,10 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         }
 
         if (filled(PublishCheckpoint::pinterestWorkflow($context))) {
+            return false;
+        }
+
+        if (filled(PublishCheckpoint::linkedInMedia($context))) {
             return false;
         }
 
