@@ -16,11 +16,14 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Support\Analytics\YouTubeScopes;
 use App\Support\ChannelPermissions;
+use App\Support\Social\PendingConnection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
+use Mockery\MockInterface;
 
 beforeEach(function () {
     Queue::fake();
@@ -42,11 +45,6 @@ function connectFlowWaitForUrl(mixed $page, string $url): void
     waitForCondition($page, "`\${location.pathname}\${location.search}` === {$url}");
 }
 
-/**
- * Browser Back from the page Finish landed on loads the page before the
- * connection started, in its own document: never the confirmation page, which
- * Finish replaced, nor the network.
- */
 function connectFlowBackLeavesTheFlow(mixed $page, string $previousUrl): void
 {
     $page->script('window.__beforeBack = true');
@@ -92,10 +90,6 @@ function connectFlowFinishReconnect(mixed $page): void
     $page->click('@connect-finish');
 }
 
-/**
- * Clicks the button that opens the network grid and picks Facebook there, after
- * reading the page the connection starts from.
- */
 function connectFlowThroughGrid(mixed $page, string $trigger, string $ready): string
 {
     waitFor($page, $ready);
@@ -581,5 +575,249 @@ test('saving a reel to add music through facebook comes back to the page under t
         ->and($post->fresh()->status)->toBe(PostStatus::Scheduled);
 
     connectFlowBackLeavesTheFlow($page, $startUrl);
+    $page->assertNoJavaScriptErrors();
+});
+
+/**
+ * @param  array<string, string>  ...$callbackQueries
+ */
+function connectFlowFacebookConsents(array ...$callbackQueries): void
+{
+    $login = new SocialiteUser;
+    $login->map(['id' => 'fb-user', 'name' => 'Owner']);
+    $login->setToken('fb-user-token');
+
+    $stub = Mockery::mock();
+    $stub->shouldReceive('redirect')->andReturn(...Arr::map($callbackQueries, fn (array $query): MockInterface => Mockery::mock([
+        'getTargetUrl' => route('app.social.facebook.callback', $query),
+    ])));
+    $stub->shouldReceive('user')->andReturn($login);
+    $stub->shouldIgnoreMissing($stub);
+
+    Socialite::shouldReceive('driver')->with('facebook')->andReturn($stub);
+}
+
+function connectFlowStartFromDrafts(mixed $page, string $network = 'facebook'): string
+{
+    waitFor($page, '@publish-empty-connect-more');
+    $startUrl = connectFlowPageUrl($page);
+    $page->click('@publish-empty-connect-more');
+    waitForOpen($page, '@connect-channel-dialog');
+    waitFor($page, "@connect-channel-{$network}");
+    $page->click("@connect-channel-{$network}");
+
+    return $startUrl;
+}
+
+function connectFlowDraftsPage(): mixed
+{
+    connectFlowChannel(Platform::X);
+
+    return visit(route('app.posts.index', ['tab' => 'drafts', 'labels' => 'none']))->resize(1440, 900);
+}
+
+function connectFlowExpectsLinkBackTo(mixed $page, string $link, string $startUrl): void
+{
+    expect($page->script("new URL(document.querySelector('[data-testid=\"{$link}\"]').href).searchParams.get('return_to')"))->toBe($startUrl);
+}
+
+test('a consent cancelled on the network goes back to the page and query it started from', function () {
+    connectFlowFacebookConsents(['error' => 'access_denied', 'error_reason' => 'user_denied']);
+    connectFlowStubFacebook();
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page);
+    waitFor($page, '@connect-state-cancelled');
+    connectFlowExpectsLinkBackTo($page, 'connect-retry', $startUrl);
+
+    $page->click('@connect-back');
+
+    connectFlowWaitForUrl($page, $startUrl);
+    $page->assertMissing('@goal-flow')->assertNoJavaScriptErrors();
+    expect($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->exists())->toBeFalse();
+});
+
+test('try again after a cancelled consent finishes back on the page and query it started from', function () {
+    connectFlowFacebookConsents(['error' => 'access_denied'], ['code' => 'code-2']);
+    connectFlowStubFacebook();
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page);
+    waitFor($page, '@connect-state-cancelled');
+    $page->click('@connect-retry');
+    connectFlowPickAndFinish($page, 'facebook:page-1');
+
+    connectFlowWaitForUrl($page, $startUrl);
+    waitFor($page, '@goal-flow');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a login without the publish permission is refused, and back and connect again keep the page and query', function () {
+    $graphApi = config('trypost.platforms.facebook.graph_api');
+    Http::fake(["{$graphApi}/me/permissions*" => Http::response(['data' => [
+        ['permission' => 'pages_show_list', 'status' => 'granted'],
+        ['permission' => 'pages_manage_posts', 'status' => 'declined'],
+    ]])]);
+    connectFlowStubFacebook();
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page);
+    waitFor($page, '@connect-state-missing_permission');
+    connectFlowExpectsLinkBackTo($page, 'connect-retry', $startUrl);
+
+    $page->click('@connect-back');
+
+    connectFlowWaitForUrl($page, $startUrl);
+    $page->assertNoJavaScriptErrors();
+    expect($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->exists())->toBeFalse();
+});
+
+test('an offer left open too long expires, and back and start again keep the page and query', function () {
+    connectFlowStubFacebook();
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page);
+    waitFor($page, '@connect-identities');
+
+    $this->travel(PendingConnection::TTL_MINUTES + 1)->minutes();
+    $page->navigate(route('app.social.connect.show', Platform::Facebook));
+    waitFor($page, '@connect-state-expired');
+    connectFlowExpectsLinkBackTo($page, 'connect-retry', $startUrl);
+
+    $page->click('@connect-back');
+
+    connectFlowWaitForUrl($page, $startUrl);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('switching account restarts the login and finishes back on the page and query it started from', function () {
+    connectFlowStubFacebook();
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page);
+    waitFor($page, '@connect-identities');
+    $page->click('@connect-switch-account');
+    waitFor($page, '@connect-switch-connect');
+    expect($page->script("new URL(document.querySelector('[data-testid=\"connect-switch-connect\"]').href).searchParams.get('switch')"))->toBe('1');
+    connectFlowExpectsLinkBackTo($page, 'connect-switch-connect', $startUrl);
+    $page->click('@connect-switch-connect');
+    connectFlowPickAndFinish($page, 'facebook:page-1');
+
+    connectFlowWaitForUrl($page, $startUrl);
+    waitFor($page, '@goal-flow');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('closing the confirmation page goes back to the page and query it started from, connecting nothing', function () {
+    connectFlowStubFacebook();
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page);
+    waitFor($page, '@connect-identities');
+    $page->click('@connect-close');
+
+    connectFlowWaitForUrl($page, $startUrl);
+    $page->assertMissing('@goal-flow')->assertNoJavaScriptErrors();
+    expect($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->exists())->toBeFalse();
+});
+
+test('browser back on the confirmation page returns to the page and query it started from', function () {
+    connectFlowStubFacebook();
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page);
+    waitFor($page, '@connect-identities');
+    $page->back();
+
+    connectFlowWaitForUrl($page, $startUrl);
+    waitFor($page, '@publish-page');
+    $page->assertMissing('@connect-identities')->assertNoJavaScriptErrors();
+});
+
+test('when every page is already connected, closing goes back to the page and query it started from', function () {
+    connectFlowStubFacebook();
+    foreach (['page-1', 'page-2', 'page-3'] as $pageId) {
+        SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id, 'platform_user_id' => $pageId]);
+    }
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page);
+    waitFor($page, '@connect-all-connected');
+    $page->click('@connect-close');
+
+    connectFlowWaitForUrl($page, $startUrl);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('several pages picked finish back on the page and query, with the goal of the first new channel', function () {
+    connectFlowStubFacebook();
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page);
+    waitFor($page, '@connect-identities');
+    $page->click('[data-testid="connect-identity-facebook:page-1"]')
+        ->click('[data-testid="connect-identity-facebook:page-3"]');
+    waitForState($page, '@connect-finish', '!element.disabled');
+    $page->click('@connect-finish');
+
+    connectFlowWaitForUrl($page, $startUrl);
+    waitFor($page, '@goal-flow');
+
+    expect($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->pluck('platform_user_id')->sort()->values()->all())->toBe(['page-1', 'page-3']);
+
+    connectFlowBackLeavesTheFlow($page, $startUrl);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a bluesky connection through its form finishes back on the page and query it started from', function () {
+    fakeBlueskyLogin();
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page, 'bluesky');
+    finishBlueskyConnect($page);
+
+    connectFlowWaitForUrl($page, $startUrl);
+    waitFor($page, '@goal-flow');
+
+    $page->back();
+    waitForPath($page, route('app.social.bluesky.connect', absolute: false));
+    $page->assertMissing('@connect-finish')->assertNoJavaScriptErrors();
+});
+
+test('closing the mastodon form goes back to the page and query it started from', function () {
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page, 'mastodon');
+    waitFor($page, '@mastodon-instance');
+    $page->click('@connect-close');
+
+    connectFlowWaitForUrl($page, $startUrl);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('telegram connects in place, never leaving the page or its query', function () {
+    Http::fake(['*' => Http::response(['ok' => true, 'result' => ['username' => 'TryPostBot']])]);
+
+    $page = connectFlowDraftsPage();
+    $startUrl = connectFlowStartFromDrafts($page, 'telegram');
+    waitFor($page, '@telegram-connect-steps');
+    letPageRun($page, 300);
+
+    connectFlowWaitForUrl($page, $startUrl);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a connection started on the page of a channel deleted meanwhile finishes on the new channel', function () {
+    connectFlowStubFacebook();
+    $gone = connectFlowChannel(Platform::X);
+
+    $page = visit(route('app.channels.insights', ['account' => $gone, 'range' => '30d']))->resize(1440, 900);
+    connectFlowThroughGrid($page, '@sidebar-channels-connect', '@sidebar-channels-connect');
+    waitFor($page, '@connect-identities');
+    $gone->delete();
+    connectFlowPickAndFinish($page, 'facebook:page-1');
+
+    $connected = $this->workspace->socialAccounts()->where('platform_user_id', 'page-1')->sole();
+    connectFlowWaitForUrl($page, route('app.channels.publish', $connected, absolute: false));
+    waitFor($page, '@goal-flow');
     $page->assertNoJavaScriptErrors();
 });
