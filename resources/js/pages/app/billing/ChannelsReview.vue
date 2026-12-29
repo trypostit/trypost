@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3';
-import { IconSearch } from '@tabler/icons-vue';
+import { IconCheck, IconSearch } from '@tabler/icons-vue';
 import { computed, nextTick, ref } from 'vue';
 
 import ChannelChargeDialog from '@/components/app/billing/ChannelChargeDialog.vue';
+import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import WelcomeChoiceCard from '@/components/app/welcome/WelcomeChoiceCard.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,12 +17,9 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import {
-    getPlatformLabel,
-    getPlatformLogo,
-} from '@/composables/usePlatformLogo';
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import WelcomeLayout from '@/layouts/WelcomeLayout.vue';
-import { blank, clamp, filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import { channelsReviewArt, welcomeOptionArt } from '@/lib/welcomeOptions';
 import {
@@ -40,6 +38,7 @@ interface ReviewedChannel {
     platform: string;
     display_label: string | null;
     handle_label: string | null;
+    avatar_url: string | null;
 }
 
 interface ReviewedWorkspace {
@@ -131,10 +130,16 @@ const progressReplacements = computed(
     }),
 );
 
-const progressStyle = computed((): Record<string, string> => {
-    const share = clamp(selected.value.length / neededToRemove.value, 0, 1);
+const progressClass = computed((): string => {
+    if (canRemove.value) {
+        return 'bg-success-subtle text-success-text';
+    }
 
-    return { width: `${share * 100}%` };
+    if (filled(selected.value)) {
+        return 'bg-primary-subtle text-primary-text';
+    }
+
+    return 'bg-secondary text-foreground';
 });
 
 const visibleWorkspaces = computed((): ReviewedWorkspace[] =>
@@ -270,10 +275,10 @@ const pick = (option: Choice): void => {
 
 const channelRowClass = (channel: ReviewedChannel): string => {
     if (isSelected(channel)) {
-        return 'bg-destructive/5';
+        return 'bg-accent';
     }
 
-    return 'hover:bg-accent';
+    return 'hover:bg-muted';
 };
 
 const toggleChannel = (channel: ReviewedChannel): void => {
@@ -400,17 +405,17 @@ const proceed = (): void => {
                 class="flex flex-col overflow-hidden rounded-2xl border border-border bg-card [view-transition-name:channels-review-channels] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100svh-14rem)]"
                 data-testid="channels-review-channels"
             >
-                <header
-                    class="flex flex-col gap-3 border-b border-border p-4"
-                >
+                <header class="flex flex-col gap-3 px-4 pt-4 pb-3">
                     <div class="flex items-center justify-between gap-4">
                         <h2 class="text-sm font-medium text-foreground">
                             {{ $t('billing.channels.review.remove_pick') }}
                         </h2>
                         <span
-                            class="text-sm text-muted-foreground tabular-nums"
+                            class="inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium tabular-nums transition-control"
+                            :class="progressClass"
                             data-testid="channels-review-progress"
                         >
+                            <IconCheck v-if="canRemove" class="size-3.5" />
                             {{
                                 $t(
                                     'billing.channels.review.remove_progress',
@@ -419,20 +424,14 @@ const proceed = (): void => {
                             }}
                         </span>
                     </div>
-                    <div class="h-1 overflow-hidden rounded-full bg-muted">
-                        <div
-                            class="h-full rounded-full bg-destructive transition-[width] duration-200 ease-out"
-                            :style="progressStyle"
-                        />
-                    </div>
                     <div class="relative">
                         <IconSearch
-                            class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                            class="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                         />
                         <Input
                             v-model="search"
                             type="search"
-                            class="ps-9"
+                            class="h-9 ps-8"
                             :placeholder="
                                 $t('billing.channels.review.remove_search')
                             "
@@ -441,7 +440,9 @@ const proceed = (): void => {
                     </div>
                 </header>
 
-                <div class="min-h-0 flex-1 overflow-y-auto">
+                <div
+                    class="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain px-2 pb-2"
+                >
                     <p
                         v-if="!hasVisibleChannels"
                         class="p-8 text-center text-sm text-muted-foreground"
@@ -454,28 +455,34 @@ const proceed = (): void => {
                         :key="workspace.id"
                     >
                         <h3
-                            class="sticky top-0 z-10 border-b border-border bg-card/95 px-4 py-2 text-xs font-medium text-muted-foreground backdrop-blur"
+                            class="sticky top-0 z-10 flex items-center gap-2 bg-card px-2 pt-3 pb-1.5 text-xs font-medium text-muted-foreground"
                         >
-                            {{ workspace.name }}
+                            <span class="truncate">{{ workspace.name }}</span>
+                            <span
+                                class="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-secondary px-1 text-xs font-medium text-foreground tabular-nums"
+                                >{{ workspace.channels.length }}</span
+                            >
                         </h3>
-                        <ul class="divide-y divide-border">
+                        <ul class="flex flex-col gap-0.5">
                             <li
                                 v-for="channel in workspace.channels"
                                 :key="channel.id"
                             >
                                 <label
-                                    class="flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-control"
+                                    class="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 transition-control"
                                     :class="channelRowClass(channel)"
                                     :data-testid="`channels-review-channel-${channel.id}`"
                                 >
-                                    <img
-                                        :src="getPlatformLogo(channel.platform)"
-                                        alt=""
-                                        class="size-8 shrink-0 rounded-lg"
+                                    <ChannelAvatar
+                                        :platform="channel.platform"
+                                        :name="channelName(channel)"
+                                        :src="channel.avatar_url"
+                                        :size="40"
+                                        ring="card"
                                     />
                                     <span class="flex min-w-0 flex-1 flex-col">
                                         <span
-                                            class="truncate text-sm font-medium text-foreground"
+                                            class="truncate text-sm font-emphasis text-foreground"
                                         >
                                             {{ channelName(channel) }}
                                         </span>
@@ -487,6 +494,7 @@ const proceed = (): void => {
                                     </span>
                                     <Checkbox
                                         :model-value="isSelected(channel)"
+                                        class="me-1"
                                         @update:model-value="
                                             toggleChannel(channel)
                                         "
