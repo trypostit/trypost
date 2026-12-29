@@ -7,11 +7,13 @@ export {
     VisCrosshair as ChartCrosshair,
     VisTooltip as ChartTooltip,
 } from '@unovis/vue';
-export { default as ChartContainer } from './ChartContainer.vue';
-export { default as ChartDateAxis } from './ChartDateAxis.vue';
-export { default as ChartTooltipContent } from './ChartTooltipContent.vue';
-export { useChartMargin } from './useChartMargin';
-export { componentToString, numericTick } from './utils';
+export { default as ChartContainer } from '@/components/ui/chart/ChartContainer.vue';
+export { default as ChartDateAxis } from '@/components/ui/chart/ChartDateAxis.vue';
+export { default as ChartTooltipContent } from '@/components/ui/chart/ChartTooltipContent.vue';
+export { default as ChartXAxis } from '@/components/ui/chart/ChartXAxis.vue';
+export { useChartMargin } from '@/components/ui/chart/useChartMargin';
+export { useDateAxisLabels } from '@/components/ui/chart/useDateAxisLabels';
+export { componentToString, numericTick } from '@/components/ui/chart/utils';
 
 export type ChartConfig = Record<
     string,

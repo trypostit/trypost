@@ -1,7 +1,6 @@
 import type { MaybeComputedElementRef } from '@vueuse/core';
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue';
 
-import { useDateAxisLabels } from '@/components/ui/chart/useDateAxisLabels';
 import { useTickLabelWidth } from '@/components/ui/chart/useTickLabelWidth';
 import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { blank } from '@/lib/helpers';
@@ -20,17 +19,15 @@ const LABEL_EDGE = 2;
  */
 export const useChartMargin = (
     chart: MaybeComputedElementRef,
-    valueLabels: MaybeRefOrGetter<{ left: string[]; right: string[] }>,
-    buckets: MaybeRefOrGetter<{ start: string }[]>,
+    labels: MaybeRefOrGetter<{ left: string[]; right: string[]; bottom: string[] }>,
 ): ComputedRef<ChartMargin> => {
     const labelWidth = useTickLabelWidth(chart);
-    const dateLabels = useDateAxisLabels(buckets);
     const belowSm = useBelowBreakpoint('sm');
 
-    const widest = (labels: string[]): number => Math.max(0, ...labels.map(labelWidth.value));
+    const widest = (texts: string[]): number => Math.max(0, ...texts.map(labelWidth.value));
 
-    const axisGutter = (labels: string[]): number => {
-        const needed = Math.ceil(widest(labels)) + TICK_LABEL_OFFSET + LABEL_EDGE;
+    const axisGutter = (texts: string[]): number => {
+        const needed = Math.ceil(widest(texts)) + TICK_LABEL_OFFSET + LABEL_EDGE;
 
         if (belowSm.value) {
             return needed;
@@ -39,18 +36,18 @@ export const useChartMargin = (
         return Math.max(MARGIN.axis, needed);
     };
 
-    /** The last date is centered on the last bucket, so half of it needs room past the plot. */
-    const rightMargin = (labels: string[]): number => {
-        if (blank(labels)) {
-            return Math.max(MARGIN.edge, Math.ceil(widest(dateLabels.value) / 2) + LABEL_EDGE);
+    /** The last label under the plot is centered on its end, so half of it needs room past it. */
+    const rightMargin = (right: string[], bottom: string[]): number => {
+        if (blank(right)) {
+            return Math.max(MARGIN.edge, Math.ceil(widest(bottom) / 2) + LABEL_EDGE);
         }
 
-        return axisGutter(labels);
+        return axisGutter(right);
     };
 
     return computed(() => {
-        const { left, right } = toValue(valueLabels);
+        const { left, right, bottom } = toValue(labels);
 
-        return { top: MARGIN.top, right: rightMargin(right), bottom: MARGIN.bottom, left: axisGutter(left) };
+        return { top: MARGIN.top, right: rightMargin(right, bottom), bottom: MARGIN.bottom, left: axisGutter(left) };
     });
 };

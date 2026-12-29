@@ -1332,7 +1332,7 @@ function chartAxisLabels(mixed $page, string $ticks): Collection
  */
 function expectReadableDates(mixed $page, string $chart): Collection
 {
-    $dates = chartAxisLabels($page, "{$chart} @chart-date-tick");
+    $dates = chartAxisLabels($page, "{$chart} @chart-x-tick");
     $overlapping = $dates->sliding(2)->filter(fn (Collection $pair): bool => data_get($pair->first(), 'right') > data_get($pair->last(), 'left'));
 
     expect($overlapping->all())->toBe([])

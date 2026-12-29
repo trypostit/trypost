@@ -5,7 +5,7 @@ import { computed, ref, toRefs, watch, type HTMLAttributes } from 'vue';
 import { sidebarResizing } from '@/components/ui/sidebar/utils';
 import { cn } from '@/lib/utils';
 
-import { provideChartContext, type ChartConfig } from '.';
+import { provideChartContext, type ChartConfig } from '@/components/ui/chart';
 
 const props = defineProps<{
     class?: HTMLAttributes['class'];

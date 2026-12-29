@@ -16,11 +16,12 @@ import {
     type ChartConfig,
     ChartContainer,
     ChartCrosshair,
-    ChartDateAxis,
     ChartTooltip,
+    ChartXAxis,
     componentToString,
     numericTick,
     useChartMargin,
+    useDateAxisLabels,
 } from '@/components/ui/chart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import {
@@ -241,12 +242,10 @@ const groupedBarAttributes = {
     [VisGroupedBarSelectors.bar]: { 'data-testid': 'insights-metrics-bar' },
 };
 
-const shownPoints = computed(
-    (): MetricSeriesPoint[] => props.series[shownPeriod(props.mode)],
-);
+const dates = useDateAxisLabels(() => props.series[shownPeriod(props.mode)]);
 
 const chart = useTemplateRef<InstanceType<typeof ChartContainer>>('chart');
-const margin = useChartMargin(chart, axisLabels, shownPoints);
+const margin = useChartMargin(chart, () => ({ ...axisLabels.value, bottom: dates.value }));
 </script>
 
 <template>
@@ -305,7 +304,7 @@ const margin = useChartMargin(chart, axisLabels, shownPoints);
                     curve-type="monotoneX"
                 />
             </template>
-            <ChartDateAxis :buckets="shownPoints" />
+            <ChartXAxis :labels="dates" />
             <VisAxis
                 type="y"
                 :tick-format="tickLabel('left')"
