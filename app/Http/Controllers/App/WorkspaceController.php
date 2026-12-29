@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,57 +34,32 @@ class WorkspaceController extends Controller
         ]);
     }
 
-    public function create(Request $request): Response|RedirectResponse
+    public function create(Request $request): Response
     {
         $this->authorize('create', Workspace::class);
 
-        $user = $request->user();
-
-        if ($redirect = $this->denyAdditionalWorkspace($user)) {
-            return $redirect;
-        }
+        $this->abortWhileInvited($request->user());
 
         return Inertia::render('app/workspaces/Create');
     }
 
-    private function denyAdditionalWorkspace(User $user): ?RedirectResponse
+    /**
+     * An invitee's own account stays empty until the invite is accepted.
+     */
+    private function abortWhileInvited(User $user): void
     {
-        // Invitee signup shells must stay empty until accept — otherwise they become billable.
         if (Invite::query()->forEmail($user->email)->pending()->exists()) {
             abort(403);
         }
-
-        if (! $user->createsAdditionalWorkspace()) {
-            return null;
-        }
-
-        if (! $user->account?->hasActiveSubscription()) {
-            return redirect()->route('app.billing.index')
-                ->with('flash.error', __('workspaces.subscription_required'));
-        }
-
-        return null;
     }
 
     public function store(StoreWorkspaceRequest $request): RedirectResponse
     {
         $user = $request->user();
 
-        $redirect = DB::transaction(function () use ($user, $request): ?RedirectResponse {
-            $user->account?->lock();
+        $this->abortWhileInvited($user);
 
-            if ($redirect = $this->denyAdditionalWorkspace($user)) {
-                return $redirect;
-            }
-
-            CreateWorkspace::execute($user, $request->validated());
-
-            return null;
-        });
-
-        if ($redirect) {
-            return $redirect;
-        }
+        CreateWorkspace::execute($user, $request->validated());
 
         return redirect()->route('app.posts.index')
             ->with('success', __('workspaces.create.success'));

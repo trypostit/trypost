@@ -9,7 +9,6 @@ return [
     'current' => '現在',
     'connections' => ':count 件の接続',
     'posts' => ':count 件の投稿',
-    'subscription_required' => 'ワークスペースを追加するにはサブスクリプションが必要です。',
 
     'create' => [
         'page_title' => 'ワークスペースを作成',

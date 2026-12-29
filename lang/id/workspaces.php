@@ -9,7 +9,6 @@ return [
     'current' => 'Saat ini',
     'connections' => ':count koneksi',
     'posts' => ':count postingan',
-    'subscription_required' => 'Berlangganan untuk membuat lebih banyak workspace.',
 
     'create' => [
         'page_title' => 'Buat workspace kamu',

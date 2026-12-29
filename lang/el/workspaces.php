@@ -9,7 +9,6 @@ return [
     'current' => 'Τρέχον',
     'connections' => ':count συνδέσεις',
     'posts' => ':count δημοσιεύσεις',
-    'subscription_required' => 'Εγγραφείτε για να δημιουργήσετε περισσότερα workspaces.',
 
     'create' => [
         'page_title' => 'Δημιουργήστε το workspace σας',

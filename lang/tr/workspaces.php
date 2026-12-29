@@ -9,7 +9,6 @@ return [
     'current' => 'Geçerli',
     'connections' => ':count bağlantı',
     'posts' => ':count gönderi',
-    'subscription_required' => 'Daha fazla workspace oluşturmak için abone olun.',
 
     'create' => [
         'page_title' => 'Çalışma alanınızı oluşturun',

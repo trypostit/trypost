@@ -9,7 +9,6 @@ return [
     'current' => 'Bieżąca',
     'connections' => ':count połączeń',
     'posts' => ':count postów',
-    'subscription_required' => 'Subskrybuj, aby tworzyć więcej workspace\'ów.',
 
     'create' => [
         'page_title' => 'Utwórz przestrzeń roboczą',

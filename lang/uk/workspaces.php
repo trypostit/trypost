@@ -9,7 +9,6 @@ return [
     'current' => 'Поточний',
     'connections' => ':count підключень',
     'posts' => ':count постів',
-    'subscription_required' => 'Оформіть підписку, щоб створювати більше workspace.',
 
     'create' => [
         'page_title' => 'Створіть свій робочий простір',

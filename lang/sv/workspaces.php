@@ -9,7 +9,6 @@ return [
     'current' => 'Aktuell',
     'connections' => 'Anslutningar: :count',
     'posts' => ':count inlägg',
-    'subscription_required' => 'Prenumerera för att skapa fler arbetsytor.',
     'create' => [
         'page_title' => 'Skapa din arbetsyta',
         'title' => 'Konfigurera din arbetsyta',

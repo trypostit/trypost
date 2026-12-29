@@ -111,13 +111,11 @@ test('stripe name returns account owner name', function () {
     expect($this->account->stripeName())->toBe($this->user->name);
 });
 
-test('creating an additional workspace redirects to billing without an active subscription', function () {
+test('an owner on the no-card trial opens the form for another workspace', function () {
     config(['trypost.self_hosted' => false]);
+    putOnGenericTrial($this->account);
 
-    // The account already owns one workspace (from beforeEach) and has no subscription.
-    $response = $this->actingAs($this->user)->get(route('app.workspaces.create'));
-
-    $response->assertRedirect(route('app.billing.index'));
+    $this->actingAs($this->user->fresh())->get(route('app.workspaces.create'))->assertOk();
 });
 
 test('creating an additional workspace is allowed with an active subscription', function () {

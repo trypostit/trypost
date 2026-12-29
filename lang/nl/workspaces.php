@@ -9,7 +9,6 @@ return [
     'current' => 'Huidige',
     'connections' => ':count koppelingen',
     'posts' => ':count posts',
-    'subscription_required' => 'Abonneer je om meer workspaces te maken.',
 
     'create' => [
         'page_title' => 'Maak je workspace aan',

@@ -489,10 +489,9 @@ yearly price. The older flat plans stay for the subscribers already on them.
 - **Workspaces are unlimited on every plan**, legacy included (owner decision
   December 2026): the channel count is the only limit. `plans.workspace_limit`,
   the workspace upgrade dialog and its creation check were removed; do not
-  bring a workspace cap back. `WorkspacePolicy::create()` is owner-only, and a
-  workspace after the first needs a subscription
-  (`User::createsAdditionalWorkspace()`: never self-hosted), else creating one
-  sends the owner to billing.
+  bring a workspace cap back. `WorkspacePolicy::create()` is owner-only, and
+  any owner with app access creates as many as they want, the no-card trial
+  included: no subscription check either.
 - Welcome's plan step (`app.welcome.plan`, after the current-tool step) shows
   only the per-channel plan and checks it out on the account's channel count
   (the first tier charges $19 for up to 5, so nobody pays less), so an offer's

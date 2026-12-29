@@ -9,7 +9,6 @@ return [
     'current' => '현재',
     'connections' => ':count개 연결',
     'posts' => ':count개 게시물',
-    'subscription_required' => '워크스페이스를 더 만들려면 구독하세요.',
 
     'create' => [
         'page_title' => '워크스페이스 만들기',

@@ -67,11 +67,6 @@ trait HasWorkspace
         return Workspace::where('user_id', $this->id)->count();
     }
 
-    public function createsAdditionalWorkspace(): bool
-    {
-        return ! config('trypost.self_hosted') && $this->ownedWorkspacesCount() > 0;
-    }
-
     /**
      * The account owner always manages every workspace of the account.
      */

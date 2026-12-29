@@ -9,7 +9,6 @@ return [
     'current' => 'Текущее',
     'connections' => ':count подключений',
     'posts' => ':count постов',
-    'subscription_required' => 'Оформите подписку, чтобы создавать больше workspace.',
 
     'create' => [
         'page_title' => 'Создайте рабочее пространство',

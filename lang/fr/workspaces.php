@@ -9,7 +9,6 @@ return [
     'current' => 'Actuel',
     'connections' => ':count connexions',
     'posts' => ':count publications',
-    'subscription_required' => 'Abonnez-vous pour créer plus d\'espaces de travail.',
 
     'create' => [
         'page_title' => 'Créer votre espace de travail',

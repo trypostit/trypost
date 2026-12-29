@@ -9,7 +9,6 @@ return [
     'current' => '当前',
     'connections' => ':count 个连接',
     'posts' => ':count 条帖子',
-    'subscription_required' => '订阅后即可创建更多工作区。',
 
     'create' => [
         'page_title' => '创建你的工作区',

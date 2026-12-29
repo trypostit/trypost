@@ -9,7 +9,6 @@ return [
     'current' => 'الحالية',
     'connections' => ':count اتصال',
     'posts' => ':count منشور',
-    'subscription_required' => 'اشترك لإنشاء المزيد من مساحات العمل.',
 
     'create' => [
         'page_title' => 'أنشئ مساحة عملك',

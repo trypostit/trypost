@@ -9,7 +9,6 @@ return [
     'current' => 'Current',
     'connections' => ':count connections',
     'posts' => ':count posts',
-    'subscription_required' => 'Subscribe to create more workspaces.',
 
     'create' => [
         'page_title' => 'Create your workspace',
