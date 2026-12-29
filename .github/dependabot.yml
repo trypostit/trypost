@@ -16,6 +16,9 @@ updates:
       # reka-ui 2.11 and 2.12 change how dialogs hold focus and pointer events.
       - dependency-name: reka-ui
         versions: ['>=2.11.0']
+      # typescript-eslint, vue-tsc and prettier-plugin-organize-imports cannot run on TypeScript 7.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
     groups:
       npm-minor-and-patch:
         update-types:
