@@ -7,6 +7,7 @@ use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\QuotaSource;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\YouTubeQuota;
+use App\Support\YouTubeQuotaDay;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
@@ -15,13 +16,12 @@ beforeEach(function () {
         'enabled' => true,
         'project_id' => 'trypost-test',
         'credentials' => 'secret',
-        'timezone' => 'America/Los_Angeles',
     ]);
     config()->set('admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
 });
 
 test('the cards show the latest readings, each YouTube quota with its daily limit and label', function () {
-    $youtube = ['quotas' => [['metric' => 'youtube.googleapis.com/video_insert', 'usage' => 25, 'limits' => [['name' => 'defaultVideoInsertPerDayPerProject', 'value' => 100]]]], 'since' => now('America/Los_Angeles')->startOfDay()->utc()->toIso8601String()];
+    $youtube = ['quotas' => [['metric' => 'youtube.googleapis.com/video_insert', 'usage' => 25, 'limits' => [['name' => 'defaultVideoInsertPerDayPerProject', 'value' => 100]]]], 'since' => YouTubeQuotaDay::startsAt()->toIso8601String()];
     $x = ['credits' => ['total_balance' => 54.2], 'usage' => ['project_usage' => 12254]];
     QuotaSnapshot::put(QuotaSource::YouTube, $youtube);
     QuotaSnapshot::put(QuotaSource::X, $x);

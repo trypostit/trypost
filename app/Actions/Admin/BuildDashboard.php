@@ -17,6 +17,7 @@ use App\Support\Admin\PublishOutcomes;
 use App\Support\Admin\Quota\QuotaSnapshot;
 use App\Support\Admin\Quota\YouTubeQuota;
 use App\Support\Math;
+use App\Support\YouTubeQuotaDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -236,7 +237,7 @@ class BuildDashboard
             return [];
         }
 
-        if (CarbonImmutable::parse($since)->lessThan(now(config()->string('admin.quotas.youtube.timezone'))->startOfDay())) {
+        if (CarbonImmutable::parse($since)->lessThan(YouTubeQuotaDay::startsAt())) {
             return [];
         }
 

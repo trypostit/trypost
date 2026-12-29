@@ -19,7 +19,6 @@ beforeEach(function () {
         'enabled' => true,
         'project_id' => 'trypost-test',
         'credentials' => base64_encode(json_encode(['client_id' => 'quota-reader.apps.googleusercontent.com', 'client_secret' => 'secret'])),
-        'timezone' => 'America/Los_Angeles',
     ]);
 });
 

@@ -6,6 +6,7 @@ use App\Console\Commands\Admin\SyncPlatformQuotas;
 use App\Enums\Admin\QuotaSource;
 use App\Services\Admin\Quota\YouTubeQuotaReader;
 use App\Support\Admin\Quota\QuotaSnapshot;
+use App\Support\YouTubeQuotaDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -16,7 +17,6 @@ beforeEach(function () {
         'enabled' => true,
         'project_id' => 'trypost-test',
         'credentials' => base64_encode('{"type":"service_account"}'),
-        'timezone' => 'America/Los_Angeles',
     ]);
     config()->set('admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
 });
@@ -84,7 +84,7 @@ test('writes a youtube snapshot summed per quota metric since midnight Pacific',
     $this->artisan(SyncPlatformQuotas::class)->assertSuccessful();
 
     $snapshot = QuotaSnapshot::latest(QuotaSource::YouTube);
-    $midnightPacific = CarbonImmutable::now('America/Los_Angeles')->startOfDay()->utc();
+    $midnightPacific = YouTubeQuotaDay::startsAt();
 
     expect(data_get($snapshot, 'data.quotas.0'))->toBe([
         'metric' => 'youtube.googleapis.com/default',

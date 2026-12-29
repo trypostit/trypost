@@ -8,12 +8,13 @@ use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\YouTubePublishException;
 use App\Models\SocialAccount;
+use App\Support\YouTubeQuotaDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * The YouTube Data API units the inbox may spend per day, app-wide. Google
- * resets the project quota at midnight Pacific Time. Each connected YouTube
+ * The YouTube Data API units the inbox may spend per quota day
+ * (`YouTubeQuotaDay`), app-wide. Each connected YouTube
  * channel gets an equal share of the poll units, so the channels that poll
  * first cannot leave nothing for the rest; a channel past its share still
  * reads one page per poll.
@@ -22,8 +23,6 @@ use Illuminate\Support\Facades\Cache;
  */
 class YouTubeQuota
 {
-    private const string TIMEZONE = 'America/Los_Angeles';
-
     public function spendOnPoll(int $units, SocialAccount $account): void
     {
         $this->spend($units, $this->pollUnits());
@@ -69,7 +68,7 @@ class YouTubeQuota
 
     public function resetsAt(): CarbonImmutable
     {
-        return now()->setTimezone(self::TIMEZONE)->addDay()->startOfDay()->utc()->toImmutable();
+        return YouTubeQuotaDay::resetsAt();
     }
 
     private function spend(int $units, int $ceiling): void
@@ -100,7 +99,7 @@ class YouTubeQuota
 
     private function key(): string
     {
-        $day = now()->setTimezone(self::TIMEZONE)->toDateString();
+        $day = YouTubeQuotaDay::date();
 
         return "inbox:youtube-quota:{$day}";
     }

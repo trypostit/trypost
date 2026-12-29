@@ -13,6 +13,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Support\Admin\PublishOutcomes;
 use App\Support\Admin\Quota\QuotaSnapshot;
+use App\Support\YouTubeQuotaDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -260,7 +261,7 @@ test('YouTube alerts from the warning share and never for a quota without a limi
 });
 
 test('a YouTube reading from before today\'s quota day raises nothing', function () {
-    QuotaSnapshot::put(QuotaSource::YouTube, ['since' => now(config()->string('admin.quotas.youtube.timezone'))->startOfDay()->subDay()->toIso8601String(), 'quotas' => [
+    QuotaSnapshot::put(QuotaSource::YouTube, ['since' => YouTubeQuotaDay::startsAt()->subDay()->toIso8601String(), 'quotas' => [
         ['metric' => 'youtube.googleapis.com/default', 'usage' => 9500, 'limits' => [['name' => 'defaultPerDayPerProject', 'value' => 10000]]],
     ]]);
 
@@ -269,5 +270,5 @@ test('a YouTube reading from before today\'s quota day raises nothing', function
 
 function youtubeQuotaDayStart(): string
 {
-    return now(config()->string('admin.quotas.youtube.timezone'))->startOfDay()->toIso8601String();
+    return YouTubeQuotaDay::startsAt()->toIso8601String();
 }
