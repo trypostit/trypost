@@ -18,6 +18,7 @@ import LineEndLabel from '@/components/app/analytics/workspace/charts/LineEndLab
 import {
     ChartContainer,
     ChartCrosshair,
+    ChartDateAxis,
     ChartTooltip,
     ChartTooltipContent,
     componentToString,
@@ -67,6 +68,8 @@ const chartData = computed<ChartPoint[]>(() => {
         return values;
     });
 });
+
+const buckets = computed(() => props.series.map((point) => ({ start: point.date })));
 
 const chartConfig = computed(() =>
     socialAccountChartConfig(props.accounts, props.colors),
@@ -316,14 +319,7 @@ const crosshairColor = (_point: ChartPoint, index: number): string =>
                         :attributes="pointAttributes(index)"
                     />
                 </template>
-                <VisAxis
-                    type="x"
-                    :tick-format="formatDate"
-                    :num-ticks="Math.min(chartData.length, 6)"
-                    :grid-line="false"
-                    :domain-line="false"
-                    :tick-line="false"
-                />
+                <ChartDateAxis :buckets="buckets" />
                 <VisAxis
                     type="y"
                     :tick-format="formatCountTick"

@@ -5,7 +5,7 @@ import { computed, ref, toRefs, watch, type HTMLAttributes } from 'vue';
 import { sidebarResizing } from '@/components/ui/sidebar/utils';
 import { cn } from '@/lib/utils';
 
-import { provideChartContext, type ChartConfig } from '.';
+import { provideChartContext, type ChartConfig } from '@/components/ui/chart';
 
 const props = defineProps<{
     class?: HTMLAttributes['class'];
@@ -42,7 +42,7 @@ provideChartContext({ id, config });
         :data-chart="chartId"
         :class="
             cn(
-                'flex h-full w-full flex-col justify-center text-xs [&_[data-vis-xy-container]]:h-full [&_[data-vis-xy-container]]:w-full',
+                'flex h-full w-full flex-col justify-center text-xs [&_svg_text]:[direction:ltr] [&_svg_text]:[unicode-bidi:plaintext] [&_[data-vis-xy-container]]:h-full [&_[data-vis-xy-container]]:w-full',
                 props.class,
             )
         "
