@@ -16,7 +16,7 @@ import { PostStatus } from '@/types/post-status';
 /** The channel to reconnect: its id and the network whose connect flow it uses. */
 type ReconnectedAccount = Pick<ComposerAccount, 'id' | 'platform'>;
 
-const createdPostIdOf = (
+const draftIdForChannel = (
     flash: FlashData,
     account: ReconnectedAccount,
 ): string | undefined => {
@@ -53,24 +53,24 @@ export const useSaveAndReconnect = (submit: SubmitPostComposition) => {
             return;
         }
 
-        let createdPostId: string | undefined;
+        let draftId: string | undefined;
         const stopListening = router.on('flash', (event) => {
-            if (filled(createdPostId)) {
+            if (filled(draftId)) {
                 return;
             }
 
-            createdPostId = createdPostIdOf(event.detail.flash, account);
+            draftId = draftIdForChannel(event.detail.flash, account);
         });
 
         const reconnectUrl = (): string => {
-            if (!filled(createdPostId)) {
+            if (!filled(draftId)) {
                 return thisPageUrl;
             }
 
             const draftUrl = connectUrl(
                 account.platform,
                 account.id,
-                editPost.url(createdPostId),
+                editPost.url(draftId),
             );
 
             if (!filled(draftUrl)) {
