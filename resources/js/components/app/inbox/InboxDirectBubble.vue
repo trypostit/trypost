@@ -20,7 +20,11 @@ import {
     storyContent,
     unavailableMessageKeys,
 } from '@/lib/app/inbox/directMessages';
-import { isOutbound as isOutboundMessage } from '@/lib/app/inbox/threads';
+import {
+    isFailed as isFailedMessage,
+    isOutbound as isOutboundMessage,
+    isSending as isSendingMessage,
+} from '@/lib/app/inbox/threads';
 import { isImageOrVideo } from '@/lib/app/inbox/visuals';
 import { blank, filled } from '@/lib/helpers';
 import {
@@ -41,25 +45,15 @@ const props = defineProps<{
     platform: PlatformValue;
     participantName: string;
     canRetry: boolean;
-    retrying: boolean;
-    retryError?: string;
     startsRun: boolean;
     endsRun: boolean;
-}>();
-
-const emit = defineEmits<{
-    retry: [message: InboxDirectMessage];
 }>();
 
 const { avatarSrc } = useAvatarFallback();
 
 const isOutbound = computed(() => isOutboundMessage(props.message));
-const isSending = computed(
-    () => props.message.delivery_status === InboxDeliveryStatus.Sending,
-);
-const isFailed = computed(
-    () => props.message.delivery_status === InboxDeliveryStatus.Failed,
-);
+const isSending = computed(() => isSendingMessage(props.message));
+const isFailed = computed(() => isFailedMessage(props.message));
 const isRemoved = computed(() => filled(props.message.removed_at));
 const media = computed(() => props.message.media ?? []);
 const unavailableKeys = computed(() => unavailableMessageKeys(props.platform));
@@ -98,7 +92,7 @@ const shownStory = computed((): InboxStoryContent | null => {
 });
 
 const lightboxItems = computed(() => {
-    if (sharedVisual.value) {
+    if (filled(sharedVisual.value)) {
         return [...visuals.value, sharedVisual.value];
     }
 
@@ -226,10 +220,6 @@ const bubbleClass = computed(() => {
 const hideThumbnail = (): void => {
     hasThumbnailFailed.value = true;
 };
-
-const retryMessage = (message: InboxDirectMessage): void => {
-    emit('retry', message);
-};
 </script>
 
 <template>
@@ -333,9 +323,6 @@ const retryMessage = (message: InboxDirectMessage): void => {
                 :message="message"
                 :platform="platform"
                 :can-retry="canRetry"
-                :retrying="retrying"
-                :retry-error="retryError"
-                @retry="retryMessage"
             />
         </div>
         <MediaLightbox

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { IconLayoutSidebar, IconList } from '@tabler/icons-vue';
-import { useMediaQuery } from '@vueuse/core';
 import { computed } from 'vue';
 
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
+import { useAtLeastBreakpoint } from '@/composables/useBreakpoint';
 import { inboxViewUrl } from '@/lib/app/inbox/filters';
 import { type InboxFilters, InboxView } from '@/types/app/inbox';
 
@@ -13,7 +13,7 @@ const props = defineProps<{
     filters: InboxFilters;
 }>();
 
-const showsLabels = useMediaQuery('(min-width: 640px)');
+const showsLabels = useAtLeastBreakpoint('sm');
 
 const views = computed(() => [
     {

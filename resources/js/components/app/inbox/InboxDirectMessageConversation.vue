@@ -6,7 +6,6 @@ import InboxDirectBubble from '@/components/app/inbox/InboxDirectBubble.vue';
 import InboxDirectComposerBar from '@/components/app/inbox/InboxDirectComposerBar.vue';
 import InboxDirectMessageHeader from '@/components/app/inbox/InboxDirectMessageHeader.vue';
 import { TableLoadMore } from '@/components/ui/table';
-import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
 import { useInboxReplyWindow } from '@/composables/app/inbox/useInboxReplyWindow';
 import { useInboxStickToBottom } from '@/composables/app/inbox/useInboxStickToBottom';
 import {
@@ -16,6 +15,7 @@ import {
     participantName,
     startsRun,
 } from '@/lib/app/inbox/directMessages';
+import { isInbound } from '@/lib/app/inbox/threads';
 import { filled } from '@/lib/helpers';
 import type {
     InboxChannel,
@@ -45,18 +45,17 @@ const items = useTemplateRef<HTMLElement>('items');
  */
 const startsDay = (index: number): boolean => index === 0;
 
-const { retry, isSending, errorFor } = useInboxReplies();
-
-const { canSendMessage, replyWindowState, showsComposer, reconnectChannel } =
-    useInboxReplyWindow({
+const { canSendMessage, showsComposer, reconnectChannel } = useInboxReplyWindow(
+    {
         conversation: () => props.conversation,
         channel: () => props.channel,
-    });
+    },
+);
 
-const { updatePinnedToBottom, scrollToBottom } = useInboxStickToBottom(
+const { updatePinnedToBottom, scrollToBottom } = useInboxStickToBottom({
     scroller,
     items,
-);
+});
 
 const shownParticipantName = computed((): string =>
     participantName(props.conversation),
@@ -70,7 +69,20 @@ const messagesByDay = computed(() =>
     directMessagesByDay(messagesOldestFirst.value),
 );
 
-/** The bar shows only when it holds something: the composer, why the window closed or how to fix the channel. */
+const latestInboundMessage = computed((): InboxDirectMessage | null => {
+    const message = messagesOldestFirst.value.findLast(isInbound);
+
+    if (!filled(message)) {
+        return null;
+    }
+
+    return message;
+});
+
+const olderMessagesParams = computed(() => ({
+    data: { open_conversation: props.conversation.id },
+}));
+
 const showsComposerBar = computed((): boolean => {
     if (!props.canReply) {
         return false;
@@ -95,10 +107,6 @@ const canRetryMessage = (message: InboxDirectMessage): boolean => {
     return message.can_retry;
 };
 
-const retryMessage = (message: InboxDirectMessage): void => {
-    retry(message.id);
-};
-
 const goBack = (): void => {
     emit('back');
 };
@@ -112,7 +120,7 @@ const goBack = (): void => {
         >
             <InboxDirectMessageHeader
                 :conversation="conversation"
-                :messages-oldest-first="messagesOldestFirst"
+                :latest-inbound-message="latestInboundMessage"
                 :channel="channel"
                 :can-reply="canReply"
                 @back="goBack"
@@ -127,7 +135,7 @@ const goBack = (): void => {
                 <InfiniteScroll
                     data="directMessages"
                     items-element="#inbox-direct-message-message-items"
-                    :params="{ data: { open_conversation: conversation.id } }"
+                    :params="olderMessagesParams"
                     reverse
                     preserve-url
                 >
@@ -161,9 +169,6 @@ const goBack = (): void => {
                                     :platform="conversation.channel.platform"
                                     :participant-name="shownParticipantName"
                                     :can-retry="canRetryMessage(message)"
-                                    :retrying="isSending(message.id)"
-                                    :retry-error="errorFor(message.id)"
-                                    @retry="retryMessage"
                                 />
                             </div>
                         </template>
@@ -178,9 +183,6 @@ const goBack = (): void => {
                 v-if="showsComposerBar"
                 :conversation="conversation"
                 :channel="channel"
-                :reply-window-state="replyWindowState"
-                :shows-composer="showsComposer"
-                :reconnect-channel="reconnectChannel"
                 @sent="scrollToBottom"
             />
         </div>

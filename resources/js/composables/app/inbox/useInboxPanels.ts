@@ -1,17 +1,17 @@
-import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 
+import { useAtLeastBreakpoint } from '@/composables/useBreakpoint';
 import { type InboxFilters, InboxView } from '@/types/app/inbox';
 
 /** On a phone the list and the open conversation take turns on screen. */
 export const useInboxPanels = (options: {
     view: () => InboxView;
     filters: () => InboxFilters;
-    isConversationOpened: boolean;
+    initiallyShowsConversation: boolean;
 }) => {
-    const isDesktop = useMediaQuery('(min-width: 768px)');
+    const isDesktop = useAtLeastBreakpoint('md');
 
-    const showsConversationOnMobile = ref(options.isConversationOpened);
+    const showsConversationOnMobile = ref(options.initiallyShowsConversation);
 
     const isPostsPanelOpen = ref(false);
 

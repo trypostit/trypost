@@ -11,10 +11,11 @@ const NEAR_BOTTOM_PX = 80;
  * grow the list, and the composer growing or the window shrinking shorten the
  * pane; it follows both. Scrolling up to read older ones lets go.
  */
-export const useInboxStickToBottom = (
-    scroller: Readonly<ShallowRef<HTMLElement | null>>,
-    items: Readonly<ShallowRef<HTMLElement | null>>,
-) => {
+export const useInboxStickToBottom = (options: {
+    scroller: Readonly<ShallowRef<HTMLElement | null>>;
+    items: Readonly<ShallowRef<HTMLElement | null>>;
+}) => {
+    const { scroller, items } = options;
     let isPinnedToBottom = true;
 
     const isNearBottom = (): boolean => {

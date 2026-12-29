@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 
 import { isReviewOnly } from '@/lib/app/inbox/channels';
 import {
@@ -97,17 +97,8 @@ export const useInboxFilterChanges = (options: {
         changeFilters({ ...options.filters(), posts });
     };
 
-    const busyClass = computed((): string => {
-        if (isApplyingFilters.value) {
-            return 'pointer-events-none opacity-60';
-        }
-
-        return '';
-    });
-
     return {
         isApplyingFilters,
-        busyClass,
         changeFilters,
         resetFilters,
         changePostsFilter,

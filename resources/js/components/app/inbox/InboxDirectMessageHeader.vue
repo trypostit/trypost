@@ -5,31 +5,32 @@ import {
     IconCircleCheckFilled,
     IconExternalLink,
 } from '@tabler/icons-vue';
-import { useMediaQuery } from '@vueuse/core';
 import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
-import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
+import { useDirectConversationResolve } from '@/composables/app/inbox/useDirectConversationResolve';
+import { useAtLeastBreakpoint } from '@/composables/useBreakpoint';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { inboxChannelLabel } from '@/lib/app/inbox/channels';
-import { participantName } from '@/lib/app/inbox/directMessages';
-import { isInbound } from '@/lib/app/inbox/threads';
-import { safeHref } from '@/lib/app/safeHref';
-import { blank, filled, transform } from '@/lib/helpers';
 import {
-    InboxResolveScope,
-    type InboxChannel,
-    type InboxDirectConversation,
-    type InboxDirectMessage,
+    participantHandle,
+    participantName,
+} from '@/lib/app/inbox/directMessages';
+import { safeHref } from '@/lib/app/safeHref';
+import { transform } from '@/lib/helpers';
+import type {
+    InboxChannel,
+    InboxDirectConversation,
+    InboxDirectMessage,
 } from '@/types/app/inbox';
 import type { Translate } from '@/types/translate';
 
 const props = defineProps<{
     conversation: InboxDirectConversation;
-    messagesOldestFirst: InboxDirectMessage[];
+    latestInboundMessage: InboxDirectMessage | null;
     channel: InboxChannel | null;
     canReply: boolean;
 }>();
@@ -39,8 +40,6 @@ const emit = defineEmits<{
 }>();
 
 const { avatarSrc } = useAvatarFallback();
-const { resolveMany, toggleResolved, isPending, isBulkPending } =
-    useInboxResolutions();
 
 const platform = computed(() => props.conversation.channel.platform);
 const networkLabel = computed(() => getPlatformLabel(platform.value));
@@ -50,44 +49,19 @@ const shownParticipantName = computed((): string =>
     participantName(props.conversation),
 );
 
+const shownParticipantHandle = computed((): string =>
+    participantHandle(props.conversation),
+);
+
 const channelLabel = computed((): string | null =>
     transform(props.channel, inboxChannelLabel, null),
 );
 
-const latestInboundMessage = computed((): InboxDirectMessage | undefined =>
-    props.messagesOldestFirst.findLast(isInbound),
-);
-
-/** The conversation reads as resolved only when its newest inbound message was, so Undo reopens the one the reader sees last. */
-const resolvedInbound = computed((): InboxDirectMessage | null => {
-    const message = latestInboundMessage.value;
-
-    if (!filled(message)) {
-        return null;
-    }
-
-    if (blank(message.resolved_at)) {
-        return null;
-    }
-
-    return message;
-});
-
-const isResolved = computed((): boolean => {
-    if (props.conversation.open_count !== 0) {
-        return false;
-    }
-
-    return filled(resolvedInbound.value);
-});
-
-const isResolvePending = computed((): boolean => {
-    if (filled(resolvedInbound.value)) {
-        return isPending(resolvedInbound.value.id);
-    }
-
-    return isBulkPending(InboxResolveScope.Conversation);
-});
+const { isResolved, isResolvePending, toggleResolvedState } =
+    useDirectConversationResolve({
+        conversation: () => props.conversation,
+        latestInboundMessage: () => props.latestInboundMessage,
+    });
 
 const resolveLabelKey = computed((): string => {
     if (isResolved.value) {
@@ -107,21 +81,7 @@ const resolveButtonKey = computed((): string => {
 
 const resolvedAttribute = computed((): string => String(isResolved.value));
 
-const toggleResolvedState = (): void => {
-    if (!isResolved.value) {
-        resolveMany(InboxResolveScope.Conversation, {
-            conversationId: props.conversation.id,
-        });
-
-        return;
-    }
-
-    if (filled(resolvedInbound.value)) {
-        toggleResolved(resolvedInbound.value);
-    }
-};
-
-const showsResolveLabel = useMediaQuery('(min-width: 768px)');
+const showsResolveLabel = useAtLeastBreakpoint('md');
 
 const goBack = (): void => {
     emit('back');
@@ -163,8 +123,10 @@ const openOnLabel = (translate: Translate): string =>
             <span
                 class="flex min-w-0 items-center gap-1.5 text-sm leading-5 text-muted-foreground"
             >
-                <span v-if="conversation.participant.username" class="truncate"
-                    >@{{ conversation.participant.username }}</span
+                <span
+                    v-if="conversation.participant.username"
+                    class="truncate"
+                    >{{ shownParticipantHandle }}</span
                 >
                 <template v-if="channelLabel">
                     <span

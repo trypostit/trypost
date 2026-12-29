@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 import { Button } from '@/components/ui/button';
+import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { filled } from '@/lib/helpers';
 import type { InboxDirectMessage } from '@/types/app/inbox';
@@ -10,17 +13,17 @@ const props = defineProps<{
     message: InboxDirectMessage;
     platform: PlatformValue;
     canRetry: boolean;
-    retrying: boolean;
-    retryError?: string;
 }>();
 
-const emit = defineEmits<{
-    retry: [message: InboxDirectMessage];
-}>();
+const { retry, isSending, errorFor } = useInboxReplies();
+
+const isRetrying = computed(() => isSending(props.message.id));
 
 const failureReason = (translate: Translate): string => {
-    if (filled(props.retryError)) {
-        return props.retryError;
+    const retryError = errorFor(props.message.id);
+
+    if (filled(retryError)) {
+        return retryError;
     }
 
     if (filled(props.message.delivery_error)) {
@@ -33,7 +36,7 @@ const failureReason = (translate: Translate): string => {
 };
 
 const retryMessage = (): void => {
-    emit('retry', props.message);
+    retry(props.message.id);
 };
 </script>
 
@@ -49,7 +52,7 @@ const retryMessage = (): void => {
             v-if="canRetry"
             variant="outline"
             size="sm"
-            :loading="retrying"
+            :loading="isRetrying"
             data-testid="inbox-direct-message-retry"
             @click="retryMessage"
         >

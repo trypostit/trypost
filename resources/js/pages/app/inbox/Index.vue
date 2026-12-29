@@ -197,19 +197,22 @@ const {
 } = useInboxPanels({
     view: () => props.view,
     filters: () => props.filters,
-    isConversationOpened: props.isConversationOpened,
+    initiallyShowsConversation: props.isConversationOpened,
 });
 
-const {
-    isApplyingFilters,
-    busyClass,
-    changeFilters,
-    resetFilters,
-    changePostsFilter,
-} = useInboxFilterChanges({
-    view: () => props.view,
-    filters: () => props.filters,
-    channels: () => props.inboxChannels,
+const { isApplyingFilters, changeFilters, resetFilters, changePostsFilter } =
+    useInboxFilterChanges({
+        view: () => props.view,
+        filters: () => props.filters,
+        channels: () => props.inboxChannels,
+    });
+
+const busyClass = computed((): string => {
+    if (isApplyingFilters.value) {
+        return 'pointer-events-none opacity-60';
+    }
+
+    return '';
 });
 
 const postList = useTemplateRef<InstanceType<typeof InboxPostList>>('postList');
@@ -322,9 +325,13 @@ const feedMode = computed((): InboxFeedMode => {
     return InboxFeedMode.Comments;
 });
 
-const answeredRecentlyCountOrZero = computed(
-    () => props.answeredRecentlyCount ?? 0,
-);
+const feedAnsweredRecentlyCount = computed((): number => {
+    if (!filled(props.answeredRecentlyCount)) {
+        return 0;
+    }
+
+    return props.answeredRecentlyCount;
+});
 
 const conversationKey = computed((): string => {
     if (!filled(props.conversation)) {
@@ -567,7 +574,7 @@ const conversationKey = computed((): string => {
                         :messages="messageList"
                         :channels="inboxChannels"
                         :can-reply="canReply"
-                        :answered-recently-count="answeredRecentlyCountOrZero"
+                        :answered-recently-count="feedAnsweredRecentlyCount"
                         :open-count="feedOpenCount"
                         :mode="feedMode"
                         :platform="selectedPlatform"

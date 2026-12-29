@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import InboxDirectComposer from '@/components/app/inbox/InboxDirectComposer.vue';
 import InboxReplyReconnect from '@/components/app/inbox/InboxReplyReconnect.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
+import { useInboxReplyWindow } from '@/composables/app/inbox/useInboxReplyWindow';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import dayjs from '@/dayjs';
@@ -20,9 +21,6 @@ import type { Translate, TranslateChoice } from '@/types/translate';
 const props = defineProps<{
     conversation: InboxDirectConversation;
     channel: InboxChannel | null;
-    replyWindowState: InboxReplyWindowState;
-    showsComposer: boolean;
-    reconnectChannel: InboxChannel | null;
 }>();
 
 const emit = defineEmits<{
@@ -30,6 +28,12 @@ const emit = defineEmits<{
 }>();
 
 const DEFAULT_WINDOW_HOURS = 24;
+
+const { replyWindowState, showsComposer, reconnectChannel } =
+    useInboxReplyWindow({
+        conversation: () => props.conversation,
+        channel: () => props.channel,
+    });
 
 const networkLabel = computed(() =>
     getPlatformLabel(props.conversation.channel.platform),
@@ -40,11 +44,11 @@ const shownParticipantHandle = computed((): string =>
 );
 
 const isWindowClosed = computed(
-    () => props.replyWindowState === InboxReplyWindowState.Closed,
+    () => replyWindowState.value === InboxReplyWindowState.Closed,
 );
 
 const isWindowOpen = computed(
-    () => props.replyWindowState === InboxReplyWindowState.Open,
+    () => replyWindowState.value === InboxReplyWindowState.Open,
 );
 
 const windowHours = computed((): number => {
@@ -61,6 +65,10 @@ const windowHours = computed((): number => {
 
     return dayjs(endsAt).diff(dayjs(lastInboundAt), 'hour');
 });
+
+const windowEndsAtLabel = computed((): string =>
+    date.formatMonthDayTime(props.conversation.reply_window_ends_at),
+);
 
 const windowCopy = (
     key: string,
@@ -134,9 +142,7 @@ const notifySent = (): void => {
                     <IconClock class="size-3.5 shrink-0" aria-hidden="true" />
                     {{
                         $t('inbox.direct_messages.window_open', {
-                            time: date.formatMonthDayTime(
-                                conversation.reply_window_ends_at,
-                            ),
+                            time: windowEndsAtLabel,
                         })
                     }}
                 </p>
