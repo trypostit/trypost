@@ -83,6 +83,8 @@ use Inertia\Support\SessionKey;
 use Laravel\Cashier\Events\WebhookReceived;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 use Laravel\Pennant\Feature;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as SocialiteUser;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
 use Stripe\HttpClient\CurlClient;
@@ -456,6 +458,115 @@ function assertFinishedConnecting(TestResponse $response, ?SocialAccount $channe
 function createdPostIds(): array
 {
     return Arr::pluck(data_get(session(SessionKey::FLASH_DATA), 'createdPosts', []), 'id');
+}
+
+function connectFlowAdmin(): User
+{
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
+    $workspace->members()->attach($user->id, membershipPivot('admin'));
+    $user->update(['current_workspace_id' => $workspace->id]);
+
+    return $user->fresh();
+}
+
+/**
+ * The network's consent screen sends the browser straight back to the callback,
+ * with the query a real network would add, and the login it returns.
+ *
+ * @param  array<string, string>  $callbackQuery
+ */
+function stubConnectProvider(string $driver, string $callbackRoute, array $callbackQuery, ?SocialiteUser $login, string $fragment = ''): void
+{
+    $stub = Mockery::mock();
+    $stub->shouldReceive('redirect')->andReturn(Mockery::mock([
+        'getTargetUrl' => route($callbackRoute, $callbackQuery).$fragment,
+    ]));
+
+    if ($login === null) {
+        $stub->shouldReceive('user')->andThrow(new RuntimeException('Token exchange failed'));
+    } else {
+        $stub->shouldReceive('user')->andReturn($login);
+    }
+
+    $stub->shouldIgnoreMissing($stub);
+
+    Socialite::shouldReceive('driver')->with($driver)->andReturn($stub);
+}
+
+/**
+ * @param  array<int, string>  $scopes
+ */
+function connectXLogin(string $id = 'x-brand', array $scopes = ['tweet.read', 'tweet.write', 'users.read']): SocialiteUser
+{
+    $login = new SocialiteUser;
+    $login->map(['id' => $id, 'nickname' => 'brand', 'name' => 'Brand on X', 'avatar' => null]);
+    $login->setToken('x-access-token')->setRefreshToken('x-refresh-token')->setExpiresIn(7200)->setApprovedScopes($scopes);
+
+    return $login;
+}
+
+/**
+ * An X login that comes straight back from the consent screen, with the X API
+ * the connection reads once it is stored.
+ *
+ * @param  array<int, string>  $scopes
+ * @param  array<string, string>  $callbackQuery
+ */
+function fakeXConnect(string $id = 'x-brand', array $scopes = ['tweet.read', 'tweet.write', 'users.read'], array $callbackQuery = ['code' => 'code-1']): void
+{
+    stubConnectProvider('x', 'app.social.x.callback', $callbackQuery, connectXLogin($id, $scopes));
+
+    Http::fake([config('trypost.platforms.x.api').'/*' => Http::response(['data' => ['id' => $id, 'username' => 'brand', 'name' => 'Brand on X']])]);
+}
+
+/**
+ * @param  list<string>  $permissions
+ */
+function fakeFacebookPagesLogin(array $permissions = ['pages_show_list', 'pages_manage_posts']): void
+{
+    $login = new SocialiteUser;
+    $login->map(['id' => 'fb-user', 'name' => 'Owner']);
+    $login->setToken('fb-user-token');
+
+    stubConnectProvider('facebook', 'app.social.facebook.callback', ['code' => 'code-1'], $login);
+
+    $graphApi = config('trypost.platforms.facebook.graph_api');
+
+    Http::fake([
+        "{$graphApi}/me/permissions*" => Http::response(['data' => Arr::map($permissions, fn (string $permission): array => ['permission' => $permission, 'status' => 'granted'])]),
+        "{$graphApi}/me/businesses*" => Http::response(['data' => []]),
+        "{$graphApi}/me/accounts*" => Http::response(['data' => [
+            ['id' => 'page-1', 'name' => 'Bakery Downtown', 'picture' => ['data' => ['url' => null]], 'access_token' => 'token-1'],
+            ['id' => 'page-2', 'name' => 'Bakery Uptown', 'picture' => ['data' => ['url' => null]], 'access_token' => 'token-2'],
+            ['id' => 'page-3', 'name' => 'Bakery Airport', 'picture' => ['data' => ['url' => null]], 'access_token' => 'token-3'],
+        ]]),
+        "{$graphApi}/*" => Http::response(['id' => 'fb-user', 'name' => 'Owner']),
+    ]);
+}
+
+function fakeBlueskyLogin(string $did = 'did:plc:confirm'): void
+{
+    $service = config('trypost.platforms.bluesky.default_service');
+    Http::fake([
+        "{$service}/xrpc/com.atproto.server.createSession" => Http::response([
+            'emailConfirmed' => true,
+            'did' => $did, 'handle' => 'confirm.bsky.social', 'accessJwt' => 'access', 'refreshJwt' => 'refresh',
+        ]),
+        "{$service}/xrpc/com.atproto.server.getSession" => Http::response(['did' => $did, 'handle' => 'confirm.bsky.social', 'emailConfirmed' => true]),
+        "{$service}/xrpc/app.bsky.actor.getProfile*" => Http::response(['displayName' => 'Confirm Bluesky']),
+    ]);
+}
+
+function finishBlueskyConnect(mixed $page): void
+{
+    waitFor($page, '@bluesky-identifier');
+    $page->type('@bluesky-identifier', 'confirm.bsky.social')
+        ->type('@bluesky-password', 'xxxx-xxxx-xxxx-xxxx')
+        ->click('@bluesky-submit');
+    waitFor($page, '@connect-finish');
+
+    $page->assertSee('Confirm Bluesky')->click('@connect-finish');
 }
 
 /**
