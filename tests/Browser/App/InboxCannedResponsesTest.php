@@ -479,3 +479,42 @@ test('the reply field draws a tag under each variable it fills and follows edits
     waitForCount($page, '@canned-response-content-highlight', 0);
     $page->assertNoJavaScriptErrors();
 });
+
+test('a variable in the reply field is deleted, crossed and typed around as one block', function () {
+    [$user] = cannedResponsesOwnerAndWorkspace();
+    connectAiTo($user);
+    $this->actingAs($user);
+
+    $page = visit(route('app.inbox.canned-responses.index'));
+
+    waitForState($page, '@canned-responses-empty-create', inViewport());
+    $page->click('@canned-responses-empty-create');
+    waitForState($page, '@canned-response-content', inViewport());
+
+    $page->fill('@canned-response-content', 'Obrigado pelo comentário, {first_name}!');
+    $page->keys('@canned-response-content', ['Backspace', 'Backspace']);
+    waitForState($page, '@canned-response-content', "element.value === 'Obrigado pelo comentário, '");
+    waitForCount($page, '@canned-response-content-highlight', 0);
+
+    $page->fill('@canned-response-content', 'Hi {name}!');
+    cannedResponsesPlaceCaret($page, 'canned-response-content', 3);
+    $page->keys('@canned-response-content', 'Delete');
+    waitForState($page, '@canned-response-content', "element.value === 'Hi !'");
+
+    $page->fill('@canned-response-content', 'Hi {name}!');
+    cannedResponsesPlaceCaret($page, 'canned-response-content', 9);
+    $page->keys('@canned-response-content', 'ArrowLeft');
+    waitForState($page, '@canned-response-content', 'element.selectionStart === 3 && element.selectionEnd === 3');
+    $page->keys('@canned-response-content', 'x');
+    waitForState($page, '@canned-response-content', "element.value === 'Hi x{name}!'");
+
+    $page->fill('@canned-response-content', 'Hi {name}!');
+    waitForCount($page, '@canned-response-content-highlight', 1);
+    [$field] = elementsMap($page, '@canned-response-content', '(({ left, top }) => ({ left, top }))(element.getBoundingClientRect())');
+    [$variable] = elementsMap($page, '@canned-response-content-highlight', '(({ left, top, width, height }) => ({ x: left + width / 2, y: top + height / 2 }))(element.getBoundingClientRect())');
+    $middle = ['x' => $variable['x'] - $field['left'], 'y' => $variable['y'] - $field['top']];
+    $page->click('@canned-response-content', ['position' => $middle]);
+    $page->keys('@canned-response-content', 'x');
+    waitForState($page, '@canned-response-content', "['Hi x{name}!', 'Hi {name}x!'].includes(element.value)");
+    $page->assertNoJavaScriptErrors();
+});

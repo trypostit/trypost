@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 
 import CannedResponseContentField from '@/components/app/canned-responses/CannedResponseContentField.vue';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,6 @@ import {
     CANNED_RESPONSE_NAME_MAX_LENGTH,
     CANNED_RESPONSE_VARIABLES,
     type CannedResponseVariable,
-    insertAtSelection,
 } from '@/lib/app/cannedResponses';
 import { characterCount } from '@/lib/app/characters';
 import { blank, filled } from '@/lib/helpers';
@@ -165,15 +164,7 @@ const cancel = (): void => {
 const tokenOf = (variable: CannedResponseVariable): string => `{${variable}}`;
 
 const insertVariable = (variable: CannedResponseVariable): void => {
-    const element = contentField.value?.textarea ?? null;
-    const result = insertAtSelection(content.value, tokenOf(variable), element);
-
-    content.value = result.text;
-
-    nextTick(() => {
-        element?.focus();
-        element?.setSelectionRange(result.caret, result.caret);
-    });
+    contentField.value?.insertText(tokenOf(variable));
 };
 </script>
 

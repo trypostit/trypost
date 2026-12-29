@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
 
+import { useCannedResponseVariableEditing } from '@/composables/app/canned-responses/useCannedResponseVariableEditing';
 import { cannedResponseSegments } from '@/lib/app/cannedResponses';
 import { cn } from '@/lib/utils';
 
@@ -50,7 +51,10 @@ const syncScroll = (): void => {
     backdrop.value.scrollTop = textarea.value.scrollTop;
 };
 
-defineExpose({ textarea });
+const { onBeforeInput, onKeydown, onCut, onPointerDown, insertText } =
+    useCannedResponseVariableEditing(textarea);
+
+defineExpose({ insertText });
 </script>
 
 <template>
@@ -84,6 +88,10 @@ defineExpose({ textarea });
             :aria-describedby="describedBy"
             @scroll="syncScroll"
             @input="syncScroll"
+            @beforeinput="onBeforeInput"
+            @keydown="onKeydown"
+            @cut="onCut"
+            @pointerdown="onPointerDown"
         />
     </div>
 </template>
