@@ -50,6 +50,11 @@ class ThreadsPublisher
 
     private const int STATUS_MAX_RETRIES = 120;
 
+    private const int LINK_PREVIEW_NOT_READY_SUBCODE = 4279047;
+
+    /** @var list<int> */
+    private const array LINK_PREVIEW_RETRY_LADDER_SECONDS = [60, 120, 300];
+
     private const string WORKFLOW_CAROUSEL_CHILDREN = 'carousel_children';
 
     private string $baseUrl;
@@ -422,6 +427,17 @@ class ThreadsPublisher
             throw ThreadsMediaContainerNotFoundException::fromApiResponse($response);
         }
 
+        if ($this->isLinkPreviewNotReady($response)) {
+            $this->forgetWorkflow();
+
+            throw new PlatformUnavailableException(
+                message: 'Threads has not loaded the link of the post yet',
+                httpStatus: $response->status(),
+                failure: ThreadsPublishException::linkNotLoaded($response),
+                retryLadderSeconds: self::LINK_PREVIEW_RETRY_LADDER_SECONDS,
+            );
+        }
+
         if ($this->publishMayHaveGoneOut($response)) {
             throw $this->pendingContainer($containerId, $sentWorkflow);
         }
@@ -445,6 +461,20 @@ class ThreadsPublisher
         $this->rememberWorkflow([...$sentWorkflow, 'media_id' => $mediaId]);
 
         return $this->publishedMedia($mediaId);
+    }
+
+    /**
+     * Threads loads the first link of a text post for its preview card, and
+     * refuses to publish until it has. It answers `is_transient: false`, yet
+     * the same post publishes on a new container about a minute later.
+     */
+    private function isLinkPreviewNotReady(Response $response): bool
+    {
+        if (! $response->badRequest()) {
+            return false;
+        }
+
+        return $response->json('error.error_subcode') === self::LINK_PREVIEW_NOT_READY_SUBCODE;
     }
 
     /**

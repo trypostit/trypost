@@ -367,6 +367,87 @@ test('a threads reply still processing resumes on its own container while the po
         && Str::endsWith($request->url(), '/threads_publish')))->toHaveCount(2);
 });
 
+test('a threads post refused before its link preview is ready publishes once on a new container', function () {
+    Sleep::fake();
+    $target = scheduledPipelineTarget(Platform::Threads);
+    $target->update(['content' => 'Read more at https://example.com/article?utm_source=threads', 'error_context' => ['processing_retry_count' => 100]]);
+    $account = $target->socialAccount;
+    $base = config('trypost.platforms.threads.graph_api');
+
+    Http::fake([
+        "{$base}/{$account->platform_user_id}/threads" => Http::sequence()->push(['id' => 'container-1'])->push(['id' => 'container-2']),
+        "{$base}/container-*" => Http::response(['status' => 'FINISHED']),
+        "{$base}/{$account->platform_user_id}/threads_publish" => Http::sequence()
+            ->push(['error' => ['message' => 'Fatal', 'code' => -1, 'error_subcode' => 4279047]], 400)
+            ->push(['id' => 'post-123']),
+        "{$base}/post-123*" => Http::response(['permalink' => 'https://www.threads.net/@user/post/ABC']),
+    ]);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Retrying)
+        ->and(data_get($target->error_context, 'ladder_retry_count'))->toBe(1)
+        ->and($target->error_context)->not->toHaveKey('threads_workflow');
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published)
+        ->and($target->platform_post_id)->toBe('post-123');
+    expect(Http::recorded(fn (Request $request): bool => Str::endsWith($request->url(), '/threads_publish'))
+        ->map(fn (array $pair): string => (string) data_get($pair[0]->data(), 'creation_id'))->values()->all())->toBe(['container-1', 'container-2']);
+    Exceptions::assertNothingReported();
+});
+
+test('a threads reply refused before its link preview is ready retries alone while the post stays live', function () {
+    Sleep::fake();
+    $target = scheduledPipelineTarget(Platform::Threads);
+    $target->update(['meta' => ['thread_replies' => ['Read more at https://example.com/article']]]);
+    $account = $target->socialAccount;
+    $account->update(['scopes' => [...$account->scopes, 'threads_manage_replies']]);
+    $base = config('trypost.platforms.threads.graph_api');
+
+    Http::fake([
+        "{$base}/{$account->platform_user_id}/threads" => Http::sequence()->push(['id' => 'container-1'])->push(['id' => 'container-2'])->push(['id' => 'container-3']),
+        "{$base}/container-*" => Http::response(['status' => 'FINISHED']),
+        "{$base}/{$account->platform_user_id}/threads_publish" => Http::sequence()
+            ->push(['id' => 'post-1'])
+            ->push(['error' => ['message' => 'Fatal', 'code' => -1, 'error_subcode' => 4279047]], 400)
+            ->push(['id' => 'post-2']),
+        "{$base}/post-*" => Http::response(['permalink' => 'https://www.threads.net/@user/post/ABC']),
+    ]);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Retrying)
+        ->and(data_get($target->error_context, 'thread_progress.0.id'))->toBe('post-1');
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published)
+        ->and($target->platform_post_id)->toBe('post-1')
+        ->and($target->thread_reply_ids)->toBe(['post-2']);
+    expect(Http::recorded(fn (Request $request): bool => Str::endsWith($request->url(), '/threads_publish')))->toHaveCount(3);
+});
+
+test('a threads post whose link preview never gets ready fails with a message about the link', function () {
+    Sleep::fake();
+    $target = scheduledPipelineTarget(Platform::Threads);
+    $target->update(['content' => 'Read more at https://example.com/article', 'error_context' => ['ladder_retry_count' => 3]]);
+    $account = $target->socialAccount;
+    $base = config('trypost.platforms.threads.graph_api');
+
+    Http::fake([
+        "{$base}/{$account->platform_user_id}/threads" => Http::response(['id' => 'container-123']),
+        "{$base}/container-123*" => Http::response(['status' => 'FINISHED']),
+        "{$base}/{$account->platform_user_id}/threads_publish" => Http::response(['error' => ['message' => 'Fatal', 'code' => -1, 'error_subcode' => 4279047]], 400),
+    ]);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Failed)
+        ->and($target->error_message)->toBe('Threads could not load the link in this post. Check that the page is public, then duplicate the post to try again.');
+});
+
 test('a threads container still processing when its retries run out fails as taking too long', function () {
     Sleep::fake();
     $target = scheduledPipelineTarget(Platform::Threads);

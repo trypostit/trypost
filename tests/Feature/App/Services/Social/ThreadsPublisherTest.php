@@ -7,6 +7,7 @@ use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ContentLimitException;
+use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\MissingPermissionException;
 use App\Exceptions\Social\ThreadsMediaContainerNotFoundException;
 use App\Exceptions\Social\ThreadsPublishException;
@@ -1669,6 +1670,30 @@ test('a threads checkpoint without its container cannot be resumed', function ()
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(ThreadsPublishException::class, 'Threads publish state is invalid and cannot be resumed.');
     Http::assertNothingSent();
+});
+
+test('a threads post whose link preview is not ready waits on its own ladder and starts over on a new container', function () {
+    $base = config('trypost.platforms.threads.graph_api');
+    $refusal = ['error' => ['message' => 'Fatal', 'type' => 'OAuthException', 'code' => -1, 'error_subcode' => 4279047, 'is_transient' => false]];
+    Http::fake([
+        "{$base}/123456789/threads" => Http::response(['id' => 'container-123']),
+        "{$base}/container-123*" => Http::response(['status' => 'FINISHED']),
+        "{$base}/123456789/threads_publish" => Http::response($refusal, 400),
+    ]);
+    $this->post->update(['content' => 'Read more at https://example.com/article?utm_source=threads']);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(function (PlatformUnavailableException $exception) {
+            expect($exception->httpStatus)->toBe(400)
+                ->and($exception->retryLadderSeconds)->toBe([60, 120, 300])
+                ->and($exception->context())->not->toHaveKey('threads_workflow')
+                ->and($exception->failure?->category)->toBe(ErrorCategory::Refused)
+                ->and($exception->failure?->userMessage)->toBe('Threads could not load the link in this post. Check that the page is public, then duplicate the post to try again.')
+                ->and($exception->failure?->platformErrorCode)->toBe('-1')
+                ->and($exception->failure?->rawResponse)->toContain('4279047');
+        });
+
+    expect($this->post->refresh()->error_context)->not->toHaveKey('threads_workflow');
 });
 
 test('a threads publish whose answer is lost waits on the same container', function (Closure $answer) {
