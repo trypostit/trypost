@@ -1515,7 +1515,7 @@ function usePinterestVideoPin(Post $post): void
 function pinterestVideoWorkflow(string $mediaId, string $mediaItemId = 'test-media-video.mp4'): array
 {
     return [
-        'key' => PublishCheckpoint::pinterestMediaKey($mediaItemId, 'https://example.com/media/2026-01/video.mp4'),
+        'key' => PublishCheckpoint::uploadedMediaKey($mediaItemId, 'https://example.com/media/2026-01/video.mp4'),
         'media_id' => $mediaId,
     ];
 }

@@ -6,6 +6,7 @@ use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\LinkedInPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Models\Post;
@@ -13,13 +14,17 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Media\MediaOptimizer;
+use App\Services\Social\ConnectionVerifier;
 use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
 use App\Services\Social\LinkedInPublisher;
+use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -1079,53 +1084,110 @@ test('linkedin publisher throws and does not post when document processing fails
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/rest/posts'));
 });
 
-test('linkedin publisher throws and does not post when document processing never completes', function () {
-    $this->post->update(['content_type' => ContentType::LinkedInPost]);
-    $this->post->update([
-        'media' => [[
-            'id' => 'doc-media-1', 'path' => 'media/2026-01/deck.pdf',
-            'url' => 'https://example.com/media/2026-01/deck.pdf',
-            'mime_type' => 'application/pdf', 'original_filename' => 'deck.pdf',
-        ]],
-    ]);
+test('a linkedin upload still processing waits in the queue with its urn', function (string $mimeType, string $file, string $resource) {
+    $this->post->update(['media' => [linkedInMediaFile($mimeType, $file)]]);
+    fakeLinkedInMedia(fn () => Http::response(['status' => 'PROCESSING']));
 
-    $uploadUrl = 'https://www.linkedin.com/dms-uploads/document/timeout';
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(function (PlatformUnavailableException $exception) use ($resource) {
+            expect($exception->retryLadderSeconds)->toBe([5, 15, 30, 60, 120, 300, 600, 900, 1800])
+                ->and($exception->getMessage())->toBe("LinkedIn {$resource} urn:li:{$resource}:1 is not ready: PROCESSING")
+                ->and($exception->failure->userMessage)->toBe("LinkedIn {$resource} processing did not complete in time.")
+                ->and($exception->failure->category)->toBe(ErrorCategory::ServerError)
+                ->and($exception->failure->platformErrorCode)->toBe('PROCESSING')
+                ->and($exception->failure->rawResponse)->toBe('{"status":"PROCESSING"}');
+        });
 
-    Http::fake(function ($request) use ($uploadUrl) {
-        $url = $request->url();
+    expect(data_get($this->post->fresh()->error_context, PublishCheckpoint::LINKEDIN_MEDIA))
+        ->toEqual(['key' => PublishCheckpoint::uploadedMediaKey('media-1', "https://example.com/media/2026-01/{$file}"), 'urn' => "urn:li:{$resource}:1"]);
+    expect(linkedInStatusReads())->toHaveCount(1);
+    expect(linkedInPostRequests())->toBeEmpty();
+})->with('linkedin processed media');
 
-        if (str_contains($url, '/rest/documents') && str_contains($url, 'initializeUpload')) {
-            return Http::response(['value' => ['uploadUrl' => $uploadUrl, 'document' => 'urn:li:document:Timeout']], 200);
-        }
+test('a linkedin upload resumes on its urn without uploading again', function (string $mimeType, string $file, string $resource) {
+    $media = linkedInMediaFile($mimeType, $file);
+    $this->post->update(['media' => [$media], 'error_context' => linkedInUploadCheckpoint($media, "urn:li:{$resource}:1")]);
+    fakeLinkedInMedia(fn () => Http::response(['status' => 'AVAILABLE']));
 
-        if ($url === $uploadUrl) {
-            return Http::response(null, 201);
-        }
+    $this->publisher->publish($this->post);
 
-        if (str_contains($url, '/rest/documents/')) {
-            return Http::response(['status' => 'PROCESSING'], 200);
-        }
+    expect(linkedInUploads())->toBeEmpty()
+        ->and(linkedInStatusReads())->toHaveCount(1);
+    Http::assertSent(fn (Request $request): bool => Str::endsWith($request->url(), "/rest/{$resource}s/urn%3Ali%3A{$resource}%3A1"));
+    Http::assertSent(fn (Request $request): bool => Str::endsWith($request->url(), '/rest/posts')
+        && data_get($request->data(), 'content.media.id') === "urn:li:{$resource}:1");
+})->with('linkedin processed media');
 
-        return Http::response('fake-pdf-bytes', 200);
-    });
+test('a linkedin upload keeps waiting while its status is unknown', function (Closure $status, string $answer) {
+    Sleep::fake();
+    $media = linkedInMediaFile('video/mp4', 'clip.mp4');
+    $checkpoint = linkedInUploadCheckpoint($media, 'urn:li:video:1');
+    $this->post->update(['media' => [$media], 'error_context' => $checkpoint]);
+    fakeLinkedInMedia($status);
 
-    $publisher = new class extends LinkedInPublisher
-    {
-        protected function processingMaxAttempts(): int
-        {
-            return 2;
-        }
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(PlatformUnavailableException::class, "LinkedIn video urn:li:video:1 is not ready: {$answer}");
 
-        protected function processingPollSeconds(): int
-        {
-            return 0;
-        }
-    };
+    expect($this->post->fresh()->error_context)->toEqual($checkpoint)
+        ->and(linkedInUploads())->toBeEmpty();
+})->with([
+    'rate limit' => [fn () => Http::response(['message' => 'Too many requests'], 429), 'HTTP 429'],
+    'server error' => [fn () => Http::response(['message' => 'Unavailable', 'status' => 503], 503), 'HTTP 503'],
+    'server error without a body' => [fn () => Http::response(null, 502), 'HTTP 502'],
+    'not found' => [fn () => Http::response(['message' => 'Not found', 'status' => 404], 404), 'HTTP 404'],
+    'connection lost' => [fn () => throw new ConnectionException('cURL error 28'), 'no response'],
+    'waiting upload' => [fn () => Http::response(['status' => 'WAITING_UPLOAD']), 'WAITING_UPLOAD'],
+    'status not documented' => [fn () => Http::response(['status' => 'SOMETHING_NEW']), 'SOMETHING_NEW'],
+    'no status' => [fn () => Http::response([]), 'HTTP 200'],
+]);
 
-    expect(fn () => $publisher->publish($this->post))
-        ->toThrow(Exception::class, 'processing did not complete in time');
+test('a linkedin upload of another media is ignored', function () {
+    $checkpoint = linkedInUploadCheckpoint(linkedInMediaFile('video/mp4', 'replaced.mp4'), 'urn:li:video:old');
+    $this->post->update(['media' => [linkedInMediaFile('video/mp4', 'clip.mp4')], 'error_context' => $checkpoint]);
+    fakeLinkedInMedia(fn () => Http::response(['status' => 'AVAILABLE']));
 
-    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/rest/posts'));
+    $this->publisher->publish($this->post);
+
+    expect(linkedInUploads())->toHaveCount(1);
+    Http::assertSent(fn (Request $request): bool => Str::endsWith($request->url(), '/rest/posts')
+        && data_get($request->data(), 'content.media.id') === 'urn:li:video:1');
+});
+
+test('a linkedin token that expires while the upload processes resumes on the same urn', function () {
+    $this->post->update(['media' => [linkedInMediaFile('video/mp4', 'clip.mp4')]]);
+    $this->mock(ConnectionVerifier::class)->shouldReceive('refreshToken')->once();
+    $statuses = Http::sequence()->push(['message' => 'Expired token'], 401)->push(['status' => 'AVAILABLE']);
+    fakeLinkedInMedia($statuses(...));
+
+    $this->publisher->publish($this->post);
+
+    expect(linkedInUploads())->toHaveCount(1);
+    expect(linkedInPostRequests())->toHaveCount(1);
+});
+
+test('a linkedin status read refused by the network fails at once', function () {
+    $this->post->update(['media' => [linkedInMediaFile('video/mp4', 'clip.mp4')]]);
+    fakeLinkedInMedia(fn () => Http::response(['message' => 'Not enough permissions'], 403));
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (LinkedInPublishException $exception) => expect($exception->category)->toBe(ErrorCategory::Permission));
+
+    expect(linkedInStatusReads())->toHaveCount(1);
+});
+
+test('a linkedin upload that fails processing keeps the reason linkedin gave', function () {
+    $this->post->update(['media' => [linkedInMediaFile('video/mp4', 'clip.mp4')]]);
+    fakeLinkedInMedia(fn () => Http::response(['status' => 'PROCESSING_FAILED', 'processingFailureReason' => 'Unsupported codec']));
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(function (LinkedInPublishException $exception) {
+            expect($exception->userMessage)->toBe('LinkedIn video processing failed.')
+                ->and($exception->category)->toBe(ErrorCategory::ServerError)
+                ->and($exception->platformErrorCode)->toBe('PROCESSING_FAILED')
+                ->and($exception->rawResponse)->toContain('Unsupported codec');
+        });
+
+    expect(linkedInPostRequests())->toBeEmpty();
 });
 
 test('linkedin publisher throws and does not post when document init fails', function () {
@@ -1220,6 +1282,7 @@ test('linkedin publisher retries a LinkedIn 5xx while uploading media before the
         ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->httpStatus)->toBe(500));
 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/rest/posts'));
+    expect(PublishCheckpoint::linkedInMedia($this->post->fresh()->error_context))->toBeNull();
 })->with([
     'image' => ['/rest/images', 'image/jpeg', 'photo.jpg'],
     'video' => ['/rest/videos', 'video/mp4', 'clip.mp4'],
@@ -2033,3 +2096,75 @@ test('a linkedin post not ready for its comment waits and retries the comment fo
 
     expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123');
 });
+
+dataset('linkedin processed media', [
+    'video' => ['video/mp4', 'clip.mp4', 'video'],
+    'document' => ['application/pdf', 'deck.pdf', 'document'],
+]);
+
+/**
+ * @return array<string, string>
+ */
+function linkedInMediaFile(string $mimeType, string $file): array
+{
+    return [
+        'id' => 'media-1',
+        'path' => "media/2026-01/{$file}",
+        'url' => "https://example.com/media/2026-01/{$file}",
+        'mime_type' => $mimeType,
+        'original_filename' => $file,
+    ];
+}
+
+/**
+ * @param  array<string, string>  $media
+ * @return array<string, array{key: string, urn: string}>
+ */
+function linkedInUploadCheckpoint(array $media, string $urn): array
+{
+    return [PublishCheckpoint::LINKEDIN_MEDIA => [
+        'key' => PublishCheckpoint::uploadedMediaKey(data_get($media, 'id'), data_get($media, 'url')),
+        'urn' => $urn,
+    ]];
+}
+
+function fakeLinkedInMedia(Closure $status): void
+{
+    $uploadUrl = 'https://www.linkedin.com/dms/upload/1';
+
+    Http::fake(function (Request $request) use ($status, $uploadUrl) {
+        $url = $request->url();
+
+        if (Str::contains($url, '/rest/videos?action=initializeUpload')) {
+            return Http::response(['value' => [
+                'video' => 'urn:li:video:1',
+                'uploadToken' => '',
+                'uploadInstructions' => [['uploadUrl' => $uploadUrl, 'firstByte' => 0, 'lastByte' => 9]],
+            ]]);
+        }
+
+        if (Str::contains($url, '/rest/documents?action=initializeUpload')) {
+            return Http::response(['value' => ['uploadUrl' => $uploadUrl, 'document' => 'urn:li:document:1']]);
+        }
+
+        if (Str::contains($url, ['/rest/videos/', '/rest/documents/'])) {
+            return $status($request);
+        }
+
+        if (Str::endsWith($url, '/rest/posts')) {
+            return Http::response(null, 201, ['x-restli-id' => 'urn:li:share:1']);
+        }
+
+        return Http::response('fake-bytes', 200, ['etag' => 'etag-1']);
+    });
+}
+
+function linkedInUploads(): Collection
+{
+    return Http::recorded(fn (Request $request): bool => Str::contains($request->url(), 'initializeUpload'));
+}
+
+function linkedInStatusReads(): Collection
+{
+    return Http::recorded(fn (Request $request): bool => Str::contains($request->url(), ['/rest/videos/', '/rest/documents/']));
+}

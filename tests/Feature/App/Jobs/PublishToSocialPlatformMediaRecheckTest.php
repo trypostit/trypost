@@ -14,6 +14,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\InstagramPublisher;
+use App\Services\Social\LinkedInPublisher;
 use App\Services\Social\PinterestPublisher;
 use App\Services\Social\YouTubePublisher;
 use Illuminate\Http\Client\Request;
@@ -107,6 +108,27 @@ test('a pinterest video resuming its upload is not rechecked', function () {
     $publisher = Mockery::mock(PinterestPublisher::class);
     $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'pin-1', 'url' => 'https://pinterest.com/pin/pin-1']);
     $this->app->instance(PinterestPublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    expect($post->fresh()->publish_status)->toBe(PlatformStatus::Published);
+});
+
+test('a linkedin video resuming its upload is not rechecked', function () {
+    $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
+    $post = Post::factory()->forAccount($account, ContentType::LinkedInPost)->scheduled()->create(['user_id' => $this->user->id]);
+    $video = Media::factory()->stored()->video()->ownedByPost($post)->create(['meta' => ['width' => 1080, 'height' => 1920, 'duration' => 660]]);
+    $post->update([
+        'media' => [MediaItem::fromMedia($video)->toArray()],
+        'error_context' => [
+            'category' => 'platform_unavailable',
+            'linkedin_media' => ['key' => 'media-key', 'urn' => 'urn:li:video:1'],
+        ],
+    ]);
+
+    $publisher = Mockery::mock(LinkedInPublisher::class);
+    $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'urn:li:share:1', 'url' => 'https://linkedin.com/feed/update/urn:li:share:1']);
+    $this->app->instance(LinkedInPublisher::class, $publisher);
 
     (new PublishToSocialPlatform($post->fresh()))->handle();
 
