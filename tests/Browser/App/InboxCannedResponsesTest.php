@@ -72,7 +72,7 @@ test('the settings page starts empty and creates, searches, edits and deletes ca
         ->assertVisible('[data-testid="canned-responses-empty"] [data-testid="canned-responses-empty-illustration"]');
 
     $page->click('@canned-responses-empty-create');
-    waitForState($page, '@canned-response-dialog', inViewport());
+    waitForState($page, '@create-canned-response-dialog', inViewport());
     waitForState($page, '@submit-canned-response', 'element.disabled');
     $page->assertSeeIn('@canned-response-counter', '0/1000');
 
@@ -90,8 +90,8 @@ test('the settings page starts empty and creates, searches, edits and deletes ca
 
     waitForState($page, '@submit-canned-response', '!element.disabled && '.inViewport());
     $page->click('@submit-canned-response');
-    waitForGone($page, '@canned-response-dialog');
-    $page->assertMissing('@canned-response-dialog');
+    waitForGone($page, '@create-canned-response-dialog');
+    $page->assertMissing('@create-canned-response-dialog');
 
     $thanks = InboxCannedResponse::query()->sole();
     expect($thanks->content)->toBe('Thanks, {first_name}');
@@ -114,22 +114,30 @@ test('the settings page starts empty and creates, searches, edits and deletes ca
 
     waitForState($page, "@edit-canned-response-{$thanks->id}", inViewport());
     $page->click("@edit-canned-response-{$thanks->id}");
-    waitForState($page, '@canned-response-dialog', inViewport());
+    waitForState($page, '@edit-canned-response-dialog', inViewport());
     waitForState($page, '@canned-response-name', "element.value === 'Thanks'");
     waitForState($page, '@submit-canned-response', 'element.disabled');
     $page->assertSeeIn('@submit-canned-response', __('canned_responses.edit.submit'));
     $page->fill('@canned-response-name', 'Thank you');
     waitForState($page, '@submit-canned-response', '!element.disabled && '.inViewport());
     $page->click('@submit-canned-response');
-    waitForGone($page, '@canned-response-dialog');
+    waitForGone($page, '@edit-canned-response-dialog');
     waitForText($page, "@canned-response-row-{$thanks->id}", 'Thank you');
     expect($thanks->fresh()->name)->toBe('Thank you');
 
     $page->click("@edit-canned-response-{$thanks->id}");
     waitForState($page, '@cancel-canned-response', inViewport());
     $page->click('@cancel-canned-response');
-    waitForGone($page, '@canned-response-dialog');
-    $page->assertMissing('@canned-response-dialog');
+    waitForGone($page, '@edit-canned-response-dialog');
+    $page->assertMissing('@edit-canned-response-dialog');
+
+    $page->click('@create-canned-response-button');
+    waitForState($page, '@create-canned-response-dialog', inViewport());
+    waitForState($page, '@canned-response-name', "element.value === ''");
+    $page->assertSeeIn('@submit-canned-response', __('canned_responses.create.submit'))
+        ->assertMissing('@edit-canned-response-dialog');
+    $page->click('@cancel-canned-response');
+    waitForGone($page, '@create-canned-response-dialog');
 
     waitForState($page, "@delete-canned-response-{$refunds->id}", inViewport());
     $page->click("@delete-canned-response-{$refunds->id}");
@@ -424,7 +432,7 @@ test('a canned response past its limits cannot be saved and marks what is too lo
 
     waitForState($page, '@canned-responses-empty-create', inViewport());
     $page->click('@canned-responses-empty-create');
-    waitForState($page, '@canned-response-dialog', inViewport());
+    waitForState($page, '@create-canned-response-dialog', inViewport());
 
     $page->fill('@canned-response-name', 'Thanks');
     $page->fill('@canned-response-content', str_repeat('a', 1001));
