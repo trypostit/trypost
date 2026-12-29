@@ -1526,6 +1526,7 @@ Whenever Laravel has a helper for something, use it instead of a native PHP func
 - **Values:** `blank()`, `filled()`, `transform()`, `data_get()` / `data_set()`, `Arr::*` and collections, instead of `=== null` / `empty()` / `isset()` checks and `array_*` loops.
 - **Dates:** `now()`, Carbon and `CarbonImmutable`, never `time()`, `date()` or `strtotime()`.
 - **Strings are not a parser.** `Str` is for text (slugs, case, limits). Taking a URL, path or query apart with `Str::after`, `Str::before` or `Str::startsWith` is the same hand-written parsing in another form: reach for the helper that understands the structure (`Uri`, `Request`, `route()`) instead.
+- **No regex or string replace where a parser exists** (owner decision December 2026). HTML is read with PHP's DOM (`Dom\HTMLDocument`, as `MastodonStatusText` does), a JWT or base64url value with `Firebase\JWT\JWT` (`BlueskyTokenScope`), JSON with `json_decode` / `Collection::fromJson`, a URL with `Uri`: never `preg_*`, `Str::replaceMatches` or `strtr` / `str_replace` converting one format to another by hand. A regex stays only for text no parser knows, a pattern the product defines itself (the X link detection over `LinkTlds`). Code written before this rule moves to it when touched.
 - A native function is fine when Laravel has no equivalent; say so in the code review, not in a comment.
 
 ## Array Data Access

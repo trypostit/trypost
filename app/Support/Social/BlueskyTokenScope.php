@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Social;
 
+use DomainException;
+use Firebase\JWT\JWT;
 use Illuminate\Support\Str;
 
 /**
@@ -32,8 +34,13 @@ class BlueskyTokenScope
             return null;
         }
 
-        $payload = json_decode((string) base64_decode(strtr((string) $parts->get(1), '-_', '+/'), true), true);
-        $scope = data_get($payload, 'scope');
+        try {
+            $claims = JWT::jsonDecode(JWT::urlsafeB64Decode((string) $parts->get(1)));
+        } catch (DomainException) {
+            return null;
+        }
+
+        $scope = data_get($claims, 'scope');
 
         if (! is_string($scope)) {
             return null;

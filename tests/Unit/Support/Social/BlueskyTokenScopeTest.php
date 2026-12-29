@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Support\Social\BlueskyTokenScope;
-use Illuminate\Support\Str;
+use Firebase\JWT\JWT;
 
 function blueskyTestJwt(string $payload): string
 {
-    return 'header.'.Str::rtrim(strtr(base64_encode($payload), '+/', '-_'), '=').'.signature';
+    return 'header.'.JWT::urlsafeB64Encode($payload).'.signature';
 }
 
 test('a session token allows direct messages only with an account or privileged app password scope', function (string $scope, bool $allowed) {
