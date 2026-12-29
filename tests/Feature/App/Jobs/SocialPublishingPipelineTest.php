@@ -213,6 +213,19 @@ test('a linkedin video lost by the network is uploaded again and published once'
         ->and(linkedInPipelineRequests('/rest/posts'))->toHaveCount(1);
 });
 
+test('a linkedin video the network cannot find right after its upload is not uploaded again', function () {
+    $target = scheduledLinkedInVideoTarget();
+    $statuses = Http::sequence()->push(['message' => 'Not found'], 404)->push(['status' => 'AVAILABLE']);
+    fakeLinkedInVideoPipeline(fn (Request $request) => $statuses($request));
+
+    (new PublishToSocialPlatform($target))->handle();
+    (new PublishToSocialPlatform($target->refresh()))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published);
+    expect(linkedInPipelineRequests('/rest/videos?action=initializeUpload'))->toHaveCount(1)
+        ->and(linkedInPipelineRequests('/rest/posts'))->toHaveCount(1);
+});
+
 test('a linkedin comment keeps its own retries after a long processing wait', function () {
     $target = scheduledLinkedInVideoTarget();
     $target->update([

@@ -736,13 +736,14 @@ abstract class AbstractLinkedInPublisher
     {
         $key = PublishCheckpoint::uploadedMediaKey($media->id, $media->url);
         $urn = $this->uploadedUrn($key);
+        $isResumed = filled($urn);
 
-        if (blank($urn)) {
+        if (! $isResumed) {
             $urn = $upload($media);
             $this->post->writeErrorContext([PublishCheckpoint::LINKEDIN_MEDIA => ['key' => $key, 'urn' => $urn]]);
         }
 
-        $this->ensureProcessed($resource, $urn);
+        $this->ensureProcessed($resource, $urn, $isResumed);
 
         return $urn;
     }
@@ -758,7 +759,12 @@ abstract class AbstractLinkedInPublisher
         return data_get($upload, 'urn');
     }
 
-    private function ensureProcessed(string $resource, string $urn): void
+    /**
+     * A 404 on a resumed upload means LinkedIn lost it, so it is forgotten and
+     * the next retry sends the file again. Right after the upload it may only
+     * not be readable yet.
+     */
+    private function ensureProcessed(string $resource, string $urn, bool $isResumed): void
     {
         try {
             $response = $this->getHttpClient()->get("{$this->baseUrl()}/rest/{$resource}/".rawurlencode($urn));
@@ -766,13 +772,11 @@ abstract class AbstractLinkedInPublisher
             throw $this->stillProcessing($resource, $urn);
         }
 
-        if ($response->notFound()) {
+        if ($response->notFound() && $isResumed) {
             $this->post->writeErrorContext([], [PublishCheckpoint::LINKEDIN_MEDIA]);
-
-            throw $this->stillProcessing($resource, $urn, $response);
         }
 
-        if ($response->tooManyRequests() || $response->serverError()) {
+        if ($response->notFound() || $response->tooManyRequests() || $response->serverError()) {
             throw $this->stillProcessing($resource, $urn, $response);
         }
 
