@@ -508,6 +508,65 @@ test('save and reconnect leaves for the connect page with no page load still wai
     $page->assertNoJavaScriptErrors();
 });
 
+test('save and reconnect on an edit comes back to the composer on the saved draft', function () {
+    $post = seedHeldBackMastodonThread();
+    $page = openUnsavedChangesFromList($post, route('app.settings.preferences'), "channel-permission-warning-{$post->social_account_id}-reconnect");
+    $page->fill("@composer-caption-{$post->social_account_id}", 'Edited before reconnecting');
+
+    $page->click("@channel-permission-warning-{$post->social_account_id}-reconnect");
+    waitForPath($page, route('app.social.mastodon.connect', absolute: false));
+    $returnTo = route('app.posts.index', ['edit' => $post->id, 'tab' => 'drafts'], absolute: false);
+
+    expect($page->script("new URLSearchParams(location.search).get('return_to')"))->toBe($returnTo);
+
+    $page->navigate(route('app.posts.index', ['edit' => $post->id, 'tab' => 'drafts']));
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, "@composer-caption-{$post->social_account_id}");
+
+    $page->assertValue("@composer-caption-{$post->social_account_id}", 'Edited before reconnecting')
+        ->assertNoJavaScriptErrors();
+});
+
+test('save and reconnect on a new post comes back to the draft saved for the reconnected channel', function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+    $workspace->members()->attach($user->id, membershipPivot('admin'));
+    $user->update(['current_workspace_id' => $workspace->id]);
+    $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $workspace->id]);
+    $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $workspace->id, 'scopes' => ['read:accounts', 'write:media']]);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.posts.create'))->resize(1280, 900);
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, '@composer-add-account');
+    $page->fill('@composer-base-content', 'New post to reconnect')
+        ->click('@composer-add-account')
+        ->click("@composer-account-option-{$bluesky->id}")
+        ->click("@composer-account-option-{$mastodon->id}")
+        ->click('@composer-next');
+    waitFor($page, "@composer-expand-{$mastodon->id}");
+    $page->click("@composer-expand-{$mastodon->id}");
+    waitFor($page, "@channel-permission-warning-{$mastodon->id}-reconnect");
+
+    $page->click("@channel-permission-warning-{$mastodon->id}-reconnect");
+    waitForPath($page, route('app.social.mastodon.connect', absolute: false));
+
+    $drafts = Post::query()->where('workspace_id', $workspace->id)->get();
+    $mastodonDraft = $drafts->firstWhere('social_account_id', $mastodon->id);
+
+    expect($drafts)->toHaveCount(2)
+        ->and($drafts->pluck('status')->unique()->all())->toBe([PostStatus::Draft])
+        ->and($page->script("new URLSearchParams(location.search).get('return_to')"))->toBe(route('app.posts.edit', $mastodonDraft, absolute: false));
+
+    $page->navigate(route('app.posts.edit', $mastodonDraft));
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, "@composer-caption-{$mastodon->id}");
+
+    $page->assertValue("@composer-caption-{$mastodon->id}", 'New post to reconnect')
+        ->assertMissing("@composer-caption-{$bluesky->id}")
+        ->assertNoJavaScriptErrors();
+});
+
 test('saving only the caption keeps replies changed in another session', function (bool $hadReplies) {
     $post = seedHeldBackMastodonThread();
 

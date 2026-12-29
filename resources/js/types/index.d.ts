@@ -65,6 +65,7 @@ export interface FlashData {
     plainToken?: string;
     conversion_event?: string;
     createdLabel?: { id: string; name: string; color: string };
+    createdPosts?: { id: string; social_account_id: string | null }[];
     [key: string]: unknown;
 }
 
