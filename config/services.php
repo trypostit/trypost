@@ -163,10 +163,4 @@ return [
         'client_id' => env('CANVA_CLIENT_ID'),
         'client_secret' => env('CANVA_CLIENT_SECRET'),
     ],
-
-    'bitly' => [
-        'client_id' => env('BITLY_CLIENT_ID'),
-        'client_secret' => env('BITLY_CLIENT_SECRET'),
-        'redirect' => env('BITLY_CLIENT_REDIRECT'),
-    ],
 ];

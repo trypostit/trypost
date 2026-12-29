@@ -217,29 +217,22 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
         Route::get('inbox', [InboxConversationController::class, 'index'])->name('app.inbox.index');
         Route::get('inbox/list', [InboxListController::class, 'index'])->name('app.inbox.list.index');
-        Route::get('inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])
-            ->whereUuid('conversation')
-            ->name('app.inbox.conversations.show');
-        Route::post('inbox/conversations/{conversation}/messages', [InboxConversationMessageController::class, 'store'])
-            ->whereUuid('conversation')
-            ->name('app.inbox.conversations.messages.store');
-        Route::post('inbox/messages/{message}/replies', [InboxReplyController::class, 'store'])
-            ->whereUuid('message')
-            ->name('app.inbox.replies.store');
-        Route::post('inbox/messages/{message}/retry', [InboxMessageController::class, 'retry'])
-            ->whereUuid('message')
-            ->name('app.inbox.messages.retry');
-        Route::delete('inbox/replies/{message}', [InboxReplyController::class, 'destroy'])
-            ->whereUuid('message')
-            ->name('app.inbox.replies.destroy');
+        Route::get('inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])->name('app.inbox.conversations.show');
+        Route::post('inbox/conversations/{conversation}/messages', [InboxConversationMessageController::class, 'store'])->name('app.inbox.conversations.messages.store');
+        Route::post('inbox/messages/{message}/replies', [InboxReplyController::class, 'store'])->name('app.inbox.replies.store');
+        Route::post('inbox/messages/{message}/retry', [InboxMessageController::class, 'retry'])->name('app.inbox.messages.retry');
+        Route::delete('inbox/replies/{message}', [InboxReplyController::class, 'destroy'])->name('app.inbox.replies.destroy');
         Route::post('inbox/resolutions', [InboxResolutionController::class, 'store'])->name('app.inbox.resolutions.store');
-        Route::delete('inbox/messages/{message}/resolution', [InboxResolutionController::class, 'destroy'])
-            ->whereUuid('message')
-            ->name('app.inbox.resolutions.destroy');
-        Route::post('inbox/channels/{socialAccount}/sync', [InboxChannelSyncController::class, 'store'])
-            ->whereUuid('socialAccount')
-            ->middleware('throttle:inbox-sync')
-            ->name('app.inbox.channel-sync.store');
+        Route::delete('inbox/messages/{message}/resolution', [InboxResolutionController::class, 'destroy'])->name('app.inbox.resolutions.destroy');
+        Route::post('inbox/channels/{socialAccount}/sync', [InboxChannelSyncController::class, 'store'])->middleware('throttle:inbox-sync')->name('app.inbox.channel-sync.store');
+        Route::get('channels/{account}/inbox', [ChannelInboxController::class, 'index'])->name('app.channels.inbox');
+        Route::get('channels/{account}/inbox/list', [ChannelInboxListController::class, 'index'])->name('app.channels.inbox.list');
+        Route::get('channels/{account}/inbox/conversations/{conversation}', [ChannelInboxController::class, 'show'])->name('app.channels.inbox.conversations.show');
+        Route::put('channels/{account}/x-inbox', [ChannelXInboxController::class, 'update'])->middleware(EnsureWalletEnabled::class)->name('app.channels.x-inbox.update');
+        Route::get('settings/workspace/canned-responses', [InboxCannedResponseController::class, 'index'])->name('app.inbox.canned-responses.index');
+        Route::post('settings/workspace/canned-responses', [InboxCannedResponseController::class, 'store'])->name('app.inbox.canned-responses.store');
+        Route::put('settings/workspace/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'update'])->name('app.inbox.canned-responses.update');
+        Route::delete('settings/workspace/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'destroy'])->name('app.inbox.canned-responses.destroy');
     });
 
     Route::get('instagram/accounts/{account}/audio', [InstagramAudioController::class, 'index'])
@@ -279,21 +272,11 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
         ->whereIn('format', ExportFormat::values())
         ->name('app.channels.insights.download');
     Route::get('channels/{account}/settings', [ChannelController::class, 'settings'])->name('app.channels.settings');
-    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
-        Route::get('channels/{account}/inbox', [ChannelInboxController::class, 'index'])->name('app.channels.inbox');
-        Route::get('channels/{account}/inbox/list', [ChannelInboxListController::class, 'index'])->name('app.channels.inbox.list');
-        Route::get('channels/{account}/inbox/conversations/{conversation}', [ChannelInboxController::class, 'show'])
-            ->whereUuid('conversation')
-            ->name('app.channels.inbox.conversations.show');
-    });
     Route::put('channels/{account}/posting-schedule', [ChannelPostingScheduleController::class, 'update'])->name('app.channels.posting-schedule.update');
     Route::post('channels/{account}/posting-schedule/copy', [ChannelPostingScheduleController::class, 'copy'])->name('app.channels.posting-schedule.copy');
     Route::put('channels/{account}/queue/order', [ChannelQueueController::class, 'reorder'])->name('app.channels.queue.order');
     Route::put('channels/{account}/queue/slot', [ChannelQueueController::class, 'moveToSlot'])->name('app.channels.queue.slot');
     Route::put('channels/{account}/x-analytics', [ChannelXAnalyticsController::class, 'update'])->middleware(EnsureWalletEnabled::class)->name('app.channels.x-analytics.update');
-    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
-        Route::put('channels/{account}/x-inbox', [ChannelXInboxController::class, 'update'])->middleware(EnsureWalletEnabled::class)->name('app.channels.x-inbox.update');
-    });
 
     Route::get('insights', [InsightsController::class, 'index'])->name('app.insights');
     Route::get('insights/download/{format}', [InsightsController::class, 'download'])
@@ -357,13 +340,6 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::post('settings/workspace/signatures', [WorkspaceSignatureController::class, 'store'])->name('app.signatures.store');
     Route::put('settings/workspace/signatures/{signature}', [WorkspaceSignatureController::class, 'update'])->name('app.signatures.update');
     Route::delete('settings/workspace/signatures/{signature}', [WorkspaceSignatureController::class, 'destroy'])->name('app.signatures.destroy');
-
-    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
-        Route::get('settings/workspace/canned-responses', [InboxCannedResponseController::class, 'index'])->name('app.inbox.canned-responses.index');
-        Route::post('settings/workspace/canned-responses', [InboxCannedResponseController::class, 'store'])->name('app.inbox.canned-responses.store');
-        Route::put('settings/workspace/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'update'])->whereUuid('cannedResponse')->name('app.inbox.canned-responses.update');
-        Route::delete('settings/workspace/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'destroy'])->whereUuid('cannedResponse')->name('app.inbox.canned-responses.destroy');
-    });
 
     Route::post('media/chunked', [MediaUploadController::class, 'storeChunked'])->name('app.media.store-chunked');
     Route::get('media/{media}/file', [MediaFileController::class, 'show'])->whereUuid('media')->name('app.media.file');
