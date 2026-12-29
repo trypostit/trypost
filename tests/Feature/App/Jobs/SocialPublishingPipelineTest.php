@@ -592,7 +592,7 @@ function pinterestPipelineWorkflow(Post $target, string $mediaId): array
 {
     $media = $target->mediaItems->first();
 
-    return ['key' => PublishCheckpoint::pinterestMediaKey($media->id, $media->url), 'media_id' => $mediaId];
+    return ['key' => PublishCheckpoint::uploadedMediaKey($media->id, $media->url), 'media_id' => $mediaId];
 }
 
 function fakePinterestVideoPipeline(Closure $status, ?Closure $pin = null): void

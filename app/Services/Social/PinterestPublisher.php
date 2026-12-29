@@ -258,7 +258,7 @@ class PinterestPublisher
 
     private function processedMediaId(Post $post, MediaItem $media): string
     {
-        $key = PublishCheckpoint::pinterestMediaKey($media->id, $media->url);
+        $key = PublishCheckpoint::uploadedMediaKey($media->id, $media->url);
         $resumedMediaId = $this->resumedMediaId($post, $key);
 
         if (filled($resumedMediaId)) {

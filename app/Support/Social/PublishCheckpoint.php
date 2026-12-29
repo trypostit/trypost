@@ -52,6 +52,8 @@ final class PublishCheckpoint
 
     public const string PINTEREST_PIN_PENDING = 'pinterest_pin_pending';
 
+    public const string LINKEDIN_MEDIA = 'linkedin_media';
+
     public const string DAILY_LIMIT_CHECKED_AT = 'daily_limit_passed_at';
 
     /**
@@ -342,11 +344,22 @@ final class PublishCheckpoint
     }
 
     /**
-     * The key of the video a Pinterest upload was made from. The Pin's text,
-     * link, board and cover frame go with the Pin, not with the upload, so
-     * they are left out: editing them never uploads the video again.
+     * The LinkedIn URN of a video or document already uploaded for this post.
+     *
+     * @param  array<string, mixed>|null  $context
+     * @return array<string, mixed>|null
      */
-    public static function pinterestMediaKey(string $mediaItemId, string $url): string
+    public static function linkedInMedia(?array $context): ?array
+    {
+        return self::workflow($context, self::LINKEDIN_MEDIA);
+    }
+
+    /**
+     * The key of the media an upload was made from. What goes with the post
+     * and not with the upload (its text, link, board or cover frame) is left
+     * out: editing it never uploads the media again.
+     */
+    public static function uploadedMediaKey(string $mediaItemId, string $url): string
     {
         return sha1((string) json_encode([$mediaItemId, $url]));
     }
@@ -444,7 +457,8 @@ final class PublishCheckpoint
     /**
      * A post failed for the daily posting limit never reached the network, so when
      * it is sent again, possibly edited, it keeps only the checkpoints keyed by its
-     * content: the Threads containers, the Pinterest upload and the media X holds.
+     * content: the Threads containers, the Pinterest and LinkedIn uploads and the
+     * media X holds.
      *
      * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>|null
@@ -454,6 +468,7 @@ final class PublishCheckpoint
         $kept = Arr::whereNotNull([
             self::THREADS_WORKFLOW => self::threadsWorkflow($context),
             self::PINTEREST_WORKFLOW => self::pinterestWorkflow($context),
+            self::LINKEDIN_MEDIA => self::linkedInMedia($context),
             ...self::xMediaHeld($context),
         ]);
 
