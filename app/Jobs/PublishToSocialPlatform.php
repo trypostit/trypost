@@ -776,9 +776,7 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             $message = __('posts.errors.pinterest.pin_unconfirmed');
         }
 
-        $refused = ErrorCategory::tryFromContext($failureContext) === ErrorCategory::ContentPolicy;
-
-        if (PublishCheckpoint::linkedInPostIsUnconfirmed($failureContext) && ! $refused) {
+        if (PublishCheckpoint::linkedInPostIsUnconfirmed($failureContext) && ! $this->networkRefusedContent($failureContext)) {
             $message = __('posts.errors.linkedin.post_unconfirmed');
         }
 
@@ -786,6 +784,14 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             ThreadProgress::failureMessage($this->post, $message, $failureContext),
             $failureContext === [] ? null : $failureContext,
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    private function networkRefusedContent(array $context): bool
+    {
+        return ErrorCategory::tryFromContext($context) === ErrorCategory::ContentPolicy;
     }
 
     /**

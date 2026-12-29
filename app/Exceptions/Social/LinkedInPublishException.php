@@ -70,29 +70,25 @@ class LinkedInPublishException extends SocialPublishException
 
     /**
      * LinkedIn may refuse or fail the request that creates a post after the
-     * post went live, so these answers never tell the user to just try again.
+     * post went live.
      */
-    public static function fromPostCreation(Response $response): static
-    {
-        if ($response->serverError() || $response->requestTimeout()) {
-            return self::unconfirmedPost($response);
-        }
-
-        if ($response->unprocessableEntity()) {
-            return new static(
-                userMessage: __('posts.errors.linkedin.post_refused'),
-                category: ErrorCategory::ContentPolicy,
-                platformErrorCode: (string) $response->status(),
-                rawResponse: $response->body(),
-            );
-        }
-
-        return self::fromApiResponse($response);
-    }
-
     public static function mayHaveCreatedPost(Response $response): bool
     {
         return $response->serverError() || $response->requestTimeout() || $response->unprocessableEntity();
+    }
+
+    public static function fromUnconfirmedCreation(Response $response): static
+    {
+        if (! $response->unprocessableEntity()) {
+            return self::unconfirmedPost($response);
+        }
+
+        return new static(
+            userMessage: __('posts.errors.linkedin.post_refused'),
+            category: ErrorCategory::ContentPolicy,
+            platformErrorCode: (string) $response->status(),
+            rawResponse: $response->body(),
+        );
     }
 
     public static function unconfirmedPost(?Response $response = null): static

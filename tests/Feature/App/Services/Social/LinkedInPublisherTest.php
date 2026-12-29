@@ -101,13 +101,34 @@ test('a post whose request never reached LinkedIn is left for the queue to retry
     expect(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
 });
 
-test('a post LinkedIn does not create for another reason keeps its own message', function () {
-    Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(['message' => 'Forbidden'], 403)]);
+test('a post is marked as sent before LinkedIn receives it', function () {
+    $wasPending = false;
+    Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => function () use (&$wasPending) {
+        $wasPending = PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context);
 
-    expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(LinkedInPublishException::class, 'Not authorized to post to this account.');
-    expect(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
+        return Http::response(null, 201, ['x-restli-id' => 'urn:li:share:1']);
+    }]);
+
+    $this->publisher->publish($this->post);
+
+    expect($wasPending)->toBeTrue();
 });
+
+test('a post LinkedIn answers without creating it keeps its own message and can be sent again', function (int $status, array $body, string $exception, string $message) {
+    Sleep::fake();
+    Http::fake([
+        config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response($body, $status),
+        config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken' => Http::response(['error' => 'invalid_grant'], 400),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow($exception, $message);
+    expect(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
+})->with([
+    'invalid request' => [400, ['message' => 'Invalid author'], LinkedInPublishException::class, 'Invalid author'],
+    'expired token' => [401, ['message' => 'Expired', 'code' => 'EXPIRED_ACCESS_TOKEN'], TokenExpiredException::class, 'Expired'],
+    'not authorized' => [403, ['message' => 'Forbidden'], LinkedInPublishException::class, 'Not authorized to post to this account.'],
+    'rate limited' => [429, ['message' => 'Too many requests'], LinkedInPublishException::class, 'LinkedIn rate limit reached. Please try again later.'],
+]);
 
 test('a post LinkedIn fails to create logs the ids of its answer', function () {
     Log::spy();
@@ -2101,16 +2122,8 @@ test('a linkedin comment refused after the post went live fails the publish and 
     expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(LinkedInPublishException::class);
 
     expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123')
+        ->and(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse()
         ->and(linkedInPostRequests())->toHaveCount(1);
-});
-
-test('a linkedin post that went live is no longer pending when its comment fails', function () {
-    linkedInCommentFake([Http::response(['message' => 'Internal error'], 500)]);
-    $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
-
-    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(LinkedInPublishException::class);
-
-    expect(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
 });
 
 test('a linkedin comment that gets no response never says the post is unconfirmed', function () {
@@ -2120,6 +2133,7 @@ test('a linkedin comment that gets no response never says the post is unconfirme
     expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(ConnectionException::class);
 
     expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123')
+        ->and(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse()
         ->and(linkedInPostRequests())->toHaveCount(1);
 });
 

@@ -391,7 +391,7 @@ test('publish reports a YouTube download that came back empty, though it is a me
 
 function linkedInRejection(int $status): LinkedInPublishException
 {
-    return LinkedInPublishException::fromPostCreation(
+    return LinkedInPublishException::fromApiResponse(
         Http::fake(['*' => Http::response(['message' => 'Rejected', 'status' => $status], $status)])
             ->post(config('trypost.platforms.linkedin.api').'/rest/posts'),
     );

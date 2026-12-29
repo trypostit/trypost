@@ -444,11 +444,12 @@ abstract class AbstractLinkedInPublisher
                 'created_id' => $response->header('x-restli-id'),
             ]);
 
-            if (! LinkedInPublishException::mayHaveCreatedPost($response)) {
-                $this->forgetPendingPost();
+            if (LinkedInPublishException::mayHaveCreatedPost($response)) {
+                throw LinkedInPublishException::fromUnconfirmedCreation($response);
             }
 
-            throw LinkedInPublishException::fromPostCreation($response);
+            $this->forgetPendingPost();
+            $this->handleApiError($response);
         }
 
         $postId = $response->header('x-restli-id');

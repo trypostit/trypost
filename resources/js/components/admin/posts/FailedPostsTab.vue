@@ -132,7 +132,7 @@ const RETRY_CHECK_COPY: Record<RetryCheck, { title: string; description: string;
     linkedin_post: {
         title: 'Check the post on LinkedIn',
         description:
-            'LinkedIn never confirmed this post, so it may be live. Retry only after checking that it is missing on the profile or Page, or it will be posted twice.',
+            'LinkedIn may have created this post without confirming it. Retry only after checking that it is missing on the profile or Page, or it will be posted twice.',
         confirm: 'The post is missing, retry',
     },
 };
