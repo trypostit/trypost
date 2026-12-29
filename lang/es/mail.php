@@ -34,6 +34,27 @@ return [
         'ignore' => 'Si no creaste una cuenta, puedes ignorar este correo sin problema.',
     ],
 
+    'inbox_comments' => [
+        'subject' => '{1} :count persona comentó tu publicación en :network|[0,*] :count personas comentaron tu publicación en :network',
+        'title' => 'Nuevos comentarios en tu publicación',
+        'heading' => '{1} :count persona comentó tu publicación|[0,*] :count personas comentaron tu publicación',
+        'subtitle' => 'Responde mientras está reciente para mantener viva la conversación.',
+        'published_at' => 'Publicado el :time (:timezone)',
+        'button' => 'Ver comentarios',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => 'Nueva reseña :stars en :channel',
+        'subject' => 'Nueva reseña en :channel',
+        'title' => 'Nueva reseña',
+        'heading_rated' => 'Nueva reseña :stars',
+        'heading' => 'Nueva reseña',
+        'subtitle' => 'Agradece o responde mientras la reseña es reciente.',
+        'reviewed_at' => 'Reseña del :time (:timezone)',
+        'without_text' => 'Valoración sin reseña escrita',
+        'button' => 'Ver reseña',
+    ],
+
     'password_reset' => [
         'subject' => 'Restablece tu contraseña',
         'preview' => 'Restablece tu contraseña.',

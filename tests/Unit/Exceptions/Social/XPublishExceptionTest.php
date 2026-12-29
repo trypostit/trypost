@@ -150,7 +150,7 @@ test('platform returns x', function () {
 
     $exception = XPublishException::fromApiResponse($fakeResponse);
 
-    expect($exception->platform())->toBe('x');
+    expect($exception->platform())->toBe(Platform::X);
 });
 
 test('only a problem type X documents as caused by the account is marked as a network rejection', function (int $status, string $type, bool $marked) {

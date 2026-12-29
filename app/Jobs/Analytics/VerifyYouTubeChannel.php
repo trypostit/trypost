@@ -43,8 +43,6 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
 
     private const int BATCH_SIZE = 50;
 
-    private const array RETRIED_CATEGORIES = ['transient', 'rate_limited'];
-
     public int $tries = 3;
 
     public int $timeout = 600;
@@ -89,7 +87,7 @@ class VerifyYouTubeChannel implements ShouldBeUnique, ShouldQueue
         try {
             $this->verify($channel, $collector);
         } catch (AnalyticsCollectionException $exception) {
-            if (in_array($exception->category, self::RETRIED_CATEGORIES, true)) {
+            if ($exception->category->isTransient()) {
                 throw $exception;
             }
 

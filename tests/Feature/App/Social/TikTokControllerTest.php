@@ -169,7 +169,7 @@ test('tiktok connects using only the profile fields allowed by the token', funct
         ->assertRedirect(route('app.social.connect.show', Platform::TikTok));
 
     expect(socialConnectFailure())->toBeNull();
-    assertFinishedOnChannel(finishSocialConnect(Platform::TikTok));
+    assertFinishedConnecting(finishSocialConnect(Platform::TikTok));
     $channel = SocialAccount::query()->sole();
     expect($channel->username)->toBe($username)
         ->and($channel->display_name)->toBe('TikTok User');

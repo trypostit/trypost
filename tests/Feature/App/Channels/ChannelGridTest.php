@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -199,6 +200,7 @@ test('the grid page size comes from the pagination config', function () {
 
 test('the grid query count does not grow with the number of posts', function () {
     $queriesFor = function (): int {
+        Feature::flushCache();
         $count = 0;
         DB::listen(function () use (&$count): void {
             $count++;

@@ -6,7 +6,7 @@ namespace App\Exceptions\Social;
 
 use Illuminate\Http\Client\Response;
 
-final class ThreadsMediaContainerNotFoundException extends ThreadsPublishException
+final class ThreadsMediaContainerNotFoundException extends ThreadsPublishException implements PublishedNothing
 {
     private const int ERROR_CODE = 24;
 

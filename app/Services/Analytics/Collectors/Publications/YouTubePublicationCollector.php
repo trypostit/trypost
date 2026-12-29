@@ -6,6 +6,7 @@ namespace App\Services\Analytics\Collectors\Publications;
 
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
@@ -97,7 +98,7 @@ class YouTubePublicationCollector extends AbstractPublicationHistoryCollector
         ]);
 
         if (! is_array($response->json('items'))) {
-            throw new AnalyticsCollectionException('transient', 'YouTube answered without a video list');
+            throw new AnalyticsCollectionException(CollectionError::Transient, 'YouTube answered without a video list');
         }
 
         return collect($response->json('items'))
@@ -115,7 +116,7 @@ class YouTubePublicationCollector extends AbstractPublicationHistoryCollector
         $channel = data_get($response->json('items'), 0);
 
         if (! is_array($channel)) {
-            throw new AnalyticsCollectionException('transient', 'YouTube answered without the channel');
+            throw new AnalyticsCollectionException(CollectionError::Transient, 'YouTube answered without the channel');
         }
 
         return $channel;

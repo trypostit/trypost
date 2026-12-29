@@ -217,7 +217,7 @@ test('linkedin callback offers only identities with the granted publish scope', 
     expect(PendingConnection::current()->identityKeys())->toBe([$identity]);
     Http::assertNotSent(fn ($request) => str_contains($request->url(), $skippedEndpoint));
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::LinkedIn, [$identity]));
+    assertFinishedConnecting(finishSocialConnect(Platform::LinkedIn, [$identity]));
     expect($this->workspace->socialAccounts()->sole()->scopes)->toBe($scopes);
 })->with([
     'personal profile' => ['w_member_social', 'linkedin:person-123', '/v2/organizationAcls'],
@@ -248,7 +248,7 @@ test('linkedin uses the requested scopes when the token response does not report
     runLinkedInCallback($this, [['id' => 123456, 'localizedName' => 'Test Company']], approvedScopes: ['']);
 
     expect(PendingConnection::current()->identityKeys())->toBe(['linkedin:person-123', 'linkedin-page:123456']);
-    assertFinishedOnChannel(finishSocialConnect(Platform::LinkedIn, ['linkedin-page:123456']));
+    assertFinishedConnecting(finishSocialConnect(Platform::LinkedIn, ['linkedin-page:123456']));
     expect($this->workspace->socialAccounts()->sole()->scopes)
         ->toBe(['openid', 'profile', 'email', 'w_member_social', 'w_organization_social', 'rw_organization_admin']);
 });
@@ -322,7 +322,7 @@ test('finishing with the member creates a linkedin account', function () {
     startSocialConnect($this->workspace, Platform::LinkedIn);
     runLinkedInCallback($this, [['id' => 123456, 'localizedName' => 'Test Company']]);
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::LinkedIn, ['linkedin:person-123']))
+    assertFinishedConnecting(finishSocialConnect(Platform::LinkedIn, ['linkedin:person-123']))
         ->assertInertiaFlash('connectedChannel.created', true);
 
     $account = $this->workspace->socialAccounts()->sole();
@@ -351,7 +351,7 @@ test('finishing with an organization creates a linkedin-page account acting as t
     startSocialConnect($this->workspace, Platform::LinkedIn);
     runLinkedInCallback($this, [['id' => 123456, 'localizedName' => 'Test Company', 'vanityName' => 'testcompany']]);
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::LinkedIn, ['linkedin-page:123456']));
+    assertFinishedConnecting(finishSocialConnect(Platform::LinkedIn, ['linkedin-page:123456']));
 
     $account = $this->workspace->socialAccounts()->sole();
 
@@ -396,7 +396,7 @@ test('the member and several organizations can be connected in one go', function
         ['id' => 222, 'localizedName' => 'Company B'],
     ]);
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::LinkedIn));
+    assertFinishedConnecting(finishSocialConnect(Platform::LinkedIn));
 
     expect($this->workspace->socialAccounts()->where('platform', Platform::LinkedInPage)->count())->toBe(2)
         ->and($this->workspace->socialAccounts()->where('platform', Platform::LinkedIn)->count())->toBe(1);

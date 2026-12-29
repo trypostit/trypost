@@ -10,7 +10,7 @@ export interface XCostSegment {
     isPoll: boolean;
 }
 
-const createPriceMicros = (
+export const xCreatePriceMicros = (
     text: string,
     tlds: readonly string[],
     prices: XPublishPrices,
@@ -47,7 +47,7 @@ export const xPostCostMicros = (
     segments.reduce(
         (total, segment) =>
             total +
-            createPriceMicros(segment.text, tlds, prices) +
+            xCreatePriceMicros(segment.text, tlds, prices) +
             altTextCount(segment) * prices.media_metadata_create_micros,
         0,
     );

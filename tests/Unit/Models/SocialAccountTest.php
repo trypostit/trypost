@@ -19,3 +19,13 @@ test('a channel server is read from the account, else from the config when it is
     'bluesky' => ['bluesky', 'service', 'bluesky_service', 'trypost.platforms.bluesky.default_service'],
     'mastodon' => ['mastodon', 'instance', 'mastodon_instance', 'trypost.platforms.mastodon.default_instance'],
 ]);
+
+test('a channel is the author of a message only when the author id is its own', function (string $authorId, bool $isAuthor) {
+    $account = SocialAccount::factory()->make(['platform_user_id' => '12345']);
+
+    expect($account->isAuthor($authorId))->toBe($isAuthor);
+})->with([
+    'its own id' => ['12345', true],
+    'someone else' => ['67890', false],
+    'no author' => ['', false],
+]);

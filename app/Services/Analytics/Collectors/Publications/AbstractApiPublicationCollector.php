@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Analytics\Collectors\Publications;
 
+use App\Enums\Analytics\CollectionError;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\SocialAccount;
 use App\Support\Analytics\AnalyticsAccessToken;
@@ -30,7 +31,7 @@ abstract class AbstractApiPublicationCollector
                 || filled(data_get($query, 'pagination_token'))
                 || filled(data_get($query, 'bookmark')))
             && InvalidPublicationCursor::matches($response)) {
-            throw new AnalyticsCollectionException('invalid_cursor', 'publication history cursor expired');
+            throw new AnalyticsCollectionException(CollectionError::InvalidCursor, 'publication history cursor expired');
         }
 
         return $this->successfulResponse($response);
@@ -62,7 +63,7 @@ abstract class AbstractApiPublicationCollector
             ->post($url, $payload);
 
         if ($hasCursor && InvalidPublicationCursor::matches($response)) {
-            throw new AnalyticsCollectionException('invalid_cursor', 'publication history cursor expired');
+            throw new AnalyticsCollectionException(CollectionError::InvalidCursor, 'publication history cursor expired');
         }
 
         return $this->successfulResponse($response);

@@ -90,4 +90,5 @@ return [
         'go_to' => '항목 :number 보기',
         'open' => '미리보기 열기',
     ],
+    'feature_unavailable' => '이 기능은 아직 계정에서 사용하도록 설정되지 않았습니다.',
 ];

@@ -12,7 +12,9 @@ import PostingScheduleAddSlot from '@/components/app/channels/PostingScheduleAdd
 import PostingScheduleGenerateMenu from '@/components/app/channels/PostingScheduleGenerateMenu.vue';
 import PostingScheduleGrid from '@/components/app/channels/PostingScheduleGrid.vue';
 import XAnalyticsToggle from '@/components/app/channels/XAnalyticsToggle.vue';
+import XInboxToggle from '@/components/app/channels/XInboxToggle.vue';
 import { Button } from '@/components/ui/button';
+import { useFeatureFlag } from '@/composables/app/useFeatureFlag';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {
     cleared,
@@ -41,7 +43,18 @@ const props = defineProps<{
     otherChannels: OtherChannel[];
     xAnalyticsEstimate: XAnalyticsEstimate | null;
     xReadsUnfunded: boolean;
+    xInboxUnfunded: boolean;
 }>();
+
+const inboxEnabled = useFeatureFlag('inbox');
+
+const showsXInboxToggle = computed((): boolean => {
+    if (!inboxEnabled.value) {
+        return false;
+    }
+
+    return props.channel.is_x_inbox_available;
+});
 
 const state = ref<ChannelScheduleState>({ ...props.schedule });
 const http = useHttp<Record<string, any>, ChannelScheduleState>({});
@@ -222,6 +235,15 @@ const clearAll = (): void => {
                             :channel="channel"
                             :estimate="xAnalyticsEstimate"
                             :unfunded="xReadsUnfunded"
+                        />
+                    </template>
+
+                    <template v-if="showsXInboxToggle">
+                        <hr class="border-border" />
+
+                        <XInboxToggle
+                            :channel="channel"
+                            :unfunded="xInboxUnfunded"
                         />
                     </template>
 

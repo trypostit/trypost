@@ -8,7 +8,7 @@ use App\Jobs\RssFeed\FetchRssFeedItemImage;
 use App\Models\RssFeed;
 use App\Services\RssFeed\RssFeedFetcher;
 use Carbon\CarbonImmutable;
-use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -108,11 +108,10 @@ test('a job whose feed was deleted is dropped', function () {
 });
 
 test('the poll runs every five minutes on one server without overlapping', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn ($event): bool => str_contains((string) $event->command, 'rss-feeds:poll'));
+    $event = scheduledEvent('rss-feeds:poll');
 
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe('*/5 * * * *')
+        ->and($event->expression)->toBe(cronOf(fn (Event $event): Event => $event->everyFiveMinutes()))
         ->and($event->withoutOverlapping)->toBeTrue()
         ->and($event->onOneServer)->toBeTrue();
 });

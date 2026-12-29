@@ -15,6 +15,7 @@ use App\Support\Social\GoogleBusinessDerivativeCleaner;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->user = User::factory()->create([]);
@@ -115,6 +116,7 @@ test('accounts index sends each channel time zone, posting times per week, posti
 
 test('accounts index counts the week of every channel with a goal in the same number of queries', function () {
     $queriesFor = function (): int {
+        Feature::flushCache();
         DB::flushQueryLog();
         DB::enableQueryLog();
         $this->actingAs($this->user)->get(route('app.workspace.channels'))->assertOk();

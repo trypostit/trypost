@@ -106,9 +106,9 @@ class YouTubePublishException extends SocialPublishException
         return in_array($e->getCode(), self::RETRYABLE_SERVER_STATUSES, true) || in_array(data_get($e->getErrors(), '0.reason'), self::SERVER_ERROR_REASONS, true);
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'youtube';
+        return Platform::YouTube;
     }
 
     /**

@@ -11,14 +11,39 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useActiveUrl } from '@/composables/useActiveUrl';
-import { type NavItem } from '@/types';
+import { isNumber, isString } from '@/lib/helpers';
+import type { MainNavItem } from '@/types/app/navigation';
 
 defineProps<{
-    items: NavItem[];
+    items: MainNavItem[];
     label?: string;
 }>();
 
 const { urlIsActive } = useActiveUrl();
+
+const isItemActive = (item: MainNavItem): boolean => {
+    const options = { exact: item.exact, exclude: item.excludeActive };
+
+    if (isString(item.activePattern)) {
+        return urlIsActive(item.activePattern, options);
+    }
+
+    return urlIsActive(item.href, options);
+};
+
+const hasCount = (item: MainNavItem): boolean => isNumber(item.count);
+
+const highlightsCount = (item: MainNavItem): boolean => {
+    if (!item.countHighlighted) {
+        return false;
+    }
+
+    if (!isNumber(item.count)) {
+        return false;
+    }
+
+    return item.count > 0;
+};
 </script>
 
 <template>
@@ -27,19 +52,20 @@ const { urlIsActive } = useActiveUrl();
             {{ label }}
         </SidebarGroupLabel>
         <SidebarMenu>
-            <SidebarMenuItem v-for="item in items" :key="item.title">
+            <SidebarMenuItem v-for="item in items" :key="item.titleKey">
                 <SidebarMenuButton
                     as-child
-                    :is-active="urlIsActive(item.activePattern ?? item.href, { exact: item.exact, exclude: item.excludeActive })"
-                    :tooltip="item.title"
+                    :is-active="isItemActive(item)"
+                    :tooltip="$t(item.titleKey)"
                 >
                     <Link :href="item.href" :data-testid="`nav-${item.href}`">
                         <component :is="item.icon" />
-                        <span>{{ item.title }}</span>
+                        <span>{{ $t(item.titleKey) }}</span>
                     </Link>
                 </SidebarMenuButton>
                 <SidebarMenuBadge
-                    v-if="item.count !== undefined"
+                    v-if="hasCount(item)"
+                    :class="{ 'min-w-5 bg-primary-subtle px-1.5 text-primary-text': highlightsCount(item) }"
                     :data-testid="item.countTestId"
                 >
                     {{ item.count }}

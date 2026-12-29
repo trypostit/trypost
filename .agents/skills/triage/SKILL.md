@@ -88,8 +88,8 @@ causes, and lead with what you found, in the user's words.
 
 Find the part of the task people cannot do today. Check existing controls, related reports and the
 product decisions in `AGENTS.md`. Weigh how many people it helps, how much, and what it costs to
-build and keep (a new OAuth scope needs the network's app review; a new setting has to fit in 16
-languages). Recommend the smallest useful change, say why it can wait, or say why to skip it. Prefer
+build and keep (a new OAuth scope needs the network's app review; a new setting has to fit in every
+locale). Recommend the smallest useful change, say why it can wait, or say why to skip it. Prefer
 a simpler way to do the task over a new setting.
 
 For a list of feature requests, give each to its own subagent, then check the evidence yourself

@@ -9,6 +9,7 @@ use App\Dto\Analytics\DiscoveredPublication;
 use App\Enums\Analytics\PublicationAvailability;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Analytics\PublicationOrigin;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\Post\Origin;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
@@ -21,9 +22,11 @@ use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\Analytics\SyncTryPostPublication;
 use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsPublicationDailySnapshot;
+use App\Models\InboxConversation;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\FacebookPublicationCollector;
+use App\Support\Inbox\PlatformIdHash;
 use App\Support\Social\ThreadProgress;
 use App\Support\Social\XPoll;
 use Carbon\CarbonImmutable;
@@ -1277,3 +1280,21 @@ test('a poll published through trypost is linked, not imported again', function 
     'mastodon' => ['mastodon', ContentType::MastodonPoll],
     'threads' => ['threads', ContentType::ThreadsPoll],
 ]);
+
+test('a sent post that claims its publication by text takes the comment conversation stored under the real media id', function () {
+    $account = SocialAccount::factory()->instagram()->create();
+    $tryPost = sentByTryPost($account, 'container-1', 'Same caption', now()->subHour()->toImmutable());
+    externalPublication($account, ['remote_id' => 'media-1', 'excerpt' => 'Same caption', 'provider_published_at' => now()->subHour()]);
+    $conversation = InboxConversation::factory()->create([
+        'social_account_id' => $account->id,
+        'workspace_id' => $account->workspace_id,
+        'kind' => ConversationKind::Comment,
+        'platform_conversation_id' => 'media-1',
+        'platform_conversation_hash' => PlatformIdHash::hash('media-1'),
+    ]);
+
+    ImportExternalPosts::execute($account);
+
+    expect($tryPost->fresh()->platform_post_id)->toBe('media-1')
+        ->and($conversation->fresh()->post_id)->toBe($tryPost->id);
+});

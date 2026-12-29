@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\SocialPublishException;
@@ -20,9 +21,9 @@ class TestPlatformException extends SocialPublishException
         );
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'test_platform';
+        return Platform::Telegram;
     }
 }
 
@@ -35,7 +36,7 @@ test('context returns correct data', function () {
     );
 
     expect($exception->context())->toBe([
-        'platform' => 'test_platform',
+        'platform' => 'telegram',
         'category' => 'media_format',
         'platform_error_code' => 'MEDIA_TOO_LARGE',
         'user_message' => 'Your image is too large for Instagram.',
@@ -50,7 +51,7 @@ test('context returns null for optional fields when not provided', function () {
     );
 
     expect($exception->context())->toBe([
-        'platform' => 'test_platform',
+        'platform' => 'telegram',
         'category' => 'unknown',
         'platform_error_code' => null,
         'user_message' => 'Something went wrong.',

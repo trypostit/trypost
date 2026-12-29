@@ -107,7 +107,7 @@ test('a stale Inertia form registers the Mastodon app with its scopes and reconn
     config(['trypost.platforms.mastodon.scopes' => [...$scopes, 'read:statuses']]);
     $this->get(route('app.social.mastodon.callback', ['code' => 'example-code', 'state' => $query->get('state')]))
         ->assertRedirect(route('app.social.connect.show', Platform::Mastodon));
-    finishSocialConnect(Platform::Mastodon)->assertRedirect(route('app.channels.publish', $account));
+    assertFinishedConnecting(finishSocialConnect(Platform::Mastodon), $account, route('app.posts.index'));
     expect($account->refresh())->scopes->toBe($scopes)->access_token->toBe('new-access-token');
     expect($other->socialAccounts()->exists())->toBeFalse();
 });
@@ -222,7 +222,6 @@ test('mastodon callback fails with expired session', function () {
 });
 
 test('user can connect multiple mastodon accounts', function () {
-
     SocialAccount::factory()->mastodon()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => '123456789',
@@ -436,6 +435,20 @@ test('mastodon connect errors are shown in the user language', function () {
         ->post(route('app.social.mastodon.authorize'), ['instance' => 'https://mastodon.example'])
         ->assertSessionHasErrors(['instance' => 'Erro ao conectar à instância do Mastodon.']);
 });
+
+test('notifications are asked for only while the mastodon inbox is on', function (bool $isInboxEnabled, string $scopes) {
+    setInboxNetworksEnabled($isInboxEnabled);
+    Http::fake([
+        'https://mastodon.social/api/v1/apps' => Http::response(['client_id' => 'id', 'client_secret' => 'secret']),
+    ]);
+
+    $this->actingAs($this->user)->post(route('app.social.mastodon.authorize'), ['instance' => 'https://mastodon.social']);
+
+    Http::assertSent(fn (ClientRequest $request): bool => $request['scopes'] === $scopes);
+})->with([
+    'inbox off' => [false, 'read:accounts read:statuses write:statuses write:media'],
+    'inbox on' => [true, 'read:accounts read:statuses write:statuses write:media read:notifications'],
+]);
 
 test('a token without reported scopes keeps only the scopes sent to Mastodon at consent', function () {
     $this->actingAs($this->user);

@@ -34,6 +34,27 @@ return [
         'ignore' => 'Jeśli nie zakładałeś konta, możesz zignorować tę wiadomość.',
     ],
 
+    'inbox_comments' => [
+        'subject' => ':count osoba skomentowała Twój post na :network|:count osoby skomentowały Twój post na :network|:count osób skomentowało Twój post na :network',
+        'title' => 'Nowe komentarze pod Twoim postem',
+        'heading' => ':count osoba skomentowała Twój post|:count osoby skomentowały Twój post|:count osób skomentowało Twój post',
+        'subtitle' => 'Odpowiedz, póki temat jest świeży, żeby rozmowa trwała dalej.',
+        'published_at' => 'Opublikowano :time (:timezone)',
+        'button' => 'Zobacz komentarze',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => 'Nowa opinia :stars o :channel',
+        'subject' => 'Nowa opinia o :channel',
+        'title' => 'Nowa opinia',
+        'heading_rated' => 'Nowa opinia :stars',
+        'heading' => 'Nowa opinia',
+        'subtitle' => 'Podziękuj lub odpowiedz, póki opinia jest świeża.',
+        'reviewed_at' => 'Opinia z :time (:timezone)',
+        'without_text' => 'Ocena bez treści',
+        'button' => 'Zobacz opinię',
+    ],
+
     'password_reset' => [
         'subject' => 'Zresetuj hasło',
         'preview' => 'Zresetuj hasło.',

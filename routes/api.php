@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Features\Inbox;
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\ApiKeyController;
 use App\Http\Controllers\Api\BalanceController;
@@ -11,6 +12,14 @@ use App\Http\Controllers\Api\ChannelQueueController;
 use App\Http\Controllers\Api\DiscordController;
 use App\Http\Controllers\Api\IdeaController;
 use App\Http\Controllers\Api\IdeaStageController;
+use App\Http\Controllers\Api\InboxCannedResponseController;
+use App\Http\Controllers\Api\InboxChannelSyncController;
+use App\Http\Controllers\Api\InboxConversationController;
+use App\Http\Controllers\Api\InboxConversationMessageController;
+use App\Http\Controllers\Api\InboxMessageController;
+use App\Http\Controllers\Api\InboxReplyController;
+use App\Http\Controllers\Api\InboxResolutionController;
+use App\Http\Controllers\Api\InboxScoreController;
 use App\Http\Controllers\Api\InstagramAudioController;
 use App\Http\Controllers\Api\LabelController;
 use App\Http\Controllers\Api\PinterestBoardController;
@@ -30,6 +39,7 @@ use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WorkspaceController;
 use App\Http\Middleware\EnsureWalletEnabled;
 use Illuminate\Support\Facades\Route;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
 Route::post('/uploads/{token}', [UploadController::class, 'store'])
     ->middleware(['signed', 'throttle:signed-uploads'])
@@ -97,6 +107,23 @@ Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(functi
     Route::post('/labels', [LabelController::class, 'store'])->name('api.labels.store');
     Route::put('/labels/{label}', [LabelController::class, 'update'])->name('api.labels.update');
     Route::delete('/labels/{label}', [LabelController::class, 'destroy'])->name('api.labels.destroy');
+
+    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
+        Route::get('/inbox/canned-responses', [InboxCannedResponseController::class, 'index'])->name('api.inbox.canned-responses.index');
+        Route::post('/inbox/canned-responses', [InboxCannedResponseController::class, 'store'])->name('api.inbox.canned-responses.store');
+        Route::put('/inbox/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'update'])->whereUuid('cannedResponse')->name('api.inbox.canned-responses.update');
+        Route::delete('/inbox/canned-responses/{cannedResponse}', [InboxCannedResponseController::class, 'destroy'])->whereUuid('cannedResponse')->name('api.inbox.canned-responses.destroy');
+        Route::get('/inbox/conversations', [InboxConversationController::class, 'index'])->name('api.inbox.conversations.index');
+        Route::get('/inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])->whereUuid('conversation')->name('api.inbox.conversations.show');
+        Route::post('/inbox/conversations/{conversation}/messages', [InboxConversationMessageController::class, 'store'])->whereUuid('conversation')->name('api.inbox.conversations.messages.store');
+        Route::get('/inbox/messages', [InboxMessageController::class, 'index'])->name('api.inbox.messages.index');
+        Route::post('/inbox/messages/{message}/replies', [InboxReplyController::class, 'store'])->whereUuid('message')->name('api.inbox.replies.store');
+        Route::post('/inbox/messages/{message}/retry', [InboxMessageController::class, 'retry'])->whereUuid('message')->name('api.inbox.messages.retry');
+        Route::post('/inbox/resolutions', [InboxResolutionController::class, 'store'])->name('api.inbox.resolutions.store');
+        Route::delete('/inbox/messages/{message}/resolution', [InboxResolutionController::class, 'destroy'])->whereUuid('message')->name('api.inbox.resolutions.destroy');
+        Route::get('/inbox/score', [InboxScoreController::class, 'show'])->name('api.inbox.score.show');
+        Route::post('/inbox/channels/{socialAccount}/sync', [InboxChannelSyncController::class, 'store'])->whereUuid('socialAccount')->middleware('throttle:inbox-sync')->name('api.inbox.channel-sync.store');
+    });
 
     Route::get('/social-accounts', [SocialAccountController::class, 'index'])->name('api.social-accounts.index');
     Route::get('/social-accounts/{account}/boards', [PinterestBoardController::class, 'index'])

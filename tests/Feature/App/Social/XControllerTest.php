@@ -82,7 +82,7 @@ test('x oauth callback creates account', function () {
 
     $this->assertDatabaseCount('social_accounts', 0);
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::X))
+    assertFinishedConnecting(finishSocialConnect(Platform::X))
         ->assertInertiaFlash('connectedChannel.accountId', $this->workspace->socialAccounts()->sole()->id)
         ->assertInertiaFlash('connectedChannel.created', true);
 

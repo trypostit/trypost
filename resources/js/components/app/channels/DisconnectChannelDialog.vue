@@ -4,6 +4,7 @@ import { IconCheck, IconCopy } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
+import TransSlots from '@/components/app/TransSlots.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -22,7 +23,10 @@ import {
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { filled } from '@/lib/helpers';
 import { disconnect } from '@/routes/app/channels';
-import { accountTypeKey, type ConnectedAccount } from '@/types/app/social-account';
+import {
+    accountTypeKey,
+    type ConnectedAccount,
+} from '@/types/app/social-account';
 import { Platform } from '@/types/platform';
 
 const props = defineProps<{
@@ -55,7 +59,6 @@ const deletesYouTubeData = computed((): boolean => {
 });
 
 const isConfirmed = computed(() => confirmation.value.trim() === props.keyword);
-
 
 const open = (target: ConnectedAccount): void => {
     channel.value = target;
@@ -169,18 +172,22 @@ defineExpose({ open, close });
                     </p>
 
                     <p class="text-sm leading-relaxed text-foreground">
-                        {{ $t('channels.disconnect_modal.refresh_before') }}
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            class="mx-0.5 align-baseline font-emphasis"
-                            data-testid="disconnect-channel-refresh"
-                            @click="refresh"
+                        <TransSlots
+                            :message="
+                                $t('channels.disconnect_modal.refresh_hint')
+                            "
                         >
-                            {{ $t('channels.refresh_connection') }}
-                        </Button>
-                        {{ $t('channels.disconnect_modal.refresh_after') }}
+                            <template #action>
+                                <button
+                                    type="button"
+                                    class="font-emphasis text-primary-text underline-offset-4 hover:text-primary-text-hover hover:underline focus-visible:underline focus-visible:outline-none"
+                                    data-testid="disconnect-channel-refresh"
+                                    @click="refresh"
+                                >
+                                    {{ $t('channels.refresh_connection') }}
+                                </button>
+                            </template>
+                        </TransSlots>
                     </p>
 
                     <div class="mt-2 flex flex-col gap-2">
@@ -208,7 +215,10 @@ defineExpose({ open, close });
                                                     class="size-3 text-success-text"
                                                     data-testid="confirm-delete-keyword-copied"
                                                 />
-                                                <IconCopy v-else class="size-3" />
+                                                <IconCopy
+                                                    v-else
+                                                    class="size-3"
+                                                />
                                             </Button>
                                         </TooltipTrigger>
                                         <TooltipContent>
@@ -223,7 +233,9 @@ defineExpose({ open, close });
                                     </Tooltip>
                                 </TooltipProvider>
                             </code>
-                            <span>{{ $t('common.confirm_modal.to_confirm') }}</span>
+                            <span>{{
+                                $t('common.confirm_modal.to_confirm')
+                            }}</span>
                         </p>
                         <Input
                             v-model="confirmation"

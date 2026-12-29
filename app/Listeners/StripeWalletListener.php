@@ -70,7 +70,7 @@ class StripeWalletListener
      */
     private function concernsWallet(string $type, array $object): bool
     {
-        $metadata = WalletStripeMetadata::of($object);
+        $metadata = WalletStripeMetadata::fromObject($object);
 
         return match ($type) {
             StripeEvent::TYPE_CHECKOUT_SESSION_COMPLETED => WalletStripeMetadata::isWallet($metadata) && WalletStripeMetadata::isPaidAsQuoted($object),

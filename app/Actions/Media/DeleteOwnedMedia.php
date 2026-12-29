@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Actions\Media;
 
 use App\Jobs\Media\DeleteMediaFiles;
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
 use App\Models\Media;
+use App\Models\SocialAccount;
 use App\Models\Workspace;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,7 +27,7 @@ class DeleteOwnedMedia
     /** @param list<string> $postIds */
     public static function forPosts(array $postIds): void
     {
-        if ($postIds === []) {
+        if (blank($postIds)) {
             return;
         }
 
@@ -34,7 +37,7 @@ class DeleteOwnedMedia
     /** @param list<string> $ideaIds */
     public static function forIdeas(array $ideaIds): void
     {
-        if ($ideaIds === []) {
+        if (blank($ideaIds)) {
             return;
         }
 
@@ -44,11 +47,43 @@ class DeleteOwnedMedia
     /** @param list<string> $itemIds */
     public static function forFeedItems(array $itemIds): void
     {
-        if ($itemIds === []) {
+        if (blank($itemIds)) {
             return;
         }
 
         self::purge(Media::query()->whereIn('rss_feed_item_id', $itemIds));
+    }
+
+    /** @param list<string> $messageIds */
+    public static function forInboxMessages(array $messageIds): void
+    {
+        if (blank($messageIds)) {
+            return;
+        }
+
+        self::purge(Media::query()->where('mediable_type', (new InboxMessage)->getMorphClass())->whereIn('mediable_id', $messageIds));
+    }
+
+    /** @param list<string> $conversationIds */
+    public static function forInboxConversations(array $conversationIds): void
+    {
+        if (blank($conversationIds)) {
+            return;
+        }
+
+        self::purge(Media::query()->where('mediable_type', (new InboxConversation)->getMorphClass())->whereIn('mediable_id', $conversationIds));
+    }
+
+    /**
+     * Every inbox row of the channel: its messages' and its conversations'.
+     */
+    public static function forInboxChannel(SocialAccount $account): void
+    {
+        self::purge(Media::query()->whereHasMorph(
+            'mediable',
+            [InboxMessage::class, InboxConversation::class],
+            fn (Builder $owners) => $owners->where('social_account_id', $account->id),
+        ));
     }
 
     public static function forWorkspace(Workspace $workspace): void
@@ -69,7 +104,7 @@ class DeleteOwnedMedia
      */
     public static function forRows(array $mediaIds, ?Closure $scope = null): int
     {
-        if ($mediaIds === []) {
+        if (blank($mediaIds)) {
             return 0;
         }
 

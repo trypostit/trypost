@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\Inbox;
+
+enum InboxTab: string
+{
+    case Comments = 'comments';
+    case Mentions = 'mentions';
+    case Messages = 'messages';
+
+    public const DEFAULT = self::Comments;
+
+    /** @return list<ConversationKind> */
+    public function conversationKinds(): array
+    {
+        return match ($this) {
+            self::Comments => [ConversationKind::Comment, ConversationKind::Review],
+            self::Mentions => [ConversationKind::Mention],
+            self::Messages => [ConversationKind::DirectMessage],
+        };
+    }
+
+    public static function forKind(ConversationKind $kind): self
+    {
+        return match ($kind) {
+            ConversationKind::Comment, ConversationKind::Review => self::Comments,
+            ConversationKind::Mention => self::Mentions,
+            ConversationKind::DirectMessage => self::Messages,
+        };
+    }
+
+    /** @return list<string> */
+    public function kindValues(): array
+    {
+        return collect($this->conversationKinds())->map(fn (ConversationKind $kind): string => $kind->value)->all();
+    }
+}

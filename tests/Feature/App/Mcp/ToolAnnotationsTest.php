@@ -119,6 +119,20 @@ function mcpExpectedToolAnnotations(): array
         'list-webhook-logs-tool' => [true, false, false],
         'replay-webhook-log-tool' => [false, true, true],
 
+        'list-inbox-conversations-tool' => [true, false, false],
+        'get-inbox-conversation-tool' => [true, false, false],
+        'list-inbox-messages-tool' => [true, false, false],
+        'get-inbox-score-tool' => [true, false, false],
+        'reply-to-inbox-message-tool' => [false, true, true],
+        'retry-inbox-message-tool' => [false, true, true],
+        'send-inbox-direct-message-tool' => [false, true, true],
+        'resolve-inbox-messages-tool' => [false, true, false],
+        'unresolve-inbox-message-tool' => [false, true, false],
+        'list-inbox-canned-responses-tool' => [true, false, false],
+        'create-inbox-canned-response-tool' => [false, false, false],
+        'update-inbox-canned-response-tool' => [false, true, false],
+        'delete-inbox-canned-response-tool' => [false, true, false],
+
         // Workspace and API keys
         'get-workspace-tool' => [true, false, false],
         'get-balance-tool' => [true, false, false],

@@ -16,6 +16,11 @@ use App\Models\ChangelogEntry;
 use App\Models\ChangelogEntryView;
 use App\Models\Idea;
 use App\Models\IdeaStage;
+use App\Models\InboxCannedResponse;
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
+use App\Models\InboxPendingMessage;
+use App\Models\InboxSyncState;
 use App\Models\Invite;
 use App\Models\Invoice;
 use App\Models\Media;
@@ -48,25 +53,33 @@ use App\Socialite\DiscordProvider;
 use App\Socialite\InstagramProvider;
 use App\Socialite\LinkedInPageExtendSocialite;
 use App\Socialite\TikTokProvider;
+use App\Support\Analytics\AnalyticsRateLimits;
 use App\Support\Auth\PasswordRequirements;
+use App\Support\Inbox\DeliveryAttempt;
+use App\Support\Inbox\HostRequests;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Laravel\Nightwatch\Records\Query;
+use Laravel\Pennant\Feature;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
 use PostHog\PostHog;
@@ -75,6 +88,7 @@ use SocialiteProviders\LinkedIn\LinkedInExtendSocialite;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 use SocialiteProviders\Pinterest\PinterestExtendSocialite;
 use Symfony\Component\HttpFoundation\IpUtils;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -95,6 +109,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureFeatureFlags();
+        $this->configureHttp();
         $this->configureMorphMap();
         $this->configureNightwatch();
         $this->configurePostHog();
@@ -124,6 +140,20 @@ class AppServiceProvider extends ServiceProvider
             && $query->duration < $slowQueryMicroseconds);
     }
 
+    protected function configureHttp(): void
+    {
+        Http::globalMiddleware(DeliveryAttempt::middleware());
+        Event::listen(RequestSending::class, fn (RequestSending $event) => app(HostRequests::class)->record($event));
+    }
+
+    protected function configureFeatureFlags(): void
+    {
+        Feature::useMorphMap();
+        Feature::discover();
+        Feature::resolveScopeUsing(fn (): ?Account => Auth::user()?->currentWorkspace?->account);
+        EnsureFeaturesAreActive::whenInactive(fn (): never => abort(Response::HTTP_FORBIDDEN, __('common.feature_unavailable')));
+    }
+
     protected function configureMorphMap(): void
     {
         Relation::enforceMorphMap([
@@ -138,6 +168,10 @@ class AppServiceProvider extends ServiceProvider
             'changelogEntryView' => ChangelogEntryView::class,
             'idea' => Idea::class,
             'ideaStage' => IdeaStage::class,
+            'inboxConversation' => InboxConversation::class,
+            'inboxMessage' => InboxMessage::class,
+            'inboxPendingMessage' => InboxPendingMessage::class,
+            'inboxSyncState' => InboxSyncState::class,
             'invite' => Invite::class,
             'invoice' => Invoice::class,
             'media' => Media::class,
@@ -164,6 +198,7 @@ class AppServiceProvider extends ServiceProvider
             'webhookLog' => WebhookLog::class,
             'workspace' => Workspace::class,
             'workspaceLabel' => WorkspaceLabel::class,
+            'inboxCannedResponse' => InboxCannedResponse::class,
             'workspaceSignature' => WorkspaceSignature::class,
         ]);
     }
@@ -231,7 +266,12 @@ class AppServiceProvider extends ServiceProvider
         );
 
         RateLimiter::for(
-            'analytics-publications',
+            'inbox-sync',
+            fn (Request $request): Limit => Limit::perMinute(6)->by("channel:{$request->route()?->originalParameter('socialAccount')}"),
+        );
+
+        RateLimiter::for(
+            AnalyticsRateLimits::LIMITER,
             fn (object $job): array => $job->analyticsRateLimits(),
         );
 

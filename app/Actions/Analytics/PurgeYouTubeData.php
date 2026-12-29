@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Analytics;
 
+use App\Actions\Inbox\DeleteChannelInbox;
 use App\Enums\SocialAccount\Platform;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublication;
@@ -36,6 +37,7 @@ class PurgeYouTubeData
         AnalyticsPublication::query()->forProviderIdentity($account)->delete();
         AnalyticsAccountDailySnapshot::query()->forProviderIdentity($account)->delete();
         AnalyticsSyncState::query()->forProviderIdentity($account)->delete();
+        DeleteChannelInbox::forAccount($account);
 
         Cache::forget(YouTubePublicationCollector::uploadsPlaylistCacheKey($account));
     }
@@ -58,7 +60,7 @@ class PurgeYouTubeData
 
     private static function deleteAvatar(SocialAccount $account): void
     {
-        $paths = ChannelAvatarFiles::of($account);
+        $paths = ChannelAvatarFiles::forChannel($account);
 
         if ($paths->isEmpty()) {
             return;

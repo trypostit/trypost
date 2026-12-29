@@ -38,8 +38,8 @@ final class ContentLimitException extends SocialPublishException
         throw new LogicException('A content limit is measured before any request is sent.');
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return $this->target->value;
+        return $this->target;
     }
 }

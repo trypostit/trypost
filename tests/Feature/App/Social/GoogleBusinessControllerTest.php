@@ -337,7 +337,7 @@ test('finish creates the social account for the chosen location', function () {
     $response = $this->actingAs($this->user)
         ->post(route('app.social.connect.finish', Platform::GoogleBusiness), ['identities' => ['google_business:accounts/1/locations/2']]);
 
-    assertFinishedOnChannel($response);
+    assertFinishedConnecting($response);
 
     $account = $this->workspace->socialAccounts()->where('platform', Platform::GoogleBusiness)->first();
     expect($account)->not->toBeNull()
@@ -391,7 +391,7 @@ test('finish reconnects an existing account when a reconnect id is present', fun
     $response = $this->actingAs($this->user)
         ->post(route('app.social.connect.finish', Platform::GoogleBusiness), ['identities' => ['google_business:accounts/1/locations/2']]);
 
-    assertFinishedOnChannel($response);
+    assertFinishedConnecting($response);
 
     expect($this->workspace->socialAccounts()->where('platform', Platform::GoogleBusiness)->count())->toBe(1);
 
@@ -470,7 +470,7 @@ test('google business callback stores the location profile photo as the avatar',
     $this->actingAs($this->user)->get(route('app.social.google-business.callback'))
         ->assertRedirect(route('app.social.connect.show', Platform::GoogleBusiness));
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::GoogleBusiness));
+    assertFinishedConnecting(finishSocialConnect(Platform::GoogleBusiness));
 
     Http::assertSent(fn ($request) => $request->url() === 'https://93.184.216.34/profile.jpg');
 
@@ -683,7 +683,7 @@ test('finish keeps the existing refresh token when google omits a new one', func
     $response = $this->actingAs($this->user)
         ->post(route('app.social.connect.finish', Platform::GoogleBusiness), ['identities' => ['google_business:accounts/1/locations/2']]);
 
-    assertFinishedOnChannel($response);
+    assertFinishedConnecting($response);
 
     $existingAccount->refresh();
     expect($existingAccount->status)->toBe(Status::Connected)

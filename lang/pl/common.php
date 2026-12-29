@@ -90,4 +90,5 @@ return [
         'go_to' => 'Pokaż element :number',
         'open' => 'Otwórz podgląd',
     ],
+    'feature_unavailable' => 'Ta funkcja nie jest jeszcze włączona dla Twojego konta.',
 ];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Social;
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Http\Client\Response;
 
@@ -131,9 +132,9 @@ class TikTokPublishException extends SocialPublishException
         ))->asNetworkRejectionIf(in_array($failReason, self::USER_FAIL_REASONS, true));
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'tiktok';
+        return Platform::TikTok;
     }
 
     /**

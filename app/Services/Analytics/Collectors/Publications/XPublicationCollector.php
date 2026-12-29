@@ -54,11 +54,9 @@ class XPublicationCollector extends AbstractPublicationHistoryCollector
         }
 
         $pageSize = $this->affordablePageSize($account, $pageSize);
-        $response = $this->chargedRead(
+        $response = $this->chargedPostRead(
             $account,
-            Operation::XPostRead,
             read: fn (): Response => $this->fetchTimeline($account, $cursor, $cutoff, $pageSize, $publishedBefore),
-            returnedQuantity: fn (Response $response): int => $response->collect('data')->count(),
             quantity: $pageSize,
         );
         $rows = $response->collect('data');

@@ -6,13 +6,14 @@ use App\Actions\Media\PruneTemporaryUploads;
 use App\Dto\MediaItem;
 use App\Enums\PostPlatform\ContentType;
 use App\Models\Account;
+use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Social\InstagramPublisher;
-use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -129,10 +130,10 @@ test('the command refuses a retention below one hour', function () {
 });
 
 test('the prune is scheduled hourly without overlapping on one server', function () {
-    $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains((string) $event->command, 'media:prune-uploads'));
+    $event = scheduledEvent('media:prune-uploads');
 
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe('0 * * * *')
+        ->and($event->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()))
         ->and($event->withoutOverlapping)->toBeTrue()
         ->and($event->onOneServer)->toBeTrue();
 });
@@ -168,3 +169,20 @@ test('crop ages come from one directory listing, not a request per file', functi
 
     Storage::assertDirectoryEmpty($directory);
 });
+
+test('an inbox copy still marked as an upload is kept past the retention', function (string $owner) {
+    $message = InboxMessage::factory()->create();
+    $factory = Media::factory()->ownedByInboxMessage($message);
+
+    if ($owner === 'conversation') {
+        $factory = Media::factory()->ownedByInboxConversation($message->conversation);
+    }
+
+    $copy = $factory->create(['collection' => Media::COLLECTION_UPLOADS, 'upload_token' => (string) Str::uuid(), 'created_at' => now()->subDays(2)]);
+    Storage::put($copy->path, 'bytes');
+
+    expect(PruneTemporaryUploads::execute(now()))->toBe(['uploads' => 0, 'crops' => 0, 'chunks' => 0]);
+
+    expect(Media::query()->find($copy->id))->not->toBeNull();
+    Storage::assertExists($copy->path);
+})->with(['message', 'conversation']);

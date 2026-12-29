@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\TikTokPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -132,7 +133,7 @@ test('fromFailReason passes raw response through', function () {
 test('platform returns tiktok', function () {
     $exception = TikTokPublishException::fromFailReason('internal');
 
-    expect($exception->platform())->toBe('tiktok');
+    expect($exception->platform())->toBe(Platform::TikTok);
 });
 
 test('documented init refusals map to their category', function (string $code, int $status, ErrorCategory $category) {

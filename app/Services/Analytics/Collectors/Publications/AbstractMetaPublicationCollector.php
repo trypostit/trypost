@@ -6,6 +6,7 @@ namespace App\Services\Analytics\Collectors\Publications;
 
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
+use App\Enums\Analytics\CollectionError;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\SocialAccount;
 use App\Support\Analytics\AnalyticsAccessToken;
@@ -29,7 +30,7 @@ abstract class AbstractMetaPublicationCollector extends AbstractPublicationHisto
             ->get($url, self::queryParameters($query));
 
         if (filled(data_get($query, 'after')) && InvalidPublicationCursor::matches($response)) {
-            throw new AnalyticsCollectionException('invalid_cursor', 'publication history cursor expired');
+            throw new AnalyticsCollectionException(CollectionError::InvalidCursor, 'publication history cursor expired');
         }
 
         return MetaAnalyticsResponse::successful($response, 'publication history collection');

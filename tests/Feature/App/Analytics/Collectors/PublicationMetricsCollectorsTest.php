@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Analytics\UpsertAnalyticsPublication;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\Analytics\MetricTimeBasis;
 use App\Enums\Analytics\PublicationContentType;
@@ -208,7 +209,7 @@ test('a rate-limited metric request throws a retryable collection exception', fu
         app(MastodonPublicationMetricsCollector::class)->collect($publication, CarbonImmutable::today('UTC'));
         test()->fail('Expected rate limit classification.');
     } catch (AnalyticsCollectionException $exception) {
-        expect($exception->category)->toBe('rate_limited')
+        expect($exception->category)->toBe(CollectionError::RateLimited)
             ->and($exception->retryAt)->not->toBeNull();
     }
 });
@@ -261,7 +262,7 @@ test('an optional Instagram Reel insight rate limit stays retryable', function (
 
     expect(fn () => app(InstagramPublicationMetricsCollector::class)
         ->collect($publication, CarbonImmutable::today('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('rate_limited'));
+        ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::RateLimited));
 
     Http::assertSentCount(2);
 });
@@ -350,7 +351,7 @@ test('Meta rate limiting in HTTP 400 is classified as retryable', function () {
     ]);
 
     expect(fn () => app(InstagramPublicationMetricsCollector::class)->collect($publication, CarbonImmutable::today('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('rate_limited'));
+        ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::RateLimited));
 });
 
 test('Meta publication metrics classify missing permission on HTTP 400', function () {
@@ -365,7 +366,7 @@ test('Meta publication metrics classify missing permission on HTTP 400', functio
 
     expect(fn () => app(InstagramPublicationMetricsCollector::class)
         ->collect($publication, CarbonImmutable::today('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('permission'));
+        ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Permission));
 });
 
 test('TikTok resolves a TryPost publish id before collecting the public video', function () {
@@ -602,7 +603,7 @@ test('a rejected token refresh is classified as an authentication failure', func
 
     expect(fn () => app(YouTubePublicationMetricsCollector::class)
         ->collect($publication, CarbonImmutable::parse('2026-09-23', 'UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('authentication'));
+        ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Authentication));
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/videos')
         || str_contains($request->url(), '/reports'));
 });
@@ -803,7 +804,7 @@ test('meta collectors send the token through the shared refreshing path', functi
         && str_contains($request->url(), 'access_token='));
 });
 
-test('facebook reports permission and logs the Graph code when every read is refused', function () {
+test('facebook reports permission without logging when every read is refused', function () {
     Log::spy();
     $account = SocialAccount::factory()->facebook()->createQuietly();
     Http::fake([
@@ -829,12 +830,8 @@ test('facebook reports permission and logs the Graph code when every read is ref
 
     expect(fn () => app(FacebookPublicationMetricsCollector::class)
         ->collect($publication, CarbonImmutable::parse('2026-09-23', 'UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('permission'));
-    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'analytics.meta_metric_rejected'
-        && data_get($context, 'metric') === 'post_clicks'
-        && str_contains((string) data_get($context, 'reason'), 'Graph code 100'));
-    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'analytics.facebook_read_refused'
-        && str_contains((string) data_get($context, 'reason'), 'Graph code 10)'));
+        ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Permission));
+    Log::shouldNotHaveReceived('info');
 });
 
 function instagramInsightsPublication(PublicationContentType $contentType): AnalyticsPublication
@@ -941,9 +938,7 @@ test('a rejected optional Instagram metric does not drop the other optional metr
     ])
         ->and($metrics->has('reposts'))->toBeFalse();
     Http::assertSentCount(7);
-    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'analytics.meta_metric_rejected'
-        && data_get($context, 'metric') === 'reposts'
-        && data_get($context, 'category') === 'malformed');
+    Log::shouldNotHaveReceived('info');
 });
 
 test('an Instagram story collects profile metrics and its navigation breakdown', function () {
@@ -1053,7 +1048,7 @@ test('youtube reports a video it no longer returns as gone', function () {
     }
 });
 
-test('TikTok classifies an invalid access token as an authentication failure', function () {
+test('TikTok classifies each error code it documents, and one it does not as malformed', function (string $code, CollectionError $category) {
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
     $publication = AnalyticsPublication::factory()->create([
         'workspace_id' => $account->workspace_id,
@@ -1062,11 +1057,19 @@ test('TikTok classifies an invalid access token as an authentication failure', f
         'platform_user_id' => $account->platform_user_id,
         'remote_id' => '123456789',
     ]);
-    Http::fake(['*' => Http::response(['error' => ['code' => 'access_token_invalid'], 'data' => []])]);
+    Http::fake(['*' => Http::response(['error' => ['code' => $code], 'data' => []])]);
 
     expect(fn () => app(TikTokPublicationMetricsCollector::class)->collect($publication, CarbonImmutable::today('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'authentication');
-});
+        ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === $category);
+})->with([
+    ['access_token_invalid', CollectionError::Authentication],
+    ['rate_limit_exceeded', CollectionError::RateLimited],
+    ['internal_error', CollectionError::Transient],
+    ['scope_not_authorized', CollectionError::Permission],
+    ['scope_permission_missed', CollectionError::Permission],
+    ['invalid_params', CollectionError::Malformed],
+    ['a_code_tiktok_adds_later', CollectionError::Malformed],
+]);
 
 /**
  * @return array<string, mixed>
@@ -1220,7 +1223,7 @@ test('a Facebook post whose metrics are refused for another reason never checks 
     Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'fields') === 'id');
 });
 
-test('a Meta deletion check that fails only for now is retried before anything is reported', function (array $post, array $posts, string $category) {
+test('a Meta deletion check that fails only for now is retried before anything is reported', function (array $post, array $posts, CollectionError $category) {
     $publication = metaMetricsPublication(Platform::InstagramFacebook);
     $graph = metaGraphBase(Platform::InstagramFacebook);
     Http::fake([
@@ -1231,9 +1234,9 @@ test('a Meta deletion check that fails only for now is retried before anything i
 
     expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe($category)->and($exception->deletedOnNetwork)->toBeFalse());
 })->with([
-    'the post read is rate limited' => [[['error' => ['code' => 4]], 400], [['data' => []]], 'rate_limited'],
-    'the post read is throttled' => [[[], 429], [['data' => []]], 'rate_limited'],
-    'the posts read fails on the server' => [[metaMissingObject('17897891718416700'), 400], [['error' => ['code' => 2]], 500], 'transient'],
+    'the post read is rate limited' => [[['error' => ['code' => 4]], 400], [['data' => []]], CollectionError::RateLimited],
+    'the post read is throttled' => [[[], 429], [['data' => []]], CollectionError::RateLimited],
+    'the posts read fails on the server' => [[metaMissingObject('17897891718416700'), 400], [['error' => ['code' => 2]], 500], CollectionError::Transient],
 ]);
 
 test('a Meta read that fails for a reason other than a missing post never checks whether it was deleted', function () {
@@ -1246,7 +1249,7 @@ test('a Meta read that fails for a reason other than a missing post never checks
         ? Http::response(metaMissingObject('17841400000000001_17897891718416700'), 400)
         : Http::response(['error' => ['code' => 4]], 400));
 
-    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('rate_limited'));
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::RateLimited));
     Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'fields') === 'id');
 });
 
@@ -1262,7 +1265,7 @@ test('a Facebook post on a Page without insights keeps its permission refusal wh
         '*' => Http::response(metaMissingObject('17841400000000001_17897891718416700'), 400),
     ]);
 
-    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('permission')->and($exception->deletedOnNetwork)->toBeFalse());
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Permission)->and($exception->deletedOnNetwork)->toBeFalse());
 });
 
 test('a Facebook reel without insights is reported deleted when the video itself is missing', function () {
@@ -1287,7 +1290,7 @@ test('a Facebook reel without insights stays published when the video still read
         '*' => Http::response(metaMissingObject('17897891718416700'), 400),
     ]);
 
-    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('permission')->and($exception->deletedOnNetwork)->toBeFalse());
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Permission)->and($exception->deletedOnNetwork)->toBeFalse());
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/published_posts'));
 });
 
@@ -1312,7 +1315,7 @@ test('a Facebook reel whose insights answer a nonexisting field stays published 
         "{$graph}/17841400000000001/published_posts*" => Http::response(...$posts),
     ]);
 
-    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('malformed')->and($exception->deletedOnNetwork)->toBeFalse());
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Malformed)->and($exception->deletedOnNetwork)->toBeFalse());
 })->with([
     'the video still reads' => [[['id' => '17897891718416700']], [['data' => [['id' => '1']]]]],
     'the Page posts cannot be read either' => [[metaMissingObject('17897891718416700'), 400], [['error' => ['code' => 10]], 403]],
@@ -1322,7 +1325,7 @@ test('a Facebook reel whose insights are rate limited never checks whether it wa
     $publication = metaMetricsPublication(Platform::Facebook);
     Http::fake(['*' => Http::response(['error' => ['code' => 4]], 400)]);
 
-    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('rate_limited'));
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::RateLimited));
     Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'fields') === 'id');
 });
 
@@ -1331,7 +1334,7 @@ test('a Facebook reel on a Page that never granted reading it never checks wheth
     $publication->socialAccount->update(['scopes' => ['read_insights']]);
     Http::fake(['*' => Http::response(metaMissingObject('17897891718416700'), 400)]);
 
-    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('permission')->and($exception->deletedOnNetwork)->toBeFalse());
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Permission)->and($exception->deletedOnNetwork)->toBeFalse());
     Http::assertNothingSent();
 });
 
@@ -1349,7 +1352,7 @@ test('a Meta collector reused for another post forgets the first one\'s refusals
     });
 
     expect(fn () => $collector->collect($deleted, CarbonImmutable::today('UTC')))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->deletedOnNetwork)->toBeTrue())
-        ->and(fn () => $collector->collect($live, CarbonImmutable::today('UTC')))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('permission')->and($exception->deletedOnNetwork)->toBeFalse());
+        ->and(fn () => $collector->collect($live, CarbonImmutable::today('UTC')))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Permission)->and($exception->deletedOnNetwork)->toBeFalse());
 });
 
 test('a Meta read refused for permission never checks whether the post was deleted', function () {
@@ -1360,7 +1363,7 @@ test('a Meta read refused for permission never checks whether the post was delet
         '*' => Http::response(['data' => [['id' => '1']]]),
     ]);
 
-    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('permission')->and($exception->deletedOnNetwork)->toBeFalse());
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Permission)->and($exception->deletedOnNetwork)->toBeFalse());
     Http::assertSentCount(1);
 });
 
@@ -1513,7 +1516,7 @@ test('a Mastodon status is not reported deleted without an owner read, an error 
     'the account no longer reads' => [['read', 'write'], 404, 401],
 ]);
 
-test('a deletion check that fails only for now is retried before anything is reported', function (Closure $account, Closure $fakes, string $category) {
+test('a deletion check that fails only for now is retried before anything is reported', function (Closure $account, Closure $fakes, CollectionError $category) {
     $publication = networkPublication($account(), '113000000000000001');
     Http::fake($fakes($publication->socialAccount));
 
@@ -1525,7 +1528,7 @@ test('a deletion check that fails only for now is retried before anything is rep
             "{$account->mastodon_instance}/api/v1/accounts/*" => Http::response([], 503),
             '*' => Http::response([], 404),
         ],
-        'transient',
+        CollectionError::Transient,
     ],
     'pinterest Pins fail on the server' => [
         fn (): SocialAccount => SocialAccount::factory()->pinterest()->create(),
@@ -1533,7 +1536,7 @@ test('a deletion check that fails only for now is retried before anything is rep
             config('trypost.platforms.pinterest.api').'/pins?*' => Http::response([], 503),
             '*' => Http::response(['code' => 2], 404),
         ],
-        'transient',
+        CollectionError::Transient,
     ],
     'pinterest Pin read is rate limited' => [
         fn (): SocialAccount => SocialAccount::factory()->pinterest()->create(),
@@ -1541,7 +1544,7 @@ test('a deletion check that fails only for now is retried before anything is rep
             config('trypost.platforms.pinterest.api').'/pins/113000000000000001/analytics*' => Http::response(['code' => 2], 404),
             '*' => Http::response([], 429),
         ],
-        'rate_limited',
+        CollectionError::RateLimited,
     ],
     'bluesky record read fails on the server' => [
         fn (): SocialAccount => SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:trypost']),
@@ -1549,7 +1552,7 @@ test('a deletion check that fails only for now is retried before anything is rep
             config('trypost.platforms.bluesky.public_appview').'/xrpc/app.bsky.feed.getPosts*' => Http::response(['posts' => []]),
             '*' => Http::response([], 503),
         ],
-        'transient',
+        CollectionError::Transient,
     ],
 ]);
 
@@ -1584,7 +1587,7 @@ test('a Pinterest read refused for authentication never checks whether the Pin w
     $publication = networkPublication(SocialAccount::factory()->pinterest()->create(), '900000000000000001');
     Http::fake(['*' => Http::response(['code' => 3], 401)]);
 
-    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('authentication'));
+    expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe(CollectionError::Authentication));
     Http::assertSentCount(1);
 });
 
@@ -1950,13 +1953,15 @@ test('the threads collector makes no poll read for a post that is not a poll', f
     Http::assertSentCount(1);
 });
 
-test('the threads collector keeps the metrics when the poll read is refused', function () {
+test('the threads collector keeps the metrics without logging when the poll read is refused', function () {
+    Log::spy();
     fakeThreadsInsights(Http::response(['error' => ['message' => 'Missing permission', 'type' => 'OAuthException', 'code' => 10]], 403));
 
     $observation = app(ThreadsPublicationMetricsCollector::class)->collect(threadsPollPublication(), CarbonImmutable::today('UTC'));
 
     expect($observation->providerMetadata)->toBeNull()
         ->and(collect($observation->metrics)->mapWithKeys(fn ($metric) => [$metric->key->value => $metric->value])->all())->toMatchArray(['views' => 40]);
+    Log::shouldNotHaveReceived('info');
 });
 
 test('the threads collector stops reading a poll once its stored result is closed', function () {
@@ -2184,17 +2189,4 @@ test('the mastodon collector stores only the reply poll of a plain post whose fi
     expect($observation->providerMetadata)->not->toHaveKey('poll')
         ->and(collect($observation->providerMetadata['thread_polls'])->pluck('reply')->all())->toBe([0])
         ->and($observation->providerMetadata['thread_polls'][0]['options'])->toEqual([['label' => 'Tabs', 'votes' => 4], ['label' => 'Spaces', 'votes' => 1]]);
-});
-
-test('the threads collector logs a refused poll read with its category, reason and path', function () {
-    Log::spy();
-    fakeThreadsInsights(Http::response(['error' => ['message' => 'Missing permission', 'type' => 'OAuthException', 'code' => 10]], 403));
-    $path = Uri::of(config('trypost.platforms.threads.graph_api').'/thread-1')->path();
-
-    app(ThreadsPublicationMetricsCollector::class)->collect(threadsPollPublication(), CarbonImmutable::today('UTC'));
-
-    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'analytics.threads_read_refused'
-        && data_get($context, 'category') === 'permission'
-        && filled(data_get($context, 'reason'))
-        && data_get($context, 'path') === $path)->once();
 });

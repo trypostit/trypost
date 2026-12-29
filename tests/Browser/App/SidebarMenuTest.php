@@ -245,6 +245,7 @@ test('workspaces without a logo use the brand colors in the workspace menu', fun
 });
 
 test('the main sidebar navigation is ordered and the logo is the vector mark with the wordmark', function () {
+    useInboxFeatureClass();
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,

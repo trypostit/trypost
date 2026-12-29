@@ -15,6 +15,8 @@ use App\Actions\Analytics\ListAvailableChannelMetrics;
 use App\Actions\Analytics\ListChannelPublicationPerformance;
 use App\Actions\Analytics\ResolveAnalyticsAccountKey;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
+use App\Actions\Analytics\XReadsUnfunded;
+use App\Actions\Inbox\XInboxUnfunded;
 use App\Actions\Post\BuildBoardPageProps;
 use App\Actions\Post\BuildCalendarPageProps;
 use App\Actions\Post\BuildPublishPageProps;
@@ -24,7 +26,6 @@ use App\Actions\SocialAccount\ReorderSocialAccounts;
 use App\Enums\Analytics\ExportFormat;
 use App\Enums\Analytics\PublicationPeriod;
 use App\Enums\PostPlatform\ContentType;
-use App\Enums\Wallet\Operation;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Http\Controllers\App\Concerns\RendersPublishPage;
 use App\Http\Controllers\Concerns\FlashesToast;
@@ -38,7 +39,6 @@ use App\Http\Resources\App\InstagramGridTileResource;
 use App\Http\Resources\App\SocialAccountResource;
 use App\Http\Resources\App\XAnalyticsEstimateResource;
 use App\Models\SocialAccount;
-use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Support\Analytics\ChannelMetrics;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
@@ -173,6 +173,7 @@ class ChannelController extends Controller
         BuildWorkspaceAnalyticsReport $analytics,
         HasStoredXReads $hasStoredXReads,
         HasPendingXHistory $hasPendingXHistory,
+        XReadsUnfunded $xReadsUnfunded,
         ListAvailableChannelMetrics $availableMetrics,
         ListChannelPublicationPerformance $performance,
         BuildChannelMetricSeries $series,
@@ -187,7 +188,7 @@ class ChannelController extends Controller
             'channel' => fn (): array => BuildPublishPageProps::channelHeader($account, $request->user()->week_starts_on),
             'supported' => $supported,
             'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
-            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
+            'xReadsUnfunded' => fn (): bool => $xReadsUnfunded->execute($account),
             'hasStoredXReads' => fn (): bool => ! $account->isAnalyticsEnabled() && $hasStoredXReads->execute($account),
         ];
 
@@ -254,7 +255,7 @@ class ChannelController extends Controller
             'publications' => function () use ($resolve, $performance, $account, $accountKey, $period, $sort, $filter, $request): LengthAwarePaginator {
                 $current = data_get($resolve(), 'range');
 
-                return $performance->insightsPage($account, $period->of($current), $sort(), $accountKey, $filter, (int) $request->validated('page', 1));
+                return $performance->insightsPage($account, $period->rangeFrom($current), $sort(), $accountKey, $filter, (int) $request->validated('page', 1));
             },
         ]);
     }
@@ -290,7 +291,7 @@ class ChannelController extends Controller
         }, $filename, ['Content-Type' => $format->contentType()]);
     }
 
-    public function settings(Request $request, SocialAccount $account, HasPendingXHistory $hasPendingXHistory): Response
+    public function settings(Request $request, SocialAccount $account, HasPendingXHistory $hasPendingXHistory, XReadsUnfunded $xReadsUnfunded, XInboxUnfunded $xInboxUnfunded): Response
     {
         $this->ensureCurrentWorkspace($request, $account);
         $workspace = $request->user()->currentWorkspace;
@@ -299,7 +300,8 @@ class ChannelController extends Controller
         return Inertia::render('app/channels/Settings', [
             'channel' => SocialAccountResource::make($account)->resolve(),
             'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
-            'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
+            'xReadsUnfunded' => fn (): bool => $xReadsUnfunded->execute($account),
+            'xInboxUnfunded' => fn (): bool => $xInboxUnfunded->execute($account),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -329,20 +331,5 @@ class ChannelController extends Controller
         }
 
         return XAnalyticsEstimateResource::make($account, $hasPendingXHistory->execute($account))->resolve();
-    }
-
-    private function xReadsUnfunded(SocialAccount $account, HasPendingXHistory $hasPendingXHistory): bool
-    {
-        if (! $account->billsXReads()) {
-            return false;
-        }
-
-        $wallet = $account->workspace->account->wallet;
-
-        if ($hasPendingXHistory->execute($account)) {
-            return ! $wallet->covers(Operation::XPostRead, XPublicationCollector::MIN_PAGE_SIZE);
-        }
-
-        return ! $wallet->covers(Operation::XUserRead);
     }
 }

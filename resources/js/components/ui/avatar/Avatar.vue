@@ -23,6 +23,7 @@ const hasProps = computed(() => props.src !== undefined || props.name !== undefi
     <template v-if="hasProps">
       <img
         v-if="src"
+        data-slot="avatar-image"
         :src="src"
         :alt="name"
         class="aspect-square size-full object-cover"

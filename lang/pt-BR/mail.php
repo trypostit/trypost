@@ -34,6 +34,27 @@ return [
         'ignore' => 'Se você não criou uma conta, pode ignorar este e-mail com segurança.',
     ],
 
+    'inbox_comments' => [
+        'subject' => '{1} :count pessoa comentou sua publicação no :network|[0,*] :count pessoas comentaram sua publicação no :network',
+        'title' => 'Novos comentários na sua publicação',
+        'heading' => '{1} :count pessoa comentou sua publicação|[0,*] :count pessoas comentaram sua publicação',
+        'subtitle' => 'Responda enquanto o assunto está quente para manter a conversa.',
+        'published_at' => 'Publicado em :time (:timezone)',
+        'button' => 'Ver comentários',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => 'Nova avaliação :stars em :channel',
+        'subject' => 'Nova avaliação em :channel',
+        'title' => 'Nova avaliação',
+        'heading_rated' => 'Nova avaliação :stars',
+        'heading' => 'Nova avaliação',
+        'subtitle' => 'Agradeça ou responda enquanto a avaliação é recente.',
+        'reviewed_at' => 'Avaliado em :time (:timezone)',
+        'without_text' => 'Nota sem comentário escrito',
+        'button' => 'Ver avaliação',
+    ],
+
     'password_reset' => [
         'subject' => 'Redefina sua senha',
         'preview' => 'Redefina sua senha.',

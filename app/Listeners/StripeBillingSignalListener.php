@@ -62,7 +62,7 @@ class StripeBillingSignalListener
     {
         return match ($type) {
             StripeEvent::TYPE_CHECKOUT_SESSION_EXPIRED => data_get($object, 'mode') === StripeCheckoutSession::MODE_SUBSCRIPTION,
-            StripeEvent::TYPE_INVOICE_PAYMENT_FAILED => ! WalletStripeMetadata::isWallet(WalletStripeMetadata::of($object)),
+            StripeEvent::TYPE_INVOICE_PAYMENT_FAILED => ! WalletStripeMetadata::isWallet(WalletStripeMetadata::fromObject($object)),
             StripeEvent::TYPE_INVOICE_UPCOMING => true,
         };
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Admin\Quota;
 
+use App\Support\YouTubeQuotaDay;
 use Carbon\CarbonImmutable;
 use Google\Client as GoogleClient;
 use Google\Service\Monitoring;
@@ -39,7 +40,7 @@ class YouTubeQuotaReader
     public function read(): array
     {
         $now = CarbonImmutable::now('UTC');
-        $since = $now->setTimezone(config()->string('admin.quotas.youtube.timezone'))->startOfDay()->utc();
+        $since = YouTubeQuotaDay::startsAt();
         $alignmentPeriod = max(self::MIN_ALIGNMENT_SECONDS, (int) $now->diffInSeconds($since, true));
         $interval = [
             'interval.startTime' => $since->toIso8601ZuluString(),

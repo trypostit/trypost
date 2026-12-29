@@ -97,7 +97,7 @@ class PostPreviewer
         $replies = [];
 
         if (ThreadReplies::supportsPostType($platform, $type)) {
-            $replies = ThreadReplies::of($post->meta);
+            $replies = ThreadReplies::fromMeta($post->meta);
         }
 
         $poll = $post->content_type?->poll();

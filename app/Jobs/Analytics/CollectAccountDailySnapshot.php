@@ -6,6 +6,7 @@ namespace App\Jobs\Analytics;
 
 use App\Actions\Analytics\ResolveAnalyticsAccountKey;
 use App\Actions\Analytics\WriteAccountDailySnapshot;
+use App\Enums\Analytics\CollectionError;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\SocialAccount;
@@ -98,28 +99,22 @@ class CollectAccountDailySnapshot implements ShouldQueue
                 return;
             }
 
-            if (in_array($exception->category, ['authentication', 'permission'], true)) {
-                $log->record($channel, 'followers', $this->observationDate, $this->attempts(), $exception->category);
-
-                return;
-            }
-
-            if (! in_array($exception->category, ['transient', 'rate_limited'], true)) {
-                $log->record($channel, 'followers', $this->observationDate, $this->attempts(), $exception->category);
+            if (! $exception->category->isTransient()) {
+                $log->record($channel, 'followers', $this->observationDate, $this->attempts(), $exception->category->value);
 
                 return;
             }
 
             $this->retryTransient($channel, $exception->category, $exception->retryAt, $log);
         } catch (ConnectionException) {
-            $this->retryTransient($channel, 'transient', null, $log);
+            $this->retryTransient($channel, CollectionError::Transient, null, $log);
         }
     }
 
-    private function retryTransient(SocialAccount $account, string $category, ?CarbonImmutable $providerRetryAt, AnalyticsJobLog $log): void
+    private function retryTransient(SocialAccount $account, CollectionError $category, ?CarbonImmutable $providerRetryAt, AnalyticsJobLog $log): void
     {
         if ($this->attempts() >= 6) {
-            $log->record($account, 'followers', $this->observationDate, $this->attempts(), $category);
+            $log->record($account, 'followers', $this->observationDate, $this->attempts(), $category->value);
 
             return;
         }
@@ -127,7 +122,7 @@ class CollectAccountDailySnapshot implements ShouldQueue
         $nextAttempt = $this->nextAttemptAt($providerRetryAt);
 
         if ($nextAttempt) {
-            $log->record($account, 'followers', $this->observationDate, $this->attempts(), $category, $nextAttempt->toIso8601String());
+            $log->record($account, 'followers', $this->observationDate, $this->attempts(), $category->value, $nextAttempt->toIso8601String());
             $this->release($nextAttempt);
 
             return;

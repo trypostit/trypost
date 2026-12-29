@@ -6,11 +6,14 @@ namespace Database\Factories;
 
 use App\Enums\Media\Type as MediaType;
 use App\Models\Idea;
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\RssFeedItem;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -75,6 +78,16 @@ class MediaFactory extends Factory
         return $this->ownedBy('rss_feed_item_id', $item->id, $item->feed->workspace_id);
     }
 
+    public function ownedByInboxMessage(InboxMessage $message): static
+    {
+        return $this->ownedByMorph($message, $message->conversation->workspace_id);
+    }
+
+    public function ownedByInboxConversation(InboxConversation $conversation): static
+    {
+        return $this->ownedByMorph($conversation, $conversation->workspace_id);
+    }
+
     /**
      * Writes a placeholder file at the row's path on the default disk, for
      * tests that copy or read the file. Use it with `Storage::fake()`.
@@ -127,6 +140,16 @@ class MediaFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'mediable_type' => $workspace->getMorphClass(),
             'mediable_id' => $workspace->id,
+        ]);
+    }
+
+    private function ownedByMorph(Model $owner, string $workspaceId): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'mediable_type' => $owner->getMorphClass(),
+            'mediable_id' => $owner->getKey(),
+            'workspace_id' => $workspaceId,
+            'collection' => Media::COLLECTION_MEDIA,
         ]);
     }
 

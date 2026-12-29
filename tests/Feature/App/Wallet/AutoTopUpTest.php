@@ -31,6 +31,7 @@ use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Support\Wallet\Micros;
 use App\Support\Wallet\WalletLock;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -1378,7 +1379,7 @@ test('every hour each wallet with a top-up in flight over an hour is checked', f
     $events = scheduledEvents('wallets:check-stale-auto-top-ups');
 
     expect($events)->toHaveCount(1)
-        ->and($events->first()->expression)->toBe('0 * * * *');
+        ->and($events->first()->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()));
 });
 
 test('with the wallet off the check for wallets in flight never runs', function () {

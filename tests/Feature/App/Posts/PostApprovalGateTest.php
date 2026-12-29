@@ -73,7 +73,7 @@ function approvalGateStore(object $test, User $user, array $overrides = []): Pos
         ->post(route('app.posts.store'), approvalGatePayload($test->channel, $overrides))
         ->assertSessionHasNoErrors();
 
-    return Post::query()->findOrFail(session('created_post_ids')[0]);
+    return Post::query()->findOrFail(createdPostIds()[0]);
 }
 
 function approvalGateSlot(Post $post): ?string

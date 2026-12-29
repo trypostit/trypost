@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
@@ -221,6 +222,7 @@ test('spreadsheet formulas in post text are neutralized in the CSV', function ()
 test('the export reads posts without one query per post', function () {
     $count = function (): int {
         $this->actingAs($this->user->fresh());
+        Feature::flushCache();
         DB::flushQueryLog();
         DB::enableQueryLog();
         $this->get(insightsExportRoute('csv'))->assertOk()->streamedContent();
@@ -230,6 +232,7 @@ test('the export reads posts without one query per post', function () {
         return $queries;
     };
 
+    $count();
     $before = $count();
 
     foreach (range(1, 5) as $index) {

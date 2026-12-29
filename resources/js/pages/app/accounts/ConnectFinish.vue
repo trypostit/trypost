@@ -186,7 +186,10 @@ const closeSwitchAccount = (): void => {
 };
 
 const finishConnection = (): void => {
-    form.post(finish.url(props.platform), { preserveScroll: true });
+    form.post(finish.url(props.platform), {
+        preserveScroll: true,
+        replace: true,
+    });
 };
 
 const identityCardClass = (identity: ConnectIdentity): string =>

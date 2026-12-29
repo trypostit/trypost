@@ -55,3 +55,12 @@ test('a scope the connect always asks for is required, alone or as one of a requ
         ->and($x->get('tweet.write'))->toBeTrue()
         ->and($x->get('tweet.read'))->toBeTrue();
 });
+
+test('lists the inbox scopes, which only accounts with the inbox are asked for', function () {
+    setInboxNetworksEnabled(true);
+
+    $scopes = collect(adminNetworkPermissions(Platform::Instagram)['scopes']);
+
+    expect($scopes->pluck('scope')->duplicates()->all())->toBe([])
+        ->and($scopes->firstWhere('scope', 'instagram_business_manage_messages'))->toMatchArray(['needed_to_connect' => false]);
+});

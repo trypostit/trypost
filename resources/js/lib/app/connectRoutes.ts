@@ -47,14 +47,18 @@ export const connectEntry = (platform: string): string => {
     return platform;
 };
 
+const currentPage = (): string =>
+    `${window.location.pathname}${window.location.search}`;
+
 /**
- * The URL that starts the network's connect flow and comes back to this page,
- * reconnecting `reconnectId` when given; none for a network that connects in
- * place (Telegram's dialog).
+ * The URL that starts the network's connect flow and comes back to `returnTo`
+ * (this page, with its query, by default), reconnecting `reconnectId` when
+ * given; none for a network that connects in place (Telegram's dialog).
  */
 export const connectUrl = (
     platform: string,
     reconnectId?: string,
+    returnTo: string = currentPage(),
 ): string | undefined => {
     const route = CONNECT_ROUTES[connectEntry(platform)];
 
@@ -62,7 +66,7 @@ export const connectUrl = (
         return undefined;
     }
 
-    const query: Record<string, string> = { return_to: window.location.pathname };
+    const query: Record<string, string> = { return_to: returnTo };
 
     if (filled(reconnectId)) {
         query.reconnect = reconnectId;

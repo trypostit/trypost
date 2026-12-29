@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 class ChannelAvatarFiles
 {
     /** @return Collection<int, string> */
-    public static function of(SocialAccount $account): Collection
+    public static function forChannel(SocialAccount $account): Collection
     {
         return Post::query()
             ->onChannels([$account->id])

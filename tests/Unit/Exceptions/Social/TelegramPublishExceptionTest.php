@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\TelegramPublishException;
 use Illuminate\Http\Client\Response;
@@ -60,7 +61,7 @@ test('platform returns telegram', function () {
         telegramErrorResponse(['ok' => false, 'description' => 'Error'], 400),
     );
 
-    expect($exception->platform())->toBe('telegram');
+    expect($exception->platform())->toBe(Platform::Telegram);
 });
 
 test('no Telegram failure is marked as a network rejection, since the Bot API documents no error codes', function (int $status) {

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Actions\ApiKey\CreateApiKey;
 use App\Actions\Post\CreatePosts;
+use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -28,6 +30,19 @@ use App\Mcp\Tools\Idea\MoveIdeasTool;
 use App\Mcp\Tools\Idea\ReorderIdeaStagesTool;
 use App\Mcp\Tools\Idea\UpdateIdeaStageTool;
 use App\Mcp\Tools\Idea\UpdateIdeaTool;
+use App\Mcp\Tools\Inbox\CreateInboxCannedResponseTool;
+use App\Mcp\Tools\Inbox\DeleteInboxCannedResponseTool;
+use App\Mcp\Tools\Inbox\GetInboxConversationTool;
+use App\Mcp\Tools\Inbox\GetInboxScoreTool;
+use App\Mcp\Tools\Inbox\ListInboxCannedResponsesTool;
+use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
+use App\Mcp\Tools\Inbox\ListInboxMessagesTool;
+use App\Mcp\Tools\Inbox\ReplyToInboxMessageTool;
+use App\Mcp\Tools\Inbox\ResolveInboxMessagesTool;
+use App\Mcp\Tools\Inbox\RetryInboxMessageTool;
+use App\Mcp\Tools\Inbox\SendInboxDirectMessageTool;
+use App\Mcp\Tools\Inbox\UnresolveInboxMessageTool;
+use App\Mcp\Tools\Inbox\UpdateInboxCannedResponseTool;
 use App\Mcp\Tools\Label\CreateLabelTool;
 use App\Mcp\Tools\Label\DeleteLabelTool;
 use App\Mcp\Tools\Label\ListLabelsTool;
@@ -98,6 +113,9 @@ use App\Mcp\Tools\Workspace\GetWorkspaceTool;
 use App\Models\AnalyticsPublication;
 use App\Models\Idea;
 use App\Models\IdeaStage;
+use App\Models\InboxCannedResponse;
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\PostNote;
@@ -112,6 +130,7 @@ use App\Models\WorkspaceSignature;
 use App\Services\Http\SafeHttpFetcher;
 use App\Services\WebhookService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
@@ -174,6 +193,10 @@ function mcpAuthParityFixture(Workspace $workspace, User $owner, ?User $actor = 
     $webhook = Webhook::factory()->create(['workspace_id' => $workspace->id]);
     $uploadToken = (string) Str::uuid();
     Media::factory()->temporaryUpload($workspace)->create(['upload_token' => $uploadToken]);
+    $inboxConversation = InboxConversation::factory()->create([
+        'social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $workspace->id, 'access_token' => blueskyJwtWithScope('com.atproto.appPassPrivileged')])->id,
+    ]);
+    $inboxMessage = InboxMessage::factory()->for($inboxConversation, 'conversation')->create();
 
     return [
         'linkedin' => $linkedin,
@@ -209,10 +232,23 @@ function mcpAuthParityFixture(Workspace $workspace, User $owner, ?User $actor = 
         'ideaStageIds' => $workspace->ideaStages()->pluck('id')->all(),
         'label' => WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]),
         'signature' => WorkspaceSignature::factory()->create(['workspace_id' => $workspace->id]),
+        'cannedResponse' => InboxCannedResponse::factory()->create(['workspace_id' => $workspace->id]),
         'discord' => SocialAccount::factory()->discord()->create(['workspace_id' => $workspace->id, 'platform_user_id' => (string) Str::uuid()]),
         'pinterest' => SocialAccount::factory()->pinterest()->create(['workspace_id' => $workspace->id, 'platform_user_id' => (string) Str::uuid()]),
         'instagramFacebook' => SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id, 'platform' => Platform::InstagramFacebook, 'platform_user_id' => (string) Str::uuid()]),
         'uploadToken' => $uploadToken,
+        'inboxConversation' => $inboxConversation,
+        'inboxMessage' => $inboxMessage,
+        'inboxResolved' => InboxMessage::factory()->for($inboxConversation, 'conversation')->resolved()->create(),
+        'inboxFailedReply' => InboxMessage::factory()->for($inboxConversation, 'conversation')->outbound()->create([
+            'parent_id' => $inboxMessage->id,
+            'root_id' => $inboxMessage->id,
+            'delivery_status' => DeliveryStatus::Failed,
+        ]),
+        'inboxDirectConversation' => InboxConversation::factory()->create([
+            'social_account_id' => $inboxConversation->social_account_id,
+            'kind' => ConversationKind::DirectMessage,
+        ]),
         'publicationId' => (string) Str::uuid(),
         'missingId' => (string) Str::uuid(),
     ];
@@ -239,6 +275,7 @@ function mcpAuthParityTools(): array
     $publishers = ['approval', 'outsider'];
     $label = ['name' => 'Launch', 'color' => '#112233'];
     $signature = ['name' => 'Sign-off', 'content' => 'Cheers'];
+    $cannedResponse = ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'];
     $webhook = ['endpoint' => 'https://example.com/hook', 'events' => ['post.published']];
 
     return [
@@ -327,6 +364,19 @@ function mcpAuthParityTools(): array
         'rotate-webhook-secret-tool' => [RotateWebhookSecretTool::class, $admins, fn (TestCase $t, array $f) => $t->post(route('app.webhooks.rotate-secret', $f['webhook'])), fn (array $f) => ['webhook_id' => $f['webhook']->id]],
         'send-webhook-test-tool' => [SendWebhookTestTool::class, $admins, fn (TestCase $t, array $f) => $t->post(route('app.webhooks.send-test', $f['webhook'])), fn (array $f) => ['webhook_id' => $f['webhook']->id]],
         'update-webhook-tool' => [UpdateWebhookTool::class, $admins, fn (TestCase $t, array $f) => $t->put(route('app.webhooks.update', $f['webhook']), $webhook), fn (array $f) => ['webhook_id' => $f['webhook']->id, ...$webhook]],
+        'list-inbox-conversations-tool' => [ListInboxConversationsTool::class, $everyMember, fn (TestCase $t, array $f) => $t->get(route('app.inbox.index')), fn (array $f) => []],
+        'list-inbox-messages-tool' => [ListInboxMessagesTool::class, $everyMember, fn (TestCase $t, array $f) => $t->get(route('app.inbox.list.index')), fn (array $f) => []],
+        'get-inbox-score-tool' => [GetInboxScoreTool::class, $everyMember, fn (TestCase $t, array $f) => $t->get(route('app.inbox.list.index')), fn (array $f) => []],
+        'get-inbox-conversation-tool' => [GetInboxConversationTool::class, $everyMember, fn (TestCase $t, array $f) => $t->get(route('app.inbox.conversations.show', $f['inboxConversation'])), fn (array $f) => ['conversation_id' => $f['inboxConversation']->id]],
+        'reply-to-inbox-message-tool' => [ReplyToInboxMessageTool::class, $publishers, fn (TestCase $t, array $f) => $t->postJson(route('app.inbox.replies.store', $f['inboxMessage']), ['text' => 'Thanks']), fn (array $f) => ['message_id' => $f['inboxMessage']->id, 'text' => 'Thanks']],
+        'retry-inbox-message-tool' => [RetryInboxMessageTool::class, $publishers, fn (TestCase $t, array $f) => $t->postJson(route('app.inbox.messages.retry', $f['inboxFailedReply'])), fn (array $f) => ['message_id' => $f['inboxFailedReply']->id]],
+        'resolve-inbox-messages-tool' => [ResolveInboxMessagesTool::class, $publishers, fn (TestCase $t, array $f) => $t->post(route('app.inbox.resolutions.store'), ['scope' => 'message', 'message_id' => $f['inboxMessage']->id]), fn (array $f) => ['scope' => 'message', 'message_id' => $f['inboxMessage']->id]],
+        'send-inbox-direct-message-tool' => [SendInboxDirectMessageTool::class, $publishers, fn (TestCase $t, array $f) => $t->postJson(route('app.inbox.conversations.messages.store', $f['inboxDirectConversation']), ['text' => 'Thanks']), fn (array $f) => ['conversation_id' => $f['inboxDirectConversation']->id, 'text' => 'Thanks']],
+        'list-inbox-canned-responses-tool' => [ListInboxCannedResponsesTool::class, $publishers, fn (TestCase $t, array $f) => $t->get(route('app.inbox.canned-responses.index')), fn (array $f) => []],
+        'create-inbox-canned-response-tool' => [CreateInboxCannedResponseTool::class, $publishers, fn (TestCase $t, array $f) => $t->post(route('app.inbox.canned-responses.store'), $cannedResponse), fn (array $f) => $cannedResponse],
+        'update-inbox-canned-response-tool' => [UpdateInboxCannedResponseTool::class, $publishers, fn (TestCase $t, array $f) => $t->put(route('app.inbox.canned-responses.update', $f['cannedResponse']), $cannedResponse), fn (array $f) => ['canned_response_id' => $f['cannedResponse']->id, ...$cannedResponse]],
+        'delete-inbox-canned-response-tool' => [DeleteInboxCannedResponseTool::class, $publishers, fn (TestCase $t, array $f) => $t->delete(route('app.inbox.canned-responses.destroy', $f['cannedResponse'])), fn (array $f) => ['canned_response_id' => $f['cannedResponse']->id]],
+        'unresolve-inbox-message-tool' => [UnresolveInboxMessageTool::class, $publishers, fn (TestCase $t, array $f) => $t->delete(route('app.inbox.resolutions.destroy', $f['inboxResolved'])), fn (array $f) => ['message_id' => $f['inboxResolved']->id]],
         'get-balance-tool' => [GetBalanceTool::class, $admins, fn (TestCase $t, array $f) => $t->get(route('app.api-keys.index')), fn (array $f) => mcpAuthParityBalanceArguments()],
         'get-workspace-tool' => [GetWorkspaceTool::class, $everyMember, fn (TestCase $t, array $f) => $t->get(route('app.calendar')), fn (array $f) => []],
     ];
@@ -342,6 +392,7 @@ function mcpAuthParityBalanceArguments(): array
 beforeEach(function () {
     Queue::fake();
     Http::fake();
+    setInboxNetworksEnabled(true);
     $webhookService = Mockery::mock(WebhookService::class, [app(SafeHttpFetcher::class)])->makePartial();
     $webhookService->shouldReceive('assertEndpointAllowed')->andReturnNull();
     $webhookService->shouldReceive('ping')->andReturnNull();
@@ -431,6 +482,8 @@ function mcpAuthParitySnapshot(array $fixture): array
         ->map(fn (Model $record): ?array => $record->fresh()?->makeVisible($record->getHidden())->attributesToArray())
         ->put('posts', Post::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
         ->put('media', Media::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
+        ->put('inbox_messages', InboxMessage::query()->whereHas('conversation', fn (Builder $conversations) => $conversations->where('workspace_id', $fixture['linkedin']->workspace_id))->count())
+        ->put('canned_responses', InboxCannedResponse::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
         ->all();
 }
 
@@ -509,7 +562,7 @@ test('every mcp tool that names a record answers not found for one of another wo
     $foreignOwner = User::factory()->create(['account_id' => $foreignWorkspace->account_id]);
     $foreignWorkspace->members()->attach($foreignOwner->id, membershipPivot('admin'));
     $foreignWorkspace->update(['user_id' => $foreignOwner->id]);
-    $validatesReferences = ['create-post-tool', 'create-posts-tool', 'create-repurpose-tool', 'reorder-idea-stages-tool', 'delete-ideas-tool'];
+    $validatesReferences = ['create-post-tool', 'create-posts-tool', 'create-repurpose-tool', 'reorder-idea-stages-tool', 'delete-ideas-tool', 'reply-to-inbox-message-tool', 'resolve-inbox-messages-tool', 'send-inbox-direct-message-tool'];
     $failures = [];
 
     foreach (mcpAuthParityTools() as $name => [$tool, $refused, $web, $arguments]) {

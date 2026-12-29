@@ -96,7 +96,7 @@ Every post is published natively through each network's official API. No reminde
 - **Signatures and labels**: reusable hashtag and CTA blocks, color-coded labels to filter the calendar.
 - **Notes**: leave feedback on a post and the rest of the team gets an email.
 - **Webhooks**: get notified when a post is created, scheduled, published, fails or is deleted.
-- **16 languages**: English, Portuguese, Spanish, French, German, Italian, Dutch, Polish, Greek, Ukrainian, Russian, Turkish, Arabic, Japanese, Korean and Chinese.
+- **Every language TryPost supports**: English, Portuguese, Spanish, French, German, Italian, Dutch, Polish, Greek, Ukrainian, Russian, Turkish, Arabic, Japanese, Korean, Chinese, Indonesian and Swedish.
 
 ## Open source, with every feature
 

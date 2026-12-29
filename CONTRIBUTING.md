@@ -99,7 +99,7 @@ instead. The `Release notes` check fails when it has neither.
 
 ## Translations
 
-TryPost ships in 16 languages. A new lang key goes into every `lang/<locale>` file, and
+TryPost ships in every locale of `App\Enums\User\Locale`. A new lang key goes into every `lang/<locale>` file, and
 `LocalizationParityTest` fails when one is missing. English is the source text: write the other
 languages natively, not word for word, and check that a button or a menu item still fits on one line.
 

@@ -57,6 +57,7 @@ export interface SidebarChannel {
     status: SocialAccountStatusValue | null;
     timezone: string;
     scheduled_posts_count: number;
+    has_inbox: boolean;
 }
 
 export const channelName = (channel: {

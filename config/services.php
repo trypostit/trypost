@@ -163,18 +163,4 @@ return [
         'client_id' => env('CANVA_CLIENT_ID'),
         'client_secret' => env('CANVA_CLIENT_SECRET'),
     ],
-
-    'openai' => [
-        'api_key' => env('OPENAI_API_KEY'),
-    ],
-
-    'gemini' => [
-        'api_key' => env('GEMINI_API_KEY'),
-    ],
-
-    'bitly' => [
-        'client_id' => env('BITLY_CLIENT_ID'),
-        'client_secret' => env('BITLY_CLIENT_SECRET'),
-        'redirect' => env('BITLY_CLIENT_REDIRECT'),
-    ],
 ];

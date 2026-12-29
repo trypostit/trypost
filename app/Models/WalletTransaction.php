@@ -183,6 +183,11 @@ class WalletTransaction extends Model
         return $query->whereNull('settled_at');
     }
 
+    public function scopeSettled(Builder $query): Builder
+    {
+        return $query->whereNotNull('settled_at');
+    }
+
     public function scopeCharges(Builder $query): Builder
     {
         return $query->where('wallet_transactions.type', TransactionType::Charge);
