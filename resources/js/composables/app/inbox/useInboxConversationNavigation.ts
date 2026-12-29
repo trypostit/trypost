@@ -13,6 +13,7 @@ import {
     type InboxListedConversation,
     type InboxPageProp,
     InboxView,
+    ListStep,
 } from '@/types/app/inbox';
 
 type ConversationThreadProp = Extract<
@@ -97,7 +98,7 @@ export const useInboxConversationNavigation = (options: {
         return hasMoreConversations.value;
     });
 
-    const selectAdjacentConversation = (direction: -1 | 1): void => {
+    const selectAdjacentConversation = (direction: ListStep): void => {
         const target = selectedIndex.value + direction;
         const sibling = options.conversations()[target];
 
@@ -107,7 +108,7 @@ export const useInboxConversationNavigation = (options: {
             return;
         }
 
-        if (direction === 1 && hasMoreConversations.value) {
+        if (direction === ListStep.Next && hasMoreConversations.value) {
             options.loadMoreConversations(() => {
                 const loaded = options.conversations()[target];
 
@@ -119,11 +120,11 @@ export const useInboxConversationNavigation = (options: {
     };
 
     const selectPreviousConversation = (): void => {
-        selectAdjacentConversation(-1);
+        selectAdjacentConversation(ListStep.Previous);
     };
 
     const selectNextConversation = (): void => {
-        selectAdjacentConversation(1);
+        selectAdjacentConversation(ListStep.Next);
     };
 
     return {

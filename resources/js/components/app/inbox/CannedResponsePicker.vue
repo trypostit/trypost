@@ -31,6 +31,7 @@ import type {
     CannedResponse,
     CannedResponsePerson,
 } from '@/types/app/canned-response';
+import { ListStep } from '@/types/app/inbox';
 
 const props = withDefaults(
     defineProps<{
@@ -114,7 +115,11 @@ const insert = (cannedResponse: CannedResponse): void => {
     open.value = false;
 };
 
-const moveFocus = (event: KeyboardEvent, index: number, step: -1 | 1): void => {
+const moveFocus = (
+    event: KeyboardEvent,
+    index: number,
+    step: ListStep,
+): void => {
     const elements = items();
 
     event.preventDefault();
@@ -261,8 +266,12 @@ const save = async (): Promise<void> => {
                                 class="group flex w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-start transition-control hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                                 :data-testid="`${testIdPrefix}-item-${cannedResponse.id}`"
                                 @click="insert(cannedResponse)"
-                                @keydown.down="moveFocus($event, index, 1)"
-                                @keydown.up="moveFocus($event, index, -1)"
+                                @keydown.down="
+                                    moveFocus($event, index, ListStep.Next)
+                                "
+                                @keydown.up="
+                                    moveFocus($event, index, ListStep.Previous)
+                                "
                             >
                                 <span class="flex min-w-0 flex-1 flex-col">
                                     <span

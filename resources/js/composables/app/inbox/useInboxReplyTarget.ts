@@ -2,7 +2,7 @@ import { computed, type Ref, ref } from 'vue';
 
 import { type InboxCommentThread, isInbound } from '@/lib/app/inbox/threads';
 import { filled } from '@/lib/helpers';
-import type { InboxMessage } from '@/types/app/inbox';
+import { type InboxMessage, ListStep } from '@/types/app/inbox';
 
 const isOpenInbound = (message: InboxMessage): boolean => {
     if (!isInbound(message)) {
@@ -45,7 +45,7 @@ export const useInboxReplyTarget = (threads: Ref<InboxCommentThread[]>) => {
 
     const nextTargetIndex = (
         list: InboxMessage[],
-        direction: -1 | 1,
+        direction: ListStep,
     ): number => {
         const current = list.findIndex(
             (message) => message.id === replyTargetId.value,
@@ -58,7 +58,7 @@ export const useInboxReplyTarget = (threads: Ref<InboxCommentThread[]>) => {
         return current + direction;
     };
 
-    const moveTarget = (direction: -1 | 1): void => {
+    const moveTarget = (direction: ListStep): void => {
         const list = openComments.value;
         const next = list[nextTargetIndex(list, direction)];
 

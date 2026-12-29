@@ -48,7 +48,7 @@ import {
     type InboxMessage,
     type InboxReviewMessage,
     type InboxThreadConversation,
-    type ReplyTargetStep,
+    type ListStep,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
 import type { Translate } from '@/types/translate';
@@ -66,7 +66,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     selectReplyTarget: [message: InboxMessage];
-    moveReplyTarget: [direction: ReplyTargetStep];
+    moveReplyTarget: [direction: ListStep];
 }>();
 
 /** The channel to reconnect before a reply can go out: its token is gone, so a reply could only fail. */
@@ -361,7 +361,7 @@ const copyLink = (): void => {
     }
 };
 
-const moveReplyTarget = (direction: ReplyTargetStep): void => {
+const moveReplyTarget = (direction: ListStep): void => {
     emit('moveReplyTarget', direction);
 };
 </script>

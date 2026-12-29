@@ -15,11 +15,11 @@ import { xCreatePriceMicros } from '@/lib/app/xPostCost';
 import { blank, filled, transform } from '@/lib/helpers';
 import { currencyFromMicros } from '@/lib/money';
 import { channelName } from '@/types/app/channel';
-import type {
-    InboxChannel,
-    InboxMessage,
-    InboxTextLengthUnit,
-    ReplyTargetStep,
+import {
+    ListStep,
+    type InboxChannel,
+    type InboxMessage,
+    type InboxTextLengthUnit,
 } from '@/types/app/inbox';
 import type { XPublishPrices } from '@/types/app/wallet';
 import { Platform } from '@/types/platform';
@@ -33,7 +33,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    moveReplyTarget: [direction: ReplyTargetStep];
+    moveReplyTarget: [direction: ListStep];
 }>();
 
 const { draftFor, updateDraft, isSending, errorFor, send } = useInboxReplies();
@@ -220,17 +220,17 @@ const isCaretAt = (element: HTMLTextAreaElement, position: number): boolean => {
 const replyTargetStep = (
     event: KeyboardEvent,
     element: HTMLTextAreaElement | null,
-): ReplyTargetStep | null => {
+): ListStep | null => {
     if (!filled(element)) {
         return null;
     }
 
     if (event.key === 'ArrowUp' && isCaretAt(element, 0)) {
-        return -1;
+        return ListStep.Previous;
     }
 
     if (event.key === 'ArrowDown' && isCaretAt(element, element.value.length)) {
-        return 1;
+        return ListStep.Next;
     }
 
     return null;

@@ -554,7 +554,12 @@ export interface InboxPageProps {
 
 export type InboxPageProp = keyof InboxPageProps;
 
-export type ReplyTargetStep = -1 | 1;
+export const ListStep = {
+    Previous: -1,
+    Next: 1,
+} as const;
+
+export type ListStep = (typeof ListStep)[keyof typeof ListStep];
 
 export const InboxReplyWindowState = {
     None: 'none',
