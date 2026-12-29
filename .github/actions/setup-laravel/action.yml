@@ -4,7 +4,7 @@ description: 'Set up PHP, Composer, optional Node, the app key, database, and Pa
 inputs:
   node:
     description: 'Also set up Node.js and install npm dependencies.'
-    default: 'false'
+    default: false
   db-port:
     description: 'Host port mapped to the database service.'
     required: true
