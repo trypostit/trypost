@@ -269,6 +269,84 @@ export const inboxMessageWriteOptions = (
 export const inboxWriteOptions = (callbacks: InboxWriteCallbacks = {}) =>
     writeOptions(null, callbacks);
 
+interface OpenConversationFollowUp {
+    conversationId: string | null;
+    aroundMessageId: string | null;
+    onSameConversation: () => void;
+}
+
+let pendingFollowUps: OpenConversationFollowUp[] = [];
+
+/**
+ * A newer reload of the open conversation cancels the one in flight, so what
+ * the cancelled one still had to do after landing (mark new comments, read a
+ * card again in place) waits here and runs once the newer one lands.
+ */
+const takeFollowUps = (
+    conversationId: string | null,
+): OpenConversationFollowUp[] => {
+    const taken = pendingFollowUps.filter(
+        (followUp) => followUp.conversationId === conversationId,
+    );
+    pendingFollowUps = [];
+
+    return taken;
+};
+
+const replaceConversationMessages = (conversationId: string): void => {
+    router.reload({
+        only: ['conversationMessages', 'directMessages'],
+        reset: ['conversationMessages', 'directMessages'],
+        data: { open_conversation: conversationId },
+        preserveUrl: true,
+        ...cancelsPreviousReload('conversation-replace'),
+    });
+};
+
+const reloadAroundMessage = (
+    conversationId: string | null,
+    aroundMessageId: string,
+): void => {
+    router.reload({
+        only: ['conversationMessages'],
+        data: {
+            ...openConversationQuery(conversationId),
+            conversation_around: aroundMessageId,
+        },
+        preserveUrl: true,
+        ...cancelsPreviousReload(`conversation-around-${aroundMessageId}`),
+    });
+};
+
+const aroundMessageIdsOf = (
+    followUps: OpenConversationFollowUp[],
+): string[] => [
+    ...new Set(
+        followUps.flatMap((followUp) => {
+            if (filled(followUp.aroundMessageId)) {
+                return [followUp.aroundMessageId];
+            }
+
+            return [];
+        }),
+    ),
+];
+
+const runFollowUps = (
+    conversationId: string | null,
+    followUps: OpenConversationFollowUp[],
+): void => {
+    followUps.forEach((followUp) => followUp.onSameConversation());
+
+    if (blank(inboxPage().props.conversationMessages)) {
+        return;
+    }
+
+    aroundMessageIdsOf(followUps).forEach((aroundMessageId) =>
+        reloadAroundMessage(conversationId, aroundMessageId),
+    );
+};
+
 /**
  * Reads the open post or conversation again, named by `open_conversation` so
  * the index route keeps it instead of picking its default one: its first page
@@ -284,42 +362,28 @@ export const reloadOpenConversation = (
     aroundMessageId: string | null = null,
     onSameConversation: () => void = () => {},
 ): void => {
+    pendingFollowUps.push({
+        conversationId,
+        aroundMessageId,
+        onSameConversation,
+    });
+
     router.reload({
         only: OPEN_CONVERSATION_KEYS,
         data: openConversationQuery(conversationId),
         preserveUrl: true,
         ...cancelsPreviousReload('conversation'),
         onSuccess: () => {
+            const followUps = takeFollowUps(conversationId);
             const returned = conversationIdOf(inboxPage().props.conversation);
 
             if (filled(returned) && returned !== conversationId) {
-                router.reload({
-                    only: ['conversationMessages', 'directMessages'],
-                    reset: ['conversationMessages', 'directMessages'],
-                    data: { open_conversation: returned },
-                    preserveUrl: true,
-                    ...cancelsPreviousReload('conversation'),
-                });
+                replaceConversationMessages(returned);
 
                 return;
             }
 
-            onSameConversation();
-
-            if (
-                filled(aroundMessageId) &&
-                filled(inboxPage().props.conversationMessages)
-            ) {
-                router.reload({
-                    only: ['conversationMessages'],
-                    data: {
-                        ...openConversationQuery(conversationId),
-                        conversation_around: aroundMessageId,
-                    },
-                    preserveUrl: true,
-                    ...cancelsPreviousReload('conversation'),
-                });
-            }
+            runFollowUps(conversationId, followUps);
         },
     });
 };

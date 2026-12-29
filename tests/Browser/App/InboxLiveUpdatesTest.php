@@ -544,3 +544,49 @@ test('a card read for the filters before they changed never joins the list of th
         ->assertDontSeeIn('@inbox-feed', 'Fresh post')
         ->assertNoJavaScriptErrors();
 });
+
+test('a reply sent while news of the open post loads still marks the comments that arrived', function () {
+    $page = visit(route('app.inbox.conversations.show', $this->conversation));
+
+    waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social '");
+    holdInboxPartialReloads($page, 'conversationMessages');
+    InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Brand new comment', 'platform_created_at' => now()->addMinute()]);
+    RecountInboxConversation::execute($this->conversation);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+    waitForCondition($page, 'window.__heldRequests.length === 1');
+
+    $page->fill('@inbox-reply-input', '@fan.bsky.social thanks!');
+    waitForState($page, '@inbox-reply-send', '!element.disabled');
+    $page->click('@inbox-reply-send');
+    waitForCondition($page, 'window.__heldRequests.length === 2');
+    releaseHeldRequests($page);
+
+    waitForText($page, '@inbox-conversation-items', 'Brand new comment');
+    waitFor($page, '@inbox-new-comments-divider');
+    waitFor($page, '@inbox-outbound-message');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('news of the open post arriving while an older card reloads after a resolve still updates that card', function () {
+    config(['app.pagination.default' => 2]);
+    InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Second comment', 'platform_created_at' => now()->subHour()]);
+    $oldest = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Oldest comment', 'platform_created_at' => now()->subHours(2)]);
+    RecountInboxConversation::execute($this->conversation);
+    $resolve = "@inbox-comment-card-{$oldest->id} @inbox-resolve";
+
+    $page = visit(route('app.inbox.conversations.show', $this->conversation))->resize(1280, 1600);
+
+    waitForState($page, $resolve, "element.dataset.resolved === 'false'");
+    holdInboxPartialReloads($page, 'conversationMessages');
+    onElement($page, $resolve, 'element.click()');
+    releaseHeldRequests($page);
+    waitForCondition($page, 'window.__heldRequests.length === 1');
+
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+    waitForCondition($page, 'window.__heldRequests.length === 2');
+    releaseHeldRequests($page);
+
+    waitForState($page, $resolve, "element.dataset.resolved === 'true'");
+    expect($oldest->fresh()->resolved_at)->not->toBeNull();
+    $page->assertNoJavaScriptErrors();
+});
