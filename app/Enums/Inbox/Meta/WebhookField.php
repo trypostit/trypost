@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Enums\Inbox;
+namespace App\Enums\Inbox\Meta;
 
 /**
  * The fields the inbox reads from a Page or Instagram webhook's `changes` and
  * from a Threads webhook's `values`.
  */
-enum MetaWebhookField: string
+enum WebhookField: string
 {
     case Feed = 'feed';
     case Mention = 'mention';

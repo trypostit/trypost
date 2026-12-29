@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Enums\Inbox;
+namespace App\Enums\Inbox\Meta;
 
-enum MetaReactionAction: string
+enum ReactionAction: string
 {
     case React = 'react';
     case Unreact = 'unreact';

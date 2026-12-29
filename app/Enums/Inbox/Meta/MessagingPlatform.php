@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Enums\Inbox;
+namespace App\Enums\Inbox\Meta;
 
 use App\Dto\Inbox\MessageLimit;
+use App\Enums\Inbox\ReplyLengthUnit;
 
-enum MetaMessagingPlatform: string
+enum MessagingPlatform: string
 {
     case Instagram = 'instagram';
     case Messenger = 'messenger';

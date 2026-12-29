@@ -9,7 +9,7 @@ use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\MetaMessageParts;
 use App\Dto\Inbox\MetaMessagingEndpoint;
 use App\Enums\Inbox\DirectMessageContent;
-use App\Enums\Inbox\MetaReactionAction;
+use App\Enums\Inbox\Meta\ReactionAction;
 use App\Enums\Media\Type as MediaType;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -139,7 +139,7 @@ class MetaMessageContent
      */
     private static function reactionEmoji(array $event): ?string
     {
-        if (MetaReactionAction::tryFrom((string) data_get($event, 'reaction.action')) === MetaReactionAction::Unreact) {
+        if (ReactionAction::tryFrom((string) data_get($event, 'reaction.action')) === ReactionAction::Unreact) {
             return null;
         }
 
