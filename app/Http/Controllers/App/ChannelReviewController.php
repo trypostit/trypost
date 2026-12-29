@@ -99,7 +99,7 @@ class ChannelReviewController extends Controller
         TrackChannelBilling::capture($account, ChannelBillingEvent::ReviewCancelled, ['channels' => $account->billableChannelCount()]);
 
         return redirect()->away($account->billingPortalUrl(route('app.billing.index'), [
-            'configuration' => config('services.stripe.portal_cancel_now'),
+            'configuration' => config('cashier.portal_cancel_now'),
             'flow_data' => [
                 'type' => 'subscription_cancel',
                 'subscription_cancel' => [

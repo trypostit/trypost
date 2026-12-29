@@ -163,8 +163,4 @@ return [
         'client_id' => env('CANVA_CLIENT_ID'),
         'client_secret' => env('CANVA_CLIENT_SECRET'),
     ],
-
-    'stripe' => [
-        'portal_cancel_now' => env('STRIPE_PORTAL_CANCEL_NOW'),
-    ],
 ];

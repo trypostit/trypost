@@ -165,7 +165,7 @@ test('a member above the cap is told the owner decides, without being asked to c
 });
 
 test('an owner above the cap who chooses to cancel is sent to cancel the subscription in Stripe', function () {
-    config(['cashier.secret' => 'sk_test_fake', 'services.stripe.portal_cancel_now' => 'bpc_cancel_now']);
+    config(['cashier.secret' => 'sk_test_fake', 'cashier.portal_cancel_now' => 'bpc_cancel_now']);
     $owner = channelsReviewOwner(31);
     $owner->account->forceFill(['stripe_id' => 'cus_review'])->save();
     $portal = new class implements ClientInterface

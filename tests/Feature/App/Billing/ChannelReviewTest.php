@@ -216,7 +216,7 @@ test('removing a channel of another account is refused', function () {
 });
 
 test('cancelling opens the billing portal on the cancel-now flow', function () {
-    config(['cashier.secret' => 'sk_test_fake', 'services.stripe.portal_cancel_now' => 'bpc_cancel_now']);
+    config(['cashier.secret' => 'sk_test_fake', 'cashier.portal_cancel_now' => 'bpc_cancel_now']);
     reviewLegacyAccount(31);
     $this->account->forceFill(['stripe_id' => 'cus_review'])->save();
     $subscription = $this->account->subscription();
