@@ -930,3 +930,21 @@ test('a shared post whose preview no longer loads falls back to its card with th
         ->assertMissing("[data-message-id=\"{$share->id}\"] [data-testid=\"inbox-direct-message-unavailable\"]")
         ->assertNoJavaScriptErrors();
 });
+
+test('on mobile the browser back button returns from the thread to the list', function () {
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: now()->subMinute(), participant: 'igsid-2'));
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(390, 844);
+
+    waitForState($page, "@inbox-direct-message-card-{$this->conversation->id}", inViewport());
+    $page->click("@inbox-direct-message-card-{$this->conversation->id}");
+    waitForState($page, '@inbox-back', inViewport());
+    waitForPath($page, route('app.inbox.conversations.show', $this->conversation, absolute: false));
+
+    $page->script('history.back()');
+    waitForPath($page, route('app.inbox.index', absolute: false));
+    waitForState($page, "@inbox-direct-message-card-{$this->conversation->id}", inViewport());
+    waitForState($page, '@inbox-direct-message-pane', 'element.getBoundingClientRect().height === 0');
+    $page->click('@inbox-bulk-resolve');
+    waitForState($page, '@inbox-resolve-all', inViewport());
+    $page->assertMissing('@inbox-resolve-conversation')->assertNoJavaScriptErrors();
+});
