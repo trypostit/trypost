@@ -75,7 +75,7 @@ class LinkedInPublishException extends SocialPublishException
     public static function fromPostCreation(Response $response): static
     {
         if ($response->serverError()) {
-            return self::postUnconfirmed($response);
+            return self::unconfirmedPost($response);
         }
 
         if ($response->unprocessableEntity()) {
@@ -90,7 +90,7 @@ class LinkedInPublishException extends SocialPublishException
         return self::fromApiResponse($response);
     }
 
-    public static function postUnconfirmed(?Response $response = null): static
+    public static function unconfirmedPost(?Response $response = null): static
     {
         return new static(
             userMessage: __('posts.errors.linkedin.post_unconfirmed'),

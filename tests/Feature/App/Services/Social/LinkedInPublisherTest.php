@@ -20,6 +20,8 @@ use App\Services\Social\LinkCard\LinkCardMetadata;
 use App\Services\Social\LinkedInPublisher;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request as PsrRequest;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
@@ -88,6 +90,13 @@ test('a post LinkedIn refuses or fails to create warns that it may already be li
     'a server error' => [fn () => Http::response(null, 503), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, '503'],
     'no response' => [fn () => Http::failedConnection(), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, null],
 ]);
+
+test('a post whose request never reached LinkedIn is left for the queue to retry', function () {
+    $connectException = new ConnectException('cURL error 7: Failed to connect', new PsrRequest('POST', config('trypost.platforms.linkedin.api')), handlerContext: ['errno' => CURLE_COULDNT_CONNECT]);
+    Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => fn () => throw new ConnectionException($connectException->getMessage(), 0, $connectException)]);
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow(PlatformUnavailableException::class);
+});
 
 test('a post LinkedIn does not create for another reason keeps its own message', function () {
     Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(['message' => 'Forbidden'], 403)]);
@@ -1329,6 +1338,25 @@ test('linkedin publisher retries a LinkedIn 5xx while uploading media before the
     'document' => ['/rest/documents', 'application/pdf', 'deck.pdf'],
 ]);
 
+test('media LinkedIn refuses before the post exists never says the post may be live', function () {
+    $this->post->update([
+        'media' => [[
+            'id' => 'media-1', 'path' => 'media/2026-01/photo.jpg',
+            'url' => 'https://example.com/media/2026-01/photo.jpg',
+            'mime_type' => 'image/jpeg', 'original_filename' => 'photo.jpg',
+        ]],
+    ]);
+    Http::fake([
+        config('trypost.platforms.linkedin.api').'/rest/images*' => Http::response(['message' => 'Rejected'], 422),
+        '*' => Http::response('fake-bytes'),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(LinkedInPublishException::class, 'Invalid post data. Please check your content.');
+
+    Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/rest/posts'));
+});
+
 test('linkedin publisher retries a LinkedIn 5xx after the media upload starts and before the post exists', function (string $failingStep, string $mimeType, string $file) {
     $this->post->update([
         'media' => [[
@@ -2067,6 +2095,16 @@ test('a linkedin comment refused after the post went live fails the publish and 
     $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
 
     expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(LinkedInPublishException::class);
+
+    expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123')
+        ->and(linkedInPostRequests())->toHaveCount(1);
+});
+
+test('a linkedin comment that gets no response never says the post is unconfirmed', function () {
+    linkedInCommentFake([Http::failedConnection()]);
+    $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
+
+    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(ConnectionException::class);
 
     expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123')
         ->and(linkedInPostRequests())->toHaveCount(1);

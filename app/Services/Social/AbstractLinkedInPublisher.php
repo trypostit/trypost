@@ -21,6 +21,7 @@ use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
+use App\Support\Http\NeverSentRequest;
 use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
@@ -420,7 +421,11 @@ abstract class AbstractLinkedInPublisher
         } catch (ConnectionException $exception) {
             Log::error("{$this->label()} {$context} got no response", ['message' => $exception->getMessage()]);
 
-            throw LinkedInPublishException::postUnconfirmed();
+            if (NeverSentRequest::matches($exception)) {
+                throw new PlatformUnavailableException("{$this->label()} could not be reached to create the post");
+            }
+
+            throw LinkedInPublishException::unconfirmedPost();
         }
 
         if ($response->failed()) {
