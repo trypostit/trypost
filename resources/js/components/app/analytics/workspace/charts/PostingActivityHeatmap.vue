@@ -5,7 +5,7 @@ import {
     VisSingleContainer,
 } from '@unovis/vue';
 import { useElementSize, useResizeObserver } from '@vueuse/core';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 
 import PostingActivityTooltip from '@/components/app/analytics/workspace/charts/PostingActivityTooltip.vue';
 import {
@@ -170,7 +170,8 @@ const rememberScroll = (): void => {
     followsToday.value = scrollLeft + clientWidth >= scrollWidth - 1;
 };
 
-useResizeObserver([scroller, grid], scrollToToday);
+watch(width, scrollToToday, { flush: 'post' });
+useResizeObserver(grid, scrollToToday);
 
 const cellAttributes = {
     [VisHeatmapSelectors.cell]: { 'data-testid': 'posting-activity-cell' },
