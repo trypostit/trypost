@@ -245,7 +245,7 @@ test('a one-day range still draws the posts of that day', function () {
         ->assertVisible('@insights-metrics-chart')
         ->assertMissing('@insights-metrics-no-history')
         ->assertNoJavaScriptErrors();
-    expect(expectReadableDates($page, '@insights-metrics-chart')->all())->toBe([$today->subDays(2)->format('j M')]);
+    expect(expectReadableDates($page, '@insights-metrics-chart')->all())->toBe([$today->subDays(2)->format('m/d')]);
 });
 
 test('the mode toggle shows the comparison period and both periods', function () {
@@ -344,10 +344,10 @@ function showOnlyFollowers(mixed $page): void
     waitForGone($page, '@insights-metrics-right-axis');
 }
 
-test('on a phone every date is whole, in the order of the language', function (string $locale, string $format) {
+test('every date is whole, in the order of the language', function (string $locale, string $format, int $width) {
     $this->user->update(['locale' => $locale]);
     $today = CarbonImmutable::today('UTC');
-    $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
+    $page = visit(route('app.channels.insights', $this->instagram))->resize($width, 844);
     $dates = expectReadableDates($page, '@insights-metrics-chart');
     $days = collect(range(0, 29))->map(fn (int $daysAgo): string => $today->subDays($daysAgo)->format($format));
 
@@ -361,7 +361,7 @@ test('on a phone every date is whole, in the order of the language', function (s
     'month first' => ['en', 'm/d'],
     'day first' => ['pt-BR', 'd/m'],
     'day first with dots' => ['ru', 'd.m'],
-]);
+])->with(['phone' => 390, 'desktop' => 1280]);
 
 test('in Arabic the dates stay readable and the value labels stay beside the plot', function (int $width) {
     $this->user->update(['locale' => 'ar']);
@@ -414,7 +414,7 @@ test('the comparison period shows its own dates', function () {
     expect(expectReadableDates($page, '@insights-metrics-chart')->first())->toBe(CarbonImmutable::today('UTC')->subDays(59)->format('m/d'));
 });
 
-test('a range long enough for weeks still dates its first week', function (int $width, string $format) {
+test('a range long enough for weeks still dates its first week', function (int $width) {
     $today = CarbonImmutable::today('UTC');
     $page = visit(route('app.channels.insights', [
         $this->instagram,
@@ -424,17 +424,17 @@ test('a range long enough for weeks still dates its first week', function (int $
     $dates = expectReadableDates($page, '@insights-metrics-chart');
 
     expect($dates->count())->toBeGreaterThanOrEqual(4)
-        ->and($dates->first())->toBe($today->subDays(94)->format($format));
-})->with(['phone' => [390, 'm/d'], 'desktop' => [1280, 'j M']]);
+        ->and($dates->first())->toBe($today->subDays(94)->format('m/d'));
+})->with(['phone' => 390, 'desktop' => 1280]);
 
-test('a screen that grows from a phone to a desktop gives every date its month', function () {
+test('a screen that grows from a phone to a desktop keeps its dates readable', function () {
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
     expectReadableDates($page, '@insights-metrics-chart');
     $page->resize(1280, 844);
     $dates = expectReadableDates($page, '@insights-metrics-chart');
 
     expect($dates->count())->toBeBetween(5, 8)
-        ->and($dates->first())->toBe(CarbonImmutable::today('UTC')->subDays(29)->format('j M'));
+        ->and($dates->first())->toBe(CarbonImmutable::today('UTC')->subDays(29)->format('m/d'));
 
     $page->assertNoJavaScriptErrors();
 });
@@ -445,7 +445,7 @@ test('a short range labels every day on the date axis', function () {
     expect(expectReadableDates($page, '@insights-metrics-chart'))->toHaveCount(7);
 });
 
-test('the last date is not cut off when no metric uses the right axis', function (int $width, string $format) {
+test('the last date is not cut off when no metric uses the right axis', function (int $width) {
     $today = CarbonImmutable::today('UTC');
     $page = visit(route('app.channels.insights', [
         $this->instagram,
@@ -454,8 +454,8 @@ test('the last date is not cut off when no metric uses the right axis', function
     ]))->resize($width, 844);
     showOnlyFollowers($page);
 
-    expect(expectReadableDates($page, '@insights-metrics-chart')->last())->toBe($today->format($format));
-})->with(['phone' => [390, 'm/d'], 'desktop' => [1280, 'j M']]);
+    expect(expectReadableDates($page, '@insights-metrics-chart')->last())->toBe($today->format('m/d'));
+})->with(['phone' => 390, 'desktop' => 1280]);
 
 test('the months of the growth rate do not overlap', function (int $width) {
     $this->user->update(['locale' => 'ru']);

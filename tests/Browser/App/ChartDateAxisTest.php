@@ -43,7 +43,7 @@ beforeEach(function () {
     $this->actingAs($user);
 });
 
-test('the followers and posts charts keep their dates readable', function (string $button, string $chart, int $days, int $width, string $format) {
+test('the followers and posts charts keep their dates readable', function (string $button, string $chart, int $days, int $width) {
     $start = $this->today->subDays($days - 1);
     $page = visit(route('app.insights', ['start' => $start->toDateString(), 'end' => $this->today->toDateString()]))->resize($width, 844);
     waitFor($page, $button);
@@ -51,13 +51,13 @@ test('the followers and posts charts keep their dates readable', function (strin
     $dates = expectReadableDates($page, $chart);
 
     expect($dates->count())->toBeGreaterThanOrEqual(3)
-        ->and($dates->first())->toBe($start->format($format));
+        ->and($dates->first())->toBe($start->format('m/d'));
 
     $page->assertNoJavaScriptErrors();
 })->with([
     'followers' => ['@followers-line', '@followers-unovis-chart'],
     'posts' => ['@posts-stacked', '@posts-unovis-chart'],
-])->with(['a week' => 7, 'a month' => 30])->with(['phone' => [390, 'm/d'], 'desktop' => [1280, 'j M']]);
+])->with(['a week' => 7, 'a month' => 30])->with(['phone' => 390, 'desktop' => 1280]);
 
 test('the posts chart names the months of a long range', function (int $width) {
     $start = $this->today->subDays(299);

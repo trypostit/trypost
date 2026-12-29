@@ -1,7 +1,7 @@
 ### Changed
 
-- On a phone, the dates under the charts are now short numbers with the day and month, in the order
-  of your language, such as 04/12 or 12/04.
+- The dates under the charts are now short numbers with the day and month, in the order of your
+  language, such as 04/12 or 12/04.
 - The posts chart in Insights now names each week by its first day. Hover or tap a column to see the
   whole week.
 

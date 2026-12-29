@@ -22,7 +22,7 @@ export const axisBucketLabel = (
     return date.formatMonthDay(bucket.start);
 };
 
-export const compactAxisBucketLabel = (
+export const numericBucketLabel = (
     bucket: { start: string },
     resolution: BucketResolution,
 ): string => {

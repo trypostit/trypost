@@ -119,7 +119,7 @@ test('the publishing chart groups a long period by week or month', function (int
     waitForText($page, '@admin-publishing-chart', $today->subDays($days - 1)->format($firstTickFormat));
     $page->assertNoJavaScriptErrors();
 })->with([
-    'weekly' => [120, 'Posts per week', 'j M'],
+    'weekly' => [120, 'Posts per week', 'm/d'],
     'monthly' => [300, 'Posts per month', 'M Y'],
 ]);
 
