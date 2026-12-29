@@ -29,14 +29,15 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import {
     inboxAuthorName,
+    isFailed as isFailedMessage,
     isOutbound as isOutboundMessage,
     isReviewMessage,
+    isSending as isSendingMessage,
 } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled, transform } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
 import {
-    InboxDeliveryStatus,
     InboxOrigin,
     type InboxMessage,
     type InboxReviewMessage,
@@ -74,12 +75,8 @@ let copiedTimer: number | undefined;
 const platformUrl = computed(() => safeHref(props.message.platform_url));
 
 const isOutbound = computed(() => isOutboundMessage(props.message));
-const isSending = computed(
-    () => props.message.delivery_status === InboxDeliveryStatus.Sending,
-);
-const isFailed = computed(
-    () => props.message.delivery_status === InboxDeliveryStatus.Failed,
-);
+const isSending = computed(() => isSendingMessage(props.message));
+const isFailed = computed(() => isFailedMessage(props.message));
 
 const canRetry = computed((): boolean => {
     if (!props.canReply) {

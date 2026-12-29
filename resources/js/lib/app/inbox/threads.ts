@@ -2,6 +2,7 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import dayjs from '@/dayjs';
 import { clamp, filled } from '@/lib/helpers';
 import {
+    InboxDeliveryStatus,
     InboxMessageDirection,
     type InboxMessage,
     type InboxReviewMessage,
@@ -100,6 +101,14 @@ export const isInbound = (message: Pick<InboxMessage, 'direction'>): boolean =>
 
 export const isOutbound = (message: Pick<InboxMessage, 'direction'>): boolean =>
     message.direction === InboxMessageDirection.Outbound;
+
+export const isSending = (
+    message: Pick<InboxMessage, 'delivery_status'>,
+): boolean => message.delivery_status === InboxDeliveryStatus.Sending;
+
+export const isFailed = (
+    message: Pick<InboxMessage, 'delivery_status'>,
+): boolean => message.delivery_status === InboxDeliveryStatus.Failed;
 
 export const isReviewMessage = (
     message: InboxMessage,

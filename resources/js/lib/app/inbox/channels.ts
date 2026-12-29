@@ -113,6 +113,12 @@ export const syncErrorInTab = (
     return state;
 };
 
+const selectedChannels = (
+    channels: InboxChannel[],
+    channelIds: string[],
+): InboxChannel[] =>
+    channels.filter((channel) => channelIds.includes(channel.id));
+
 const channelsInScope = (
     channels: InboxChannel[],
     channelIds: string[],
@@ -121,7 +127,7 @@ const channelsInScope = (
         return channels;
     }
 
-    return channels.filter((channel) => channelIds.includes(channel.id));
+    return selectedChannels(channels, channelIds);
 };
 
 const hasOnlyReviews = (channel: InboxChannel): boolean => {
@@ -150,9 +156,9 @@ export const scopePlatform = (
     channelIds: string[],
 ): PlatformValue | null => {
     const platforms = new Set(
-        channels
-            .filter((channel) => channelIds.includes(channel.id))
-            .map((channel) => channel.platform),
+        selectedChannels(channels, channelIds).map(
+            (channel) => channel.platform,
+        ),
     );
 
     if (platforms.size !== 1) {

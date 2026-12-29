@@ -1,6 +1,7 @@
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import dayjs from '@/dayjs';
+import { textParts } from '@/lib/app/inbox/links';
 import { byCreatedAt } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
 import { isVideo, MediaType } from '@/lib/mediaType';
@@ -38,9 +39,7 @@ export const unavailableMessageKeys = (
     };
 };
 
-export const hasSharedPostPreview = (
-    content: InboxDirectMessageContent,
-): boolean => {
+const hasSharedPostPreview = (content: InboxDirectMessageContent): boolean => {
     if (content.type !== InboxDirectMessageContentType.SharedPost) {
         return false;
     }
@@ -119,13 +118,22 @@ export const isUnavailableMessage = (message: InboxDirectMessage): boolean => {
     return blank(content.url);
 };
 
-const ONLY_LINK = /^https?:\/\/\S+$/i;
+export const isOnlyLink = (body: string | null): boolean => {
+    if (!filled(body)) {
+        return false;
+    }
 
-export const isOnlyLink = (body: string | null | undefined): boolean =>
-    ONLY_LINK.test((body ?? '').trim());
+    const parts = textParts(body.trim());
 
-export const isStoryContent = (
-    content: InboxDirectMessageContent | null | undefined,
+    if (parts.length !== 1) {
+        return false;
+    }
+
+    return filled(parts[0].href);
+};
+
+const isStoryContent = (
+    content: InboxDirectMessageContent | null,
 ): content is InboxStoryContent => {
     if (!filled(content)) {
         return false;
@@ -134,7 +142,9 @@ export const isStoryContent = (
     return INBOX_STORY_CONTENT_TYPES.includes(content.type);
 };
 
-const sharedPostPreviewKey = (content: InboxDirectMessageContent): string => {
+export const sharedPostPreviewKey = (
+    content: InboxDirectMessageContent,
+): string => {
     if (isSharedReel(content)) {
         return 'inbox.direct_messages.content.shared_reel';
     }
@@ -357,8 +367,20 @@ export const directMessagesByDay = (
     return groups;
 };
 
+const byCreatedAtThenId = (
+    a: InboxDirectMessage,
+    b: InboxDirectMessage,
+): number => {
+    const byTime = byCreatedAt(a, b);
+
+    if (byTime !== 0) {
+        return byTime;
+    }
+
+    return a.id.localeCompare(b.id);
+};
+
 /** The server pages newest first; the thread reads oldest first. */
 export const directMessagesOldestFirst = (
     messages: InboxDirectMessage[],
-): InboxDirectMessage[] =>
-    [...messages].sort((a, b) => byCreatedAt(a, b) || a.id.localeCompare(b.id));
+): InboxDirectMessage[] => [...messages].sort(byCreatedAtThenId);

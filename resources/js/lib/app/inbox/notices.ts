@@ -1,4 +1,8 @@
-import { channelShowsInTab, syncErrorInTab } from '@/lib/app/inbox/channels';
+import {
+    channelShowsInTab,
+    syncErrorInTab,
+    tabAccess,
+} from '@/lib/app/inbox/channels';
 import { filled } from '@/lib/helpers';
 import {
     type InboxChannel,
@@ -88,13 +92,14 @@ const channelsWithoutInboxAccess = (scope: NoticeScope): InboxChannel[] =>
         return channelShowsInTab(channel, scope.tab);
     });
 
-const channelsWithoutMentionAccess = (scope: NoticeScope): InboxChannel[] => {
-    if (scope.tab !== InboxTab.Mentions) {
-        return [];
-    }
+const channelsMissingTabAccess = (
+    channels: InboxChannel[],
+    tab: InboxTab,
+): InboxChannel[] =>
+    channels.filter((channel) => {
+        const access = tabAccess(channel, tab);
 
-    return scope.channels.filter((channel) => {
-        if (!filled(channel.mentions)) {
+        if (!filled(access)) {
             return false;
         }
 
@@ -102,8 +107,15 @@ const channelsWithoutMentionAccess = (scope: NoticeScope): InboxChannel[] => {
             return false;
         }
 
-        return !channel.mentions.has_access;
+        return !access.has_access;
     });
+
+const channelsWithoutMentionAccess = (scope: NoticeScope): InboxChannel[] => {
+    if (scope.tab !== InboxTab.Mentions) {
+        return [];
+    }
+
+    return channelsMissingTabAccess(scope.channels, InboxTab.Mentions);
 };
 
 const channelsWithoutMessageAccess = (scope: NoticeScope): InboxChannel[] => {
@@ -111,17 +123,7 @@ const channelsWithoutMessageAccess = (scope: NoticeScope): InboxChannel[] => {
         return [];
     }
 
-    return scope.channels.filter((channel) => {
-        if (!filled(channel.direct_messages)) {
-            return false;
-        }
-
-        if (!canSync(channel)) {
-            return false;
-        }
-
-        return !channel.direct_messages.has_access;
-    });
+    return channelsMissingTabAccess(scope.channels, InboxTab.Messages);
 };
 
 const channelsWithSyncError = (

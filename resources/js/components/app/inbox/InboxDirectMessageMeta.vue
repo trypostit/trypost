@@ -3,26 +3,22 @@ import { IconLoader } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import date from '@/date';
-import { isOutbound } from '@/lib/app/inbox/threads';
-import {
-    InboxDeliveryStatus,
-    type InboxDirectMessage,
-} from '@/types/app/inbox';
+import { isOutbound, isSending } from '@/lib/app/inbox/threads';
+import { transform } from '@/lib/helpers';
+import type { InboxDirectMessage } from '@/types/app/inbox';
 
 const props = defineProps<{
     message: InboxDirectMessage;
 }>();
 
-const isSending = computed(
-    () => props.message.delivery_status === InboxDeliveryStatus.Sending,
-);
+const isMessageSending = computed(() => isSending(props.message));
 
 const sentByName = computed((): string | null => {
     if (!isOutbound(props.message)) {
         return null;
     }
 
-    return props.message.sent_by?.name ?? null;
+    return transform(props.message.sent_by, ({ name }) => name);
 });
 </script>
 
@@ -32,7 +28,7 @@ const sentByName = computed((): string | null => {
         data-testid="inbox-direct-message-meta"
     >
         <IconLoader
-            v-if="isSending"
+            v-if="isMessageSending"
             class="size-3.5 animate-spin"
             :aria-label="$t('inbox.message.sending')"
             data-testid="inbox-direct-message-sending"

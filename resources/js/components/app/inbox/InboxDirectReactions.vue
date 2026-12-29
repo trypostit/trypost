@@ -6,7 +6,12 @@ const props = defineProps<{
     outbound: boolean;
 }>();
 
-const reactionCounts = computed(() => {
+interface ReactionCount {
+    emoji: string;
+    count: number;
+}
+
+const reactionCounts = computed((): ReactionCount[] => {
     const counts = new Map<string, number>();
 
     for (const emoji of props.reactions) {
@@ -24,7 +29,7 @@ const reactionsClass = computed((): string => {
     return 'ms-2';
 });
 
-const showsReactionCount = (reaction: { count: number }): boolean =>
+const showsReactionCount = (reaction: ReactionCount): boolean =>
     reaction.count > 1;
 </script>
 

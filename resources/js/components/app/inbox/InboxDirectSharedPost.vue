@@ -3,7 +3,10 @@ import { IconExternalLink, IconMovie } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { isSharedReel } from '@/lib/app/inbox/directMessages';
+import {
+    isSharedReel,
+    sharedPostPreviewKey,
+} from '@/lib/app/inbox/directMessages';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
@@ -22,19 +25,10 @@ const emit = defineEmits<{
     thumbnailError: [];
 }>();
 
-type SharedPostKind = 'reel' | 'post';
-
-const SHARED_POST_LABEL_KEYS: Record<SharedPostKind, string> = {
-    reel: 'inbox.direct_messages.content.shared_reel',
-    post: 'inbox.direct_messages.content.shared_post',
-};
-
 const networkLabel = computed(() => getPlatformLabel(props.platform));
 const sharedPostUrl = computed(() => safeHref(props.post.url));
 const isReel = computed(() => isSharedReel(props.post));
-const isVideoThumbnail = computed(() =>
-    isVideo({ type: props.post.thumbnail_type }),
-);
+const isVideoVisual = computed(() => isVideo(props.visual));
 
 const hasSharedPostText = computed((): boolean => {
     if (filled(props.post.title)) {
@@ -48,7 +42,7 @@ const hasSharedPostText = computed((): boolean => {
     return blank(props.visual);
 });
 
-const sharedPostKind = computed((): SharedPostKind => {
+const shareKindAttribute = computed((): string => {
     if (isReel.value) {
         return 'reel';
     }
@@ -56,8 +50,8 @@ const sharedPostKind = computed((): SharedPostKind => {
     return 'post';
 });
 
-const sharedPostLabelKey = computed(
-    (): string => SHARED_POST_LABEL_KEYS[sharedPostKind.value],
+const sharedPostLabelKey = computed((): string =>
+    sharedPostPreviewKey(props.post),
 );
 
 const openVisual = (): void => {
@@ -77,7 +71,7 @@ const hideThumbnail = (): void => {
             'pb-2': hasSharedPostText,
         }"
         data-testid="inbox-direct-message-shared-post"
-        :data-share-kind="sharedPostKind"
+        :data-share-kind="shareKindAttribute"
     >
         <button
             v-if="visual"
@@ -88,7 +82,7 @@ const hideThumbnail = (): void => {
             @click="openVisual"
         >
             <video
-                v-if="isVideoThumbnail"
+                v-if="isVideoVisual"
                 :src="visual.url"
                 class="block max-h-96 w-full object-cover"
                 muted

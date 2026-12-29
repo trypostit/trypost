@@ -6,7 +6,7 @@ import InboxListHeader from '@/components/app/inbox/InboxListHeader.vue';
 import { TableLoadMore } from '@/components/ui/table';
 import type { InboxDirectConversation } from '@/types/app/inbox';
 
-defineProps<{
+const props = defineProps<{
     conversations: InboxDirectConversation[];
     selectedId: string | null;
 }>();
@@ -14,6 +14,9 @@ defineProps<{
 const emit = defineEmits<{
     select: [conversation: InboxDirectConversation];
 }>();
+
+const isSelected = (conversation: InboxDirectConversation): boolean =>
+    conversation.id === props.selectedId;
 
 const selectConversation = (conversation: InboxDirectConversation): void => {
     emit('select', conversation);
@@ -41,7 +44,7 @@ const selectConversation = (conversation: InboxDirectConversation): void => {
                     >
                         <InboxDirectCard
                             :conversation="conversation"
-                            :selected="conversation.id === selectedId"
+                            :selected="isSelected(conversation)"
                             @select="selectConversation"
                         />
                     </li>
