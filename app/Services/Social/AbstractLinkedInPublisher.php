@@ -65,11 +65,11 @@ abstract class AbstractLinkedInPublisher
 
     /**
      * LinkedIn processes most videos within seconds and a large one in several
-     * minutes, so its status is read often at first, then for about two hours.
+     * minutes, so its status is read often at first, then for about an hour.
      *
      * @var list<int>
      */
-    private const array MEDIA_PROCESSING_RETRY_LADDER_SECONDS = [5, 15, 30, 60, 120, 300, 600, 900, 1800, 1800, 1800];
+    private const array MEDIA_PROCESSING_RETRY_LADDER_SECONDS = [5, 15, 30, 60, 120, 300, 600, 900, 1800];
 
     /**
      * Characters `little` reserves for mentions, hashtags and templates. Any of

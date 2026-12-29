@@ -217,7 +217,7 @@ test('a linkedin comment keeps its own retries after a long processing wait', fu
     $target = scheduledLinkedInVideoTarget();
     $target->update([
         'meta' => ['thread_replies' => [['text' => 'First comment', 'media' => []]]],
-        'error_context' => [PublishCheckpoint::LINKEDIN_MEDIA => linkedInPipelineUpload($target), 'ladder_retry_count' => 10],
+        'error_context' => [PublishCheckpoint::LINKEDIN_MEDIA => linkedInPipelineUpload($target), 'ladder_retry_count' => 8],
     ]);
     fakeLinkedInVideoPipeline(
         fn () => Http::response(['status' => 'AVAILABLE']),
@@ -239,7 +239,7 @@ test('a linkedin comment keeps its own retries after a long processing wait', fu
 
 test('a linkedin video still processing when its retries run out fails with the last answer linkedin gave', function () {
     $target = scheduledLinkedInVideoTarget();
-    $target->update(['error_context' => [PublishCheckpoint::LINKEDIN_MEDIA => linkedInPipelineUpload($target), 'ladder_retry_count' => 11]]);
+    $target->update(['error_context' => [PublishCheckpoint::LINKEDIN_MEDIA => linkedInPipelineUpload($target), 'ladder_retry_count' => 9]]);
     fakeLinkedInVideoPipeline(fn () => Http::response(['status' => 'PROCESSING', 'id' => 'urn:li:video:1']));
 
     (new PublishToSocialPlatform($target))->handle();

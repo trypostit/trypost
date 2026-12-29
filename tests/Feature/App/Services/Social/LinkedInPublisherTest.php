@@ -1090,7 +1090,7 @@ test('a linkedin upload still processing waits in the queue with its urn', funct
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(function (PlatformUnavailableException $exception) use ($resource) {
-            expect($exception->retryLadderSeconds)->toBe([5, 15, 30, 60, 120, 300, 600, 900, 1800, 1800, 1800])
+            expect($exception->retryLadderSeconds)->toBe([5, 15, 30, 60, 120, 300, 600, 900, 1800])
                 ->and($exception->getMessage())->toBe("LinkedIn {$resource} urn:li:{$resource}:1 is not ready: PROCESSING")
                 ->and($exception->failure->userMessage)->toBe("LinkedIn {$resource} processing did not complete in time.")
                 ->and($exception->failure->category)->toBe(ErrorCategory::ServerError)
