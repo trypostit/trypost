@@ -195,6 +195,7 @@ return [
         'not_deletable' => 'Solo puedes eliminar respuestas que envió este canal.',
         'delete_failed' => 'No se pudo eliminar esta respuesta en :network. Inténtalo de nuevo.',
         'resolve_failed' => 'No se pudo resolver. Actualiza la página e inténtalo de nuevo.',
+        'action_failed' => 'No se pudo completar. Actualiza la página e inténtalo de nuevo.',
         'not_replyable' => 'Solo puedes responder a los comentarios que otras personas dejaron en tus posts.',
         'empty_message' => 'Escribe un mensaje antes de enviarlo.',
         'message_too_long' => 'Tu mensaje es demasiado largo. Mantenlo por debajo de :max caracteres.',

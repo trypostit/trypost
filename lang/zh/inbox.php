@@ -195,6 +195,7 @@ return [
         'not_deletable' => '只能删除此频道发送的回复。',
         'delete_failed' => '无法在 :network 上删除这条回复，请重试。',
         'resolve_failed' => '无法标记为已解决。请刷新页面后重试。',
+        'action_failed' => '无法完成操作。请刷新页面后重试。',
         'not_replyable' => '你只能回复别人在你的帖子下留下的评论。',
         'empty_message' => '请先输入消息再发送。',
         'message_too_long' => '消息太长了，请控制在 :max 个字符以内。',

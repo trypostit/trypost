@@ -195,6 +195,7 @@ return [
         'not_deletable' => 'Yalnızca bu kanalın gönderdiği yanıtları silebilirsin.',
         'delete_failed' => 'Bu yanıt :network üzerinde silinemedi. Tekrar dene.',
         'resolve_failed' => 'Çözülemedi. Sayfayı yenileyip tekrar deneyin.',
+        'action_failed' => 'İşlem tamamlanamadı. Sayfayı yenileyip tekrar deneyin.',
         'not_replyable' => 'Yalnızca gönderilerine bırakılan yorumlara yanıt verebilirsin.',
         'empty_message' => 'Göndermeden önce bir mesaj yaz.',
         'message_too_long' => 'Mesajın çok uzun. :max karakterin altında tut.',

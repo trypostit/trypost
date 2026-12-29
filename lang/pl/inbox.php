@@ -195,6 +195,7 @@ return [
         'not_deletable' => 'Możesz usuwać tylko odpowiedzi wysłane przez ten kanał.',
         'delete_failed' => 'Nie udało się usunąć tej odpowiedzi w :network. Spróbuj ponownie.',
         'resolve_failed' => 'Nie udało się rozwiązać. Odśwież stronę i spróbuj ponownie.',
+        'action_failed' => 'Nie udało się tego zrobić. Odśwież stronę i spróbuj ponownie.',
         'not_replyable' => 'Odpowiadać można tylko na komentarze pozostawione pod Twoimi postami.',
         'empty_message' => 'Napisz wiadomość przed wysłaniem.',
         'message_too_long' => 'Wiadomość jest za długa. Zmieść się w :max znakach.',

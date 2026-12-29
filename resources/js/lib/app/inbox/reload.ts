@@ -1,6 +1,8 @@
 import type { Page } from '@inertiajs/core';
 import { router, usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { toRaw } from 'vue';
+import { toast } from 'vue-sonner';
 
 import dayjs from '@/dayjs';
 import { inboxFilterVisit, isSamePostCard } from '@/lib/app/inbox/filters';
@@ -193,6 +195,23 @@ interface InboxWriteCallbacks {
     onFinish?: () => void;
 }
 
+const toastRefusedWrite = (): false => {
+    toast.error(trans('inbox.errors.action_failed'));
+
+    return false;
+};
+
+/** A write the server refuses (403, 404) toasts instead of opening Inertia's error page. */
+const httpExceptionHandler = (
+    callbacks: InboxWriteCallbacks,
+): (() => false) => {
+    if (filled(callbacks.onHttpException)) {
+        return callbacks.onHttpException;
+    }
+
+    return toastRefusedWrite;
+};
+
 /**
  * The options of a reply, retry, resolve or message. It runs async, so the
  * next click (another post, the next comment, a filter) never cancels it half
@@ -216,7 +235,7 @@ const writeOptions = (
         only: INBOX_COUNT_KEYS,
         onStart: callbacks.onStart,
         onError: callbacks.onError,
-        onHttpException: callbacks.onHttpException,
+        onHttpException: httpExceptionHandler(callbacks),
         onFinish: callbacks.onFinish,
         onSuccess: () => {
             callbacks.onSuccess?.();

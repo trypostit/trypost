@@ -195,6 +195,7 @@ return [
         'not_deletable' => 'Du kannst nur Antworten löschen, die dieser Kanal gesendet hat.',
         'delete_failed' => 'Die Antwort konnte auf :network nicht gelöscht werden. Versuche es erneut.',
         'resolve_failed' => 'Konnte nicht erledigt werden. Lade die Seite neu und versuche es noch einmal.',
+        'action_failed' => 'Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.',
         'not_replyable' => 'Du kannst nur auf Kommentare antworten, die andere unter deinen Posts hinterlassen haben.',
         'empty_message' => 'Schreibe eine Nachricht, bevor du sie sendest.',
         'message_too_long' => 'Deine Nachricht ist zu lang. Halte sie unter :max Zeichen.',

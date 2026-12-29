@@ -195,6 +195,7 @@ return [
         'not_deletable' => 'Você só pode excluir respostas que este canal enviou.',
         'delete_failed' => 'Não foi possível excluir esta resposta no :network. Tente novamente.',
         'resolve_failed' => 'Não foi possível resolver. Atualize a página e tente de novo.',
+        'action_failed' => 'Não foi possível concluir. Atualize a página e tente de novo.',
         'not_replyable' => 'Você só pode responder aos comentários que as pessoas deixaram nos seus posts.',
         'empty_message' => 'Escreva uma mensagem antes de enviar.',
         'message_too_long' => 'Sua mensagem é longa demais. Use no máximo :max caracteres.',
