@@ -107,7 +107,7 @@ test('a stale Inertia form registers the Mastodon app with its scopes and reconn
     config(['trypost.platforms.mastodon.scopes' => [...$scopes, 'read:statuses']]);
     $this->get(route('app.social.mastodon.callback', ['code' => 'example-code', 'state' => $query->get('state')]))
         ->assertRedirect(route('app.social.connect.show', Platform::Mastodon));
-    finishSocialConnect(Platform::Mastodon)->assertRedirect(route('app.channels.publish', $account));
+    assertFinishedConnecting(finishSocialConnect(Platform::Mastodon), $account, route('app.posts.index'));
     expect($account->refresh())->scopes->toBe($scopes)->access_token->toBe('new-access-token');
     expect($other->socialAccounts()->exists())->toBeFalse();
 });

@@ -106,7 +106,7 @@ function connectConfirmPath(string $route, mixed ...$parameters): string
     return (string) parse_url(route($route, ...$parameters), PHP_URL_PATH);
 }
 
-test('several pages: pick some, select all, and finish on the first connected channel', function () {
+test('several pages: pick some, select all, and finish back on the channels page', function () {
     $user = connectConfirmAdmin();
     $this->actingAs($user);
     connectConfirmFacebookPages();
@@ -137,6 +137,7 @@ test('several pages: pick some, select all, and finish on the first connected ch
     $page->click('@connect-finish');
 
     waitForConnectConfirmTestId($page, 'goal-flow');
+    waitForPath($page, connectConfirmPath('app.workspace.channels'));
 
     expect($user->currentWorkspace->socialAccounts()->pluck('platform_user_id')->sort()->values()->all())->toBe(['page-1', 'page-3']);
 
@@ -372,20 +373,21 @@ test('bluesky shows the email confirmation requirement instead of allowing conne
     expect($user->currentWorkspace->socialAccounts()->count())->toBe(0);
 });
 
-test('a bluesky connection started without a return page finishes on its channel page', function () {
-    $user = connectConfirmAdmin();
-    $this->actingAs($user);
+function fakeConnectConfirmBluesky(string $did = 'did:plc:confirm'): void
+{
     $service = config('trypost.platforms.bluesky.default_service');
     Http::fake([
         "{$service}/xrpc/com.atproto.server.createSession" => Http::response([
             'emailConfirmed' => true,
-            'did' => 'did:plc:confirm', 'handle' => 'confirm.bsky.social', 'accessJwt' => 'access', 'refreshJwt' => 'refresh',
+            'did' => $did, 'handle' => 'confirm.bsky.social', 'accessJwt' => 'access', 'refreshJwt' => 'refresh',
         ]),
-        "{$service}/xrpc/com.atproto.server.getSession" => Http::response(['did' => 'did:plc:confirm', 'handle' => 'confirm.bsky.social', 'emailConfirmed' => true]),
+        "{$service}/xrpc/com.atproto.server.getSession" => Http::response(['did' => $did, 'handle' => 'confirm.bsky.social', 'emailConfirmed' => true]),
         "{$service}/xrpc/app.bsky.actor.getProfile*" => Http::response(['displayName' => 'Confirm Bluesky']),
     ]);
+}
 
-    $page = visit(route('app.social.bluesky.connect'))->resize(1280, 900);
+function finishConnectConfirmBluesky(mixed $page): void
+{
     waitForConnectConfirmTestId($page, 'bluesky-identifier');
     $page->type('@bluesky-identifier', 'confirm.bsky.social')
         ->type('@bluesky-password', 'xxxx-xxxx-xxxx-xxxx')
@@ -393,15 +395,57 @@ test('a bluesky connection started without a return page finishes on its channel
     waitForConnectConfirmTestId($page, 'connect-finish');
 
     $page->assertSee('Confirm Bluesky')->click('@connect-finish');
+}
+
+test('a bluesky connection started without a return page finishes on the channels page', function () {
+    $user = connectConfirmAdmin();
+    $this->actingAs($user);
+    fakeConnectConfirmBluesky();
+
+    $page = visit(route('app.social.bluesky.connect'))->resize(1280, 900);
+    finishConnectConfirmBluesky($page);
 
     waitForConnectConfirmTestId($page, 'goal-flow');
+    waitForPath($page, route('app.workspace.channels', absolute: false));
 
-    $channel = $user->currentWorkspace->socialAccounts()->sole();
-
-    expect(connectConfirmPollFor($page, "window.location.pathname === '".connectConfirmPath('app.channels.publish', $channel)."'"))->toBeTrue()
-        ->and($channel->platform_user_id)->toBe('did:plc:confirm');
-
+    expect($user->currentWorkspace->socialAccounts()->sole()->platform_user_id)->toBe('did:plc:confirm');
     $page->assertNoJavaScriptErrors();
+});
+
+test('finish returns to the page and query the connection started from', function () {
+    $user = connectConfirmAdmin();
+    $this->actingAs($user);
+    fakeConnectConfirmBluesky();
+
+    $page = visit(route('app.posts.index', ['tab' => 'drafts']))->resize(1280, 900);
+    waitFor($page, '@publish-page');
+    $page->navigate(route('app.social.bluesky.connect', ['return_to' => route('app.posts.index', ['tab' => 'drafts'], absolute: false)]));
+    finishConnectConfirmBluesky($page);
+
+    waitForPath($page, route('app.posts.index', absolute: false));
+    waitForConnectConfirmTestId($page, 'goal-flow');
+
+    expect($page->script("new URLSearchParams(location.search).get('tab')"))->toBe('drafts');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('back after finishing never shows the confirmation page again', function () {
+    $user = connectConfirmAdmin();
+    $this->actingAs($user);
+    fakeConnectConfirmBluesky();
+
+    $page = visit(route('app.workspace.channels'))->resize(1280, 900);
+    waitForPath($page, route('app.workspace.channels', absolute: false));
+    $page->navigate(route('app.social.bluesky.connect', ['return_to' => route('app.workspace.channels', absolute: false)]));
+    finishConnectConfirmBluesky($page);
+    waitForPath($page, route('app.workspace.channels', absolute: false));
+    waitForConnectConfirmTestId($page, 'goal-flow');
+
+    $page->back();
+    waitForPath($page, route('app.social.bluesky.connect', absolute: false));
+
+    $page->assertPathIsNot(route('app.social.connect.show', Platform::Bluesky, absolute: false))
+        ->assertMissing('@connect-finish');
 });
 
 test('the fragment a network appends to its redirect is cleared from the address bar', function () {

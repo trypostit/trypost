@@ -145,7 +145,7 @@ test('facebook callback redirects to page selection when multiple pages', functi
     $response->assertRedirect(route('app.social.connect.show', Platform::Facebook));
     expect(PendingConnection::current()->identityKeys())->toBe(['facebook:page_1', 'facebook:page_2']);
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::Facebook, ['facebook:page_2']));
+    assertFinishedConnecting(finishSocialConnect(Platform::Facebook, ['facebook:page_2']));
 
     $account = $this->workspace->socialAccounts()->sole();
 
@@ -665,7 +665,7 @@ test('facebook finish ignores a stored reconnect id from another network', funct
 
     $this->actingAs($this->user);
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::Facebook));
+    assertFinishedConnecting(finishSocialConnect(Platform::Facebook));
 
     expect($linkedin->fresh()->platform)->toBe(Platform::LinkedIn)
         ->and($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->count())->toBe(1);

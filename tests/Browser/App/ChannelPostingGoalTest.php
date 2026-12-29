@@ -121,14 +121,14 @@ function postingGoalSetup(): array
 
 /**
  * Connect a new Bluesky channel the way a user does: the form, the confirmation
- * page, then "Finish connection" back on the posts page.
+ * page, then "Finish connection" back on the posts page it started from.
  *
  * @return array{0: mixed, 1: SocialAccount}
  */
 function connectPostingGoalChannel(string $did = 'did:plc:goal-new', array $query = [], ?Closure $prepare = null): array
 {
     fakeBlueskyIdentity($did);
-    $postsPath = parse_url(route('app.posts.index'), PHP_URL_PATH);
+    $postsPath = route('app.posts.index', absolute: false);
 
     $page = visit(route('app.social.bluesky.connect', ['return_to' => $postsPath, ...$query]))->resize(1440, 900);
     waitForPostingGoalTestId($page, 'bluesky-identifier');
@@ -143,13 +143,9 @@ function connectPostingGoalChannel(string $did = 'did:plc:goal-new', array $quer
     waitForPostingGoalTestId($page, 'connect-finish');
     $page->click('@connect-finish');
 
-    expect(postingGoalPollFor($page, '/^\\/channels\\/[^\\/]+\\/publish$/.test(window.location.pathname)', 600))->toBeTrue();
+    waitForPath($page, $postsPath);
 
-    $channel = SocialAccount::query()->where('platform_user_id', $did)->sole();
-
-    expect($page->script('window.location.pathname'))->toBe(parse_url(route('app.channels.publish', $channel), PHP_URL_PATH));
-
-    return [$page, $channel];
+    return [$page, SocialAccount::query()->where('platform_user_id', $did)->sole()];
 }
 
 test('a newly created channel opens the goal flow and saves the chosen goal', function () {

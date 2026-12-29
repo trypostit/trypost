@@ -11,6 +11,7 @@ use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
@@ -219,3 +220,39 @@ test('reconnect in the channel list starts the connect of that channel', functio
     waitForPath($page, $authorize);
     $page->assertPathIs($authorize);
 })->with(['reconnect', 'sync_error']);
+
+test('reconnecting a channel from the inbox comes back to the same tab and filters', function () {
+    $service = config('trypost.platforms.bluesky.default_service');
+    Http::fake([
+        "{$service}/xrpc/com.atproto.server.createSession" => Http::response([
+            'emailConfirmed' => true,
+            'did' => 'did:plc:inbox', 'handle' => 'inbox.bsky.social', 'accessJwt' => 'access', 'refreshJwt' => 'refresh',
+        ]),
+        "{$service}/xrpc/com.atproto.server.getSession" => Http::response(['did' => 'did:plc:inbox', 'handle' => 'inbox.bsky.social', 'emailConfirmed' => true]),
+        "{$service}/xrpc/app.bsky.actor.getProfile*" => Http::response(['displayName' => 'Inbox Bluesky']),
+    ]);
+    $channel = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform_user_id' => 'did:plc:inbox',
+        'username' => 'inbox.bsky.social',
+        'status' => Status::TokenExpired,
+    ]);
+    $filters = ['tab' => 'comments', 'status' => 'resolved', 'sort' => 'oldest'];
+
+    $page = visit(route('app.inbox.index', $filters))->resize(1280, 900);
+    waitForState($page, "@inbox-reconnect-button-{$channel->id}", inViewport());
+    $page->click("@inbox-reconnect-button-{$channel->id}");
+    waitFor($page, '@bluesky-identifier');
+    $page->type('@bluesky-identifier', 'inbox.bsky.social')
+        ->type('@bluesky-password', 'xxxx-xxxx-xxxx-xxxx')
+        ->click('@bluesky-submit');
+    waitFor($page, '@connect-finish');
+    $page->click('@connect-finish');
+
+    waitForPath($page, route('app.inbox.index', absolute: false));
+    waitForGone($page, "@inbox-reconnect-button-{$channel->id}");
+
+    expect($page->script('Object.fromEntries(new URLSearchParams(location.search))'))->toEqual($filters)
+        ->and($channel->fresh()->status)->toBe(Status::Connected);
+    $page->assertNoJavaScriptErrors();
+});

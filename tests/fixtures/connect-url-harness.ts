@@ -45,7 +45,7 @@ registerHooks({
     },
 });
 
-Object.assign(globalThis, { window: { location: { pathname: '/schedule' } } });
+Object.assign(globalThis, { window: { location: { pathname: '/schedule', search: '?tab=queue&channels[]=a' } } });
 
 const { connectUrl } = await import(
     pathToFileURL(path.join(path.resolve(resourcesDir), 'lib/app/connectRoutes.ts')).href

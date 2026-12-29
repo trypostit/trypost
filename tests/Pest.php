@@ -79,6 +79,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Inertia\Support\SessionKey;
 use Laravel\Cashier\Events\WebhookReceived;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 use Laravel\Pennant\Feature;
@@ -426,22 +427,35 @@ function finishSocialConnect(Platform $platform, ?array $identities = null): Tes
 }
 
 /**
- * Finish always lands on the publish page of the channel it connected: the given
- * one, else any channel of the test workspace.
+ * Finish goes back to the page the connection started from (the channels list
+ * when none was given) and flashes the channel it connected: the given one,
+ * else any channel of the test workspace.
  */
-function assertFinishedOnChannel(TestResponse $response, ?SocialAccount $channel = null): TestResponse
+function assertFinishedConnecting(TestResponse $response, ?SocialAccount $channel = null, ?string $returnUrl = null): TestResponse
 {
+    $response->assertRedirect($returnUrl ?? PendingConnection::defaultReturnUrl());
+
+    $accountId = data_get(session(SessionKey::FLASH_DATA), 'connectedChannel.accountId');
+
     if ($channel !== null) {
-        return $response->assertRedirect(route('app.channels.publish', $channel));
+        expect($accountId)->toBe($channel->id);
+
+        return $response;
     }
 
-    $location = (string) $response->headers->get('Location');
-
-    preg_match('#/channels/([^/]+)/publish$#', $location, $matches);
-
-    expect(SocialAccount::query()->whereKey($matches[1] ?? '')->exists())->toBeTrue("Finish redirected to {$location}");
+    expect(SocialAccount::query()->whereKey((string) $accountId)->exists())->toBeTrue('Finish flashed no connected channel');
 
     return $response;
+}
+
+/**
+ * The ids of the posts the last composer save created, from its `createdPosts` flash.
+ *
+ * @return list<string>
+ */
+function createdPostIds(): array
+{
+    return Arr::pluck(data_get(session(SessionKey::FLASH_DATA), 'createdPosts', []), 'id');
 }
 
 /**

@@ -366,7 +366,7 @@ test('instagram-facebook finish forgets the pending connection after a successfu
 
     $this->actingAs($this->user);
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::InstagramFacebook));
+    assertFinishedConnecting(finishSocialConnect(Platform::InstagramFacebook));
 
     $this->assertDatabaseHas('social_accounts', [
         'workspace_id' => $this->workspace->id,

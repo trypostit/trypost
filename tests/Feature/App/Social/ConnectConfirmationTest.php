@@ -14,6 +14,7 @@ use App\Support\Social\PendingConnection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Uri;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -170,7 +171,7 @@ test('finish connects only the identities picked among those offered', function 
         ->get(route('app.social.connect.show', Platform::Facebook))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('state', 'select')->has('identities', 3));
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::Facebook, ['facebook:p1', 'facebook:p3']))
+    assertFinishedConnecting(finishSocialConnect(Platform::Facebook, ['facebook:p1', 'facebook:p3']))
         ->assertInertiaFlash('connectedChannel.created', true);
 
     expect($this->workspace->socialAccounts()->pluck('platform_user_id')->sort()->values()->all())->toBe(['p1', 'p3'])
@@ -227,7 +228,7 @@ test('a second finish after the first one does not connect again', function () {
 
     $this->actingAs($this->user);
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::Facebook, ['facebook:p1']));
+    assertFinishedConnecting(finishSocialConnect(Platform::Facebook, ['facebook:p1']));
 
     $this->post(route('app.social.connect.finish', Platform::Facebook), ['identities' => ['facebook:p1']])
         ->assertSessionHasErrors('identities.0');
@@ -256,7 +257,7 @@ test('a workspace admin who is not the owner can finish a connection', function 
 
     $this->actingAs($admin);
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::Facebook, ['facebook:p1']));
+    assertFinishedConnecting(finishSocialConnect(Platform::Facebook, ['facebook:p1']));
 
     expect($this->workspace->socialAccounts()->count())->toBe(1);
 });
@@ -272,11 +273,11 @@ test('finish on a network switched off since the start is refused', function () 
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('finish lands on the connected channel whatever page the connection started from', function (string $route, Closure $parameters) {
+test('finish returns to the page the connection started from', function (string $route, Closure $parameters) {
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $url = route($route, $parameters($account));
 
-    startSocialConnect($this->workspace, Platform::Facebook, null, parse_url($url, PHP_URL_PATH))
+    startSocialConnect($this->workspace, Platform::Facebook, null, route($route, $parameters($account), absolute: false))
         ->offer([offeredFacebookPage('p1', 'One')]);
 
     $this->actingAs($this->user);
@@ -285,7 +286,7 @@ test('finish lands on the connected channel whatever page the connection started
 
     $channel = $this->workspace->socialAccounts()->where('platform', Platform::Facebook)->sole();
 
-    assertFinishedOnChannel($response, $channel);
+    assertFinishedConnecting($response, $channel, $url);
 })->with([
     'channels page' => ['app.workspace.channels', fn () => []],
     'channel settings' => ['app.channels.settings', fn (SocialAccount $account) => [$account->id]],
@@ -293,11 +294,104 @@ test('finish lands on the connected channel whatever page the connection started
     'channel queue' => ['app.channels.publish', fn (SocialAccount $account) => [$account->id]],
 ]);
 
+test('finish returns to the starting page with its query', function () {
+    $returnTo = route('app.inbox.index', ['tab' => 'mentions', 'status' => 'open', 'channels' => ['a', 'b']], absolute: false);
+
+    startSocialConnect($this->workspace, Platform::Facebook, null, $returnTo)->offer([offeredFacebookPage('p1', 'One')]);
+
+    $this->actingAs($this->user);
+
+    $response = finishSocialConnect(Platform::Facebook);
+
+    assertFinishedConnecting($response, returnUrl: route('app.inbox.index', ['tab' => 'mentions', 'status' => 'open', 'channels' => ['a', 'b']]));
+});
+
+test('try again and switch account keep the starting page with its query', function () {
+    $returnTo = route('app.posts.index', ['tab' => 'drafts'], absolute: false);
+
+    startSocialConnect($this->workspace, Platform::Facebook, null, $returnTo)->offer([offeredFacebookPage('p1', 'One')]);
+
+    $this->actingAs($this->user)
+        ->get(route('app.social.connect.show', Platform::Facebook))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('backUrl', route('app.posts.index', ['tab' => 'drafts']))
+            ->where('retryUrl', route('app.social.facebook.connect', ['return_to' => $returnTo]))
+            ->where('switchUrl', route('app.social.facebook.connect', ['return_to' => $returnTo, 'switch' => '1']))
+        );
+});
+
+test('finish ignores a return page outside the app', function (string $returnTo) {
+    startSocialConnect($this->workspace, Platform::Facebook, null, $returnTo)->offer([offeredFacebookPage('p1', 'One')]);
+
+    $this->actingAs($this->user);
+
+    assertFinishedConnecting(finishSocialConnect(Platform::Facebook));
+})->with([
+    'another host' => ['//evil.example/publish?tab=drafts'],
+    'an absolute url' => ['https://evil.example/publish?tab=drafts'],
+    'a connect route' => ['/connect/facebook/finish?tab=drafts'],
+    'an unknown path' => ['/nowhere?tab=drafts'],
+]);
+
+test('a query on the return page never changes the page it returns to', function () {
+    $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
+    $other = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
+    $returnTo = route('app.channels.settings', $account, absolute: false)."?account={$other->id}";
+
+    startSocialConnect($this->workspace, Platform::Facebook, null, $returnTo)->offer([offeredFacebookPage('p1', 'One')]);
+
+    $this->actingAs($this->user);
+
+    assertFinishedConnecting(finishSocialConnect(Platform::Facebook), returnUrl: Uri::route('app.channels.settings', $account)->withQuery(['account' => $other->id])->value());
+});
+
+test('finish lands on the connected channel when the channel page it started from is gone', function () {
+    $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
+
+    startSocialConnect($this->workspace, Platform::Facebook, null, route('app.channels.insights', $account, absolute: false))
+        ->offer([offeredFacebookPage('p1', 'One')]);
+
+    $account->delete();
+
+    $this->actingAs($this->user);
+
+    $response = finishSocialConnect(Platform::Facebook);
+
+    $channel = $this->workspace->socialAccounts()->where('platform', Platform::Facebook)->sole();
+
+    assertFinishedConnecting($response, $channel, route('app.channels.publish', $channel));
+});
+
+test('a new channel connected from inside the composer returns without reopening it', function () {
+    $returnTo = route('app.posts.index', ['tab' => 'drafts', 'edit' => 'post-1'], absolute: false);
+
+    startSocialConnect($this->workspace, Platform::Facebook, null, $returnTo)->offer([offeredFacebookPage('p1', 'One')]);
+
+    $this->actingAs($this->user);
+
+    assertFinishedConnecting(finishSocialConnect(Platform::Facebook), returnUrl: route('app.posts.index', ['tab' => 'drafts']));
+});
+
+test('a reconnect from inside the composer reopens the post it saved', function () {
+    $account = SocialAccount::factory()->x()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform_user_id' => 'x-1',
+    ]);
+    $returnTo = route('app.posts.index', ['tab' => 'drafts', 'edit' => 'post-1'], absolute: false);
+
+    startSocialConnect($this->workspace, Platform::X, $account, $returnTo);
+    fakeXLogin();
+
+    $this->actingAs($this->user)->get(route('app.social.x.callback'))->assertRedirect();
+
+    assertFinishedConnecting(finishSocialConnect(Platform::X), $account, route('app.posts.index', ['tab' => 'drafts', 'edit' => 'post-1']));
+});
+
 test('the confirmation page sends close and back to the page the connection started from', function (string $route, Closure $parameters) {
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $url = route($route, $parameters($account));
 
-    startSocialConnect($this->workspace, Platform::Facebook, null, parse_url($url, PHP_URL_PATH))
+    startSocialConnect($this->workspace, Platform::Facebook, null, route($route, $parameters($account), absolute: false))
         ->offer([offeredFacebookPage('p1', 'One')]);
 
     $this->actingAs($this->user)
@@ -434,7 +528,7 @@ test('several channels connect at once on any plan, since channels have no cap',
 
     $this->actingAs($this->user);
 
-    assertFinishedOnChannel(finishSocialConnect(Platform::Facebook));
+    assertFinishedConnecting(finishSocialConnect(Platform::Facebook));
 
     expect($this->workspace->socialAccounts()->count())->toBe(3);
 });
@@ -448,9 +542,9 @@ test('finishing a new connection dispatches social_account.connected with source
         offeredFacebookPage('p2', 'Two'),
     ]);
 
-    assertFinishedOnChannel($this->actingAs($this->user)->post(route('app.social.connect.finish', Platform::Facebook), [
+    assertFinishedConnecting($this->actingAs($this->user)->post(route('app.social.connect.finish', Platform::Facebook), [
         'identities' => ['facebook:p1', 'facebook:p2'],
-    ]));
+    ]), returnUrl: route('app.calendar', ['view' => 'week']));
 
     $accountIds = $this->workspace->socialAccounts()->pluck('id')->map(strval(...))->sort()->values()->all();
 
@@ -485,20 +579,20 @@ test('finishing a connection does not dispatch connected when PostHog is disable
 
     startSocialConnect($this->workspace, Platform::Facebook)->offer([offeredFacebookPage('p1', 'One')]);
 
-    assertFinishedOnChannel($this->actingAs($this->user)->post(route('app.social.connect.finish', Platform::Facebook), [
+    assertFinishedConnecting($this->actingAs($this->user)->post(route('app.social.connect.finish', Platform::Facebook), [
         'identities' => ['facebook:p1'],
     ]));
 
     Bus::assertNotDispatched(TrackSocialAccountConnected::class);
 });
 
-test('finishing a connection still lands on the channel when tracking it fails', function () {
+test('finishing a connection still finishes when tracking it fails', function () {
     enablePostHog();
     failDispatchOf(TrackSocialAccountConnected::class);
 
     startSocialConnect($this->workspace, Platform::Facebook)->offer([offeredFacebookPage('p1', 'One')]);
 
-    assertFinishedOnChannel($this->actingAs($this->user)->post(route('app.social.connect.finish', Platform::Facebook), [
+    assertFinishedConnecting($this->actingAs($this->user)->post(route('app.social.connect.finish', Platform::Facebook), [
         'identities' => ['facebook:p1'],
     ]));
 
