@@ -233,13 +233,9 @@ export default {
         return localized(date).format('D MMM');
     },
 
-    /** The day and month in numbers, in the language's own order: "04/12", "12/04". Day.js has no such format without the year. */
+    /** The day and month in numbers, in the language's own order: "04/12", "12/04", "04.12". */
     formatNumericMonthDay(date: string) {
-        return new Intl.DateTimeFormat(activeLocale.value, { day: '2-digit', month: '2-digit' })
-            .formatToParts(localized(date).toDate())
-            .filter((part) => ['day', 'month'].includes(part.type))
-            .map((part) => part.value.padStart(2, '0'))
-            .join('/');
+        return new Intl.DateTimeFormat(activeLocale.value, { day: '2-digit', month: '2-digit' }).format(localized(date).toDate());
     },
 
     /** A weekday by its number (0 = Sunday), short: "Mon". */

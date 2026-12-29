@@ -360,9 +360,7 @@ test('every date is whole, in the order of the language', function (string $loca
 })->with([
     'month first' => ['en', 'm/d'],
     'day first' => ['pt-BR', 'd/m'],
-    'a slash where the language writes dots' => ['de', 'd/m'],
-    'two digits where the language writes one' => ['es', 'd/m'],
-    'month first where the language writes dots' => ['ko', 'm/d'],
+    'day first with dots' => ['ru', 'd.m'],
 ])->with(['phone' => 390, 'desktop' => 1280]);
 
 test('in Arabic the dates stay readable and the value labels stay beside the plot', function (int $width) {
