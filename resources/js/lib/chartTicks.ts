@@ -29,26 +29,20 @@ const spreadsEvenly = (count: number, ticks: number): boolean => {
 
 const labelsFit = (indexes: number[], widths: number[], bucketWidth: number): boolean =>
     indexes.slice(1).every((index, position) => {
-        const distance = (index - indexes[position]) * bucketWidth;
+        const before = indexes[position];
 
-        return distance >= (widths[position] + widths[position + 1]) / 2 + LABEL_GAP;
+        return (index - before) * bucketWidth >= (widths[before] + widths[index]) / 2 + LABEL_GAP;
     });
 
-/** The most ticks whose labels, as wide as `widthsOf` measures them, sit side by side; never fewer than the first and last. */
-export const fittingTickIndexes = (
-    count: number,
-    bucketWidth: number,
-    widthsOf: (indexes: number[]) => number[],
-): number[] => {
+/** The buckets to label, given each label's width: the most that sit side by side, never fewer than the first and last. */
+export const fittingTickIndexes = (widths: number[], bucketWidth: number): number[] => {
+    const count = widths.length;
     const fewest = Math.min(count, 2);
     const candidates = range(Math.min(count, MAX_TICKS), fewest)
         .filter((ticks) => spreadsEvenly(count, ticks))
         .map((ticks) => evenTickIndexes(count, ticks));
 
-    return (
-        candidates.find((indexes) => labelsFit(indexes, widthsOf(indexes), bucketWidth)) ??
-        evenTickIndexes(count, fewest)
-    );
+    return candidates.find((indexes) => labelsFit(indexes, widths, bucketWidth)) ?? evenTickIndexes(count, fewest);
 };
 
 /**

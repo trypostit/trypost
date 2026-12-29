@@ -15,6 +15,18 @@ test('the ticks include the first and last bucket and spread evenly between them
     'a year of months in six' => [12, 6, [0, 2, 4, 7, 9, 11]],
 ]);
 
+test('as many labels as fit are shown, always with the first and last', function (array $widths, int $bucketWidth, array $indexes) {
+    expect(callTypeScript('lib/chartTicks', 'fittingTickIndexes', [[$widths, $bucketWidth]]))->toBe([$indexes]);
+})->with([
+    'no buckets' => [[], 10, []],
+    'one bucket' => [[30], 0, [0]],
+    'room for all' => [array_fill(0, 7, 30), 38, [0, 1, 2, 3, 4, 5, 6]],
+    'one pixel short' => [array_fill(0, 7, 30), 37, [0, 2, 4, 6]],
+    'one wide label' => [[30, 30, 30, 90, 30, 30, 30], 38, [0, 2, 4, 6]],
+    'never more than eight' => [array_fill(0, 15, 10), 100, [0, 2, 4, 6, 8, 10, 12, 14]],
+    'no room at all' => [array_fill(0, 30, 30), 0, [0, 29]],
+]);
+
 test('an axis tells months from days and weeks by its dates', function (Closure $dates, string $resolution) {
     $buckets = array_map(fn (CarbonImmutable $date): array => ['start' => $date->toDateString()], $dates(CarbonImmutable::now('UTC')->startOfMonth()));
 

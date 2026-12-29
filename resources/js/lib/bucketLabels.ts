@@ -22,27 +22,15 @@ export const axisBucketLabel = (
     return date.formatMonthDay(bucket.start);
 };
 
-const PERIOD_UNITS: Record<BucketResolution, 'month' | 'year'> = {
-    daily: 'month',
-    weekly: 'month',
-    monthly: 'year',
-};
-
-/** A bucket's label on a narrow axis: the month (or a month's year) only when it differs from the label before it. */
-export const compactBucketLabel = (
+export const compactAxisBucketLabel = (
     bucket: { start: string },
-    before: { start: string } | undefined,
     resolution: BucketResolution,
 ): string => {
-    if (!before || !dayjs(bucket.start).isSame(before.start, PERIOD_UNITS[resolution])) {
-        return axisBucketLabel(bucket, resolution);
-    }
-
     if (resolution === 'monthly') {
-        return date.formatShortMonth(dayjs(bucket.start).month() + 1);
+        return monthLabel(bucket.start);
     }
 
-    return date.formatDayOfMonth(bucket.start);
+    return date.formatNumericMonthDay(bucket.start);
 };
 
 export const bucketRangeLabel = (

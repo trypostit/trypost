@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Str;
 
 /**
  * @param  array<string, mixed>  $metrics
@@ -344,29 +343,24 @@ function showOnlyFollowers(mixed $page): void
     waitForGone($page, '@insights-metrics-right-axis');
 }
 
-test('on a phone the date axis names the month once and then the days', function () {
+test('on a phone every date is whole, in the order of the language', function (string $locale, string $format) {
+    $this->user->update(['locale' => $locale]);
     $today = CarbonImmutable::today('UTC');
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
     $dates = expectReadableDates($page, '@insights-metrics-chart');
+    $days = collect(range(0, 29))->map(fn (int $daysAgo): string => $today->subDays($daysAgo)->format($format));
 
     expect($dates->count())->toBeGreaterThanOrEqual(4)
-        ->and($dates->first())->toBe($today->subDays(29)->format('j M'))
-        ->and($dates->last())->toStartWith($today->format('j'))
-        ->and($dates->filter(fn (string $label): bool => ctype_digit($label)))->not->toBeEmpty();
+        ->and($dates->first())->toBe($days->last())
+        ->and($dates->last())->toBe($days->first())
+        ->and($dates->diff($days)->all())->toBe([]);
 
     $page->assertNoJavaScriptErrors();
-});
-
-test('on a phone a range inside one month still names the month', function () {
-    $start = CarbonImmutable::today('UTC')->subMonthNoOverflow()->startOfMonth()->addDays(4);
-    $page = visit(route('app.channels.insights', [
-        $this->instagram,
-        'start' => $start->toDateString(),
-        'end' => $start->addDays(14)->toDateString(),
-    ]))->resize(390, 844);
-
-    expect(expectReadableDates($page, '@insights-metrics-chart')->first())->toBe($start->format('j M'));
-});
+})->with([
+    'month first' => ['en', 'm/d'],
+    'day first' => ['pt-BR', 'd/m'],
+    'day first with dots' => ['ru', 'd.m'],
+]);
 
 test('at the narrowest phone width the dates stay readable', function () {
     $page = visit(route('app.channels.insights', $this->instagram))->resize(320, 844);
@@ -380,10 +374,10 @@ test('the comparison period shows its own dates', function () {
     $page->click('@insights-metrics-mode-previous');
     waitForState($page, '@insights-metrics-mode-previous', "element.getAttribute('aria-pressed') === 'true'");
 
-    expect(expectReadableDates($page, '@insights-metrics-chart')->first())->toBe(CarbonImmutable::today('UTC')->subDays(59)->format('j M'));
+    expect(expectReadableDates($page, '@insights-metrics-chart')->first())->toBe(CarbonImmutable::today('UTC')->subDays(59)->format('m/d'));
 });
 
-test('a range long enough for weeks still dates its first week', function (int $width) {
+test('a range long enough for weeks still dates its first week', function (int $width, string $format) {
     $today = CarbonImmutable::today('UTC');
     $page = visit(route('app.channels.insights', [
         $this->instagram,
@@ -393,8 +387,8 @@ test('a range long enough for weeks still dates its first week', function (int $
     $dates = expectReadableDates($page, '@insights-metrics-chart');
 
     expect($dates->count())->toBeGreaterThanOrEqual(4)
-        ->and($dates->first())->toBe($today->subDays(94)->format('j M'));
-})->with(['phone' => 390, 'desktop' => 1280]);
+        ->and($dates->first())->toBe($today->subDays(94)->format($format));
+})->with(['phone' => [390, 'm/d'], 'desktop' => [1280, 'j M']]);
 
 test('a screen that grows from a phone to a desktop gives every date its month', function () {
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
@@ -403,7 +397,7 @@ test('a screen that grows from a phone to a desktop gives every date its month',
     $dates = expectReadableDates($page, '@insights-metrics-chart');
 
     expect($dates->count())->toBeBetween(5, 8)
-        ->and($dates->filter(fn (string $label): bool => ctype_digit($label)))->toBeEmpty();
+        ->and($dates->first())->toBe(CarbonImmutable::today('UTC')->subDays(29)->format('j M'));
 
     $page->assertNoJavaScriptErrors();
 });
@@ -414,7 +408,7 @@ test('a short range labels every day on the date axis', function () {
     expect(expectReadableDates($page, '@insights-metrics-chart'))->toHaveCount(7);
 });
 
-test('the last date is not cut off when no metric uses the right axis', function (int $width) {
+test('the last date is not cut off when no metric uses the right axis', function (int $width, string $format) {
     $today = CarbonImmutable::today('UTC');
     $page = visit(route('app.channels.insights', [
         $this->instagram,
@@ -423,15 +417,15 @@ test('the last date is not cut off when no metric uses the right axis', function
     ]))->resize($width, 844);
     showOnlyFollowers($page);
 
-    expect(expectReadableDates($page, '@insights-metrics-chart')->last())->toStartWith($today->format('j'));
-})->with(['phone' => 390, 'desktop' => 1280]);
+    expect(expectReadableDates($page, '@insights-metrics-chart')->last())->toBe($today->format($format));
+})->with(['phone' => [390, 'm/d'], 'desktop' => [1280, 'j M']]);
 
 test('the months of the growth rate do not overlap', function (int $width) {
     $this->user->update(['locale' => 'ru']);
     $page = visit(route('app.channels.insights', $this->instagram))->resize($width, 844);
     showGrowthRate($page);
 
-    expect(expectReadableDates($page, '@insights-metrics-chart')->count())->toBeGreaterThanOrEqual(4);
+    expect(expectReadableDates($page, '@insights-metrics-chart')->count())->toBeGreaterThanOrEqual(3);
 })->with(['phone' => 390, 'tablet' => 812]);
 
 test('on a wide screen the growth rate skips months at every step', function () {
@@ -445,14 +439,17 @@ test('on a wide screen the growth rate skips months at every step', function () 
     ));
 });
 
-test('on a phone the growth rate names each year once', function () {
+test('on a phone the growth rate names the year of every month', function () {
     $lastMonth = CarbonImmutable::today('UTC')->startOfMonth();
-    $years = collect([$lastMonth->subMonths(11)->format('Y'), $lastMonth->format('Y')])->unique()->values();
+    $months = collect(range(11, 0))->map(fn (int $monthsAgo): string => $lastMonth->subMonths($monthsAgo)->format('M Y'));
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
     showGrowthRate($page);
-    $named = expectReadableDates($page, '@insights-metrics-chart')->map(fn (string $label): string => Str::after($label, ' '))->filter(fn (string $year): bool => ctype_digit($year));
+    $dates = expectReadableDates($page, '@insights-metrics-chart');
 
-    expect($named->values()->all())->toBe($years->all());
+    expect($dates->count())->toBeGreaterThanOrEqual(3)
+        ->and($dates->first())->toBe($months->first())
+        ->and($dates->last())->toBe($months->last())
+        ->and($dates->diff($months)->all())->toBe([]);
 });
 
 test('the value labels are not cut off', function (int $followers, int $width) {

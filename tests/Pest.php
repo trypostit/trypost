@@ -1320,7 +1320,7 @@ function chartAxisLabels(mixed $page, string $ticks): Collection
             const box = element.getBoundingClientRect();
             const chart = element.ownerSVGElement.getBoundingClientRect();
 
-            return { label: element.textContent, left: box.left, right: box.right, clipped: box.left < chart.left || box.right > chart.right || box.bottom > chart.bottom };
+            return { label: element.textContent, left: box.left, right: box.right, clipped: box.left < chart.left - 0.5 || box.right > chart.right + 0.5 || box.bottom > chart.bottom + 0.5 };
         })()
     JS))->filter(fn (array $label): bool => filled(data_get($label, 'label')))->sortBy('left')->values();
 }

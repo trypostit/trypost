@@ -7,7 +7,7 @@ import { computed, useTemplateRef, type ComponentPublicInstance } from 'vue';
 import { numericTick } from '@/components/ui/chart';
 import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { useTickLabelWidth } from '@/composables/useTickLabelWidth';
-import { axisBucketLabel, compactBucketLabel } from '@/lib/bucketLabels';
+import { axisBucketLabel, compactAxisBucketLabel } from '@/lib/bucketLabels';
 import { bucketResolution, fittingTickIndexes } from '@/lib/chartTicks';
 
 /** The date axis of a chart whose x is the index of a bucket. */
@@ -31,37 +31,33 @@ const bucketWidth = (): number => {
     return Number(scale(1)) - Number(scale(0));
 };
 
+const labels = computed((): string[] => {
+    const resolution = bucketResolution(props.buckets);
+
+    if (belowSm.value) {
+        return props.buckets.map((bucket) => compactAxisBucketLabel(bucket, resolution));
+    }
+
+    return props.buckets.map((bucket) => axisBucketLabel(bucket, resolution));
+});
+
 /**
  * Every bucket is a tick and the ones that do not fit print nothing: Unovis
  * asks for the labels as it draws, the only moment its scale has the width the
  * other axis left for the plot.
  */
 const tickFormat = computed(() => {
-    const { buckets } = props;
-    const compact = belowSm.value;
-    const widthOf = labelWidth.value;
-    const resolution = bucketResolution(buckets);
+    const texts = labels.value;
+    const widths = texts.map(labelWidth.value);
+    const labelledAt = useMemoize((width: number): number[] => fittingTickIndexes(widths, width), { cache: new Map() });
 
-    const labelsAt = (indexes: number[]): string[] =>
-        indexes.map((index, position) => {
-            if (compact) {
-                return compactBucketLabel(buckets[index], buckets[indexes[position - 1]], resolution);
-            }
+    return numericTick((tick): string => {
+        if (labelledAt(bucketWidth()).includes(tick)) {
+            return texts[tick];
+        }
 
-            return axisBucketLabel(buckets[index], resolution);
-        });
-
-    const labelsFor = useMemoize(
-        (width: number): Map<number, string> => {
-            const indexes = fittingTickIndexes(buckets.length, width, (candidate) => labelsAt(candidate).map(widthOf));
-            const labels = labelsAt(indexes);
-
-            return new Map(indexes.map((index, position) => [index, labels[position]]));
-        },
-        { cache: new Map() },
-    );
-
-    return numericTick((tick): string => labelsFor(bucketWidth()).get(tick) ?? '');
+        return '';
+    });
 });
 
 const attributes = {
