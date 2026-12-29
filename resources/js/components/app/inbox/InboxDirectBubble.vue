@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import InboxDirectAttachment from '@/components/app/inbox/InboxDirectAttachment.vue';
@@ -67,13 +67,26 @@ const sharedPost = computed(() => sharedPostContent(props.message.content));
 const attachment = computed(() => attachmentContent(props.message.content));
 const visuals = computed(() => media.value.filter(isImageOrVideo));
 const hasThumbnailFailed = ref(false);
+const sharedThumbnail = computed(() => sharedPostVisual(sharedPost.value));
+
+const sharedThumbnailUrl = computed((): string | null => {
+    if (!filled(sharedThumbnail.value)) {
+        return null;
+    }
+
+    return sharedThumbnail.value.url;
+});
+
+watch(sharedThumbnailUrl, () => {
+    hasThumbnailFailed.value = false;
+});
 
 const sharedVisual = computed((): InboxMediaItem | null => {
     if (hasThumbnailFailed.value) {
         return null;
     }
 
-    return sharedPostVisual(sharedPost.value);
+    return sharedThumbnail.value;
 });
 
 const shownStory = computed((): InboxStoryContent | null => {

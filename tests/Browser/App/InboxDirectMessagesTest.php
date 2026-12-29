@@ -948,3 +948,23 @@ test('on mobile the browser back button returns from the thread to the list', fu
     waitForState($page, '@inbox-resolve-all', inViewport());
     $page->assertMissing('@inbox-resolve-conversation')->assertNoJavaScriptErrors();
 });
+
+test('a shared post whose picture failed shows it once the message comes back with a working one', function () {
+    serveInboxImageFromTestDisk('inbox/share.gif');
+    $share = storeDirectMessage($this->account, 'm-share-expired', 5, null, attributes: [
+        'content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/p/abc/', 'title' => 'New drop is live', 'thumbnail_path' => 'inbox/expired.gif', 'thumbnail_type' => 'image'],
+    ]);
+    $card = "[data-message-id=\"{$share->id}\"] [data-testid=\"inbox-direct-message-shared-post\"]";
+    $thumbnail = "{$card} [data-testid=\"inbox-direct-message-shared-post-image\"]";
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    waitForState($page, $card, inViewport());
+    waitForGone($page, $thumbnail);
+
+    $share->forceFill(['content' => [...$share->content, 'thumbnail_path' => 'inbox/share.gif']])->save();
+    broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
+
+    waitForState($page, $thumbnail, 'element.complete && element.naturalWidth > 0');
+    $page->assertNoJavaScriptErrors();
+});
