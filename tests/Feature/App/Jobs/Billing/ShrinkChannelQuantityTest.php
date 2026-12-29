@@ -15,7 +15,6 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
-use RuntimeException;
 
 beforeEach(function () {
     config(['trypost.self_hosted' => false]);
