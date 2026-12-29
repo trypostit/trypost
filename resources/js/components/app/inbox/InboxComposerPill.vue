@@ -72,22 +72,6 @@ const counterClass = computed((): string => {
     return 'text-muted-foreground';
 });
 
-const ariaInvalid = computed((): 'true' | undefined => {
-    if (props.invalid) {
-        return 'true';
-    }
-
-    return undefined;
-});
-
-const ariaBusy = computed((): 'true' | undefined => {
-    if (props.isSending) {
-        return 'true';
-    }
-
-    return undefined;
-});
-
 const sendText = (): void => {
     if (!isSendDisabled.value) {
         emit('send');
@@ -177,7 +161,7 @@ defineExpose({ focusAtEnd });
             :class="maxHeightClass"
             :placeholder="placeholder"
             :aria-label="placeholder"
-            :aria-invalid="ariaInvalid"
+            :aria-invalid="invalid"
             :data-testid="`${testIdPrefix}-input`"
             @keydown="handleKeydown"
         />
@@ -239,7 +223,7 @@ defineExpose({ focusAtEnd });
                     class="me-0.5 rounded-full disabled:bg-transparent disabled:text-muted-foreground disabled:opacity-100 dark:disabled:bg-transparent dark:disabled:text-muted-foreground"
                     :disabled="isSendDisabled"
                     :aria-label="sendLabel"
-                    :aria-busy="ariaBusy"
+                    :aria-busy="isSending"
                     :data-testid="`${testIdPrefix}-send`"
                     @click="sendText"
                 >

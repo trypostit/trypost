@@ -89,14 +89,6 @@ const cardClass = computed((): string => {
     return 'hover:bg-muted';
 });
 
-const ariaCurrent = computed((): 'true' | undefined => {
-    if (props.selected) {
-        return 'true';
-    }
-
-    return undefined;
-});
-
 const textClass = computed((): string => {
     if (isAnswered.value) {
         return 'text-muted-foreground';
@@ -141,7 +133,7 @@ const selectCard = (): void => {
         type="button"
         class="flex w-full rounded-lg px-3 py-2.5 text-start transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         :class="cardClass"
-        :aria-current="ariaCurrent"
+        :aria-current="selected"
         :data-testid="`inbox-direct-message-card-${conversation.id}`"
         @click="selectCard"
     >
