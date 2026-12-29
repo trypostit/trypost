@@ -31,6 +31,20 @@ const DEFAULT_INBOX_FILTERS: InboxFilters = {
     posts: InboxPostsFilter.Commented,
 };
 
+const QUERY_FILTER_KEYS = [
+    'status',
+    'sort',
+    'range',
+    'tab',
+    'posts',
+] as const satisfies readonly (keyof InboxFilters)[];
+
+const FILTER_MENU_KEYS = [
+    'status',
+    'sort',
+    'range',
+] as const satisfies readonly (keyof InboxFilters)[];
+
 /** Reset clears what the filter menu holds; the tab, the channel page and "Show all posts" are not part of it. */
 export const resetInboxFilters = (filters: InboxFilters): InboxFilters => ({
     ...DEFAULT_INBOX_FILTERS,
@@ -48,7 +62,7 @@ const inboxQuery = (
         query.channels = filters.channels;
     }
 
-    (['status', 'sort', 'range', 'tab', 'posts'] as const).forEach((key) => {
+    QUERY_FILTER_KEYS.forEach((key) => {
         const value = filters[key];
 
         if (filled(value) && value !== DEFAULT_INBOX_FILTERS[key]) {
@@ -64,7 +78,7 @@ export const isInboxFiltered = (filters: InboxFilters): boolean => {
         return true;
     }
 
-    return (['status', 'sort', 'range'] as const).some(
+    return FILTER_MENU_KEYS.some(
         (key) => filters[key] !== DEFAULT_INBOX_FILTERS[key],
     );
 };
