@@ -1,4 +1,5 @@
 import { range } from '@/lib/helpers';
+import type { BucketResolution } from '@/types/analytics';
 
 const MAX_TICKS = 8;
 
@@ -48,4 +49,20 @@ export const fittingTickIndexes = (
         candidates.find((indexes) => labelsFit(indexes, widthsOf(indexes), bucketWidth)) ??
         evenTickIndexes(count, fewest)
     );
+};
+
+/**
+ * Days and weeks read the same on an axis, so only months are told apart: every
+ * one after the first starts on the 1st. Two dates could be the 30th and the 1st.
+ */
+export const bucketResolution = (buckets: { start: string }[]): BucketResolution => {
+    if (buckets.length <= 2) {
+        return 'daily';
+    }
+
+    if (buckets.slice(1).every((bucket) => bucket.start.endsWith('-01'))) {
+        return 'monthly';
+    }
+
+    return 'daily';
 };

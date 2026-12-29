@@ -8,6 +8,7 @@ export {
     VisTooltip as ChartTooltip,
 } from '@unovis/vue';
 export { default as ChartContainer } from './ChartContainer.vue';
+export { default as ChartDateAxis } from './ChartDateAxis.vue';
 export { default as ChartTooltipContent } from './ChartTooltipContent.vue';
 export { componentToString, numericTick } from './utils';
 

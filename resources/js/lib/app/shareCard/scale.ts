@@ -130,7 +130,7 @@ export const linearTicks = (start: number, stop: number, count: number): number[
     return Array.from({ length: spec.last - spec.first + 1 }, (_, index) => tickAt(spec, index));
 };
 
-/** Up to `CHART.maxDates` dates evenly spread over a line, like the page's date axes, on whole points only. */
+/** Up to `CHART.maxDates` dates evenly spread over a line, on whole points only. */
 export const evenDates = (count: number): number[] =>
     linearTicks(0, count - 1, Math.min(count, CHART.maxDates)).filter((tick) => Number.isInteger(tick));
 

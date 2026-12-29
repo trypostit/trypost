@@ -2,9 +2,9 @@
 import { computed } from 'vue';
 
 import DailyStackedBarChart from '@/components/admin/shared/DailyStackedBarChart.vue';
-import { axisBucketLabel, bucketRangeLabel } from '@/lib/bucketLabels';
+import { bucketRangeLabel } from '@/lib/bucketLabels';
 import type { AdminPublishingChart } from '@/types/admin/posts';
-import type { AdminChartLabel, AdminChartSeries } from '@/types/admin/shared';
+import type { AdminChartSeries } from '@/types/admin/shared';
 
 const props = defineProps<{
     chart: AdminPublishingChart;
@@ -12,11 +12,8 @@ const props = defineProps<{
 
 const starts = computed(() => props.chart.periods.map((period) => period.start));
 
-const labels = computed((): AdminChartLabel[] =>
-    props.chart.periods.map((period) => ({
-        axis: axisBucketLabel(period, props.chart.resolution),
-        tooltip: bucketRangeLabel(period, props.chart.resolution),
-    })),
+const labels = computed((): string[] =>
+    props.chart.periods.map((period) => bucketRangeLabel(period, props.chart.resolution)),
 );
 
 const series = computed((): AdminChartSeries[] => [

@@ -12,7 +12,6 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
@@ -323,42 +322,10 @@ test('on a phone the presets wrap and the mode toggle sits under the legend', fu
         ->assertNoJavaScriptErrors();
 });
 
-/**
- * @return Collection<int, array{label: string, left: float, right: float, clipped: bool}>
- */
-function metricsAxisLabels(mixed $page, string $axis): Collection
-{
-    $labels = "@insights-metrics-{$axis}-tick text";
-    waitFor($page, $labels);
-    waitForWebFonts($page);
-    waitForStill($page, $labels);
-
-    return collect(elementsMap($page, $labels, <<<'JS'
-        (() => {
-            const box = element.getBoundingClientRect();
-            const chart = element.ownerSVGElement.getBoundingClientRect();
-
-            return { label: element.textContent, left: box.left, right: box.right, clipped: box.left < chart.left || box.right > chart.right || box.bottom > chart.bottom };
-        })()
-    JS))->sortBy('left')->values();
-}
-
-/** @return Collection<int, string> */
-function expectReadableDates(mixed $page): Collection
-{
-    $dates = metricsAxisLabels($page, 'x');
-    $overlapping = $dates->sliding(2)->filter(fn (Collection $pair): bool => data_get($pair->first(), 'right') > data_get($pair->last(), 'left'));
-
-    expect($overlapping->all())->toBe([])
-        ->and($dates->where('clipped', true)->all())->toBe([]);
-
-    return $dates->pluck('label');
-}
-
 function expectWholeValueLabels(mixed $page): void
 {
-    expect(metricsAxisLabels($page, 'left')->where('clipped', true)->all())->toBe([])
-        ->and(metricsAxisLabels($page, 'right')->where('clipped', true)->all())->toBe([]);
+    expect(chartAxisLabels($page, '@insights-metrics-left-tick')->where('clipped', true)->all())->toBe([])
+        ->and(chartAxisLabels($page, '@insights-metrics-right-tick')->where('clipped', true)->all())->toBe([]);
 }
 
 function showGrowthRate(mixed $page): void
@@ -380,7 +347,7 @@ function showOnlyFollowers(mixed $page): void
 test('on a phone the date axis names the month once and then the days', function () {
     $today = CarbonImmutable::today('UTC');
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
-    $dates = expectReadableDates($page);
+    $dates = expectReadableDates($page, '@insights-metrics-chart');
 
     expect($dates->count())->toBeGreaterThanOrEqual(4)
         ->and($dates->first())->toBe($today->subDays(29)->format('j M'))
@@ -398,13 +365,13 @@ test('on a phone a range inside one month still names the month', function () {
         'end' => $start->addDays(14)->toDateString(),
     ]))->resize(390, 844);
 
-    expect(expectReadableDates($page)->first())->toBe($start->format('j M'));
+    expect(expectReadableDates($page, '@insights-metrics-chart')->first())->toBe($start->format('j M'));
 });
 
 test('at the narrowest phone width the dates stay readable', function () {
     $page = visit(route('app.channels.insights', $this->instagram))->resize(320, 844);
 
-    expect(expectReadableDates($page)->count())->toBeGreaterThanOrEqual(3);
+    expect(expectReadableDates($page, '@insights-metrics-chart')->count())->toBeGreaterThanOrEqual(3);
 });
 
 test('the comparison period shows its own dates', function () {
@@ -413,7 +380,7 @@ test('the comparison period shows its own dates', function () {
     $page->click('@insights-metrics-mode-previous');
     waitForState($page, '@insights-metrics-mode-previous', "element.getAttribute('aria-pressed') === 'true'");
 
-    expect(expectReadableDates($page)->first())->toBe(CarbonImmutable::today('UTC')->subDays(59)->format('j M'));
+    expect(expectReadableDates($page, '@insights-metrics-chart')->first())->toBe(CarbonImmutable::today('UTC')->subDays(59)->format('j M'));
 });
 
 test('a range long enough for weeks still dates its first week', function (int $width) {
@@ -423,7 +390,7 @@ test('a range long enough for weeks still dates its first week', function (int $
         'start' => $today->subDays(94)->toDateString(),
         'end' => $today->toDateString(),
     ]))->resize($width, 844);
-    $dates = expectReadableDates($page);
+    $dates = expectReadableDates($page, '@insights-metrics-chart');
 
     expect($dates->count())->toBeGreaterThanOrEqual(4)
         ->and($dates->first())->toBe($today->subDays(94)->format('j M'));
@@ -431,9 +398,9 @@ test('a range long enough for weeks still dates its first week', function (int $
 
 test('a screen that grows from a phone to a desktop gives every date its month', function () {
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
-    expectReadableDates($page);
+    expectReadableDates($page, '@insights-metrics-chart');
     $page->resize(1280, 844);
-    $dates = expectReadableDates($page);
+    $dates = expectReadableDates($page, '@insights-metrics-chart');
 
     expect($dates->count())->toBeBetween(5, 8)
         ->and($dates->filter(fn (string $label): bool => ctype_digit($label)))->toBeEmpty();
@@ -444,7 +411,7 @@ test('a screen that grows from a phone to a desktop gives every date its month',
 test('a short range labels every day on the date axis', function () {
     $page = visit(route('app.channels.insights', [$this->instagram, 'range' => '7d']));
 
-    expect(expectReadableDates($page))->toHaveCount(7);
+    expect(expectReadableDates($page, '@insights-metrics-chart'))->toHaveCount(7);
 });
 
 test('the last date is not cut off when no metric uses the right axis', function (int $width) {
@@ -456,7 +423,7 @@ test('the last date is not cut off when no metric uses the right axis', function
     ]))->resize($width, 844);
     showOnlyFollowers($page);
 
-    expect(expectReadableDates($page)->last())->toStartWith($today->format('j'));
+    expect(expectReadableDates($page, '@insights-metrics-chart')->last())->toStartWith($today->format('j'));
 })->with(['phone' => 390, 'desktop' => 1280]);
 
 test('the months of the growth rate do not overlap', function (int $width) {
@@ -464,7 +431,7 @@ test('the months of the growth rate do not overlap', function (int $width) {
     $page = visit(route('app.channels.insights', $this->instagram))->resize($width, 844);
     showGrowthRate($page);
 
-    expect(expectReadableDates($page)->count())->toBeGreaterThanOrEqual(4);
+    expect(expectReadableDates($page, '@insights-metrics-chart')->count())->toBeGreaterThanOrEqual(4);
 })->with(['phone' => 390, 'tablet' => 812]);
 
 test('on a wide screen the growth rate skips months at every step', function () {
@@ -472,7 +439,7 @@ test('on a wide screen the growth rate skips months at every step', function () 
     $page = visit(route('app.channels.insights', $this->instagram))->resize(1280, 844);
     showGrowthRate($page);
 
-    expect(expectReadableDates($page)->all())->toBe(array_map(
+    expect(expectReadableDates($page, '@insights-metrics-chart')->all())->toBe(array_map(
         fn (int $month): string => $firstMonth->addMonths($month)->format('M Y'),
         [0, 2, 4, 7, 9, 11],
     ));
@@ -483,7 +450,7 @@ test('on a phone the growth rate names each year once', function () {
     $years = collect([$lastMonth->subMonths(11)->format('Y'), $lastMonth->format('Y')])->unique()->values();
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
     showGrowthRate($page);
-    $named = expectReadableDates($page)->map(fn (string $label): string => Str::after($label, ' '))->filter(fn (string $year): bool => ctype_digit($year));
+    $named = expectReadableDates($page, '@insights-metrics-chart')->map(fn (string $label): string => Str::after($label, ' '))->filter(fn (string $year): bool => ctype_digit($year));
 
     expect($named->values()->all())->toBe($years->all());
 });
@@ -494,12 +461,12 @@ test('the value labels are not cut off', function (int $followers, int $width) {
     $page = visit(route('app.channels.insights', $this->instagram))->resize($width, 844);
 
     expectWholeValueLabels($page);
-    expect(expectReadableDates($page)->count())->toBeGreaterThanOrEqual(4);
+    expect(expectReadableDates($page, '@insights-metrics-chart')->count())->toBeGreaterThanOrEqual(4);
 })->with(['hundreds' => 420, 'long numbers' => 1234567, 'millions' => 48000000])->with(['phone' => 390, 'desktop' => 1280]);
 
 test('the value labels get more room when a wider font arrives after the chart', function () {
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
-    $before = metricsAxisLabels($page, 'right')->min('left');
+    $before = chartAxisLabels($page, '@insights-metrics-right-tick')->min('left');
     $page->script(<<<'JS'
         (() => {
             const measureText = CanvasRenderingContext2D.prototype.measureText;
@@ -510,7 +477,7 @@ test('the value labels get more room when a wider font arrives after the chart',
         })()
     JS);
 
-    expect(metricsAxisLabels($page, 'right')->min('left'))->toBeLessThan($before - 5);
+    expect(chartAxisLabels($page, '@insights-metrics-right-tick')->min('left'))->toBeLessThan($before - 5);
 });
 
 test('the column chooser hides and adds columns and remembers the choice', function () {

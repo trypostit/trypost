@@ -1304,6 +1304,44 @@ function waitForStill(mixed $page, string $selector): void
 }
 
 /**
+ * The labels a chart axis prints, in page order, once they stop moving.
+ *
+ * @return Collection<int, array{label: string, left: float, right: float, clipped: bool}>
+ */
+function chartAxisLabels(mixed $page, string $ticks): Collection
+{
+    $labels = "{$ticks} text";
+    waitFor($page, $labels);
+    waitForWebFonts($page);
+    waitForStill($page, $labels);
+
+    return collect(elementsMap($page, $labels, <<<'JS'
+        (() => {
+            const box = element.getBoundingClientRect();
+            const chart = element.ownerSVGElement.getBoundingClientRect();
+
+            return { label: element.textContent, left: box.left, right: box.right, clipped: box.left < chart.left || box.right > chart.right || box.bottom > chart.bottom };
+        })()
+    JS))->filter(fn (array $label): bool => filled(data_get($label, 'label')))->sortBy('left')->values();
+}
+
+/**
+ * The dates under a chart, after checking that none overlaps another or is cut off.
+ *
+ * @return Collection<int, string>
+ */
+function expectReadableDates(mixed $page, string $chart): Collection
+{
+    $dates = chartAxisLabels($page, "{$chart} @chart-date-tick");
+    $overlapping = $dates->sliding(2)->filter(fn (Collection $pair): bool => data_get($pair->first(), 'right') > data_get($pair->last(), 'left'));
+
+    expect($overlapping->all())->toBe([])
+        ->and($dates->where('clipped', true)->all())->toBe([]);
+
+    return $dates->pluck('label');
+}
+
+/**
  * Keeps the element matching the selector as `window.__remembered[$name]`, so
  * a later wait can tell whether the page still shows that same element
  * (`element === window.__remembered.<name>`) or replaced it.

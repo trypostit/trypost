@@ -7,6 +7,7 @@ import {
     type ChartConfig,
     ChartContainer,
     ChartCrosshair,
+    ChartDateAxis,
     ChartTooltip,
     ChartTooltipContent,
     componentToString,
@@ -31,7 +32,7 @@ const props = defineProps<{
     testId?: string;
 }>();
 
-const { ticks, formatAxisLabel } = useDayAxis(() => props.days);
+const { buckets, formatTooltipLabel } = useDayAxis(() => props.days);
 
 const chartConfig = computed(
     (): ChartConfig => ({ value: { label: props.label, color: props.color } }),
@@ -79,7 +80,7 @@ const tooltipTemplate = computed(() =>
         chartConfig.value,
         ChartTooltipContent,
         {
-            labelFormatter: formatAxisLabel,
+            labelFormatter: formatTooltipLabel,
         },
         appContext,
     ),
@@ -108,14 +109,7 @@ const tooltipTemplate = computed(() =>
                 :line-width="2"
                 curve-type="monotoneX"
             />
-            <VisAxis
-                type="x"
-                :tick-format="formatAxisLabel"
-                :tick-values="ticks"
-                :grid-line="false"
-                :domain-line="false"
-                :tick-line="false"
-            />
+            <ChartDateAxis :buckets="buckets" />
             <VisAxis
                 type="y"
                 :tick-format="formatCountTick"

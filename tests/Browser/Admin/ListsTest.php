@@ -123,6 +123,25 @@ test('the publishing chart groups a long period by week or month', function (int
     'monthly' => [300, 'Posts per month', 'M Y'],
 ]);
 
+test('the publishing chart keeps its dates readable', function (int $days, int $width) {
+    $this->actingAs(admin(['timezone' => 'UTC']));
+    $today = CarbonImmutable::now('UTC');
+    Post::factory()->forAccount(SocialAccount::factory()->create(['platform' => Platform::X]))->published()->create(['published_at' => $today->subDays(3), 'publication_updated_at' => $today->subDays(3)]);
+    $page = visit(route('admin.posts.index', ['range' => 'custom', 'start' => $today->subDays($days - 1)->toDateString(), 'end' => $today->toDateString()]))->resize($width, 844);
+
+    expect(expectReadableDates($page, '@admin-publishing-chart')->count())->toBeGreaterThanOrEqual(3);
+    $page->assertNoJavaScriptErrors();
+})->with(['days' => 30, 'weeks' => 120, 'months' => 300])->with(['phone' => 390, 'desktop' => 1280]);
+
+test('a daily chart of the networks page keeps its dates readable on a phone', function () {
+    $this->actingAs(admin(['timezone' => 'UTC']));
+    SocialAccount::factory()->create(['platform' => Platform::X]);
+    $page = visit(route('admin.networks.index'))->resize(390, 844);
+
+    expect(expectReadableDates($page, '@admin-networks-total')->count())->toBeGreaterThanOrEqual(4);
+    $page->assertNoJavaScriptErrors();
+});
+
 test('the networks table sorts by the column clicked and flips on a second click', function () {
     $this->actingAs(admin());
     SocialAccount::factory()->count(2)->create(['platform' => Platform::X]);

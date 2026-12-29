@@ -9,7 +9,6 @@ import {
     VisStackedBarSelectors,
     VisXYContainer,
 } from '@unovis/vue';
-import { useElementSize } from '@vueuse/core';
 import { computed, useTemplateRef } from 'vue';
 
 import ChannelMetricsTooltip from '@/components/app/analytics/channel/ChannelMetricsTooltip.vue';
@@ -17,12 +16,14 @@ import {
     type ChartConfig,
     ChartContainer,
     ChartCrosshair,
+    ChartDateAxis,
     ChartTooltip,
     componentToString,
     numericTick,
 } from '@/components/ui/chart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
-import { useTickLabelWidth } from '@/composables/app/insights/useTickLabelWidth';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
+import { useTickLabelWidth } from '@/composables/useTickLabelWidth';
 import {
     AXIS_STEPS,
     axisDomain,
@@ -34,8 +35,7 @@ import {
     type ChartMode,
     type SeriesSpec,
 } from '@/lib/app/channelMetrics';
-import { fittingTickIndexes } from '@/lib/app/chartTicks';
-import { axisBucketLabel, compactBucketLabel } from '@/lib/bucketLabels';
+import { axisBucketLabel } from '@/lib/bucketLabels';
 import type {
     ChannelMetricSeries,
     MetricSeriesPoint,
@@ -209,14 +209,6 @@ const axisTickAttributes = (axis: SeriesSpec['axis']): Record<string, Record<str
     [VisAxisSelectors.tick]: { 'data-testid': `insights-metrics-${axis}-tick` },
 });
 
-const xTick = numericTick(
-    (tick): string => xLabels.value[xTickValues.value.indexOf(tick)] ?? '',
-);
-
-const xTickAttributes = {
-    [VisAxisSelectors.tick]: { 'data-testid': 'insights-metrics-x-tick' },
-};
-
 const dateLabel = (point: MetricSeriesPoint | undefined): string =>
     bucketLabel(point, props.series.resolution);
 
@@ -254,13 +246,12 @@ const MARGIN = { top: 12, bottom: 28, axis: 56, edge: 12 };
 /** Unovis draws a value label this far from the plot: its tick size (6) and padding (8). */
 const TICK_LABEL_OFFSET = 14;
 const LABEL_EDGE = 2;
-const NARROW_CHART_WIDTH = 640;
 
 const chart = useTemplateRef<InstanceType<typeof ChartContainer>>('chart');
-const { width } = useElementSize(chart);
-const { labelWidth, widestLabel } = useTickLabelWidth(chart);
+const labelWidth = useTickLabelWidth(chart);
+const belowSm = useBelowBreakpoint('sm');
 
-const narrow = computed((): boolean => width.value < NARROW_CHART_WIDTH);
+const widestLabel = (labels: string[]): number => Math.max(0, ...labels.map(labelWidth.value));
 
 const shownPoints = computed(
     (): MetricSeriesPoint[] => props.series[shownPeriod(props.mode)],
@@ -269,7 +260,7 @@ const shownPoints = computed(
 const axisGutter = (axis: SeriesSpec['axis']): number => {
     const needed = Math.ceil(widestLabel(axisLabels.value[axis])) + TICK_LABEL_OFFSET + LABEL_EDGE;
 
-    if (narrow.value) {
+    if (belowSm.value) {
         return needed;
     }
 
@@ -293,30 +284,6 @@ const margin = computed(() => ({
     bottom: MARGIN.bottom,
     left: axisGutter('left'),
 }));
-
-const xLabelsAt = (indexes: number[]): string[] =>
-    indexes.map((index, position) => {
-        const point = shownPoints.value[index];
-
-        if (narrow.value) {
-            return compactBucketLabel(point, shownPoints.value[indexes[position - 1]], props.series.resolution);
-        }
-
-        return axisBucketLabel(point, props.series.resolution);
-    });
-
-const xTickValues = computed((): number[] => {
-    if (width.value === 0) {
-        return [];
-    }
-
-    const plotWidth = width.value - margin.value.left - margin.value.right;
-    const count = shownPoints.value.length;
-
-    return fittingTickIndexes(count, plotWidth / count, (indexes) => xLabelsAt(indexes).map(labelWidth));
-});
-
-const xLabels = computed((): string[] => xLabelsAt(xTickValues.value));
 </script>
 
 <template>
@@ -375,16 +342,7 @@ const xLabels = computed((): string[] => xLabelsAt(xTickValues.value));
                     curve-type="monotoneX"
                 />
             </template>
-            <VisAxis
-                type="x"
-                :tick-format="xTick"
-                :tick-values="xTickValues"
-                :tick-text-width="width"
-                :attributes="xTickAttributes"
-                :grid-line="false"
-                :domain-line="false"
-                :tick-line="false"
-            />
+            <ChartDateAxis :buckets="shownPoints" />
             <VisAxis
                 type="y"
                 :tick-format="tickLabel('left')"

@@ -11,6 +11,7 @@ import { formatCountTick } from '@/components/analytics/workspace/charts/socialA
 import {
     type ChartConfig,
     ChartContainer,
+    ChartDateAxis,
     ChartTooltip,
     type ChartTooltipDetail,
     ChartTooltipContent,
@@ -23,7 +24,7 @@ import { countOrZero } from '@/lib/admin/format';
 import { filled, isNumber, transform } from '@/lib/helpers';
 import { currencyFromCents, currencyFromMicros } from '@/lib/money';
 import { formatFullNumber } from '@/lib/utils';
-import type { AdminChartLabel, AdminChartSeries, MoneyUnit } from '@/types/admin/shared';
+import type { AdminChartSeries, MoneyUnit } from '@/types/admin/shared';
 
 type ChartPoint = {
     index: number;
@@ -32,7 +33,7 @@ type ChartPoint = {
 
 const props = defineProps<{
     days: string[];
-    labels?: AdminChartLabel[];
+    labels?: string[];
     series: AdminChartSeries[];
     testId?: string;
     /** The values are amounts of a US dollar in this unit: the axis and the tooltip total show them as money. */
@@ -40,7 +41,7 @@ const props = defineProps<{
     showTotal?: boolean;
 }>();
 
-const { ticks, formatAxisLabel, formatTooltipLabel } = useDayAxis(() => props.days, () => props.labels);
+const { buckets, formatTooltipLabel } = useDayAxis(() => props.days, () => props.labels);
 
 const formatsAsMoney = computed((): boolean => filled(props.moneyUnit));
 
@@ -186,14 +187,7 @@ const tooltipTriggers = computed(() => ({
                 :bar-padding="0.35"
                 :bar-max-width="28"
             />
-            <VisAxis
-                type="x"
-                :tick-format="formatAxisLabel"
-                :tick-values="ticks"
-                :grid-line="false"
-                :domain-line="false"
-                :tick-line="false"
-            />
+            <ChartDateAxis :buckets="buckets" />
             <VisAxis
                 type="y"
                 :tick-format="formatValueTick"
