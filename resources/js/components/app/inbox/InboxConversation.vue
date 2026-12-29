@@ -12,9 +12,10 @@ import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget
 import {
     answeredCount,
     byCreatedAt,
+    type InboxCommentThread,
     threadFromTree,
 } from '@/lib/app/inbox/threads';
-import { blank } from '@/lib/helpers';
+import { filled } from '@/lib/helpers';
 import {
     InboxConversationKind,
     type InboxChannel,
@@ -36,29 +37,38 @@ const props = withDefaults(
 );
 
 /** Newest thread first, as the server pages them; a reload merges new threads in by id, so the order is kept here. */
+const newestThreadFirst = (
+    a: InboxCommentThread,
+    b: InboxCommentThread,
+): number => {
+    const byDate = byCreatedAt(b.root, a.root);
+
+    if (byDate !== 0) {
+        return byDate;
+    }
+
+    return b.root.id.localeCompare(a.root.id);
+};
+
 const threads = computed(() =>
-    props.threads
-        .map(threadFromTree)
-        .sort(
-            (a, b) =>
-                byCreatedAt(b.root, a.root) ||
-                b.root.id.localeCompare(a.root.id),
-        ),
+    props.threads.map(threadFromTree).sort(newestThreadFirst),
 );
 const platform = computed(() => props.conversation.channel.platform);
 
-const threadConversation = computed((): InboxThreadConversation | null => {
-    const conversation = props.conversation;
+const isCommented = (
+    conversation: InboxPostConversation,
+): conversation is InboxThreadConversation => filled(conversation.id);
 
-    if (conversation.id === null) {
+const threadConversation = computed((): InboxThreadConversation | null => {
+    if (!isCommented(props.conversation)) {
         return null;
     }
 
-    return conversation;
+    return props.conversation;
 });
 
 /** A post from "Show all posts" nobody has commented on yet. */
-const hasNoComments = computed(() => blank(props.conversation.id));
+const hasNoComments = computed(() => !isCommented(props.conversation));
 
 const isReview = computed(
     () => props.conversation.kind === InboxConversationKind.Review,

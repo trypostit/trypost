@@ -98,7 +98,13 @@ const rootUrl = computed(() => safeHref(root.value.platform_url));
 const { avatarSrc } = useAvatarFallback();
 
 const isResolved = computed(() => filled(root.value.resolved_at));
-const kindKey = computed((): InboxConversationKind => {
+const VIEW_KEYS: Record<InboxThreadConversation['kind'], string> = {
+    [InboxConversationKind.Comment]: 'inbox.message.view.comment',
+    [InboxConversationKind.Review]: 'inbox.message.view.review',
+    [InboxConversationKind.Mention]: 'inbox.message.view.mention',
+};
+
+const kindKey = computed((): InboxThreadConversation['kind'] => {
     if (!filled(props.conversation)) {
         return InboxConversationKind.Comment;
     }
@@ -107,6 +113,8 @@ const kindKey = computed((): InboxConversationKind => {
 });
 
 const isReview = computed(() => kindKey.value === InboxConversationKind.Review);
+
+const viewKey = computed((): string => VIEW_KEYS[kindKey.value]);
 
 const ratingFor = (message: InboxMessage): number | null => {
     if (props.conversation?.kind !== InboxConversationKind.Review) {
@@ -467,7 +475,7 @@ const moveReplyTarget = (direction: ReplyTargetStep): void => {
                     data-testid="inbox-comment-view"
                 >
                     <IconExternalLink class="size-4" />
-                    {{ $t(`inbox.message.view.${kindKey}`) }}
+                    {{ $t(viewKey) }}
                 </Button>
                 <DropdownMenu v-if="hasMenu">
                     <DropdownMenuTrigger as-child>

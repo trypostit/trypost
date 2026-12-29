@@ -21,6 +21,7 @@ return [
         'status_label' => 'Visa kommentarer',
         'status_label_mentions' => 'Visa omnämnanden',
         'status_label_messages' => 'Visa meddelanden',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => 'Alla',
             'unanswered' => 'Obesvarade',

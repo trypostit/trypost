@@ -21,6 +21,7 @@ return [
         'status_label' => 'Εμφάνιση σχολίων',
         'status_label_mentions' => 'Εμφάνιση αναφορών',
         'status_label_messages' => 'Εμφάνιση μηνυμάτων',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => 'Όλα',
             'unanswered' => 'Χωρίς απάντηση',

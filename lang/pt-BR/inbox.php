@@ -21,6 +21,7 @@ return [
         'status_label' => 'Mostrar comentários',
         'status_label_mentions' => 'Mostrar menções',
         'status_label_messages' => 'Mostrar mensagens',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => 'Todos',
             'unanswered' => 'Sem resposta',

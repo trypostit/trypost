@@ -21,6 +21,7 @@ return [
         'status_label' => '表示するコメント',
         'status_label_mentions' => '表示するメンション',
         'status_label_messages' => '表示するメッセージ',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => 'すべて',
             'unanswered' => '未返信',

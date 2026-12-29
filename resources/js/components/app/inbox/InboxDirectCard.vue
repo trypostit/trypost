@@ -13,7 +13,7 @@ import {
 import { isOutbound } from '@/lib/app/inbox/threads';
 import { blank, filled, transform } from '@/lib/helpers';
 import type { InboxDirectConversation } from '@/types/app/inbox';
-import type { Translate } from '@/types/translate';
+import type { Translate, TranslateChoice } from '@/types/translate';
 
 const props = defineProps<{
     conversation: InboxDirectConversation;
@@ -31,6 +31,13 @@ const platform = computed(() => props.conversation.channel.platform);
 const shownParticipantName = computed((): string =>
     participantName(props.conversation),
 );
+
+const openCountLabel = (translateChoice: TranslateChoice): string =>
+    translateChoice(
+        'inbox.direct_messages.open_count',
+        props.conversation.open_count,
+        { count: String(props.conversation.open_count) },
+    );
 
 const isAnswered = computed(() => props.conversation.open_count === 0);
 
@@ -183,15 +190,7 @@ const selectCard = (): void => {
                         v-else
                         class="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums max-md:text-sm"
                         :class="countClass"
-                        :aria-label="
-                            $tChoice(
-                                'inbox.direct_messages.open_count',
-                                conversation.open_count,
-                                {
-                                    count: String(conversation.open_count),
-                                },
-                            )
-                        "
+                        :aria-label="openCountLabel($tChoice)"
                         data-testid="inbox-direct-message-card-count"
                         >{{ conversation.open_count }}</span
                     >

@@ -21,6 +21,7 @@ return [
         'status_label' => 'عرض التعليقات',
         'status_label_mentions' => 'عرض الإشارات',
         'status_label_messages' => 'عرض الرسائل',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => 'الكل',
             'unanswered' => 'بلا رد',

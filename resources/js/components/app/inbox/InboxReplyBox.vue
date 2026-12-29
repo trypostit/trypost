@@ -43,6 +43,7 @@ const { avatarSrc } = useAvatarFallback();
 const pill = useTemplateRef<InstanceType<typeof InboxComposerPill>>('pill');
 
 const username = computed(() => props.target.author.username ?? '');
+const mentionHandle = computed((): string => `@${username.value}`);
 
 const prefillsMention = computed((): boolean => {
     if (!filled(props.channel)) {
@@ -62,7 +63,7 @@ const prefill = computed((): string => {
     }
 
     if (prefillsMention.value) {
-        return `@${username.value} `;
+        return `${mentionHandle.value} `;
     }
 
     return '';
@@ -197,7 +198,11 @@ watch(
 );
 
 const sendReply = (): void => {
-    if (!canSend.value || sending.value) {
+    if (!canSend.value) {
+        return;
+    }
+
+    if (sending.value) {
         return;
     }
 
@@ -258,7 +263,7 @@ const handleKeydown = (
             data-testid="inbox-replying-to"
         >
             <span class="truncate">{{
-                $t('inbox.reply.replying_to', { username: `@${username}` })
+                $t('inbox.reply.replying_to', { username: mentionHandle })
             }}</span>
         </p>
         <div class="flex min-w-0 items-end gap-3">

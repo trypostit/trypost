@@ -21,6 +21,7 @@ return [
         'status_label' => '显示评论',
         'status_label_mentions' => '显示提及',
         'status_label_messages' => '显示私信',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => '全部',
             'unanswered' => '未回复',

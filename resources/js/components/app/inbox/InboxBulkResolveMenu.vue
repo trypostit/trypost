@@ -27,35 +27,35 @@ const { resolveMany } = useInboxResolutions();
 
 const isMentions = computed(() => props.tab === InboxTab.Mentions);
 
-const LABEL_KEYS: Record<InboxTab, string> = {
-    [InboxTab.Comments]: 'label',
-    [InboxTab.Mentions]: 'mentions_label',
-    [InboxTab.Messages]: 'messages_label',
+interface ResolveMenuKeys {
+    label: string;
+    all: string;
+    older: string;
+    conversation: string;
+}
+
+const RESOLVE_MENU_KEYS: Record<InboxTab, ResolveMenuKeys> = {
+    [InboxTab.Comments]: {
+        label: 'inbox.resolve_menu.label',
+        all: 'inbox.resolve_menu.all',
+        older: 'inbox.resolve_menu.older',
+        conversation: 'inbox.resolve_menu.conversation',
+    },
+    [InboxTab.Mentions]: {
+        label: 'inbox.resolve_menu.mentions_label',
+        all: 'inbox.resolve_menu.mentions_all',
+        older: 'inbox.resolve_menu.mentions_older',
+        conversation: 'inbox.resolve_menu.conversation',
+    },
+    [InboxTab.Messages]: {
+        label: 'inbox.resolve_menu.messages_label',
+        all: 'inbox.resolve_menu.messages_all',
+        older: 'inbox.resolve_menu.messages_older',
+        conversation: 'inbox.resolve_menu.messages_conversation',
+    },
 };
-const ALL_KEYS: Record<InboxTab, string> = {
-    [InboxTab.Comments]: 'all',
-    [InboxTab.Mentions]: 'mentions_all',
-    [InboxTab.Messages]: 'messages_all',
-};
-const OLDER_KEYS: Record<InboxTab, string> = {
-    [InboxTab.Comments]: 'older',
-    [InboxTab.Mentions]: 'mentions_older',
-    [InboxTab.Messages]: 'messages_older',
-};
 
-const labelKey = computed(() => LABEL_KEYS[props.tab]);
-
-const allKey = computed(() => ALL_KEYS[props.tab]);
-
-const olderKey = computed(() => OLDER_KEYS[props.tab]);
-
-const conversationKey = computed((): string => {
-    if (props.tab === InboxTab.Messages) {
-        return 'messages_conversation';
-    }
-
-    return 'conversation';
-});
+const menuKeys = computed(() => RESOLVE_MENU_KEYS[props.tab]);
 
 const canResolveConversation = computed((): boolean => {
     if (isMentions.value) {
@@ -89,14 +89,14 @@ const resolveConversation = (): void => {
 </script>
 
 <template>
-    <InboxTooltip :label="$t(`inbox.resolve_menu.${labelKey}`)" wraps-trigger>
+    <InboxTooltip :label="$t(menuKeys.label)" wraps-trigger>
         <DropdownMenu>
             <DropdownMenuTrigger as-child>
                 <Button
                     variant="ghost"
                     size="icon"
                     class="shrink-0 data-[state=open]:bg-accent"
-                    :aria-label="$t(`inbox.resolve_menu.${labelKey}`)"
+                    :aria-label="$t(menuKeys.label)"
                     data-testid="inbox-bulk-resolve"
                 >
                     <IconCircleCheck class="size-4 text-muted-foreground" />
@@ -107,20 +107,20 @@ const resolveConversation = (): void => {
                     data-testid="inbox-resolve-all"
                     @select="resolveAll"
                 >
-                    {{ $t(`inbox.resolve_menu.${allKey}`) }}
+                    {{ $t(menuKeys.all) }}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                     data-testid="inbox-resolve-older"
                     @select="resolveOlder"
                 >
-                    {{ $t(`inbox.resolve_menu.${olderKey}`) }}
+                    {{ $t(menuKeys.older) }}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                     v-if="canResolveConversation"
                     data-testid="inbox-resolve-conversation"
                     @select="resolveConversation"
                 >
-                    {{ $t(`inbox.resolve_menu.${conversationKey}`) }}
+                    {{ $t(menuKeys.conversation) }}
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

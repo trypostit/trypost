@@ -21,6 +21,7 @@ return [
         'status_label' => 'Показати коментарі',
         'status_label_mentions' => 'Показати згадки',
         'status_label_messages' => 'Показати повідомлення',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => 'Усі',
             'unanswered' => 'Без відповіді',

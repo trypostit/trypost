@@ -21,6 +21,7 @@ return [
         'status_label' => '표시할 댓글',
         'status_label_mentions' => '표시할 멘션',
         'status_label_messages' => '표시할 메시지',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => '전체',
             'unanswered' => '미답변',

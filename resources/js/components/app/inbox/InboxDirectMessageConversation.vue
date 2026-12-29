@@ -359,6 +359,9 @@ useResizeObserver([scroller, items], () => {
 });
 
 onMounted(scrollToBottom);
+
+const openOnLabel = (translate: Translate): string =>
+    translate('inbox.message.open_on', { network: networkLabel.value });
 </script>
 
 <template>
@@ -451,14 +454,7 @@ onMounted(scrollToBottom);
                             }}</span>
                         </Button>
                     </InboxTooltip>
-                    <InboxTooltip
-                        v-if="subjectUrl"
-                        :label="
-                            $t('inbox.message.open_on', {
-                                network: networkLabel,
-                            })
-                        "
-                    >
+                    <InboxTooltip v-if="subjectUrl" :label="openOnLabel($t)">
                         <Button
                             as="a"
                             :href="subjectUrl"
@@ -466,18 +462,12 @@ onMounted(scrollToBottom);
                             rel="noopener noreferrer"
                             variant="outline"
                             class="max-md:size-9 max-md:px-0"
-                            :aria-label="
-                                $t('inbox.message.open_on', {
-                                    network: networkLabel,
-                                })
-                            "
+                            :aria-label="openOnLabel($t)"
                             data-testid="inbox-direct-message-open"
                         >
                             <IconExternalLink class="size-4" />
                             <span class="max-md:sr-only">{{
-                                $t('inbox.message.open_on', {
-                                    network: networkLabel,
-                                })
+                                openOnLabel($t)
                             }}</span>
                         </Button>
                     </InboxTooltip>

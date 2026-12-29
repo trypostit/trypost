@@ -52,6 +52,7 @@ import {
     InboxChannelNoticeType,
     type InboxFilters as InboxFiltersData,
     type InboxMessage,
+    type InboxPageProp,
     type InboxPageProps,
     type InboxListedConversation,
     type InboxPostConversation,
@@ -501,7 +502,10 @@ const resetFilters = (): void => {
     changeFilters(resetInboxFilters(props.filters));
 };
 
-const openConversationProp = (): 'directMessages' | 'conversationMessages' => {
+const openConversationProp = (): Extract<
+    InboxPageProp,
+    'directMessages' | 'conversationMessages'
+> => {
     if (isMessagesView.value) {
         return 'directMessages';
     }

@@ -21,6 +21,7 @@ return [
         'status_label' => 'Kommentare anzeigen',
         'status_label_mentions' => 'Erwähnungen anzeigen',
         'status_label_messages' => 'Nachrichten anzeigen',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => 'Alle',
             'unanswered' => 'Unbeantwortet',

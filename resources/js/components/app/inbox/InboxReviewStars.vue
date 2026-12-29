@@ -3,11 +3,13 @@ import { IconStar, IconStarFilled } from '@tabler/icons-vue';
 
 import { range } from '@/lib/helpers';
 
-defineProps<{
+const props = defineProps<{
     rating: number;
 }>();
 
 const STARS = range(1, 5);
+
+const isFilled = (star: number): boolean => star <= props.rating;
 </script>
 
 <template>
@@ -19,7 +21,7 @@ const STARS = range(1, 5);
         data-testid="inbox-review-stars"
     >
         <template v-for="star in STARS" :key="star">
-            <IconStarFilled v-if="star <= rating" class="size-3.5" />
+            <IconStarFilled v-if="isFilled(star)" class="size-3.5" />
             <IconStar v-else class="size-3.5 text-muted-foreground" />
         </template>
     </span>

@@ -66,11 +66,19 @@ const hasChanged = computed((): boolean => {
     return content.value !== props.initialContent;
 });
 const canSave = computed((): boolean => {
-    if (blank(name.value) || blank(content.value)) {
+    if (blank(name.value)) {
         return false;
     }
 
-    if (isNameTooLong.value || isContentTooLong.value) {
+    if (blank(content.value)) {
+        return false;
+    }
+
+    if (isNameTooLong.value) {
+        return false;
+    }
+
+    if (isContentTooLong.value) {
         return false;
     }
 

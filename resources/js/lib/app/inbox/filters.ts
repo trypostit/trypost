@@ -19,6 +19,8 @@ import {
     InboxView,
 } from '@/types/app/inbox';
 
+type PostCardIdentity = Pick<InboxListedConversation, 'id' | 'post_id'>;
+
 export const DEFAULT_INBOX_FILTERS: InboxFilters = {
     channels: [],
     status: InboxStatusFilter.All,
@@ -36,7 +38,7 @@ export const resetInboxFilters = (filters: InboxFilters): InboxFilters => ({
     posts: filters.posts,
 });
 
-export const inboxQuery = (
+const inboxQuery = (
     filters: InboxFilters,
 ): Record<string, string | string[]> => {
     const query: Record<string, string | string[]> = {};
@@ -48,7 +50,7 @@ export const inboxQuery = (
     (['status', 'sort', 'range', 'tab', 'posts'] as const).forEach((key) => {
         const value = filters[key];
 
-        if (value && value !== DEFAULT_INBOX_FILTERS[key]) {
+        if (filled(value) && value !== DEFAULT_INBOX_FILTERS[key]) {
             query[key] = value;
         }
     });
@@ -178,14 +180,14 @@ export const inboxPostUrl = (postId: string, filters: InboxFilters): string =>
 
 /** The same post card or conversation, even when one side has no conversation yet. */
 export const isSamePostCard = (
-    item: { id: string | null; post_id: string | null },
-    other: { id: string | null; post_id: string | null } | null,
+    item: PostCardIdentity,
+    other: PostCardIdentity | null,
 ): boolean => {
     if (!filled(other)) {
         return false;
     }
 
-    if (item.id && other.id) {
+    if (filled(item.id) && filled(other.id)) {
         return item.id === other.id;
     }
 
@@ -196,10 +198,13 @@ export const isSamePostCard = (
     return item.post_id === other.post_id;
 };
 
-export const postCardKey = (item: {
-    id: string | null;
-    post_id: string | null;
-}): string => item.id ?? `post-${item.post_id}`;
+export const postCardKey = (item: PostCardIdentity): string => {
+    if (filled(item.id)) {
+        return item.id;
+    }
+
+    return `post-${item.post_id}`;
+};
 
 const appliedFilters = (
     view: InboxView,
@@ -212,16 +217,13 @@ const appliedFilters = (
     return { ...filters, posts: InboxPostsFilter.Commented };
 };
 
-export const filterVisitUrl = (
+export const inboxFilterVisit = (
     view: InboxView,
     filters: InboxFilters,
-): string => viewUrl(view, filters);
-
-export const filterVisitQuery = (
-    view: InboxView,
-    filters: InboxFilters,
-): Record<string, string | string[]> =>
-    inboxQuery(appliedFilters(view, filters));
+): { url: string; query: Record<string, string | string[]> } => ({
+    url: viewUrl(view, filters),
+    query: inboxQuery(appliedFilters(view, filters)),
+});
 
 export const isDirectConversation = (
     item: InboxListedConversation,

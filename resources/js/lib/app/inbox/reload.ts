@@ -2,11 +2,8 @@ import type { Page } from '@inertiajs/core';
 import { router, usePage } from '@inertiajs/vue3';
 import { toRaw } from 'vue';
 
-import {
-    filterVisitQuery,
-    filterVisitUrl,
-    isSamePostCard,
-} from '@/lib/app/inbox/filters';
+import dayjs from '@/dayjs';
+import { inboxFilterVisit, isSamePostCard } from '@/lib/app/inbox/filters';
 import { blank, filled, transform } from '@/lib/helpers';
 import type { SharedData } from '@/types';
 import {
@@ -174,7 +171,7 @@ export const reloadListMessage = (messageId: string): void => {
                 inboxPage().props.filters.status !== InboxStatusFilter.All;
 
             if (
-                before &&
+                filled(before) &&
                 isFiltered &&
                 loadedListMessage(messageId) === before
             ) {
@@ -321,7 +318,15 @@ const isNewer = (
         return true;
     }
 
-    return (row.last_message_at ?? '') > (before.last_message_at ?? '');
+    if (!filled(row.last_message_at)) {
+        return false;
+    }
+
+    if (!filled(before.last_message_at)) {
+        return true;
+    }
+
+    return dayjs(row.last_message_at).isAfter(before.last_message_at);
 };
 
 /** A row the sort shows newest first goes to the top once it has news. */
@@ -537,7 +542,9 @@ export const applyInboxFilters = (
     filters: InboxFilters,
     callbacks: Pick<InboxWriteCallbacks, 'onStart' | 'onFinish'>,
 ): void => {
-    router.get(filterVisitUrl(view, filters), filterVisitQuery(view, filters), {
+    const visit = inboxFilterVisit(view, filters);
+
+    router.get(visit.url, visit.query, {
         preserveState: true,
         preserveScroll: true,
         only: INBOX_PAGE_KEYS,

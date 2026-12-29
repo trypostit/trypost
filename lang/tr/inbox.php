@@ -21,6 +21,7 @@ return [
         'status_label' => 'Yorumları göster',
         'status_label_mentions' => 'Bahsetmeleri göster',
         'status_label_messages' => 'Mesajları göster',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => 'Tümü',
             'unanswered' => 'Yanıtsız',

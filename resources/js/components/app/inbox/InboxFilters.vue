@@ -36,7 +36,7 @@ import {
     type InboxVisibleTab,
 } from '@/types/app/inbox';
 import type { MultiSelectDisabledReason } from '@/types/multi-select';
-import type { Translate } from '@/types/translate';
+import type { Translate, TranslateChoice } from '@/types/translate';
 
 const props = defineProps<{
     filters: InboxFilters;
@@ -243,13 +243,13 @@ const tabClass = (item: InboxVisibleTab): string => {
     return 'text-muted-foreground hover:text-foreground';
 };
 
-const tabCountTestId = (item: InboxVisibleTab): string => {
-    if (item.tab === InboxTab.Comments) {
-        return 'inbox-comments-count';
-    }
-
-    return `inbox-${item.tab}-count`;
-};
+const tabCountLabel = (
+    translateChoice: TranslateChoice,
+    item: InboxVisibleTab,
+): string =>
+    translateChoice(TAB_COUNT_KEYS[item.tab], item.count, {
+        count: String(item.count),
+    });
 
 const isSelectedStatus = (status: InboxStatusFilter): boolean =>
     props.filters.status === status;
@@ -261,7 +261,10 @@ const isSelectedRange = (range: InboxDateRange): boolean =>
     props.filters.range === range;
 
 const statusFilterLabel = (translate: Translate): string =>
-    `${translate(STATUS_LABEL_KEYS[props.filters.tab])}: ${translate(`inbox.filters.status.${props.filters.status}`)}`;
+    translate('inbox.filters.status_aria', {
+        label: translate(STATUS_LABEL_KEYS[props.filters.tab]),
+        status: translate(`inbox.filters.status.${props.filters.status}`),
+    });
 </script>
 
 <template>
@@ -286,12 +289,8 @@ const statusFilterLabel = (translate: Translate): string =>
                 {{ $t(`inbox.tabs.${item.tab}`) }}
                 <span
                     class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-secondary px-1 text-xs font-medium text-foreground tabular-nums group-aria-[current=page]:bg-primary-selected group-aria-[current=page]:text-primary-text"
-                    :aria-label="
-                        $tChoice(TAB_COUNT_KEYS[item.tab], item.count, {
-                            count: String(item.count),
-                        })
-                    "
-                    :data-testid="tabCountTestId(item)"
+                    :aria-label="tabCountLabel($tChoice, item)"
+                    :data-testid="`inbox-${item.tab}-count`"
                     >{{ formatNumberCompact(item.count) }}</span
                 >
             </button>

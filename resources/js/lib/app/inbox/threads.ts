@@ -1,4 +1,5 @@
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import dayjs from '@/dayjs';
 import { clamp, filled } from '@/lib/helpers';
 import {
     InboxMessageDirection,
@@ -15,15 +16,35 @@ export interface InboxCommentThread {
 export const byCreatedAt = (
     a: { platform_created_at: string | null },
     b: { platform_created_at: string | null },
-): number =>
-    (a.platform_created_at ?? '').localeCompare(b.platform_created_at ?? '');
+): number => {
+    const first = a.platform_created_at;
+    const second = b.platform_created_at;
+
+    if (first === second) {
+        return 0;
+    }
+
+    if (!filled(first)) {
+        return -1;
+    }
+
+    if (!filled(second)) {
+        return 1;
+    }
+
+    return dayjs(first).diff(second);
+};
 
 const replyRootId = (reply: InboxMessage, rootIds: Set<string>): string => {
-    if (reply.root_id && rootIds.has(reply.root_id)) {
+    if (filled(reply.root_id) && rootIds.has(reply.root_id)) {
         return reply.root_id;
     }
 
-    return reply.parent_id ?? '';
+    if (filled(reply.parent_id)) {
+        return reply.parent_id;
+    }
+
+    return '';
 };
 
 const isThreadRoot = (message: InboxMessage, ids: Set<string>): boolean => {
@@ -35,9 +56,7 @@ const isThreadRoot = (message: InboxMessage, ids: Set<string>): boolean => {
 };
 
 /** Top-level comments newest first, each with its replies oldest first, as a thread reads. */
-export const buildThreads = (
-    messages: InboxMessage[],
-): InboxCommentThread[] => {
+const buildThreads = (messages: InboxMessage[]): InboxCommentThread[] => {
     const ids = new Set(messages.map((message) => message.id));
     const roots = messages.filter((message) => isThreadRoot(message, ids));
     const rootIds = new Set(roots.map((root) => root.id));
@@ -64,10 +83,17 @@ export const buildThreads = (
         }));
 };
 
-export const threadFromTree = (message: InboxMessage): InboxCommentThread =>
-    buildThreads([message, ...(message.thread ?? [])]).find(
-        (thread) => thread.root.id === message.id,
-    ) ?? { root: message, messages: [message] };
+export const threadFromTree = (message: InboxMessage): InboxCommentThread => {
+    const thread = buildThreads([message, ...(message.thread ?? [])]).find(
+        (candidate) => candidate.root.id === message.id,
+    );
+
+    if (filled(thread)) {
+        return thread;
+    }
+
+    return { root: message, messages: [message] };
+};
 
 export const isInbound = (message: Pick<InboxMessage, 'direction'>): boolean =>
     message.direction === InboxMessageDirection.Inbound;

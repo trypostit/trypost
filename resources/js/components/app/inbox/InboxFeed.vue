@@ -19,6 +19,7 @@ import {
     type InboxThreadConversation,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
+import type { TranslateChoice } from '@/types/translate';
 
 const props = defineProps<{
     messages: InboxMessage[];
@@ -112,6 +113,11 @@ const repliedRecentlyKey = computed((): string => {
 
     return 'inbox.list.answered_recently';
 });
+
+const repliedRecentlyLabel = (translateChoice: TranslateChoice): string =>
+    translateChoice(repliedRecentlyKey.value, props.answeredRecentlyCount, {
+        count: String(props.answeredRecentlyCount),
+    });
 </script>
 
 <template>
@@ -136,9 +142,7 @@ const repliedRecentlyKey = computed((): string => {
             <span class="flex min-w-0 items-center gap-2">
                 <IconChartBar class="size-4 shrink-0 text-muted-foreground" />
                 <span class="truncate">{{
-                    $tChoice(repliedRecentlyKey, answeredRecentlyCount, {
-                        count: String(answeredRecentlyCount),
-                    })
+                    repliedRecentlyLabel($tChoice)
                 }}</span>
             </span>
             <span

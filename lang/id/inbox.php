@@ -21,6 +21,7 @@ return [
         'status_label' => 'Tampilkan komentar',
         'status_label_mentions' => 'Tampilkan sebutan',
         'status_label_messages' => 'Tampilkan pesan',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => 'Semua',
             'unanswered' => 'Belum dibalas',

@@ -108,17 +108,37 @@ const inboxNavItems = computed((): MainNavItem[] => {
     ];
 });
 
+const createNavItems = computed((): MainNavItem[] => {
+    if (!canCreatePost.value) {
+        return [];
+    }
+
+    return [
+        {
+            titleKey: 'sidebar.create',
+            href: ideasIndex.url(),
+            icon: IconBulb,
+            activePattern: '/create',
+        },
+    ];
+});
+
+const repurposeNavItems = computed((): MainNavItem[] => {
+    if (!canManageRepurposes.value) {
+        return [];
+    }
+
+    return [
+        {
+            titleKey: 'sidebar.repurposes',
+            href: repurposes.url(),
+            icon: IconRepeat,
+        },
+    ];
+});
+
 const mainNavItems = computed<MainNavItem[]>(() => [
-    ...(canCreatePost.value
-        ? [
-              {
-                  titleKey: 'sidebar.create',
-                  href: ideasIndex.url(),
-                  icon: IconBulb,
-                  activePattern: '/create',
-              },
-          ]
-        : []),
+    ...createNavItems.value,
     {
         titleKey: 'sidebar.groups.posts',
         href: publishUrl.value,
@@ -133,15 +153,7 @@ const mainNavItems = computed<MainNavItem[]>(() => [
         href: insights.url(),
         icon: IconTrendingUp,
     },
-    ...(canManageRepurposes.value
-        ? [
-              {
-                  titleKey: 'sidebar.repurposes',
-                  href: repurposes.url(),
-                  icon: IconRepeat,
-              },
-          ]
-        : []),
+    ...repurposeNavItems.value,
 ]);
 </script>
 

@@ -21,6 +21,7 @@ return [
         'status_label' => 'Reacties tonen',
         'status_label_mentions' => 'Vermeldingen tonen',
         'status_label_messages' => 'Berichten tonen',
+        'status_aria' => ':label: :status',
         'status' => [
             'all' => 'Alle',
             'unanswered' => 'Onbeantwoord',
