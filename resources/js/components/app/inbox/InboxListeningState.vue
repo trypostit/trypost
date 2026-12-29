@@ -4,7 +4,8 @@ import { computed } from 'vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import InboxListeningIllustration from '@/components/app/inbox/InboxListeningIllustration.vue';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
-import { blank, filled } from '@/lib/helpers';
+import { hasTabAccess } from '@/lib/app/inbox/channels';
+import { blank } from '@/lib/helpers';
 import {
     InboxConversationKind,
     InboxTab,
@@ -69,34 +70,6 @@ const isReviewsOnly = computed((): boolean => {
     return props.channels.every(hasOnlyReviews);
 });
 
-const listensForMentions = (channel: InboxChannel): boolean => {
-    if (!filled(channel.mentions)) {
-        return false;
-    }
-
-    return channel.mentions.has_access;
-};
-
-const listensForMessages = (channel: InboxChannel): boolean => {
-    if (!filled(channel.direct_messages)) {
-        return false;
-    }
-
-    return channel.direct_messages.has_access;
-};
-
-const listensForTab = (channel: InboxChannel): boolean => {
-    if (props.tab === InboxTab.Mentions) {
-        return listensForMentions(channel);
-    }
-
-    if (props.tab === InboxTab.Messages) {
-        return listensForMessages(channel);
-    }
-
-    return true;
-};
-
 const isListened = (channel: InboxChannel): boolean => {
     if (!channel.has_inbox_comment_access) {
         return false;
@@ -106,7 +79,7 @@ const isListened = (channel: InboxChannel): boolean => {
         return false;
     }
 
-    return listensForTab(channel);
+    return hasTabAccess(channel, props.tab);
 };
 
 const isListening = computed((): boolean => props.channels.some(isListened));

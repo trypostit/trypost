@@ -3,16 +3,17 @@ import { IconExternalLink } from '@tabler/icons-vue';
 
 import XBalanceWarning from '@/components/app/XBalanceWarning.vue';
 import { Switch } from '@/components/ui/switch';
-import { useBalanceReloadOnFocus } from '@/composables/app/channels/useBalanceReloadOnFocus';
 import { useXChannelSwitchBalance } from '@/composables/app/channels/useXChannelSwitchBalance';
+import { useBalanceReloadOnFocus } from '@/composables/app/useBalanceReloadOnFocus';
 import { BALANCE_DOCS_URL } from '@/lib/app/docs';
+import type { XUnfundedProp } from '@/types/app/wallet';
 
 const props = defineProps<{
     copyGroup: string;
     testIdPrefix: string;
     sectionTestId: string;
     switchTestId: string;
-    unfundedProp: 'xReadsUnfunded' | 'xInboxUnfunded';
+    unfundedProp: XUnfundedProp;
     canToggle: boolean;
     enabled: boolean;
     isSaving: boolean;
@@ -28,7 +29,7 @@ const unfundedXWallet = useXChannelSwitchBalance(
     () => props.enabled,
 );
 
-useBalanceReloadOnFocus(props.unfundedProp, unfundedXWallet);
+useBalanceReloadOnFocus([props.unfundedProp, 'walletStatus'], unfundedXWallet);
 
 const copyKey = (key: string): string => `${props.copyGroup}.${key}`;
 

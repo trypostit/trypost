@@ -9,9 +9,9 @@ import {
     answeredCount,
     answeredPercentage as shareOfAnswered,
 } from '@/lib/app/inbox/threads';
-import { conversationVisuals } from '@/lib/app/inbox/visuals';
+import { conversationVisuals, extraVisualCount } from '@/lib/app/inbox/visuals';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
-import { blank, clamp, filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import { channelName } from '@/types/app/channel';
 import type { InboxPostConversation } from '@/types/app/inbox';
@@ -65,7 +65,7 @@ const videoFrame = computed((): string | null => {
     return videoFrameUrl(first);
 });
 
-const extraMedia = computed(() => clamp(media.value.length - 1, 0, Infinity));
+const extraMedia = computed(() => extraVisualCount(media.value));
 
 const hasExtraMedia = computed(() => extraMedia.value > 0);
 

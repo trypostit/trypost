@@ -1,9 +1,11 @@
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import dayjs from '@/dayjs';
 import { blank, filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import {
     INBOX_STORY_CONTENT_TYPES,
     InboxDirectMessageContentType,
+    type InboxDirectConversation,
     type InboxDirectMessage,
     type InboxDirectMessageContent,
     type InboxStoryContent,
@@ -220,4 +222,30 @@ export const endsRun = (
     index: number,
 ): boolean => {
     return !continuesRun(messages[index], messages[index + 1]);
+};
+
+export const participantName = (
+    conversation: InboxDirectConversation,
+): string => {
+    const participant = conversation.participant;
+
+    if (filled(participant.name)) {
+        return participant.name;
+    }
+
+    if (filled(participant.username)) {
+        return participant.username;
+    }
+
+    return getPlatformLabel(conversation.channel.platform);
+};
+
+export const participantHandle = (
+    conversation: InboxDirectConversation,
+): string => {
+    if (filled(conversation.participant.username)) {
+        return `@${conversation.participant.username}`;
+    }
+
+    return participantName(conversation);
 };

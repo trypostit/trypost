@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
-import { toast } from 'vue-sonner';
 
+import { toastFirstError } from '@/lib/app/inbox/errors';
 import {
     inboxMessageWriteOptions,
     inboxReloadOptions,
@@ -18,28 +18,24 @@ import {
     InboxTab,
 } from '@/types/app/inbox';
 
+type BulkResolveScope = Exclude<
+    InboxResolveScope,
+    typeof InboxResolveScope.Message | typeof InboxResolveScope.Thread
+>;
+
 const pending = reactive<Record<string, boolean>>({});
+
+const bulkPendingKey = (scope: BulkResolveScope): string => `bulk-${scope}`;
 
 const pendingCallbacks = (key: string) => ({
     onStart: () => {
         pending[key] = true;
     },
-    onError: (errors: Record<string, string>) => {
-        const message = Object.values(errors)[0];
-
-        if (filled(message)) {
-            toast.error(message);
-        }
-    },
+    onError: toastFirstError,
     onFinish: () => {
         pending[key] = false;
     },
 });
-
-type BulkResolveScope = Exclude<
-    InboxResolveScope,
-    typeof InboxResolveScope.Message | typeof InboxResolveScope.Thread
->;
 
 const resolutionVisitOptions = (
     scope: BulkResolveScope,
@@ -60,6 +56,9 @@ const resolutionVisitOptions = (
 
 export const useInboxResolutions = () => {
     const isPending = (key: string): boolean => Boolean(pending[key]);
+
+    const isBulkPending = (scope: BulkResolveScope): boolean =>
+        isPending(bulkPendingKey(scope));
 
     const toggleResolved = (message: InboxMessage): void => {
         if (isPending(message.id)) {
@@ -98,7 +97,7 @@ export const useInboxResolutions = () => {
             tab?: InboxTab;
         } = {},
     ): void => {
-        const key = `bulk-${scope}`;
+        const key = bulkPendingKey(scope);
 
         if (isPending(key)) {
             return;
@@ -118,5 +117,5 @@ export const useInboxResolutions = () => {
         );
     };
 
-    return { isPending, toggleResolved, resolveMany };
+    return { isPending, isBulkPending, toggleResolved, resolveMany };
 };

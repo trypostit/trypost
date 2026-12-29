@@ -1,7 +1,7 @@
-import { router, usePage, usePoll } from '@inertiajs/vue3';
-import { useEventListener } from '@vueuse/core';
+import { usePage, usePoll } from '@inertiajs/vue3';
 import { computed, watch } from 'vue';
 
+import { useBalanceReloadOnFocus } from '@/composables/app/useBalanceReloadOnFocus';
 import { filled } from '@/lib/helpers';
 import type { SharedData } from '@/types';
 import type { WalletStatus, XPublishPrices } from '@/types/app/wallet';
@@ -67,28 +67,7 @@ export const useXSendBalance = (
         return current;
     });
 
-    let reloadingBalance = false;
-
-    /** The balance is topped up in another tab (the warning's link opens billing there), so coming back reads it again, and so does a poll while it is short. */
-    const reloadBalance = (): void => {
-        if (!filled(shortWallet.value)) {
-            return;
-        }
-
-        if (reloadingBalance) {
-            return;
-        }
-
-        reloadingBalance = true;
-        router.reload({
-            only: ['walletStatus'],
-            onFinish: () => {
-                reloadingBalance = false;
-            },
-        });
-    };
-
-    useEventListener(window, 'focus', reloadBalance);
+    useBalanceReloadOnFocus(['walletStatus'], shortWallet);
 
     const balancePoll = usePoll(
         SHORT_BALANCE_POLL_MS,

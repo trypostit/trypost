@@ -19,10 +19,10 @@ import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
 import XBalanceWarning from '@/components/app/XBalanceWarning.vue';
-import { useBalanceReloadOnFocus } from '@/composables/app/channels/useBalanceReloadOnFocus';
 import { useXChannelSwitchBalance } from '@/composables/app/channels/useXChannelSwitchBalance';
 import { provideInsightsPlatforms } from '@/composables/app/insights/useYouTubeInsights';
 import { useAnalyticsCoveragePoll } from '@/composables/app/useAnalyticsCoveragePoll';
+import { useBalanceReloadOnFocus } from '@/composables/app/useBalanceReloadOnFocus';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
@@ -113,7 +113,7 @@ const unfundedXWallet = useXChannelSwitchBalance(
     () => props.channel.analytics_enabled,
 );
 
-useBalanceReloadOnFocus('xReadsUnfunded', unfundedXWallet);
+useBalanceReloadOnFocus(['xReadsUnfunded', 'walletStatus'], unfundedXWallet);
 
 const url = computed(() => insights.url(props.channel.id));
 

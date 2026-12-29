@@ -1,14 +1,12 @@
 import { router } from '@inertiajs/vue3';
-import { reactive } from 'vue';
 
+import { createInboxDraftStore } from '@/lib/app/inbox/draftStore';
 import { inboxMessageWriteOptions } from '@/lib/app/inbox/reload';
 import { filled } from '@/lib/helpers';
 import { retry as retryMessage } from '@/routes/app/inbox/messages';
 import { store as storeReply } from '@/routes/app/inbox/replies';
 
-const drafts = reactive<Record<string, string>>({});
-const sending = reactive<Record<string, boolean>>({});
-const errors = reactive<Record<string, string | undefined>>({});
+const store = createInboxDraftStore();
 
 const replyError = (validation: Record<string, string>): string | undefined => {
     if (filled(validation.text)) {
@@ -18,63 +16,37 @@ const replyError = (validation: Record<string, string>): string | undefined => {
     return validation.message;
 };
 
-/**
- * Reply drafts live here, keyed by the message they answer, so a real-time
- * reload of the inbox (or opening another comment) never loses what was typed.
- */
 export const useInboxReplies = () => {
-    const draftFor = (messageId: string, prefill: string): string =>
-        drafts[messageId] ?? prefill;
-
-    const updateDraft = (messageId: string, text: string): void => {
-        drafts[messageId] = text;
-        errors[messageId] = undefined;
-    };
-
-    const isSending = (messageId: string): boolean =>
-        Boolean(sending[messageId]);
-
-    const errorFor = (messageId: string): string | undefined =>
-        errors[messageId];
-
-    const post = (
-        messageId: string,
-        text: string,
-        onSent?: () => void,
-    ): void => {
-        sending[messageId] = true;
-        errors[messageId] = undefined;
-
-        router.post(
-            storeReply.url(messageId),
-            { text },
-            inboxMessageWriteOptions(messageId, {
-                onSuccess: () => {
-                    delete drafts[messageId];
-                    onSent?.();
-                },
-                onError: (validation) => {
-                    errors[messageId] = replyError(validation);
-                },
-                onFinish: () => {
-                    sending[messageId] = false;
-                },
-            }),
-        );
-    };
+    const { draftFor, updateDraft, isSending, errorFor } = store;
 
     const send = (
         messageId: string,
         prefill: string,
         onSent?: () => void,
     ): void => {
-        const text = draftFor(messageId, prefill);
-
         if (isSending(messageId)) {
             return;
         }
 
-        post(messageId, text, onSent);
+        const text = draftFor(messageId, prefill);
+        store.startSending(messageId);
+
+        router.post(
+            storeReply.url(messageId),
+            { text },
+            inboxMessageWriteOptions(messageId, {
+                onSuccess: () => {
+                    store.forgetDraft(messageId);
+                    onSent?.();
+                },
+                onError: (validation) => {
+                    store.fail(messageId, replyError(validation));
+                },
+                onFinish: () => {
+                    store.finishSending(messageId);
+                },
+            }),
+        );
     };
 
     const retry = (failedReplyId: string): void => {
@@ -82,18 +54,17 @@ export const useInboxReplies = () => {
             return;
         }
 
-        sending[failedReplyId] = true;
-        errors[failedReplyId] = undefined;
+        store.startSending(failedReplyId);
 
         router.post(
             retryMessage.url(failedReplyId),
             {},
             inboxMessageWriteOptions(failedReplyId, {
                 onError: (validation) => {
-                    errors[failedReplyId] = validation.message;
+                    store.fail(failedReplyId, validation.message);
                 },
                 onFinish: () => {
-                    sending[failedReplyId] = false;
+                    store.finishSending(failedReplyId);
                 },
             }),
         );

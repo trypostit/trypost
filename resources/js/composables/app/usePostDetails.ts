@@ -25,14 +25,19 @@ export const usePostDetails = () => {
     const detailsPublication = ref<PublicationAnalyticsDetail | null>(null);
     const publicationOpen = ref(false);
 
-    const openPost = async (postId: string): Promise<void> => {
+    /** Resolves whether the post was found and opened. */
+    const openPost = async (postId: string): Promise<boolean> => {
         const posts = await http.get(showPostGroup.url(postId));
         const post = posts?.find((candidate) => candidate.id === postId);
 
-        if (post) {
-            detailsPost.value = post;
-            detailsOpen.value = true;
+        if (!post) {
+            return false;
         }
+
+        detailsPost.value = post;
+        detailsOpen.value = true;
+
+        return true;
     };
 
     const openPublication = async (publicationId: string): Promise<void> => {

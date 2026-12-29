@@ -2,8 +2,8 @@ import { blank, filled } from '@/lib/helpers';
 import { channelName } from '@/types/app/channel';
 import {
     type InboxChannel,
-    InboxConversationKind,
     type InboxConversationChannel,
+    InboxConversationKind,
     type InboxSyncError,
     type InboxSyncState,
     InboxTab,
@@ -40,20 +40,38 @@ export const inboxChannelLabel = (channel: ChannelIdentity): string => {
     return channelName(channel);
 };
 
-export const channelShowsInTab = (
+const COMMENTS_ACCESS = { has_access: true };
+
+/** A channel's access to a tab, null when its network has no such tab. */
+export const tabAccess = (
     channel: InboxChannel,
     tab: InboxTab,
-): boolean => {
+): { has_access: boolean } | null => {
     if (tab === InboxTab.Mentions) {
-        return filled(channel.mentions);
+        return channel.mentions;
     }
 
     if (tab === InboxTab.Messages) {
-        return filled(channel.direct_messages);
+        return channel.direct_messages;
     }
 
-    return true;
+    return COMMENTS_ACCESS;
 };
+
+export const hasTabAccess = (channel: InboxChannel, tab: InboxTab): boolean => {
+    const access = tabAccess(channel, tab);
+
+    if (!filled(access)) {
+        return false;
+    }
+
+    return access.has_access;
+};
+
+export const channelShowsInTab = (
+    channel: InboxChannel,
+    tab: InboxTab,
+): boolean => filled(tabAccess(channel, tab));
 
 const KIND_TABS: Record<InboxConversationKind, InboxTab> = {
     [InboxConversationKind.Comment]: InboxTab.Comments,

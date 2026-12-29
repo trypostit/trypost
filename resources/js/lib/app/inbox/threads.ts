@@ -80,12 +80,25 @@ export const isReviewMessage = (
     return 'review_reply_state' in message;
 };
 
-export const answeredCount = (conversation: {
+const countedAnswered = (conversation: {
     inbound_count: number;
     open_count: number;
 }): number =>
     conversation.inbound_count -
     Math.min(conversation.open_count, conversation.inbound_count);
+
+/** The server's answered count when it sent one, never above the comments received. */
+export const answeredCount = (conversation: {
+    inbound_count: number;
+    open_count: number;
+    answered_count?: number;
+}): number => {
+    if (!filled(conversation.answered_count)) {
+        return countedAnswered(conversation);
+    }
+
+    return Math.min(conversation.answered_count, conversation.inbound_count);
+};
 
 export const answeredPercentage = (answered: number, total: number): number => {
     if (total <= 0) {

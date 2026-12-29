@@ -34,3 +34,7 @@ export interface XPublishPrices {
     media_metadata_create_micros: number;
     direct_message_create_micros: number;
 }
+
+export type XUnfundedProp = 'xReadsUnfunded' | 'xInboxUnfunded';
+
+export type BalanceReloadProp = 'walletStatus' | XUnfundedProp;

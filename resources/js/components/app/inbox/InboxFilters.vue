@@ -20,6 +20,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { tabAccess } from '@/lib/app/inbox/channels';
 import { resetInboxFilters } from '@/lib/app/inbox/filters';
 import { blank, filled } from '@/lib/helpers';
 import { formatNumberCompact } from '@/lib/utils';
@@ -87,21 +88,9 @@ const TAB_REASON_KEYS: Partial<Record<InboxTab, ReasonKeys>> = {
     },
 };
 
-const tabAccessOf = (
-    tab: InboxTab,
-    channel: InboxChannel,
-): { has_access: boolean } | null => {
-    if (tab === InboxTab.Mentions) {
-        return channel.mentions;
-    }
-
-    return channel.direct_messages;
-};
-
 /**
  * On Mentions and Messages, a channel whose network has no such tab, or that
- * must be reconnected for it, cannot be picked. The reason stays a lang key so
- * the template resolves it.
+ * must be reconnected for it, cannot be picked.
  */
 const reasonFor = (
     tab: InboxTab,
@@ -113,7 +102,7 @@ const reasonFor = (
         return null;
     }
 
-    const access = tabAccessOf(tab, channel);
+    const access = tabAccess(channel, tab);
 
     if (!filled(access)) {
         return {

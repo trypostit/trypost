@@ -9,7 +9,11 @@ import InboxStatusLine from '@/components/app/inbox/InboxStatusLine.vue';
 import InboxSubjectCard from '@/components/app/inbox/InboxSubjectCard.vue';
 import { TableLoadMore } from '@/components/ui/table';
 import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
-import { byCreatedAt, threadFromTree } from '@/lib/app/inbox/threads';
+import {
+    answeredCount,
+    byCreatedAt,
+    threadFromTree,
+} from '@/lib/app/inbox/threads';
 import { blank } from '@/lib/helpers';
 import {
     InboxConversationKind,
@@ -60,7 +64,7 @@ const isReview = computed(
     () => props.conversation.kind === InboxConversationKind.Review,
 );
 
-const answeredCount = computed(() => props.conversation.answered_count ?? 0);
+const answeredTotal = computed(() => answeredCount(props.conversation));
 
 const { replyTargetId, hasChosenTarget, chooseReplyTarget, moveTarget } =
     useInboxReplyTarget(threads);
@@ -106,7 +110,7 @@ const isDividerAfter = (index: number): boolean =>
 
         <InboxStatusLine
             v-else-if="!isReview"
-            :answered-count="answeredCount"
+            :answered-count="answeredTotal"
             :total-count="conversation.inbound_count"
             :class="{ 'max-md:hidden': hidesStatusLineOnMobile }"
         />

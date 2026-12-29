@@ -1,5 +1,5 @@
-import { filled } from '@/lib/helpers';
-import { isImage, isVideo } from '@/lib/mediaType';
+import { clamp, filled } from '@/lib/helpers';
+import { isImage, isVideo, type MediaType } from '@/lib/mediaType';
 import type {
     InboxLinkedPost,
     InboxMediaItem,
@@ -7,7 +7,7 @@ import type {
 } from '@/types/app/inbox';
 
 export const isImageOrVideo = (item: {
-    type: string | null;
+    type: MediaType | null;
     mime_type?: string | null;
 }): boolean => {
     if (isImage(item)) {
@@ -34,3 +34,6 @@ export const conversationVisuals = (
 
     return conversation.subject.media ?? [];
 };
+
+export const extraVisualCount = (visuals: unknown[]): number =>
+    clamp(visuals.length - 1, 0, Infinity);

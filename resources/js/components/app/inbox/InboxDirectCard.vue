@@ -4,11 +4,11 @@ import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
-import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import {
     directMessagePreviewKey,
     isOnlyLink,
+    participantName,
 } from '@/lib/app/inbox/directMessages';
 import { isOutbound } from '@/lib/app/inbox/threads';
 import { blank, filled, transform } from '@/lib/helpers';
@@ -27,19 +27,9 @@ const { avatarSrc } = useAvatarFallback();
 
 const platform = computed(() => props.conversation.channel.platform);
 
-const participantName = computed((): string => {
-    const participant = props.conversation.participant;
-
-    if (filled(participant.name)) {
-        return participant.name;
-    }
-
-    if (filled(participant.username)) {
-        return participant.username;
-    }
-
-    return getPlatformLabel(platform.value);
-});
+const shownParticipantName = computed((): string =>
+    participantName(props.conversation),
+);
 
 const isAnswered = computed(() => props.conversation.open_count === 0);
 
@@ -152,7 +142,7 @@ const selectCard = (): void => {
         <span class="flex w-full min-w-0 items-center gap-3">
             <ChannelAvatar
                 :platform="platform"
-                :name="participantName"
+                :name="shownParticipantName"
                 :src="avatarSrc(conversation.participant.avatar_url)"
                 :size="40"
                 :reserve-space="false"
@@ -165,7 +155,7 @@ const selectCard = (): void => {
                         class="min-w-0 flex-1 truncate text-sm font-emphasis max-md:text-base max-md:leading-6"
                         :class="textClass"
                         data-testid="inbox-direct-message-card-name"
-                        >{{ participantName }}</span
+                        >{{ shownParticipantName }}</span
                     >
                     <span
                         v-if="conversation.last_message_at"

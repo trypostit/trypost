@@ -15,12 +15,13 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import {
     conversationVisuals,
+    extraVisualCount,
     isImageOrVideo,
     postVisuals as visualsOfPost,
 } from '@/lib/app/inbox/visuals';
 import { safeHref } from '@/lib/app/safeHref';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
-import { clamp, filled } from '@/lib/helpers';
+import { filled } from '@/lib/helpers';
 import { isImage } from '@/lib/mediaType';
 import { channelName } from '@/types/app/channel';
 import {
@@ -84,9 +85,7 @@ const postVisuals = computed(() => visualsOfPost(props.conversation));
 
 const postVisual = computed(() => postVisuals.value[0] ?? null);
 
-const hiddenVisuals = computed(() =>
-    clamp(postVisuals.value.length - 1, 0, Infinity),
-);
+const hiddenVisuals = computed(() => extraVisualCount(postVisuals.value));
 
 const hasHiddenVisuals = computed(() => hiddenVisuals.value > 0);
 

@@ -25,7 +25,12 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { inboxChannelLabel } from '@/lib/app/inbox/channels';
-import { endsRun, startsRun } from '@/lib/app/inbox/directMessages';
+import {
+    endsRun,
+    participantHandle,
+    participantName,
+    startsRun,
+} from '@/lib/app/inbox/directMessages';
 import { byCreatedAt, isInbound } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled, transform } from '@/lib/helpers';
@@ -52,37 +57,24 @@ const items = useTemplateRef<HTMLElement>('items');
 
 const { retry, isSending, errorFor } = useInboxReplies();
 const { avatarSrc } = useAvatarFallback();
-const { resolveMany, toggleResolved, isPending } = useInboxResolutions();
+const { resolveMany, toggleResolved, isPending, isBulkPending } =
+    useInboxResolutions();
 
 const platform = computed(() => props.conversation.channel.platform);
 const networkLabel = computed(() => getPlatformLabel(platform.value));
 const subjectUrl = computed(() => safeHref(props.conversation.subject.url));
 
-const participantName = computed((): string => {
-    const participant = props.conversation.participant;
-
-    if (filled(participant.name)) {
-        return participant.name;
-    }
-
-    if (filled(participant.username)) {
-        return participant.username;
-    }
-
-    return networkLabel.value;
-});
+const shownParticipantName = computed((): string =>
+    participantName(props.conversation),
+);
 
 const channelLabel = computed((): string | null =>
     transform(props.channel, inboxChannelLabel, null),
 );
 
-const participantHandle = computed((): string => {
-    if (filled(props.conversation.participant.username)) {
-        return `@${props.conversation.participant.username}`;
-    }
-
-    return participantName.value;
-});
+const shownParticipantHandle = computed((): string =>
+    participantHandle(props.conversation),
+);
 
 /** The server pages newest first; the thread reads oldest first. */
 const messagesOldestFirst = computed(() =>
@@ -150,12 +142,12 @@ const isResolved = computed((): boolean => {
     return filled(resolvedInbound.value);
 });
 
-const resolvePendingKey = computed((): string => {
+const isResolvePending = computed((): boolean => {
     if (filled(resolvedInbound.value)) {
-        return resolvedInbound.value.id;
+        return isPending(resolvedInbound.value.id);
     }
 
-    return `bulk-${InboxResolveScope.Conversation}`;
+    return isBulkPending(InboxResolveScope.Conversation);
 });
 
 const resolveLabelKey = computed((): string => {
@@ -396,7 +388,7 @@ onMounted(scrollToBottom);
                 </Button>
                 <ChannelAvatar
                     :platform="platform"
-                    :name="participantName"
+                    :name="shownParticipantName"
                     :src="avatarSrc(conversation.participant.avatar_url)"
                     :size="40"
                     :reserve-space="false"
@@ -406,7 +398,7 @@ onMounted(scrollToBottom);
                     <span
                         class="truncate text-base leading-6 font-emphasis text-foreground"
                         data-testid="inbox-direct-message-participant"
-                        >{{ participantName }}</span
+                        >{{ shownParticipantName }}</span
                     >
                     <span
                         class="flex min-w-0 items-center gap-1.5 text-sm leading-5 text-muted-foreground"
@@ -445,7 +437,7 @@ onMounted(scrollToBottom);
                             variant="outline"
                             class="max-md:size-9 max-md:px-0"
                             :class="{ 'text-success-text': isResolved }"
-                            :loading="isPending(resolvePendingKey)"
+                            :loading="isResolvePending"
                             :aria-label="$t(resolveLabelKey)"
                             :data-resolved="resolvedAttribute"
                             data-testid="inbox-direct-message-resolve"
@@ -532,7 +524,7 @@ onMounted(scrollToBottom);
                                 :starts-run="startsRun(group.messages, index)"
                                 :ends-run="endsRun(group.messages, index)"
                                 :platform="conversation.channel.platform"
-                                :participant-name="participantName"
+                                :participant-name="shownParticipantName"
                                 :can-retry="canRetryMessage(message)"
                                 :retrying="isSending(message.id)"
                                 :retry-error="errorFor(message.id)"
@@ -560,7 +552,7 @@ onMounted(scrollToBottom);
                     <p class="text-sm font-medium text-foreground">
                         {{
                             $t('inbox.direct_messages.window_closed_title', {
-                                person: participantHandle,
+                                person: shownParticipantHandle,
                             })
                         }}
                     </p>

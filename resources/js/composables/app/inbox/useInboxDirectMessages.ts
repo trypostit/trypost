@@ -1,13 +1,11 @@
 import { router } from '@inertiajs/vue3';
-import { reactive } from 'vue';
 
+import { createInboxDraftStore } from '@/lib/app/inbox/draftStore';
 import { inboxWriteOptions } from '@/lib/app/inbox/reload';
 import { filled } from '@/lib/helpers';
 import { store as storeMessage } from '@/routes/app/inbox/conversations/messages';
 
-const drafts = reactive<Record<string, string>>({});
-const sending = reactive<Record<string, boolean>>({});
-const errors = reactive<Record<string, string | undefined>>({});
+const store = createInboxDraftStore();
 
 const messageError = (
     validation: Record<string, string>,
@@ -19,24 +17,8 @@ const messageError = (
     return validation.conversation;
 };
 
-/**
- * Message drafts live here, keyed by the conversation, so a real-time reload
- * of the inbox (or opening another conversation) never loses what was typed.
- */
 export const useInboxDirectMessages = () => {
-    const draftFor = (conversationId: string, prefill: string): string =>
-        drafts[conversationId] ?? prefill;
-
-    const updateDraft = (conversationId: string, text: string): void => {
-        drafts[conversationId] = text;
-        errors[conversationId] = undefined;
-    };
-
-    const isSending = (conversationId: string): boolean =>
-        Boolean(sending[conversationId]);
-
-    const errorFor = (conversationId: string): string | undefined =>
-        errors[conversationId];
+    const { draftFor, updateDraft, isSending, errorFor } = store;
 
     const send = (
         conversationId: string,
@@ -47,22 +29,22 @@ export const useInboxDirectMessages = () => {
             return;
         }
 
-        sending[conversationId] = true;
-        errors[conversationId] = undefined;
+        const text = draftFor(conversationId, prefill);
+        store.startSending(conversationId);
 
         router.post(
             storeMessage.url(conversationId),
-            { text: draftFor(conversationId, prefill) },
+            { text },
             inboxWriteOptions({
                 onSuccess: () => {
-                    delete drafts[conversationId];
+                    store.forgetDraft(conversationId);
                     onSent?.();
                 },
                 onError: (validation) => {
-                    errors[conversationId] = messageError(validation);
+                    store.fail(conversationId, messageError(validation));
                 },
                 onFinish: () => {
-                    sending[conversationId] = false;
+                    store.finishSending(conversationId);
                 },
             }),
         );

@@ -1,22 +1,13 @@
 <script setup lang="ts">
-import { router, useHttp } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { ref, watch } from 'vue';
+import { useTemplateRef, watch } from 'vue';
 import { toast } from 'vue-sonner';
 
-import {
-    destroy as destroyPost,
-    edit as editPost,
-} from '@/actions/App/Http/Controllers/App/PostController';
-import { show as showPostGroup } from '@/actions/App/Http/Controllers/App/PostGroupController';
+import { destroy as destroyPost } from '@/actions/App/Http/Controllers/App/PostController';
 import PostDetailsDialog from '@/components/app/publish/PostDetailsDialog.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
-import {
-    copyPostCardLink,
-    duplicatePostCard,
-    schedulePostCard,
-    sharePostCardLink,
-} from '@/composables/app/usePostCardActions';
+import { schedulePostCard } from '@/composables/app/usePostCardActions';
+import { usePostDetails } from '@/composables/app/usePostDetails';
 import { userTimezone } from '@/preferences';
 import type { PostCard, PostCardMenuAction } from '@/types/app/publish';
 
@@ -30,32 +21,37 @@ const emit = defineEmits<{
     loading: [isLoading: boolean];
 }>();
 
-const http = useHttp<Record<string, never>, PostCard[]>({});
-const post = ref<PostCard | null>(null);
-const dialogOpen = ref(false);
-const deleteModal = ref<InstanceType<typeof ConfirmDeleteModal> | null>(null);
+const {
+    detailsPost: post,
+    detailsOpen: dialogOpen,
+    openPost,
+    editPost: editCard,
+    runPostAction,
+} = usePostDetails();
+const deleteModal =
+    useTemplateRef<InstanceType<typeof ConfirmDeleteModal>>('deleteModal');
+
+const findAndOpenPost = async (): Promise<boolean> => {
+    try {
+        return await openPost(props.postId);
+    } catch {
+        return false;
+    }
+};
 
 const loadPost = async (): Promise<void> => {
     emit('loading', true);
 
-    try {
-        const posts = await http.get(showPostGroup.url(props.postId));
-        post.value =
-            (posts ?? []).find((card) => card.id === props.postId) ?? null;
-    } catch {
-        post.value = null;
-    } finally {
-        emit('loading', false);
-    }
+    const opened = await findAndOpenPost();
+    emit('loading', false);
 
-    if (!post.value) {
-        open.value = false;
-        toast.error(trans('inbox.conversation.post_failed'));
-
+    if (opened) {
         return;
     }
 
-    dialogOpen.value = true;
+    post.value = null;
+    open.value = false;
+    toast.error(trans('inbox.conversation.post_failed'));
 };
 
 watch(open, (value) => {
@@ -72,10 +68,6 @@ watch(dialogOpen, (value) => {
     }
 });
 
-const editCard = (card: PostCard): void => {
-    router.visit(editPost.url(card.id));
-};
-
 const runAction = (action: PostCardMenuAction, card: PostCard): void => {
     switch (action) {
         case 'publish_now':
@@ -84,17 +76,13 @@ const runAction = (action: PostCardMenuAction, card: PostCard): void => {
         case 'move_drafts':
             schedulePostCard(card.id, 'draft');
             break;
-        case 'duplicate':
-            duplicatePostCard(card);
-            break;
-        case 'share_link':
-            sharePostCardLink(card);
-            break;
-        case 'copy_link':
-            copyPostCardLink(card);
-            break;
         case 'delete':
             deleteModal.value?.open({ url: destroyPost.url(card.id) });
+            break;
+        case 'duplicate':
+        case 'share_link':
+        case 'copy_link':
+            runPostAction(action, card);
             break;
     }
 };
