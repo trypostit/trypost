@@ -1,5 +1,7 @@
 import { readonly, shallowRef } from 'vue';
 
+import { filled } from '@/lib/helpers';
+
 export type ConnectChannelStep =
     | 'grid'
     | 'details'
@@ -21,15 +23,34 @@ let nextId = 0;
 
 const state = shallowRef<ConnectChannelState | null>(null);
 
+const awaitingCheck = shallowRef<ConnectChannelState | null>(null);
+
 const open = (): void => {
-    state.value = { id: ++nextId, flow: 'connect', step: 'grid', canGoBack: false };
+    awaitingCheck.value = { id: ++nextId, flow: 'connect', step: 'grid', canGoBack: false };
 };
 
 const openAt = (
     step: Exclude<ConnectChannelStep, 'grid' | 'details'>,
     reconnectId?: string,
 ): void => {
-    state.value = { id: ++nextId, flow: 'connect', step, reconnectId, canGoBack: false };
+    const next: ConnectChannelState = { id: ++nextId, flow: 'connect', step, reconnectId, canGoBack: false };
+
+    if (filled(reconnectId)) {
+        state.value = next;
+
+        return;
+    }
+
+    awaitingCheck.value = next;
+};
+
+const passCheck = (): void => {
+    state.value = awaitingCheck.value;
+    awaitingCheck.value = null;
+};
+
+const dropCheck = (): void => {
+    awaitingCheck.value = null;
 };
 
 const openGoal = (accountId: string): void => {
@@ -78,6 +99,9 @@ const close = (): void => {
 
 export const useConnectChannelDialog = () => ({
     state: readonly(state),
+    awaitingCheck: readonly(awaitingCheck),
+    passCheck,
+    dropCheck,
     open,
     openAt,
     openGoal,

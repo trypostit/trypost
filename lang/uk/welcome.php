@@ -47,7 +47,9 @@ return [
     ],
     'plan_title' => 'Активуйте акаунт',
     'plan_description' => 'Підключіть канали та заплануйте перший пост уже сьогодні.',
-    'plan_terms' => 'Потім :price/міс. Скасування будь-коли',
     'plan_checkout_button' => 'Активувати мій акаунт',
     'plan_cancel_anytime' => 'Скасування будь-коли',
+    'plan_up_to_channels' => 'до :count каналів',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/міс. за кожен додатковий канал',
 ];

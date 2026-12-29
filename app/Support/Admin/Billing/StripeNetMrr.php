@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Admin\Billing;
 
 use App\Models\Subscription;
+use App\Support\Billing\StripePriceAmounts;
+use App\Support\Billing\StripeValue;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
@@ -76,14 +78,24 @@ final class StripeNetMrr
     /** @return array{per_invoice: float, months: float}|null */
     private static function itemCharge(object $item): ?array
     {
-        $months = SubscriptionPlans::monthsPerInvoice(data_get($item, 'price'));
+        $months = StripePriceAmounts::monthsPerInvoice(data_get($item, 'price'));
 
         if (blank($months)) {
             return null;
         }
 
+        $cents = StripePriceAmounts::itemCents(
+            data_get($item, 'price.id'),
+            StripeValue::cents(data_get($item, 'price.unit_amount')),
+            max(1, (int) data_get($item, 'quantity', 1)),
+        );
+
+        if (blank($cents)) {
+            return null;
+        }
+
         return [
-            'per_invoice' => (float) data_get($item, 'price.unit_amount', 0) * max(1, (int) data_get($item, 'quantity', 1)),
+            'per_invoice' => (float) $cents,
             'months' => $months,
         ];
     }

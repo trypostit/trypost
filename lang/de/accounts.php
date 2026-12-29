@@ -43,6 +43,7 @@ return [
         'error_generic' => 'Die Verbindung konnte nicht gestartet werden. Bitte versuche es erneut.',
         'network_taken' => 'Dieser Workspace hat bereits einen verbundenen Telegram-Kanal. Trenne ihn zuerst.',
         'wrong_chat' => 'Poste den Befehl in dem Kanal, den du neu verbindest.',
+        'not_covered' => 'Dein Tarif deckt diesen Kanal noch nicht ab. Schließe das Fenster und verbinde ihn erneut, um ihn hinzuzufügen.',
         'busy' => 'Eine andere Verbindung wird noch abgeschlossen. Sende den Befehl gleich erneut.',
         'help' => [
             'channel_admins' => 'Administratoren zu einem Kanal hinzufügen',

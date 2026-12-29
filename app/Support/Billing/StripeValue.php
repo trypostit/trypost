@@ -22,6 +22,11 @@ final class StripeValue
         return is_int($cents) ? $cents / 100 : null;
     }
 
+    public static function cents(mixed $cents): ?int
+    {
+        return is_int($cents) ? $cents : null;
+    }
+
     public static function currency(mixed $currency): ?string
     {
         return is_string($currency) && filled($currency) ? Str::upper($currency) : null;

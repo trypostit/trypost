@@ -23,7 +23,8 @@ class Plan extends Model
         'name',
         'stripe_monthly_price_id',
         'stripe_yearly_price_id',
-        'workspace_limit',
+        'included_channels',
+        'bills_extra_channels',
         'sort',
         'is_archived',
     ];
@@ -33,7 +34,8 @@ class Plan extends Model
         return [
             'slug' => Slug::class,
             'is_archived' => 'boolean',
-            'workspace_limit' => 'integer',
+            'included_channels' => 'integer',
+            'bills_extra_channels' => 'boolean',
             'sort' => 'integer',
         ];
     }
@@ -48,6 +50,11 @@ class Plan extends Model
         return $query->where('is_archived', false);
     }
 
+    public function scopeBillsPerChannel(Builder $query, bool $bills = true): Builder
+    {
+        return $query->where('bills_extra_channels', $bills);
+    }
+
     /**
      * @param  array<int, string>  $priceIds
      */
@@ -57,6 +64,11 @@ class Plan extends Model
             $query->whereIn('stripe_monthly_price_id', $priceIds)
                 ->orWhereIn('stripe_yearly_price_id', $priceIds);
         });
+    }
+
+    public static function perChannel(): self
+    {
+        return self::active()->billsPerChannel()->firstOrFail();
     }
 
     public static function intervalForStripePrice(?string $stripePriceId): ?Interval

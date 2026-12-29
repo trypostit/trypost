@@ -434,6 +434,26 @@ test('the billing tab shows the stored subscription and reads cards and discount
         ));
 });
 
+test('the billing tab shows the channels the plan covers and whether they need review', function () {
+    $this->user->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
+    subscribeAccount($this->user->account, ['quantity' => 1]);
+    SocialAccount::factory()->count(31)->create(['workspace_id' => $this->workspace->id]);
+    fakeStripeReads(down: true);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'billing']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->reloadOnly(
+            'billing',
+            fn (AssertableInertia $reload) => $reload->where('billing.channels', [
+                'connected' => 31,
+                'included' => 30,
+                'billed' => 1,
+                'bills_extra' => false,
+                'must_review' => true,
+            ]),
+        ));
+});
+
 test('the billing tab keeps the stored part and every Stripe key when Stripe fails', function () {
     $this->user->account->forceFill(['stripe_id' => 'cus_down'])->save();
     $stripe = fakeStripeReads(down: true);

@@ -43,6 +43,7 @@ return [
         'error_generic' => 'Det gick inte att starta anslutningen. Försök igen.',
         'network_taken' => 'Den här arbetsytan har redan en ansluten Telegram-kanal. Koppla bort den först.',
         'wrong_chat' => 'Skicka kommandot i den kanal du återansluter.',
+        'not_covered' => 'Din plan täcker inte den här kanalen än. Stäng det här och anslut den igen för att lägga till den.',
         'busy' => 'En annan anslutning håller fortfarande på att slutföras. Skicka kommandot igen om en stund.',
         'help' => [
             'channel_admins' => 'Lägg till administratörer i en kanal',

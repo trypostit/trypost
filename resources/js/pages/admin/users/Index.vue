@@ -42,6 +42,7 @@ const PLANS: SettingsSelectOption[] = [
     { value: 'any', label: 'All plans' },
     { value: 'with_plan', label: 'With plan' },
     { value: 'no_plan', label: 'No plan' },
+    { value: 'must_review_channels', label: 'Channels over plan' },
 ];
 
 const props = defineProps<{

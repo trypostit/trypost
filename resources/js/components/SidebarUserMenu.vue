@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { IconAlertTriangle } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
 import SidebarCollapseToggle from '@/components/app/SidebarCollapseToggle.vue';
 import WorkspaceMenuContent from '@/components/app/WorkspaceMenuContent.vue';
-import WorkspaceUpgradeDialog from '@/components/app/workspaces/WorkspaceUpgradeDialog.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,8 +13,8 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
-import { useWorkspaceLimit } from '@/composables/app/useWorkspaceLimit';
 import { portal } from '@/routes/app/billing';
+import { create as createWorkspaceRoute } from '@/routes/app/workspaces';
 import type { User } from '@/types';
 
 interface Workspace {
@@ -37,24 +36,14 @@ const subscriptionPastDue = computed<boolean>(() =>
 );
 
 const { canCreateWorkspace } = useWorkspaceAbilities();
-const { createOrUpgrade } = useWorkspaceLimit(
-    () => workspaces.value.length,
-);
-
-const workspaceUpgradeDialogOpen = ref(false);
-
 const isMenuOpen = ref(false);
 
 const closeMenu = (): void => {
     isMenuOpen.value = false;
 };
 
-const openWorkspaceUpgradeDialog = (): void => {
-    workspaceUpgradeDialogOpen.value = true;
-};
-
 const handleCreateWorkspace = (): void => {
-    createOrUpgrade(openWorkspaceUpgradeDialog);
+    router.visit(createWorkspaceRoute.url());
 };
 </script>
 
@@ -137,6 +126,5 @@ const handleCreateWorkspace = (): void => {
             </DropdownMenu>
             <SidebarCollapseToggle />
         </div>
-        <WorkspaceUpgradeDialog v-model:open="workspaceUpgradeDialogOpen" />
     </div>
 </template>

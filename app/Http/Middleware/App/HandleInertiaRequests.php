@@ -25,9 +25,7 @@ use App\Http\Resources\App\HandleInertiaRequests\AuthWorkspaceResource;
 use App\Http\Resources\App\HandleInertiaRequests\ComposerResource;
 use App\Http\Resources\App\HandleInertiaRequests\SidebarChannelResource;
 use App\Http\Resources\App\HandleInertiaRequests\XPublishPricesResource;
-use App\Http\Resources\App\PlanResource;
 use App\Models\Account;
-use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Admin\Impersonation;
@@ -86,7 +84,6 @@ class HandleInertiaRequests extends Middleware
             'impersonating' => $impersonating,
             'tracking' => Inertia::always(! $impersonating && ! $request->routeIs('admin.*')),
             'usage' => fn (): ?array => $account && ! $isSelfHosted ? $account->usage() : null,
-            'features' => fn (): ?array => $account && ! $isSelfHosted ? $account->featureLimits() : null,
             'featureFlags' => fn (): ?array => $this->featureFlags($user),
             ...$this->inboxProps($user),
             'walletStatus' => fn (): ?array => ShowWalletStatus::forPage($user),
@@ -112,15 +109,6 @@ class HandleInertiaRequests extends Middleware
             'connectablePlatforms' => fn (): array => SocialPlatform::connectableOptions(),
             'contentTypeMediaRules' => fn (): array => ContentType::mediaRulesForFrontend(),
             'defaultCropPresets' => fn (): array => CropPreset::valuesOf(ContentType::defaultCropPresets()),
-            'plans' => function () use ($user): array {
-                if (config('trypost.self_hosted') || blank($user?->account)) {
-                    return [];
-                }
-
-                return PlanResource::collection(
-                    Plan::active()->orderBy('sort')->get()
-                )->resolve();
-            },
             'legal' => fn (): array => [
                 'terms' => config('trypost.legal.terms_url'),
                 'privacy' => config('trypost.legal.privacy_url'),

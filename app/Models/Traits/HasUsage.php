@@ -31,14 +31,6 @@ trait HasUsage
     }
 
     /**
-     * @return array{workspaceLimit: int|null}
-     */
-    public function featureLimits(): array
-    {
-        return ['workspaceLimit' => $this->workspaceLimit()];
-    }
-
-    /**
      * The `(int)` cast is load-bearing: Laravel's RedisStore stores numeric
      * values raw (for atomic INCR) and returns them as strings on read.
      *
