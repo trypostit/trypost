@@ -18,6 +18,7 @@ use App\Support\AiPromptRules;
 use App\Support\Social\XPoll;
 use Illuminate\Auth\Access\Response as AuthResponse;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
@@ -360,13 +361,16 @@ test('assistant route keeps its rate limit', function () {
         ->toContain('throttle:10,1');
 });
 
-test('a failing provider returns a translated bad gateway', function () {
+test('a failing provider is reported and returns a translated bad gateway', function () {
+    Exceptions::fake();
     PostWritingAssistant::fake([fn () => throw new ConnectionException('timeout')]);
 
     $this->actingAs($this->user)
         ->postJson(route('app.posts.ai.assist'), ['mode' => PostAssistantMode::Generate->value, 'current_content' => '', 'prompt' => 'Write a short post please'])
         ->assertStatus(Response::HTTP_BAD_GATEWAY)
         ->assertJsonPath('message', __('posts.composer.assistant_error'));
+
+    Exceptions::assertReported(ConnectionException::class);
 });
 
 test('ai assist tracks the mode', function () {

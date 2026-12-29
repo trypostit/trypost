@@ -31,7 +31,7 @@ test('sums up the last 24 hours of publishing', function () {
 
     expect($dashboard)->not->toHaveKeys(['users', 'accounts'])
         ->and($dashboard['last_24h'])->toMatchArray(['published' => 2, 'failed' => 1])
-        ->and($dashboard['publishing_days'])->toHaveCount(14);
+        ->and($dashboard['publishing_chart']['periods'])->toHaveCount(14);
 });
 
 test('flags a network failing often, posts stuck publishing and quotas running out', function () {
@@ -71,7 +71,7 @@ test('the admin dashboard renders the summary', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/Index')
             ->has('dashboard.horizon.failed')
-            ->has('dashboard.publishing_days', 14)
+            ->has('dashboard.publishing_chart.periods', 14)
             ->missing('dashboard.publishing'),
         );
 });
@@ -108,9 +108,9 @@ test('draws each day\'s publishing and leaves a failure older than 24 hours out'
     $dashboard = BuildDashboard::execute('UTC');
 
     expect($dashboard['last_24h'])->toBe(['published' => 1, 'failed' => 0, 'failure_rate' => 0.0])
-        ->and(collect($dashboard['publishing_days'])->last())->toBe(['date' => $now->toDateString(), 'published' => 1, 'failed' => 0])
-        ->and($dashboard['publishing_days'][BuildDashboard::CHART_DAYS - 2])->toBe(['date' => $now->subDay()->toDateString(), 'published' => 0, 'failed' => 1])
-        ->and(collect($dashboard['publishing_days'])->first()['date'])->toBe($now->subDays(BuildDashboard::CHART_DAYS - 1)->toDateString());
+        ->and(collect($dashboard['publishing_chart']['periods'])->last())->toBe(['start' => $now->toDateString(), 'end' => $now->toDateString(), 'published' => 1, 'failed' => 0])
+        ->and($dashboard['publishing_chart']['periods'][BuildDashboard::CHART_DAYS - 2])->toBe(['start' => $now->subDay()->toDateString(), 'end' => $now->subDay()->toDateString(), 'published' => 0, 'failed' => 1])
+        ->and(collect($dashboard['publishing_chart']['periods'])->first()['start'])->toBe($now->subDays(BuildDashboard::CHART_DAYS - 1)->toDateString());
 });
 
 test('a network failing exactly at the alarming share with enough failures needs attention', function () {
@@ -194,11 +194,11 @@ test('the chart ends on the admin\'s own today, ahead of UTC', function () {
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::X]), now());
 
     expect($tokyoToday)->not->toBe(now('UTC')->toDateString())
-        ->and(collect(BuildDashboard::execute('Asia/Tokyo')['publishing_days'])->last())->toBe(['date' => $tokyoToday, 'published' => 1, 'failed' => 0]);
+        ->and(collect(BuildDashboard::execute('Asia/Tokyo')['publishing_chart']['periods'])->last())->toBe(['start' => $tokyoToday, 'end' => $tokyoToday, 'published' => 1, 'failed' => 0]);
 
     $this->actingAs(admin(['timezone' => 'Asia/Tokyo']))
         ->get(route('admin.dashboard'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('dashboard.publishing_days.'.(BuildDashboard::CHART_DAYS - 1).'.date', $tokyoToday));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('dashboard.publishing_chart.periods.'.(BuildDashboard::CHART_DAYS - 1).'.start', $tokyoToday));
 });
 
 test('a blocked author\'s overdue and stuck posts raise nothing', function () {

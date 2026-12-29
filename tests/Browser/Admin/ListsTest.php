@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Enums\Plan\Slug;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Plan;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 
 test('an admin can open a user profile from the list', function () {
     $admin = admin(['name' => 'Admin']);
@@ -102,6 +104,58 @@ test('the publishing page follows the period picked', function () {
     $page->click('@insights-range-7d');
     waitForCondition($page, "location.search.includes('range=7d')");
     waitFor($page, '@admin-publishing');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the publishing chart groups a long period by week or month', function (int $days, string $title, string $firstTickFormat) {
+    $this->actingAs(admin(['timezone' => 'UTC']));
+    $today = CarbonImmutable::now('UTC');
+    Post::factory()->forAccount(SocialAccount::factory()->create(['platform' => Platform::X]))->published()->create(['published_at' => $today->subDays(3), 'publication_updated_at' => $today->subDays(3)]);
+
+    $page = visit(route('admin.posts.index', ['range' => 'custom', 'start' => $today->subDays($days - 1)->toDateString(), 'end' => $today->toDateString()]));
+
+    waitFor($page, '@admin-publishing-chart');
+    waitForText($page, '@admin-publishing', $title);
+    waitForText($page, '@admin-publishing-chart', $today->subDays($days - 1)->format($firstTickFormat));
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'weekly' => [120, 'Posts per week', 'm/d'],
+    'monthly' => [300, 'Posts per month', 'M Y'],
+]);
+
+test('the publishing chart keeps its dates readable', function (int $days, int $width) {
+    $this->actingAs(admin(['timezone' => 'UTC']));
+    $today = CarbonImmutable::now('UTC');
+    Post::factory()->forAccount(SocialAccount::factory()->create(['platform' => Platform::X]))->published()->create(['published_at' => $today->subDays(3), 'publication_updated_at' => $today->subDays(3)]);
+    $page = visit(route('admin.posts.index', ['range' => 'custom', 'start' => $today->subDays($days - 1)->toDateString(), 'end' => $today->toDateString()]))->resize($width, 844);
+
+    expect(expectReadableDates($page, '@admin-publishing-chart')->count())->toBeGreaterThanOrEqual(3);
+    $page->assertNoJavaScriptErrors();
+})->with(['days' => 30, 'weeks' => 120, 'months' => 300])->with(['phone' => 390, 'desktop' => 1280]);
+
+test('the publishing chart names the whole week in its tooltip', function () {
+    $this->actingAs(admin(['timezone' => 'UTC']));
+    $today = CarbonImmutable::now('UTC');
+    $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
+
+    foreach (range(1, 118, 7) as $daysAgo) {
+        Post::factory()->forAccount($channel)->published()->create(['published_at' => $today->subDays($daysAgo), 'publication_updated_at' => $today->subDays($daysAgo)]);
+    }
+
+    $page = visit(route('admin.posts.index', ['range' => 'custom', 'start' => $today->subDays(119)->toDateString(), 'end' => $today->toDateString()]));
+    waitFor($page, '@admin-chart-bar');
+    $page->hover('[data-testid="admin-chart-bar"] >> nth=2');
+    waitFor($page, '@analytics-chart-tooltip');
+
+    expect($page->text('@analytics-chart-tooltip'))->toMatch('/\d+ [A-Z][a-z]{2} – \d+ [A-Z][a-z]{2}/');
+});
+
+test('a daily chart of the networks page keeps its dates readable on a phone', function () {
+    $this->actingAs(admin(['timezone' => 'UTC']));
+    SocialAccount::factory()->create(['platform' => Platform::X]);
+    $page = visit(route('admin.networks.index'))->resize(390, 844);
+
+    expect(expectReadableDates($page, '@admin-networks-total')->count())->toBeGreaterThanOrEqual(4);
     $page->assertNoJavaScriptErrors();
 });
 

@@ -1,4 +1,5 @@
 import type { MediaType } from '@/lib/mediaType';
+import type { BucketResolution, DateRange } from '@/types/analytics';
 import type { ErrorCategory } from '@/types/error-category';
 import type { PlatformValue } from '@/types/platform';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
@@ -14,10 +15,14 @@ export interface ErrorCategoryCount {
     count: number;
 }
 
-export interface AdminPublishingDay {
-    date: string;
+export interface AdminPublishingPeriod extends DateRange {
     published: number;
     failed: number;
+}
+
+export interface AdminPublishingChart {
+    resolution: BucketResolution;
+    periods: AdminPublishingPeriod[];
 }
 
 export interface AdminPublishOutcomes {
@@ -27,7 +32,7 @@ export interface AdminPublishOutcomes {
 }
 
 export interface AdminPublishingStats {
-    days: AdminPublishingDay[];
+    chart: AdminPublishingChart;
     totals: AdminPublishOutcomes;
     networks: (AdminPublishOutcomes & { network: PlatformValue })[];
     top_errors: {

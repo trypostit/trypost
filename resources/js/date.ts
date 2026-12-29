@@ -233,6 +233,11 @@ export default {
         return localized(date).format('D MMM');
     },
 
+    /** The day and month in numbers, in the language's own order: "04/12", "12/04", "04.12". */
+    formatNumericMonthDay(date: string) {
+        return new Intl.DateTimeFormat(activeLocale.value, { day: '2-digit', month: '2-digit' }).format(localized(date).toDate());
+    },
+
     /** A weekday by its number (0 = Sunday), short: "Mon". */
     formatShortWeekday(weekday: number) {
         return localized().day(weekday).format('ddd');

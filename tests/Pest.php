@@ -1275,6 +1275,73 @@ function waitForState(mixed $page, string $selector, string $expression, int $se
 }
 
 /**
+ * Wait until the elements matching the selector have kept the same text and
+ * place for half a second, so a measure is not taken halfway through an
+ * animation or a resize.
+ */
+function waitForStill(mixed $page, string $selector): void
+{
+    $selector = jsSelector($selector);
+    $page->script('delete window.__still');
+
+    waitForCondition($page, <<<JS
+        ((elements) => {
+            const now = JSON.stringify(elements.map((element) => {
+                const { left, top, width } = element.getBoundingClientRect();
+
+                return [element.textContent, left, top, width].map(String);
+            }));
+
+            if (elements.length === 0 || window.__still?.value !== now) {
+                window.__still = { value: now, since: performance.now() };
+
+                return false;
+            }
+
+            return performance.now() - window.__still.since > 500;
+        })([...document.querySelectorAll({$selector})])
+    JS);
+}
+
+/**
+ * The labels a chart axis prints, in page order, once they stop moving.
+ *
+ * @return Collection<int, array{label: string, left: float, right: float, clipped: bool}>
+ */
+function chartAxisLabels(mixed $page, string $ticks): Collection
+{
+    $labels = "{$ticks} text";
+    waitFor($page, $labels);
+    waitForWebFonts($page);
+    waitForStill($page, $labels);
+
+    return collect(elementsMap($page, $labels, <<<'JS'
+        (() => {
+            const box = element.getBoundingClientRect();
+            const chart = element.ownerSVGElement.getBoundingClientRect();
+
+            return { label: element.textContent, left: box.left, right: box.right, clipped: box.left < chart.left - 1 || box.right > chart.right + 1 || box.bottom > chart.bottom + 1 };
+        })()
+    JS))->filter(fn (array $label): bool => filled(data_get($label, 'label')))->sortBy('left')->values();
+}
+
+/**
+ * The dates under a chart, after checking that none overlaps another or is cut off.
+ *
+ * @return Collection<int, string>
+ */
+function expectReadableDates(mixed $page, string $chart): Collection
+{
+    $dates = chartAxisLabels($page, "{$chart} @chart-x-tick");
+    $overlapping = $dates->sliding(2)->filter(fn (Collection $pair): bool => data_get($pair->first(), 'right') > data_get($pair->last(), 'left'));
+
+    expect($overlapping->all())->toBe([])
+        ->and($dates->where('clipped', true)->all())->toBe([]);
+
+    return $dates->pluck('label');
+}
+
+/**
  * Keeps the element matching the selector as `window.__remembered[$name]`, so
  * a later wait can tell whether the page still shows that same element
  * (`element === window.__remembered.<name>`) or replaced it.

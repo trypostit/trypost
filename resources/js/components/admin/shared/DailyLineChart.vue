@@ -7,11 +7,12 @@ import {
     type ChartConfig,
     ChartContainer,
     ChartCrosshair,
+    ChartDateAxis,
     ChartTooltip,
     ChartTooltipContent,
     componentToString,
 } from '@/components/ui/chart';
-import { DAILY_CHART_PADDING, useDayAxis } from '@/composables/admin/useDayAxis';
+import { DAILY_CHART_PADDING, useDailyChart } from '@/composables/admin/useDailyChart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countOrZero } from '@/lib/admin/format';
 import { blank } from '@/lib/helpers';
@@ -31,7 +32,7 @@ const props = defineProps<{
     testId?: string;
 }>();
 
-const { ticks, formatDay } = useDayAxis(() => props.days);
+const { buckets, formatTooltipLabel } = useDailyChart(() => props.days);
 
 const chartConfig = computed(
     (): ChartConfig => ({ value: { label: props.label, color: props.color } }),
@@ -79,7 +80,7 @@ const tooltipTemplate = computed(() =>
         chartConfig.value,
         ChartTooltipContent,
         {
-            labelFormatter: formatDay,
+            labelFormatter: formatTooltipLabel,
         },
         appContext,
     ),
@@ -108,14 +109,7 @@ const tooltipTemplate = computed(() =>
                 :line-width="2"
                 curve-type="monotoneX"
             />
-            <VisAxis
-                type="x"
-                :tick-format="formatDay"
-                :tick-values="ticks"
-                :grid-line="false"
-                :domain-line="false"
-                :tick-line="false"
-            />
+            <ChartDateAxis :buckets="buckets" />
             <VisAxis
                 type="y"
                 :tick-format="formatCountTick"

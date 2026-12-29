@@ -14,6 +14,7 @@ import {
 } from '@/components/analytics/workspace/charts/socialAccountChart';
 import {
     ChartContainer,
+    ChartDateAxis,
     ChartTooltip,
     ChartTooltipContent,
     type ChartTooltipDetail,
@@ -22,7 +23,7 @@ import {
 } from '@/components/ui/chart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { accountColor } from '@/lib/analyticsColors';
-import { bucketRangeLabel } from '@/lib/app/channelMetrics';
+import { bucketRangeLabel } from '@/lib/bucketLabels';
 import { formatFullNumber } from '@/lib/utils';
 import type {
     BucketResolution,
@@ -89,7 +90,6 @@ const bucketTotal = numericTick((tick): ChartTooltipDetail | null => {
         value: formatFullNumber(bucket.total),
     };
 });
-const ticks = computed(() => props.buckets.map((_, index) => index));
 const appContext = useChartAppContext();
 const tooltipTemplate = computed(() =>
     componentToString(
@@ -132,14 +132,7 @@ const barAttributes = {
                 :bar-max-width="28"
                 :attributes="barAttributes"
             />
-            <VisAxis
-                type="x"
-                :tick-format="formatBucket"
-                :tick-values="ticks"
-                :grid-line="false"
-                :domain-line="false"
-                :tick-line="false"
-            />
+            <ChartDateAxis :buckets="buckets" />
             <VisAxis
                 type="y"
                 :tick-format="formatCountTick"

@@ -6,7 +6,7 @@ import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import { activeLocale } from '@/language';
 import { filled } from '@/lib/helpers';
 
-import type { ChartConfig, ChartTooltipDetail } from '.';
+import type { ChartConfig, ChartTooltipDetail } from '@/components/ui/chart';
 
 const props = withDefaults(
     defineProps<{

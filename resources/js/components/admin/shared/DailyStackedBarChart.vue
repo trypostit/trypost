@@ -11,13 +11,14 @@ import { formatCountTick } from '@/components/analytics/workspace/charts/socialA
 import {
     type ChartConfig,
     ChartContainer,
+    ChartDateAxis,
     ChartTooltip,
     type ChartTooltipDetail,
     ChartTooltipContent,
     componentToString,
     numericTick,
 } from '@/components/ui/chart';
-import { DAILY_CHART_PADDING, useDayAxis } from '@/composables/admin/useDayAxis';
+import { DAILY_CHART_PADDING, useDailyChart } from '@/composables/admin/useDailyChart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countOrZero } from '@/lib/admin/format';
 import { filled, isNumber, transform } from '@/lib/helpers';
@@ -32,6 +33,7 @@ type ChartPoint = {
 
 const props = defineProps<{
     days: string[];
+    tooltipLabels?: string[];
     series: AdminChartSeries[];
     testId?: string;
     /** The values are amounts of a US dollar in this unit: the axis and the tooltip total show them as money. */
@@ -39,7 +41,7 @@ const props = defineProps<{
     showTotal?: boolean;
 }>();
 
-const { ticks, formatDay } = useDayAxis(() => props.days);
+const { buckets, formatTooltipLabel } = useDailyChart(() => props.days, () => props.tooltipLabels);
 
 const formatsAsMoney = computed((): boolean => filled(props.moneyUnit));
 
@@ -145,13 +147,17 @@ const formatSeriesValue = (key: string, value: number, x?: number | Date): strin
     return formatFullNumber(value);
 };
 
+const barAttributes = {
+    [VisStackedBarSelectors.bar]: { 'data-testid': 'admin-chart-bar' },
+};
+
 const appContext = useChartAppContext();
 const tooltipTemplate = computed(() =>
     componentToString(
         chartConfig.value,
         ChartTooltipContent,
         {
-            labelFormatter: formatDay,
+            labelFormatter: formatTooltipLabel,
             totalFormatter: formatDayTotal,
             valueFormatter: formatSeriesValue,
             detailFormatter: seriesDetails,
@@ -184,15 +190,9 @@ const tooltipTriggers = computed(() => ({
                 :rounded-corners="4"
                 :bar-padding="0.35"
                 :bar-max-width="28"
+                :attributes="barAttributes"
             />
-            <VisAxis
-                type="x"
-                :tick-format="formatDay"
-                :tick-values="ticks"
-                :grid-line="false"
-                :domain-line="false"
-                :tick-line="false"
-            />
+            <ChartDateAxis :buckets="buckets" />
             <VisAxis
                 type="y"
                 :tick-format="formatValueTick"
