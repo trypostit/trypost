@@ -112,3 +112,52 @@ export const syncErrorInTab = (
 
     return state;
 };
+
+const channelsInScope = (
+    channels: InboxChannel[],
+    channelIds: string[],
+): InboxChannel[] => {
+    if (blank(channelIds)) {
+        return channels;
+    }
+
+    return channels.filter((channel) => channelIds.includes(channel.id));
+};
+
+const hasOnlyReviews = (channel: InboxChannel): boolean => {
+    if (!channel.kinds.includes(InboxConversationKind.Review)) {
+        return false;
+    }
+
+    return !channel.kinds.includes(InboxConversationKind.Comment);
+};
+
+export const isReviewOnly = (
+    channels: InboxChannel[],
+    channelIds: string[],
+): boolean => {
+    const scope = channelsInScope(channels, channelIds);
+
+    if (blank(scope)) {
+        return false;
+    }
+
+    return scope.every(hasOnlyReviews);
+};
+
+export const scopePlatform = (
+    channels: InboxChannel[],
+    channelIds: string[],
+): PlatformValue | null => {
+    const platforms = new Set(
+        channels
+            .filter((channel) => channelIds.includes(channel.id))
+            .map((channel) => channel.platform),
+    );
+
+    if (platforms.size !== 1) {
+        return null;
+    }
+
+    return [...platforms][0];
+};

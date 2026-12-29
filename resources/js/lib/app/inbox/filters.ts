@@ -236,3 +236,11 @@ export const isPostConversation = (
 ): item is InboxPostConversation => {
     return item.kind !== InboxConversationKind.DirectMessage;
 };
+
+export const channelIdsInScope = (filters: InboxFilters): string[] => {
+    if (filled(filters.channel)) {
+        return [filters.channel];
+    }
+
+    return filters.channels;
+};
