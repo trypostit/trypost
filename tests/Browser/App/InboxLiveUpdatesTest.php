@@ -613,6 +613,31 @@ test('a card read for the filters before they changed never joins the list of th
         ->assertNoJavaScriptErrors();
 });
 
+test('a card resolved here right before the filters change brings no card of the old filters to the new list', function () {
+    createSecondInboxConversation($this->conversation);
+    $resolve = "[data-testid=\"inbox-comment-card-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]";
+
+    $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-comment-card', 2);
+    waitForState($page, $resolve, inViewport());
+    holdInboxReloadResponses($page, ['messages']);
+    $page->click($resolve);
+    waitForCondition($page, 'window.__heldResponses[0].deliver !== null');
+
+    $page->click('@inbox-status-filter');
+    waitForState($page, '@inbox-status-resolved', inViewport());
+    $page->click('@inbox-status-resolved');
+    waitForCondition($page, "location.search.includes('status=resolved')");
+    waitForCount($page, '@inbox-comment-card', 1);
+
+    releaseHeldResponses($page);
+    letPageRun($page, 300);
+    $page->assertCount('@inbox-comment-card', 1)
+        ->assertPresent("@inbox-comment-card-{$this->comment->id}")
+        ->assertNoJavaScriptErrors();
+});
+
 test('a post read for the filters before they changed never joins the By post list of the new filters', function () {
     $resolved = createSecondInboxConversation($this->conversation, 'Resolved post');
     InboxMessage::query()->where('inbox_conversation_id', $resolved->id)->update(['resolved_at' => now(), 'platform_created_at' => now()->subHour()]);
