@@ -268,6 +268,11 @@ interface InboxDirectMessageFields {
 /** A message of a direct conversation, with what only direct messages carry. */
 export type InboxDirectMessage = InboxMessage & InboxDirectMessageFields;
 
+export interface InboxDirectMessageDay {
+    day: string;
+    messages: InboxDirectMessage[];
+}
+
 interface InboxReviewReplyFields {
     review_reply_state: InboxReviewReplyState | null;
     policy_violation: string | null;

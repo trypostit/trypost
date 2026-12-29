@@ -1,5 +1,7 @@
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import date from '@/date';
 import dayjs from '@/dayjs';
+import { byCreatedAt } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
 import { isVideo, MediaType } from '@/lib/mediaType';
 import {
@@ -9,6 +11,7 @@ import {
     type InboxDirectConversation,
     type InboxDirectMessage,
     type InboxDirectMessageContent,
+    type InboxDirectMessageDay,
     type InboxMediaItem,
     type InboxSharedPostContent,
     type InboxStoryContent,
@@ -324,3 +327,38 @@ export const sharedPostVisual = (
         thumbnail_url: null,
     };
 };
+
+const messageDay = (message: InboxDirectMessage): string => {
+    if (filled(message.platform_created_at)) {
+        return date.formatDate(message.platform_created_at);
+    }
+
+    return '';
+};
+
+export const directMessagesByDay = (
+    messages: InboxDirectMessage[],
+): InboxDirectMessageDay[] => {
+    const groups: InboxDirectMessageDay[] = [];
+
+    for (const message of messages) {
+        const day = messageDay(message);
+        const last = groups.at(-1);
+
+        if (last?.day === day) {
+            last.messages.push(message);
+
+            continue;
+        }
+
+        groups.push({ day, messages: [message] });
+    }
+
+    return groups;
+};
+
+/** The server pages newest first; the thread reads oldest first. */
+export const directMessagesOldestFirst = (
+    messages: InboxDirectMessage[],
+): InboxDirectMessage[] =>
+    [...messages].sort((a, b) => byCreatedAt(a, b) || a.id.localeCompare(b.id));

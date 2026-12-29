@@ -1,47 +1,27 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
-import {
-    IconArrowLeft,
-    IconCircleCheck,
-    IconCircleCheckFilled,
-    IconClock,
-    IconExternalLink,
-} from '@tabler/icons-vue';
-import { useMediaQuery, useResizeObserver } from '@vueuse/core';
-import { computed, nextTick, onMounted, useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 
-import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import InboxDirectBubble from '@/components/app/inbox/InboxDirectBubble.vue';
-import InboxDirectComposer from '@/components/app/inbox/InboxDirectComposer.vue';
-import InboxReplyReconnect from '@/components/app/inbox/InboxReplyReconnect.vue';
-import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
-import { Button } from '@/components/ui/button';
+import InboxDirectComposerBar from '@/components/app/inbox/InboxDirectComposerBar.vue';
+import InboxDirectMessageHeader from '@/components/app/inbox/InboxDirectMessageHeader.vue';
 import { TableLoadMore } from '@/components/ui/table';
-import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
-import { useHasPassed } from '@/composables/app/inbox/useHasPassed';
 import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
-import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
-import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import date from '@/date';
-import dayjs from '@/dayjs';
-import { inboxChannelLabel } from '@/lib/app/inbox/channels';
+import { useInboxReplyWindow } from '@/composables/app/inbox/useInboxReplyWindow';
+import { useInboxStickToBottom } from '@/composables/app/inbox/useInboxStickToBottom';
 import {
+    directMessagesByDay,
+    directMessagesOldestFirst,
     endsRun,
-    participantHandle,
     participantName,
     startsRun,
 } from '@/lib/app/inbox/directMessages';
-import { byCreatedAt, isInbound } from '@/lib/app/inbox/threads';
-import { safeHref } from '@/lib/app/safeHref';
-import { blank, filled, transform } from '@/lib/helpers';
-import {
-    InboxResolveScope,
-    type InboxChannel,
-    type InboxDirectConversation,
-    type InboxDirectMessage,
-    InboxReplyWindowState,
+import { filled } from '@/lib/helpers';
+import type {
+    InboxChannel,
+    InboxDirectConversation,
+    InboxDirectMessage,
 } from '@/types/app/inbox';
-import type { Translate, TranslateChoice } from '@/types/translate';
 
 const props = defineProps<{
     conversation: InboxDirectConversation;
@@ -58,198 +38,29 @@ const scroller = useTemplateRef<HTMLElement>('scroller');
 const items = useTemplateRef<HTMLElement>('items');
 
 const { retry, isSending, errorFor } = useInboxReplies();
-const { avatarSrc } = useAvatarFallback();
-const { resolveMany, toggleResolved, isPending, isBulkPending } =
-    useInboxResolutions();
 
-const platform = computed(() => props.conversation.channel.platform);
-const networkLabel = computed(() => getPlatformLabel(platform.value));
-const subjectUrl = computed(() => safeHref(props.conversation.subject.url));
+const { canSendMessage, replyWindowState, showsComposer, reconnectChannel } =
+    useInboxReplyWindow({
+        conversation: () => props.conversation,
+        channel: () => props.channel,
+    });
+
+const { updatePinnedToBottom, scrollToBottom } = useInboxStickToBottom(
+    scroller,
+    items,
+);
 
 const shownParticipantName = computed((): string =>
     participantName(props.conversation),
 );
 
-const channelLabel = computed((): string | null =>
-    transform(props.channel, inboxChannelLabel, null),
-);
-
-const shownParticipantHandle = computed((): string =>
-    participantHandle(props.conversation),
-);
-
-/** The server pages newest first; the thread reads oldest first. */
 const messagesOldestFirst = computed(() =>
-    [...props.messages].sort(
-        (a, b) => byCreatedAt(a, b) || a.id.localeCompare(b.id),
-    ),
+    directMessagesOldestFirst(props.messages),
 );
 
-const messageDay = (message: InboxDirectMessage): string => {
-    if (filled(message.platform_created_at)) {
-        return date.formatDate(message.platform_created_at);
-    }
-
-    return '';
-};
-
-interface MessageDay {
-    day: string;
-    messages: InboxDirectMessage[];
-}
-
-const messagesByDay = computed((): MessageDay[] => {
-    const groups: MessageDay[] = [];
-
-    for (const message of messagesOldestFirst.value) {
-        const day = messageDay(message);
-        const last = groups.at(-1);
-
-        if (last?.day === day) {
-            last.messages.push(message);
-
-            continue;
-        }
-
-        groups.push({ day, messages: [message] });
-    }
-
-    return groups;
-});
-
-const latestInboundMessage = computed((): InboxDirectMessage | undefined =>
-    messagesOldestFirst.value.findLast(isInbound),
+const messagesByDay = computed(() =>
+    directMessagesByDay(messagesOldestFirst.value),
 );
-
-/** The conversation reads as resolved only when its newest inbound message was, so Undo reopens the one the reader sees last. */
-const resolvedInbound = computed((): InboxDirectMessage | null => {
-    const message = latestInboundMessage.value;
-
-    if (!filled(message)) {
-        return null;
-    }
-
-    if (blank(message.resolved_at)) {
-        return null;
-    }
-
-    return message;
-});
-
-const isResolved = computed((): boolean => {
-    if (props.conversation.open_count !== 0) {
-        return false;
-    }
-
-    return filled(resolvedInbound.value);
-});
-
-const isResolvePending = computed((): boolean => {
-    if (filled(resolvedInbound.value)) {
-        return isPending(resolvedInbound.value.id);
-    }
-
-    return isBulkPending(InboxResolveScope.Conversation);
-});
-
-const resolveLabelKey = computed((): string => {
-    if (isResolved.value) {
-        return 'inbox.direct_messages.unresolve';
-    }
-
-    return 'inbox.direct_messages.resolve';
-});
-
-const resolveButtonKey = computed((): string => {
-    if (isResolved.value) {
-        return 'inbox.message.resolved';
-    }
-
-    return 'inbox.message.resolve';
-});
-
-const resolvedAttribute = computed((): string => String(isResolved.value));
-
-const toggleResolvedState = (): void => {
-    if (!isResolved.value) {
-        resolveMany(InboxResolveScope.Conversation, {
-            conversationId: props.conversation.id,
-        });
-
-        return;
-    }
-
-    if (filled(resolvedInbound.value)) {
-        toggleResolved(resolvedInbound.value);
-    }
-};
-
-const showsResolveLabel = useMediaQuery('(min-width: 768px)');
-
-const channelCanSendMessages = computed((): boolean => {
-    if (!filled(props.channel)) {
-        return false;
-    }
-
-    if (!props.channel.is_connected) {
-        return false;
-    }
-
-    if (!filled(props.channel.direct_messages)) {
-        return false;
-    }
-
-    return props.channel.direct_messages.has_access;
-});
-
-const hasReplyWindowEnded = useHasPassed(
-    () => props.conversation.reply_window_ends_at,
-);
-
-/** The server decides when the page loads; a window that runs out while the conversation is open closes here too. */
-const canSendMessage = computed((): boolean => {
-    if (hasReplyWindowEnded.value) {
-        return false;
-    }
-
-    return props.conversation.can_send_message;
-});
-
-/** Closed means the network's time to answer ran out (or the person never wrote); unavailable means the channel cannot send messages at all. */
-const replyWindowState = computed((): InboxReplyWindowState => {
-    if (canSendMessage.value) {
-        if (filled(props.conversation.reply_window_ends_at)) {
-            return InboxReplyWindowState.Open;
-        }
-
-        return InboxReplyWindowState.None;
-    }
-
-    if (channelCanSendMessages.value) {
-        return InboxReplyWindowState.Closed;
-    }
-
-    return InboxReplyWindowState.Unavailable;
-});
-
-const isWindowClosed = computed(
-    () => replyWindowState.value === InboxReplyWindowState.Closed,
-);
-const isWindowOpen = computed(
-    () => replyWindowState.value === InboxReplyWindowState.Open,
-);
-const showsComposer = computed(
-    () => replyWindowState.value !== InboxReplyWindowState.Unavailable,
-);
-
-/** A channel that cannot send messages is fixed by reconnecting it, with access to messages. */
-const reconnectChannel = computed((): InboxChannel | null => {
-    if (showsComposer.value) {
-        return null;
-    }
-
-    return props.channel;
-});
 
 /** The bar shows only when it holds something: the composer, why the window closed or how to fix the channel. */
 const showsComposerBar = computed((): boolean => {
@@ -263,37 +74,6 @@ const showsComposerBar = computed((): boolean => {
 
     return filled(reconnectChannel.value);
 });
-
-const DEFAULT_WINDOW_HOURS = 24;
-
-const windowHours = computed((): number => {
-    const { last_inbound_at: lastInboundAt, reply_window_ends_at: endsAt } =
-        props.conversation;
-
-    if (blank(lastInboundAt)) {
-        return DEFAULT_WINDOW_HOURS;
-    }
-
-    if (blank(endsAt)) {
-        return DEFAULT_WINDOW_HOURS;
-    }
-
-    return dayjs(endsAt).diff(dayjs(lastInboundAt), 'hour');
-});
-
-const windowCopy = (
-    key: string,
-    translate: Translate,
-    translateChoice: TranslateChoice,
-): string => {
-    const window = translateChoice(
-        'inbox.errors.window_hours',
-        windowHours.value,
-        { count: String(windowHours.value) },
-    );
-
-    return translate(key, { network: networkLabel.value, window });
-};
 
 const canRetryMessage = (message: InboxDirectMessage): boolean => {
     if (!props.canReply) {
@@ -314,54 +94,6 @@ const retryMessage = (message: InboxDirectMessage): void => {
 const goBack = (): void => {
     emit('back');
 };
-
-const NEAR_BOTTOM_PX = 80;
-
-const isNearBottom = (): boolean => {
-    const element = scroller.value;
-
-    if (!filled(element)) {
-        return true;
-    }
-
-    return (
-        element.scrollHeight - element.scrollTop - element.clientHeight <
-        NEAR_BOTTOM_PX
-    );
-};
-
-/**
- * The thread stays on its newest message while the reader is there: pictures
- * and previews that load after the first paint, or a message that arrives,
- * grow the list, and the composer growing or the window shrinking shorten the
- * pane; it follows both. Scrolling up to read older ones lets go.
- */
-let isPinnedToBottom = true;
-
-const pinToBottom = (): void => {
-    scroller.value?.scrollTo({ top: scroller.value.scrollHeight });
-};
-
-const updatePinnedToBottom = (): void => {
-    isPinnedToBottom = isNearBottom();
-};
-
-const scrollToBottom = async (): Promise<void> => {
-    isPinnedToBottom = true;
-    await nextTick();
-    pinToBottom();
-};
-
-useResizeObserver([scroller, items], () => {
-    if (isPinnedToBottom) {
-        pinToBottom();
-    }
-});
-
-onMounted(scrollToBottom);
-
-const openOnLabel = (translate: Translate): string =>
-    translate('inbox.message.open_on', { network: networkLabel.value });
 </script>
 
 <template>
@@ -370,109 +102,13 @@ const openOnLabel = (translate: Translate): string =>
             class="flex min-h-0 w-full min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-xl md:border md:border-border-strong"
             data-testid="inbox-direct-message-thread"
         >
-            <div
-                class="flex h-16 min-w-0 shrink-0 items-center gap-3 border-b border-border-strong max-md:mx-4 md:px-4"
-                data-testid="inbox-direct-message-header"
-            >
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    class="-ms-2 shrink-0 md:hidden"
-                    :aria-label="$t('inbox.direct_messages.back')"
-                    data-testid="inbox-back"
-                    @click="goBack"
-                >
-                    <IconArrowLeft class="size-4 rtl:-scale-x-100" />
-                </Button>
-                <ChannelAvatar
-                    :platform="platform"
-                    :name="shownParticipantName"
-                    :src="avatarSrc(conversation.participant.avatar_url)"
-                    :size="40"
-                    :reserve-space="false"
-                    ring="card"
-                />
-                <div class="flex min-w-0 flex-1 flex-col">
-                    <span
-                        class="truncate text-base leading-6 font-emphasis text-foreground"
-                        data-testid="inbox-direct-message-participant"
-                        >{{ shownParticipantName }}</span
-                    >
-                    <span
-                        class="flex min-w-0 items-center gap-1.5 text-sm leading-5 text-muted-foreground"
-                    >
-                        <span
-                            v-if="conversation.participant.username"
-                            class="truncate"
-                            >@{{ conversation.participant.username }}</span
-                        >
-                        <template v-if="channelLabel">
-                            <span
-                                v-if="conversation.participant.username"
-                                class="shrink-0"
-                                aria-hidden="true"
-                                >·</span
-                            >
-                            <span
-                                class="truncate text-xs"
-                                data-testid="inbox-direct-message-via"
-                                >{{
-                                    $t('inbox.direct_messages.via_channel', {
-                                        channel: channelLabel,
-                                    })
-                                }}</span
-                            >
-                        </template>
-                    </span>
-                </div>
-                <div class="flex shrink-0 items-center gap-1">
-                    <InboxTooltip
-                        v-if="canReply"
-                        :label="$t(resolveLabelKey)"
-                        :disabled="showsResolveLabel"
-                    >
-                        <Button
-                            variant="outline"
-                            class="max-md:size-9 max-md:px-0"
-                            :class="{ 'text-success-text': isResolved }"
-                            :loading="isResolvePending"
-                            :aria-label="$t(resolveLabelKey)"
-                            :data-resolved="resolvedAttribute"
-                            data-testid="inbox-direct-message-resolve"
-                            @click="toggleResolvedState"
-                        >
-                            <IconCircleCheckFilled
-                                v-if="isResolved"
-                                class="size-4"
-                            />
-                            <IconCircleCheck
-                                v-else
-                                class="size-4 text-muted-foreground"
-                            />
-                            <span class="max-md:sr-only">{{
-                                $t(resolveButtonKey)
-                            }}</span>
-                        </Button>
-                    </InboxTooltip>
-                    <InboxTooltip v-if="subjectUrl" :label="openOnLabel($t)">
-                        <Button
-                            as="a"
-                            :href="subjectUrl"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            variant="outline"
-                            class="max-md:size-9 max-md:px-0"
-                            :aria-label="openOnLabel($t)"
-                            data-testid="inbox-direct-message-open"
-                        >
-                            <IconExternalLink class="size-4" />
-                            <span class="max-md:sr-only">{{
-                                openOnLabel($t)
-                            }}</span>
-                        </Button>
-                    </InboxTooltip>
-                </div>
-            </div>
+            <InboxDirectMessageHeader
+                :conversation="conversation"
+                :messages-oldest-first="messagesOldestFirst"
+                :channel="channel"
+                :can-reply="canReply"
+                @back="goBack"
+            />
 
             <div
                 ref="scroller"
@@ -523,76 +159,15 @@ const openOnLabel = (translate: Translate): string =>
                 </InfiniteScroll>
             </div>
 
-            <div
+            <InboxDirectComposerBar
                 v-if="showsComposerBar"
-                class="flex max-h-[40%] shrink-0 flex-col gap-2 overflow-y-auto border-t border-border-strong py-4 max-md:mx-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] md:px-4"
-                data-testid="inbox-direct-message-composer-bar"
-            >
-                <div
-                    v-if="isWindowClosed"
-                    class="flex flex-col gap-1"
-                    data-testid="inbox-direct-message-window"
-                    data-state="closed"
-                >
-                    <p class="text-sm font-medium text-foreground">
-                        {{
-                            $t('inbox.direct_messages.window_closed_title', {
-                                person: shownParticipantHandle,
-                            })
-                        }}
-                    </p>
-                    <p class="text-sm text-muted-foreground">
-                        {{
-                            windowCopy(
-                                'inbox.direct_messages.window_closed_description',
-                                $t,
-                                $tChoice,
-                            )
-                        }}
-                    </p>
-                </div>
-                <InboxReplyReconnect
-                    v-else-if="reconnectChannel"
-                    :channel="reconnectChannel"
-                />
-                <template v-else-if="showsComposer">
-                    <InboxTooltip
-                        v-if="isWindowOpen"
-                        :label="
-                            windowCopy(
-                                'inbox.direct_messages.window_tooltip',
-                                $t,
-                                $tChoice,
-                            )
-                        "
-                        side="top"
-                    >
-                        <p
-                            class="ms-10 inline-flex w-fit items-center gap-1 text-xs leading-4.5 text-muted-foreground"
-                            tabindex="0"
-                            data-testid="inbox-direct-message-window"
-                            data-state="open"
-                        >
-                            <IconClock
-                                class="size-3.5 shrink-0"
-                                aria-hidden="true"
-                            />
-                            {{
-                                $t('inbox.direct_messages.window_open', {
-                                    time: date.formatMonthDayTime(
-                                        conversation.reply_window_ends_at,
-                                    ),
-                                })
-                            }}
-                        </p>
-                    </InboxTooltip>
-                    <InboxDirectComposer
-                        :conversation="conversation"
-                        :channel="channel"
-                        @sent="scrollToBottom"
-                    />
-                </template>
-            </div>
+                :conversation="conversation"
+                :channel="channel"
+                :reply-window-state="replyWindowState"
+                :shows-composer="showsComposer"
+                :reconnect-channel="reconnectChannel"
+                @sent="scrollToBottom"
+            />
         </div>
     </div>
 </template>
