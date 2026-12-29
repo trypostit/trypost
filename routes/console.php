@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Console\Commands\Admin\SyncPlatformQuotas;
+use App\Console\Commands\Admin\SyncXQuota;
+use App\Console\Commands\Admin\SyncYouTubeQuota;
 use App\Console\Commands\Analytics\DispatchAccountDailyAnalytics;
 use App\Console\Commands\Analytics\DispatchPublicationDiscovery;
 use App\Console\Commands\Analytics\DispatchPublicationMetrics;
@@ -27,7 +28,6 @@ use App\Console\Commands\SyncPostHogLifecycleStages;
 use App\Console\Commands\Wallet\CheckStaleWalletAutoTopUps;
 use App\Console\Commands\Wallet\ReconcileWallets;
 use App\Console\Commands\Wallet\WarnXPostsAtRisk;
-use App\Enums\Admin\QuotaSource;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Analytics\FinalizeAccountDailySnapshots;
 use App\Jobs\Inbox\SendInboxActivityEmails;
@@ -46,8 +46,8 @@ Schedule::command(ReconcileGoogleBusinessPosts::class)->everyFiveMinutes()->with
 Schedule::command(ResolveTikTokVideoIds::class)->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command(PruneWebhookLogs::class)->daily()->withoutOverlapping()->onOneServer();
 Schedule::command(CleanActivitylogCommand::class, ['--force' => true])->daily()->withoutOverlapping()->onOneServer();
-Schedule::command(SyncPlatformQuotas::class, [QuotaSource::YouTube->value])->hourly()->withoutOverlapping()->onOneServer();
-Schedule::command(SyncPlatformQuotas::class, [QuotaSource::X->value])->everySixHours()->withoutOverlapping()->onOneServer();
+Schedule::command(SyncYouTubeQuota::class)->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command(SyncXQuota::class)->everySixHours()->withoutOverlapping()->onOneServer();
 Schedule::command(RankPostingStreaks::class)->daily()->withoutOverlapping()->onOneServer();
 Schedule::command(PruneExpiredPostHistoryCommand::class)->daily()->withoutOverlapping()->onOneServer();
 Schedule::command(PruneTemporaryUploadsCommand::class)->hourly()->withoutOverlapping()->onOneServer();
