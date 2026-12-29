@@ -52,7 +52,7 @@ class BillingController extends Controller
         ]);
     }
 
-    public function index(Request $request): Response|RedirectResponse
+    public function index(Request $request, PreviewChannelCharge $previewChannelCharge): Response|RedirectResponse
     {
         if (config('trypost.self_hosted')) {
             return redirect()->route('app.calendar');
@@ -77,7 +77,7 @@ class BillingController extends Controller
                 'included' => $account->includedChannels(),
                 'bills_extra' => $account->billsPerChannel(),
             ],
-            ...$this->channelPriceProp($account, $subscription),
+            ...$this->channelPriceProp($previewChannelCharge, $account, $subscription),
             'paymentMethods' => fn (): array => ListAccountCards::execute($account, $subscription),
             'discount' => fn (): ?array => ShowSubscriptionDiscount::execute($account, $subscription),
             'wallet' => fn (): ?array => $this->wallet($account),
@@ -130,7 +130,7 @@ class BillingController extends Controller
      *
      * @return array<string, DeferProp|null>
      */
-    private function channelPriceProp(Account $account, ?Subscription $subscription): array
+    private function channelPriceProp(PreviewChannelCharge $previewChannelCharge, Account $account, ?Subscription $subscription): array
     {
         if (! $account->billsPerChannel()) {
             return [];
@@ -142,7 +142,7 @@ class BillingController extends Controller
 
         return [
             'channelCharge' => Inertia::defer(fn (): ?array => transform(
-                app(PreviewChannelCharge::class)->execute($account, $account->billableChannelCount()),
+                $previewChannelCharge->execute($account, $account->billableChannelCount()),
                 fn (ChannelCharge $charge): array => ChannelChargeResource::make($charge)->resolve(),
             )),
         ];

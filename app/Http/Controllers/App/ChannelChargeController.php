@@ -13,7 +13,7 @@ class ChannelChargeController extends Controller
 {
     public function show(PreviewChannelChargeRequest $request, PreviewChannelCharge $preview): ChannelChargeResource
     {
-        $charge = $preview->execute($request->user()->accountOrFail(), $request->integer('channels'));
+        $charge = $preview->execute($request->user()->account, $request->integer('channels'));
 
         abort_if(blank($charge), Response::HTTP_NOT_FOUND);
 

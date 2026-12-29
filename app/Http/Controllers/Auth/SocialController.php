@@ -58,7 +58,7 @@ class SocialController extends Controller
         }
     }
 
-    public function disconnect(Request $request, SocialAccount $account): RedirectResponse
+    public function disconnect(Request $request, SocialAccount $account, DisconnectChannel $disconnectChannel): RedirectResponse
     {
         $workspace = $request->user()->currentWorkspace;
 
@@ -71,7 +71,7 @@ class SocialController extends Controller
         $before = $this->repurposeStatesFor($account);
 
         try {
-            app(DisconnectChannel::class)->execute($account, $request->user());
+            $disconnectChannel->execute($account, $request->user());
         } catch (QueueBusyException $exception) {
             return back()->with('flash.error', $exception->getMessage());
         }

@@ -24,7 +24,7 @@ class TelegramController extends SocialController
      * can link the channel without any persisted state. The returned `nonce` lets
      * the UI recognise its own connection on the broadcast channel.
      */
-    public function connect(StartTelegramConnectionRequest $request): JsonResponse
+    public function connect(StartTelegramConnectionRequest $request, ReserveChannels $reserveChannels): JsonResponse
     {
         $this->ensurePlatformEnabled();
 
@@ -36,7 +36,7 @@ class TelegramController extends SocialController
         $reconnectId = $this->validatedReconnectId($request, $workspace);
 
         try {
-            app(ReserveChannels::class)->beforeLaterLink(
+            $reserveChannels->beforeLaterLink(
                 $workspace->account,
                 $request->user(),
                 blank($reconnectId) ? 1 : 0,

@@ -77,6 +77,10 @@ const checkBeforeConnecting = async (
         .post(checkChannelConnect.url())
         .catch(() => null);
 
+    if (awaitingCheck.value?.id !== next.id) {
+        return;
+    }
+
     if (check?.allowed === false) {
         askToMovePlan(check);
 

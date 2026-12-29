@@ -63,6 +63,31 @@ test('the connect button opens the network grid', function () {
         ->assertNoJavaScriptErrors();
 });
 
+test('clicking connect twice before the check answers keeps the network grid open', function () {
+    $this->actingAs(connectDialogAdmin());
+
+    $page = visit(route('app.workspace.channels'));
+    waitFor($page, '@channels-empty-connect');
+    $page->script(<<<'JS'
+        (async () => {
+            const send = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.send = function (...body) {
+                setTimeout(() => send.apply(this, body), 500);
+            };
+            const button = document.querySelector('[data-testid="channels-empty-connect"]');
+            button.click();
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            button.click();
+        })();
+    JS);
+    waitFor($page, '@connect-channel-dialog');
+    letPageRun($page, 1500);
+
+    $page->assertVisible('@connect-channel-dialog')
+        ->assertVisible('@connect-channel-linkedin')
+        ->assertNoJavaScriptErrors();
+});
+
 test('instagram shows its method step inside the same dialog and can go back', function () {
     $this->actingAs(connectDialogAdmin());
 
