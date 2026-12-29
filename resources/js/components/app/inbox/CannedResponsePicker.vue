@@ -9,6 +9,7 @@ import {
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
 
 import CannedResponseForm from '@/components/app/canned-responses/CannedResponseForm.vue';
+import CannedResponseText from '@/components/app/canned-responses/CannedResponseText.vue';
 import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
@@ -268,10 +269,11 @@ const save = async (): Promise<void> => {
                                         class="truncate text-sm font-emphasis text-foreground"
                                         >{{ cannedResponse.name }}</span
                                     >
-                                    <span
+                                    <CannedResponseText
                                         class="truncate text-xs text-muted-foreground"
-                                        >{{ cannedResponse.content }}</span
-                                    >
+                                        :content="cannedResponse.content"
+                                        :test-id="`${testIdPrefix}-content-${cannedResponse.id}`"
+                                    />
                                 </span>
                                 <span
                                     class="shrink-0 rounded-md bg-primary px-2 py-1 text-xs font-emphasis text-primary-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"

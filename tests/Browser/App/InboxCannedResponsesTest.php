@@ -480,6 +480,26 @@ test('the reply field draws a tag under each variable it fills and follows edits
     $page->assertNoJavaScriptErrors();
 });
 
+test('the settings list and the reply box picker draw each variable of a saved reply as a tag', function () {
+    [$user, $conversation] = cannedResponsesOwnerWithComment();
+    $thanks = InboxCannedResponse::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name}, see {foo} and {username}!']);
+    connectAiTo($user);
+    $this->actingAs($user);
+
+    $page = visit(route('app.inbox.canned-responses.index'))->resize(1280, 800);
+
+    waitForCount($page, "@canned-response-content-{$thanks->id}-highlight", 2);
+    waitForText($page, "@canned-response-content-{$thanks->id}-highlight", '{first_name}');
+    waitForText($page, "@canned-response-content-{$thanks->id}", 'Thanks {first_name}, see {foo} and {username}!');
+
+    $page->navigate(route('app.inbox.index'));
+    waitForState($page, '@inbox-reply-canned-responses', inViewport());
+    $page->click('@inbox-reply-canned-responses');
+    waitForState($page, '@inbox-reply-canned-responses-popover', inViewport());
+    waitForCount($page, "@inbox-reply-canned-responses-content-{$thanks->id}-highlight", 2);
+    $page->assertNoJavaScriptErrors();
+});
+
 test('a variable in the reply field is deleted, crossed and typed around as one block', function () {
     [$user] = cannedResponsesOwnerAndWorkspace();
     connectAiTo($user);

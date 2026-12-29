@@ -4,6 +4,7 @@ import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-vue';
 import { computed, ref, watch } from 'vue';
 
 import CannedResponsesEmptyIllustration from '@/components/app/canned-responses/CannedResponsesEmptyIllustration.vue';
+import CannedResponseText from '@/components/app/canned-responses/CannedResponseText.vue';
 import CreateDialog from '@/components/app/canned-responses/CreateDialog.vue';
 import EditDialog from '@/components/app/canned-responses/EditDialog.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
@@ -150,7 +151,10 @@ const confirmDelete = (cannedResponse: CannedResponse): void => {
                             class="line-clamp-2 text-sm break-words whitespace-pre-line text-muted-foreground"
                             :data-testid="`canned-response-content-${cannedResponse.id}`"
                         >
-                            {{ cannedResponse.content }}
+                            <CannedResponseText
+                                :content="cannedResponse.content"
+                                :test-id="`canned-response-content-${cannedResponse.id}`"
+                            />
                         </p>
                         <template #actions>
                             <div class="flex shrink-0 items-center gap-1">

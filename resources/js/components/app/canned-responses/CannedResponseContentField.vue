@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
 
+import CannedResponseText from '@/components/app/canned-responses/CannedResponseText.vue';
 import { useCannedResponseVariableEditing } from '@/composables/app/canned-responses/useCannedResponseVariableEditing';
-import { cannedResponseSegments } from '@/lib/app/cannedResponses';
 import { cn } from '@/lib/utils';
 
 const props = defineProps<{
@@ -27,10 +27,9 @@ const SHARED_TEXT_CLASS =
 /** A textarea opens a line after a final line break and a div does not, so the backdrop always ends on a zero-width space. */
 const BACKDROP_LAST_LINE = '\u200b';
 
-const segments = computed(() => [
-    ...cannedResponseSegments(content.value),
-    { text: BACKDROP_LAST_LINE, isVariable: false },
-]);
+const backdropContent = computed(
+    (): string => `${content.value}${BACKDROP_LAST_LINE}`,
+);
 const textareaClass = computed((): string =>
     cn(
         SHARED_TEXT_CLASS,
@@ -65,15 +64,7 @@ defineExpose({ insertText });
             aria-hidden="true"
             :data-testid="`${testId}-backdrop`"
         >
-            <template v-for="(segment, index) in segments" :key="index">
-                <span
-                    v-if="segment.isVariable"
-                    class="rounded-sm bg-primary-subtle box-decoration-clone text-primary-text ring-2 ring-primary-subtle"
-                    :data-testid="`${testId}-highlight`"
-                    >{{ segment.text }}</span
-                >
-                <template v-else>{{ segment.text }}</template>
-            </template>
+            <CannedResponseText :content="backdropContent" :test-id="testId" />
         </div>
         <textarea
             :id="id"
