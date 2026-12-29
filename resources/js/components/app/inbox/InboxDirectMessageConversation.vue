@@ -35,7 +35,15 @@ const emit = defineEmits<{
 }>();
 
 const scroller = useTemplateRef<HTMLElement>('scroller');
+
 const items = useTemplateRef<HTMLElement>('items');
+
+/**
+ * The day line sits inside its first message's row: Inertia keeps the place
+ * when older messages load by anchoring on the first row on screen, and a row
+ * of its own would never move, since older messages of that day go below it.
+ */
+const startsDay = (index: number): boolean => index === 0;
 
 const { retry, isSending, errorFor } = useInboxReplies();
 
@@ -132,25 +140,32 @@ const goBack = (): void => {
                             v-for="group in messagesByDay"
                             :key="group.day"
                         >
-                            <p
-                                class="mt-6 mb-2 text-center text-xs leading-4.5 font-medium text-muted-foreground"
-                                role="separator"
-                            >
-                                {{ group.day }}
-                            </p>
-                            <InboxDirectBubble
+                            <div
                                 v-for="(message, index) in group.messages"
                                 :key="message.id"
-                                :message="message"
-                                :starts-run="startsRun(group.messages, index)"
-                                :ends-run="endsRun(group.messages, index)"
-                                :platform="conversation.channel.platform"
-                                :participant-name="shownParticipantName"
-                                :can-retry="canRetryMessage(message)"
-                                :retrying="isSending(message.id)"
-                                :retry-error="errorFor(message.id)"
-                                @retry="retryMessage"
-                            />
+                                class="flex min-w-0 flex-col"
+                            >
+                                <p
+                                    v-if="startsDay(index)"
+                                    class="mt-6 mb-2 text-center text-xs leading-4.5 font-medium text-muted-foreground"
+                                    role="separator"
+                                >
+                                    {{ group.day }}
+                                </p>
+                                <InboxDirectBubble
+                                    :message="message"
+                                    :starts-run="
+                                        startsRun(group.messages, index)
+                                    "
+                                    :ends-run="endsRun(group.messages, index)"
+                                    :platform="conversation.channel.platform"
+                                    :participant-name="shownParticipantName"
+                                    :can-retry="canRetryMessage(message)"
+                                    :retrying="isSending(message.id)"
+                                    :retry-error="errorFor(message.id)"
+                                    @retry="retryMessage"
+                                />
+                            </div>
                         </template>
                     </div>
                     <template #next="{ loading }">

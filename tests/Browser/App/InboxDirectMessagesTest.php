@@ -1124,3 +1124,21 @@ test('a shared post whose picture failed shows it once the message comes back wi
     waitForState($page, $thumbnail, 'element.complete && element.naturalWidth > 0');
     $page->assertNoJavaScriptErrors();
 });
+
+test('loading older messages keeps the reader on the message they were reading', function () {
+    config()->set('app.pagination.default', 15);
+    collect(range(1, 39))->each(fn (int $step) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("o{$step}", at: now()->subMinutes(60 + 6 * $step))));
+    $firstPageOldest = InboxMessage::query()->where('platform_message_id', 'o14')->value('id');
+    $secondPageOldest = InboxMessage::query()->where('platform_message_id', 'o29')->value('id');
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
+
+    waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
+    scrollDirectThreadToTop($page);
+    waitFor($page, "@inbox-direct-message-message[data-message-id=\"{$secondPageOldest}\"]");
+    letPageRun($page, 300);
+
+    waitForLayout($page, "@inbox-direct-message-message[data-message-id=\"{$firstPageOldest}\"]", '@inbox-direct-message-messages', 'a.top >= b.top - 1 && a.top < b.top + 120');
+    waitForState($page, '@inbox-direct-message-messages', 'element.scrollHeight - element.scrollTop - element.clientHeight > 80');
+    $page->assertNoJavaScriptErrors();
+});
