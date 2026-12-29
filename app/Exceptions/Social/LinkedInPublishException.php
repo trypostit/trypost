@@ -74,7 +74,7 @@ class LinkedInPublishException extends SocialPublishException
      */
     public static function fromPostCreation(Response $response): static
     {
-        if ($response->serverError()) {
+        if ($response->serverError() || $response->requestTimeout()) {
             return self::unconfirmedPost($response);
         }
 
@@ -88,6 +88,11 @@ class LinkedInPublishException extends SocialPublishException
         }
 
         return self::fromApiResponse($response);
+    }
+
+    public static function mayHaveCreatedPost(Response $response): bool
+    {
+        return $response->serverError() || $response->requestTimeout() || $response->unprocessableEntity();
     }
 
     public static function unconfirmedPost(?Response $response = null): static

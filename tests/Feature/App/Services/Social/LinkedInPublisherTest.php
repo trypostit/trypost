@@ -89,6 +89,7 @@ test('a post LinkedIn refuses or fails to create warns that it may already be li
 })->with([
     'a refusal' => [fn () => Http::response(['message' => 'Content is a duplicate of urn:li:share:1'], 422), 'posts.errors.linkedin.post_refused', ErrorCategory::ContentPolicy, '422'],
     'a server error' => [fn () => Http::response(null, 503), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, '503'],
+    'a request timeout' => [fn () => Http::response(null, 408), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, '408'],
     'no response' => [fn () => Http::failedConnection(), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, null],
 ]);
 

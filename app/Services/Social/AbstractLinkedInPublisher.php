@@ -444,7 +444,7 @@ abstract class AbstractLinkedInPublisher
                 'created_id' => $response->header('x-restli-id'),
             ]);
 
-            if (! $response->serverError() && ! $response->unprocessableEntity()) {
+            if (! LinkedInPublishException::mayHaveCreatedPost($response)) {
                 $this->forgetPendingPost();
             }
 
