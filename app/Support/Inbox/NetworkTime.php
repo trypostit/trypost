@@ -26,12 +26,8 @@ class NetworkTime
         return self::parse($value) ?? CarbonImmutable::now();
     }
 
-    public static function later(?CarbonImmutable $current, ?CarbonImmutable $candidate): ?CarbonImmutable
+    public static function later(?CarbonImmutable $current, CarbonImmutable $candidate): CarbonImmutable
     {
-        if (blank($candidate)) {
-            return $current;
-        }
-
         if (blank($current) || $candidate->gt($current)) {
             return $candidate;
         }

@@ -154,7 +154,9 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsDirec
 
             $notifications = collect((array) data_get($response->json(), 'notifications', []));
             $fresh = $notifications->takeWhile(fn (array $item): bool => CarbonImmutable::parse((string) data_get($item, 'indexedAt'))->gt($stopAt));
-            $newest = NetworkTime::later($newest, $fresh->map(fn (array $item): CarbonImmutable => CarbonImmutable::parse((string) data_get($item, 'indexedAt')))->max());
+            $newest = $fresh
+                ->map(fn (array $item): CarbonImmutable => CarbonImmutable::parse((string) data_get($item, 'indexedAt')))
+                ->reduce(NetworkTime::later(...), $newest);
             $items = $items->concat($fresh);
             $page = $fresh->count() < $notifications->count() ? null : data_get($response->json(), 'cursor');
 
@@ -194,10 +196,10 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsDirec
             $batch = collect((array) data_get($response->json(), 'records', []));
             $fresh = $batch->takeWhile(fn (array $record): bool => filled(data_get($record, 'value.createdAt'))
                 && CarbonImmutable::parse((string) data_get($record, 'value.createdAt'))->gt($stopAt));
-            $newest = NetworkTime::later($newest, $fresh
+            $newest = $fresh
                 ->map(fn (array $record): CarbonImmutable => CarbonImmutable::parse((string) data_get($record, 'value.createdAt')))
                 ->filter(fn (CarbonImmutable $at): bool => $at->lte(CarbonImmutable::now()))
-                ->max());
+                ->reduce(NetworkTime::later(...), $newest);
             $records = $records->concat($fresh);
             $page = $fresh->count() < $batch->count() ? null : data_get($response->json(), 'cursor');
 
