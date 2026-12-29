@@ -164,8 +164,7 @@ return [
     'disconnect_modal' => [
         'title' => 'Koppla bort kanal',
         'title_named' => 'Koppla bort :name',
-        'refresh_before' => 'Problem med anslutningen? Prova först',
-        'refresh_after' => '.',
+        'refresh_hint' => 'Problem med anslutningen? Prova först :action.',
         'irreversible' => 'Det här går inte att ångra.',
         'youtube_data' => 'TryPost tar också bort den YouTube-statistik som sparats för den här kanalen och tar bort åtkomsten till ditt Google-konto så snart ingen annan kanal använder den.',
         'description' => 'Det här tar bort alla inlägg för den här kanalen i TryPost, inklusive utkast, schemalagda inlägg och publiceringshistorik. Inlägg som redan finns på nätverket ligger kvar där.',

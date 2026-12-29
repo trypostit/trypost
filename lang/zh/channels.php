@@ -164,8 +164,7 @@ return [
     'disconnect_modal' => [
         'title' => '断开频道连接',
         'title_named' => '断开 :name',
-        'refresh_before' => '连接有问题？请先尝试',
-        'refresh_after' => '。',
+        'refresh_hint' => '连接有问题？请先尝试 :action。',
         'irreversible' => '此操作无法撤销。',
         'youtube_data' => 'TryPost 还会删除为此频道保存的 YouTube 统计数据，并在没有其他频道使用时移除对你 Google 账号的访问权限。',
         'description' => '这会删除此频道在 TryPost 中的所有帖子，包括草稿、已排期的帖子和已发布历史。已在社交网络上的帖子会保留。',

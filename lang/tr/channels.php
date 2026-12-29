@@ -164,8 +164,7 @@ return [
     'disconnect_modal' => [
         'title' => 'Kanal bağlantısını kes',
         'title_named' => ':name bağlantısını kes',
-        'refresh_before' => 'Bağlantıyla ilgili sorun mu var? Önce',
-        'refresh_after' => 'deneyin.',
+        'refresh_hint' => 'Bağlantıyla ilgili sorun mu var? Önce :action deneyin.',
         'irreversible' => 'Bu işlem geri alınamaz.',
         'youtube_data' => 'TryPost bu kanal için kaydettiği YouTube istatistiklerini de siler ve başka hiçbir kanal kullanmadığında Google hesabınıza erişimini kaldırır.',
         'description' => 'Bu işlem, taslaklar, zamanlanmış gönderiler ve yayın geçmişi dahil olmak üzere bu kanalın TryPost’taki tüm gönderilerini siler. Ağda zaten bulunan gönderiler orada kalır.',

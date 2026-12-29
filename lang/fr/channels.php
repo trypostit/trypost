@@ -164,8 +164,7 @@ return [
     'disconnect_modal' => [
         'title' => 'Déconnecter le canal',
         'title_named' => 'Déconnecter :name',
-        'refresh_before' => 'Un problème de connexion ? Essayez',
-        'refresh_after' => 'd\'abord.',
+        'refresh_hint' => 'Un problème de connexion ? Essayez :action d\'abord.',
         'irreversible' => 'Cette action est irréversible.',
         'youtube_data' => 'TryPost supprime aussi les statistiques YouTube enregistrées pour cette chaîne et retire son accès à votre compte Google dès qu’aucune autre chaîne ne l’utilise.',
         'description' => 'Cela supprime toutes les publications de ce canal dans TryPost, y compris les brouillons, les publications programmées et l’historique des publications. Les publications déjà en ligne sur le réseau y restent.',

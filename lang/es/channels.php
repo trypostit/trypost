@@ -164,8 +164,7 @@ return [
     'disconnect_modal' => [
         'title' => 'Desconectar canal',
         'title_named' => 'Desconectar :name',
-        'refresh_before' => '¿Problemas con la conexión? Prueba',
-        'refresh_after' => 'primero.',
+        'refresh_hint' => '¿Problemas con la conexión? Prueba :action primero.',
         'irreversible' => 'Esto no se puede deshacer.',
         'youtube_data' => 'TryPost también elimina las estadísticas de YouTube que guardó de este canal y quita su acceso a tu cuenta de Google cuando ningún otro canal la use.',
         'description' => 'Esto elimina todas las publicaciones de este canal en TryPost, incluidos borradores, programadas y el historial de publicadas. Las publicaciones que ya están en la red se quedan allí.',

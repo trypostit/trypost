@@ -164,8 +164,7 @@ return [
     'disconnect_modal' => [
         'title' => 'Disconnect channel',
         'title_named' => 'Disconnect :name',
-        'refresh_before' => 'Having issues with your connection? Try',
-        'refresh_after' => 'first.',
+        'refresh_hint' => 'Having issues with your connection? Try :action first.',
         'irreversible' => 'This cannot be undone.',
         'youtube_data' => 'TryPost also deletes the YouTube statistics it stored for this channel, and removes its access to your Google account once no other channel uses it.',
         'description' => 'This deletes every post of this channel in TryPost, including drafts, scheduled posts and published history. Posts already on the network stay there.',
