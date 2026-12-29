@@ -194,6 +194,7 @@ return [
         'too_many_sends' => 'Vous envoyez trop vite. Réessayez dans :seconds secondes.',
         'not_deletable' => 'Tu ne peux supprimer que les réponses envoyées par ce canal.',
         'delete_failed' => 'Impossible de supprimer cette réponse sur :network. Réessaie.',
+        'resolve_failed' => 'Impossible de résoudre. Actualisez la page et réessayez.',
         'not_replyable' => "Tu ne peux répondre qu'aux commentaires laissés sur tes posts.",
         'empty_message' => "Écris un message avant de l'envoyer.",
         'message_too_long' => 'Ton message est trop long. Garde-le sous :max caractères.',

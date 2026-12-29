@@ -194,6 +194,7 @@ return [
         'too_many_sends' => 'Je verstuurt te snel. Probeer het over :seconds seconden opnieuw.',
         'not_deletable' => 'Je kunt alleen reacties verwijderen die dit kanaal heeft verstuurd.',
         'delete_failed' => 'Deze reactie verwijderen op :network is mislukt. Probeer het opnieuw.',
+        'resolve_failed' => 'Kon dit niet afhandelen. Vernieuw de pagina en probeer het opnieuw.',
         'not_replyable' => 'Je kunt alleen reageren op opmerkingen die anderen bij je posts hebben achtergelaten.',
         'empty_message' => 'Schrijf een bericht voordat je het verstuurt.',
         'message_too_long' => 'Je bericht is te lang. Houd het onder :max tekens.',

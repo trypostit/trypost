@@ -194,6 +194,7 @@ return [
         'too_many_sends' => 'Du skickar för snabbt. Försök igen om :seconds sekunder.',
         'not_deletable' => 'Du kan bara ta bort svar som den här kanalen har skickat.',
         'delete_failed' => 'Det gick inte att ta bort svaret på :network. Försök igen.',
+        'resolve_failed' => 'Kunde inte markeras som löst. Ladda om sidan och försök igen.',
         'not_replyable' => 'Du kan bara svara på kommentarer som folk har lämnat på dina inlägg.',
         'empty_message' => 'Skriv ett meddelande innan du skickar.',
         'message_too_long' => 'Meddelandet är för långt. Håll det under :max tecken.',

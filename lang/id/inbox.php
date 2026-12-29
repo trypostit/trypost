@@ -194,6 +194,7 @@ return [
         'too_many_sends' => 'Anda mengirim terlalu cepat. Coba lagi dalam :seconds detik.',
         'not_deletable' => 'Kamu hanya bisa menghapus balasan yang dikirim channel ini.',
         'delete_failed' => 'Gagal menghapus balasan ini di :network. Coba lagi.',
+        'resolve_failed' => 'Tidak dapat diselesaikan. Muat ulang halaman lalu coba lagi.',
         'not_replyable' => 'Kamu hanya bisa membalas komentar orang lain di postinganmu.',
         'empty_message' => 'Tulis pesan sebelum mengirim.',
         'message_too_long' => 'Pesanmu terlalu panjang. Maksimal :max karakter.',

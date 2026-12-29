@@ -1,5 +1,7 @@
 import { router } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { reactive } from 'vue';
+import { toast } from 'vue-sonner';
 
 import { toastFirstError } from '@/lib/app/inbox/errors';
 import {
@@ -32,7 +34,11 @@ const pendingCallbacks = (key: string) => ({
         pending[key] = true;
     },
     onError: toastFirstError,
-    onHttpException: (): false => false,
+    onHttpException: (): false => {
+        toast.error(trans('inbox.errors.resolve_failed'));
+
+        return false;
+    },
     onFinish: () => {
         pending[key] = false;
     },

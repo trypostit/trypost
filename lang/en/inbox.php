@@ -194,6 +194,7 @@ return [
         'too_many_sends' => 'You\'re sending too fast. Try again in :seconds seconds.',
         'not_deletable' => 'You can only delete replies this channel sent.',
         'delete_failed' => 'Couldn\'t delete this reply on :network. Try again.',
+        'resolve_failed' => 'Couldn\'t resolve this. Refresh the page and try again.',
         'not_replyable' => 'You can only reply to comments people left on your posts.',
         'empty_message' => 'Write a message before sending.',
         'message_too_long' => 'Your message is too long. Keep it under :max characters.',

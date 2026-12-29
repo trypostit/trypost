@@ -19,7 +19,7 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
-test('a resolve the server refuses leaves the comment open without the error page', function () {
+test('a resolve the server refuses says so and leaves the comment open without the error page', function () {
     $page = visit(route('app.inbox.index'));
 
     waitForState($page, '@inbox-resolve', inViewport());
@@ -27,12 +27,12 @@ test('a resolve the server refuses leaves the comment open without the error pag
     $page->click('@inbox-resolve');
 
     waitForState($page, '@inbox-resolve', "element.dataset.resolved === 'false' && !element.disabled");
-    letPageRun($page, 1500);
+    waitForText($page, '[data-sonner-toast]', __('inbox.errors.resolve_failed'));
     waitForGone($page, '#inertia-error-dialog');
     $page->assertNoJavaScriptErrors();
 });
 
-test('a bulk resolve the server refuses leaves the conversation open without the error page', function () {
+test('a bulk resolve the server refuses says so and leaves the conversation open without the error page', function () {
     $page = visit(route('app.inbox.index'));
 
     waitForState($page, '@inbox-bulk-resolve', inViewport());
@@ -41,7 +41,7 @@ test('a bulk resolve the server refuses leaves the conversation open without the
     $this->conversation->delete();
     $page->click('@inbox-resolve-conversation');
 
-    letPageRun($page, 1500);
+    waitForText($page, '[data-sonner-toast]', __('inbox.errors.resolve_failed'));
     waitForGone($page, '#inertia-error-dialog');
     waitForState($page, '@inbox-resolve', "element.dataset.resolved === 'false'");
     $page->assertNoJavaScriptErrors();

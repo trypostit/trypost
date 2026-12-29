@@ -194,6 +194,7 @@ return [
         'too_many_sends' => '너무 빠르게 보내고 있습니다. :seconds초 후에 다시 시도하세요.',
         'not_deletable' => '이 채널이 보낸 답글만 삭제할 수 있습니다.',
         'delete_failed' => ':network에서 이 답글을 삭제하지 못했습니다. 다시 시도하세요.',
+        'resolve_failed' => '해결 처리하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도하세요.',
         'not_replyable' => '내 게시물에 남겨진 댓글에만 답글을 달 수 있어요.',
         'empty_message' => '보내기 전에 메시지를 입력하세요.',
         'message_too_long' => '메시지가 너무 깁니다. :max자 이내로 작성하세요.',
