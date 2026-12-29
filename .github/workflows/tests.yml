@@ -82,8 +82,12 @@ jobs:
       - name: Setup test environment
         uses: ./.github/actions/setup-laravel
         with:
+          node: 'true'
           db-port: ${{ job.services.database.ports[matrix.port] }}
           redis-port: ${{ job.services.redis.ports['6379'] }}
+
+      - name: Generate route helpers for the TypeScript unit tests
+        run: php artisan wayfinder:generate --with-form
 
       - name: Run backend tests
         env:
