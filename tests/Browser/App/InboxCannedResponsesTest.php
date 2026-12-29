@@ -455,3 +455,27 @@ test('a canned response past its limits cannot be saved and marks what is too lo
     $page->assertNoJavaScriptErrors();
     expect(InboxCannedResponse::query()->count())->toBe(0);
 });
+
+test('the reply field draws a tag under each variable it fills and follows edits', function () {
+    [$user] = cannedResponsesOwnerAndWorkspace();
+    connectAiTo($user);
+    $this->actingAs($user);
+
+    $page = visit(route('app.inbox.canned-responses.index'));
+
+    waitForState($page, '@canned-responses-empty-create', inViewport());
+    $page->click('@canned-responses-empty-create');
+    waitForState($page, '@canned-response-content', inViewport());
+
+    $page->fill('@canned-response-content', 'Thanks {first_name}, see {foo}');
+    waitForCount($page, '@canned-response-content-highlight', 1);
+    waitForText($page, '@canned-response-content-highlight', '{first_name}');
+    waitForText($page, '@canned-response-content-backdrop', 'Thanks {first_name}, see {foo}');
+
+    $page->click('@canned-response-variable-username');
+    waitForCount($page, '@canned-response-content-highlight', 2);
+
+    $page->fill('@canned-response-content', 'Thanks {foo}');
+    waitForCount($page, '@canned-response-content-highlight', 0);
+    $page->assertNoJavaScriptErrors();
+});

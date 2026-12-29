@@ -1,4 +1,4 @@
-import { filled, transform } from '@/lib/helpers';
+import { filled, isEmpty, transform } from '@/lib/helpers';
 import type { CannedResponsePerson } from '@/types/app/canned-response';
 
 export const CANNED_RESPONSE_NAME_MAX_LENGTH = 100;
@@ -13,6 +13,11 @@ export const CANNED_RESPONSE_VARIABLES = [
 export type CannedResponseVariable = (typeof CANNED_RESPONSE_VARIABLES)[number];
 
 const PLACEHOLDER = /\{(\w+)\}/g;
+
+export interface CannedResponseSegment {
+    text: string;
+    isVariable: boolean;
+}
 
 const handleOf = (username: string | null): string =>
     transform(username, (value) => value.trim().replace(/^@+/, ''), '');
@@ -33,6 +38,9 @@ const variableValues = (
     };
 };
 
+const knownVariable = (name: string): CannedResponseVariable | undefined =>
+    CANNED_RESPONSE_VARIABLES.find((candidate) => candidate === name);
+
 /** The canned response's text with {name}, {first_name} and {username} filled in; any other braces stay as typed. */
 export const fillCannedResponse = (
     content: string,
@@ -41,9 +49,7 @@ export const fillCannedResponse = (
     const values = variableValues(person);
 
     return content.replace(PLACEHOLDER, (placeholder, variable: string) => {
-        const known = CANNED_RESPONSE_VARIABLES.find(
-            (candidate) => candidate === variable,
-        );
+        const known = knownVariable(variable);
 
         if (!filled(known)) {
             return placeholder;
@@ -51,6 +57,31 @@ export const fillCannedResponse = (
 
         return values[known];
     });
+};
+
+/** The content split into plain runs and the variables `fillCannedResponse` fills, in order. */
+export const cannedResponseSegments = (
+    content: string,
+): CannedResponseSegment[] => {
+    const segments: CannedResponseSegment[] = [];
+    let plainStart = 0;
+
+    for (const match of content.matchAll(PLACEHOLDER)) {
+        if (!filled(knownVariable(match[1]))) {
+            continue;
+        }
+
+        segments.push({
+            text: content.slice(plainStart, match.index),
+            isVariable: false,
+        });
+        segments.push({ text: match[0], isVariable: true });
+        plainStart = match.index + match[0].length;
+    }
+
+    segments.push({ text: content.slice(plainStart), isVariable: false });
+
+    return segments.filter((segment) => !isEmpty(segment.text));
 };
 
 /**

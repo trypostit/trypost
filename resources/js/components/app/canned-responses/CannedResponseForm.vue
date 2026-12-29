@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef } from 'vue';
 
+import CannedResponseContentField from '@/components/app/canned-responses/CannedResponseContentField.vue';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -44,7 +45,10 @@ const emit = defineEmits<{
 }>();
 
 const nameInput = useTemplateRef<InstanceType<typeof Input>>('nameInput');
-const contentInput = useTemplateRef<HTMLTextAreaElement>('contentInput');
+const contentField =
+    useTemplateRef<InstanceType<typeof CannedResponseContentField>>(
+        'contentField',
+    );
 
 const nameLength = computed(() => characterCount(name.value));
 const contentLength = computed(() => characterCount(content.value));
@@ -161,7 +165,7 @@ const cancel = (): void => {
 const tokenOf = (variable: CannedResponseVariable): string => `{${variable}}`;
 
 const insertVariable = (variable: CannedResponseVariable): void => {
-    const element = contentInput.value;
+    const element = contentField.value?.textarea ?? null;
     const result = insertAtSelection(content.value, tokenOf(variable), element);
 
     content.value = result.text;
@@ -214,20 +218,18 @@ const insertVariable = (variable: CannedResponseVariable): void => {
                         }}</span
                     >
                 </div>
-                <textarea
+                <CannedResponseContentField
                     :id="`${idPrefix}-content`"
-                    ref="contentInput"
+                    ref="contentField"
                     v-model="content"
-                    data-slot="textarea"
                     :rows="layout.contentRows"
-                    class="flex [field-sizing:content] max-h-72 w-full resize-none rounded-md border border-input bg-card px-2 py-1.5 text-sm transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-invalid:border-destructive max-md:text-base"
                     :class="layout.contentClass"
-                    :data-testid="`${idPrefix}-content`"
+                    :test-id="`${idPrefix}-content`"
                     :placeholder="
                         $t('canned_responses.form.content_placeholder')
                     "
-                    :aria-invalid="isContentInvalid"
-                    :aria-describedby="`${idPrefix}-variables`"
+                    :invalid="isContentInvalid"
+                    :described-by="`${idPrefix}-variables`"
                 />
                 <p
                     v-if="errors.content"
