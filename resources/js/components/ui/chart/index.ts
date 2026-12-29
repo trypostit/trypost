@@ -10,6 +10,7 @@ export {
 export { default as ChartContainer } from './ChartContainer.vue';
 export { default as ChartDateAxis } from './ChartDateAxis.vue';
 export { default as ChartTooltipContent } from './ChartTooltipContent.vue';
+export { useChartMargin } from './useChartMargin';
 export { componentToString, numericTick } from './utils';
 
 export type ChartConfig = Record<

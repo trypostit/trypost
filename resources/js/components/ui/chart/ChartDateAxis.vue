@@ -5,10 +5,9 @@ import { useMemoize } from '@vueuse/core';
 import { computed, useTemplateRef, type ComponentPublicInstance } from 'vue';
 
 import { numericTick } from '@/components/ui/chart';
-import { useBelowBreakpoint } from '@/composables/useBreakpoint';
-import { useTickLabelWidth } from '@/composables/useTickLabelWidth';
-import { axisBucketLabel, compactAxisBucketLabel } from '@/lib/bucketLabels';
-import { bucketResolution, fittingTickIndexes } from '@/lib/chartTicks';
+import { useDateAxisLabels } from '@/components/ui/chart/useDateAxisLabels';
+import { useTickLabelWidth } from '@/components/ui/chart/useTickLabelWidth';
+import { fittingTickIndexes } from '@/lib/chartTicks';
 
 /** The date axis of a chart whose x is the index of a bucket. */
 const props = defineProps<{
@@ -17,7 +16,6 @@ const props = defineProps<{
 
 const axis = useTemplateRef<ComponentPublicInstance & { component?: Axis<unknown> }>('axis');
 const labelWidth = useTickLabelWidth(axis);
-const belowSm = useBelowBreakpoint('sm');
 
 const tickValues = computed((): number[] => props.buckets.map((_, index) => index));
 
@@ -31,15 +29,7 @@ const bucketWidth = (): number => {
     return Number(scale(1)) - Number(scale(0));
 };
 
-const labels = computed((): string[] => {
-    const resolution = bucketResolution(props.buckets);
-
-    if (belowSm.value) {
-        return props.buckets.map((bucket) => compactAxisBucketLabel(bucket, resolution));
-    }
-
-    return props.buckets.map((bucket) => axisBucketLabel(bucket, resolution));
-});
+const labels = useDateAxisLabels(() => props.buckets);
 
 /**
  * Every bucket is a tick and the ones that do not fit print nothing: Unovis

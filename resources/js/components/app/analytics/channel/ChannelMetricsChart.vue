@@ -20,10 +20,9 @@ import {
     ChartTooltip,
     componentToString,
     numericTick,
+    useChartMargin,
 } from '@/components/ui/chart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
-import { useBelowBreakpoint } from '@/composables/useBreakpoint';
-import { useTickLabelWidth } from '@/composables/useTickLabelWidth';
 import {
     AXIS_STEPS,
     axisDomain,
@@ -35,7 +34,6 @@ import {
     type ChartMode,
     type SeriesSpec,
 } from '@/lib/app/channelMetrics';
-import { axisBucketLabel } from '@/lib/bucketLabels';
 import type {
     ChannelMetricSeries,
     MetricSeriesPoint,
@@ -242,48 +240,13 @@ const barAttributes = {
 const groupedBarAttributes = {
     [VisGroupedBarSelectors.bar]: { 'data-testid': 'insights-metrics-bar' },
 };
-const MARGIN = { top: 12, bottom: 28, axis: 56, edge: 12 };
-/** Unovis draws a value label this far from the plot: its tick size (6) and padding (8). */
-const TICK_LABEL_OFFSET = 14;
-const LABEL_EDGE = 2;
-
-const chart = useTemplateRef<InstanceType<typeof ChartContainer>>('chart');
-const labelWidth = useTickLabelWidth(chart);
-const belowSm = useBelowBreakpoint('sm');
-
-const widestLabel = (labels: string[]): number => Math.max(0, ...labels.map(labelWidth.value));
 
 const shownPoints = computed(
     (): MetricSeriesPoint[] => props.series[shownPeriod(props.mode)],
 );
 
-const axisGutter = (axis: SeriesSpec['axis']): number => {
-    const needed = Math.ceil(widestLabel(axisLabels.value[axis])) + TICK_LABEL_OFFSET + LABEL_EDGE;
-
-    if (belowSm.value) {
-        return needed;
-    }
-
-    return Math.max(MARGIN.axis, needed);
-};
-
-/** The last date is centered on the last bucket, so half of it needs room past the plot. */
-const rightMargin = (): number => {
-    if (domains.value.right) {
-        return axisGutter('right');
-    }
-
-    const dates = shownPoints.value.map((point) => axisBucketLabel(point, props.series.resolution));
-
-    return Math.max(MARGIN.edge, Math.ceil(widestLabel(dates) / 2) + LABEL_EDGE);
-};
-
-const margin = computed(() => ({
-    top: MARGIN.top,
-    right: rightMargin(),
-    bottom: MARGIN.bottom,
-    left: axisGutter('left'),
-}));
+const chart = useTemplateRef<InstanceType<typeof ChartContainer>>('chart');
+const margin = useChartMargin(chart, axisLabels, shownPoints);
 </script>
 
 <template>
