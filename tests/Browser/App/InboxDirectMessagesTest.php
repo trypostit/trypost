@@ -1008,6 +1008,18 @@ test('a message that arrives while the reader is at the newest one keeps the thr
     $page->assertNoJavaScriptErrors();
 });
 
+test('a thread on its newest message stays there when the pane gets shorter before the browser reports the scroll', function () {
+    fillDirectThread($this->account);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
+
+    waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
+    onElement($page, '@inbox-direct-message-messages', "element.style.maxHeight = (element.clientHeight - 300) + 'px'; element.dispatchEvent(new Event('scroll'))");
+
+    waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
+    $page->assertNoJavaScriptErrors();
+});
+
 test('a message that arrives while the reader scrolled up to older ones leaves them where they were', function () {
     fillDirectThread($this->account);
 
@@ -1128,17 +1140,18 @@ test('a shared post whose picture failed shows it once the message comes back wi
 test('loading older messages keeps the reader on the message they were reading', function () {
     config()->set('app.pagination.default', 15);
     collect(range(1, 39))->each(fn (int $step) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("o{$step}", at: now()->subMinutes(60 + 6 * $step))));
-    $firstPageOldest = InboxMessage::query()->where('platform_message_id', 'o14')->value('id');
-    $secondPageOldest = InboxMessage::query()->where('platform_message_id', 'o29')->value('id');
+    $reading = InboxMessage::query()->where('platform_message_id', 'o14')->value('id');
+    $olderPageOldest = InboxMessage::query()->where('platform_message_id', 'o29')->value('id');
+    $offset = "(document.querySelector('[data-message-id=\"{$reading}\"]').getBoundingClientRect().top - element.getBoundingClientRect().top)";
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
 
     waitForState($page, '@inbox-direct-message-messages', directThreadAtBottom());
-    scrollDirectThreadToTop($page);
-    waitFor($page, "@inbox-direct-message-message[data-message-id=\"{$secondPageOldest}\"]");
-    letPageRun($page, 300);
+    $readAt = $page->script("((element) => { element.scrollTo({ top: 0 }); element.dispatchEvent(new Event('scroll')); return {$offset}; })(document.querySelector('[data-testid=\"inbox-direct-message-messages\"]'))");
 
-    waitForLayout($page, "@inbox-direct-message-message[data-message-id=\"{$firstPageOldest}\"]", '@inbox-direct-message-messages', 'a.top >= b.top - 1 && a.top < b.top + 120');
-    waitForState($page, '@inbox-direct-message-messages', 'element.scrollHeight - element.scrollTop - element.clientHeight > 80');
+    waitFor($page, "@inbox-direct-message-message[data-message-id=\"{$olderPageOldest}\"]");
+    letPageRun($page, 500);
+
+    waitForLayout($page, "@inbox-direct-message-message[data-message-id=\"{$reading}\"]", '@inbox-direct-message-messages', "Math.abs(a.top - b.top - {$readAt}) < 20");
     $page->assertNoJavaScriptErrors();
 });

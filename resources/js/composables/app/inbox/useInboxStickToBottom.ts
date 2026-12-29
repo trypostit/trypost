@@ -10,6 +10,11 @@ const NEAR_BOTTOM_PX = 80;
  * and previews that load after the first paint, or a message that arrives,
  * grow the list, and the composer growing or the window shrinking shorten the
  * pane; it follows both. Scrolling up to read older ones lets go.
+ *
+ * Only the reader's own scrolling lets go. The browser fires the scroll event
+ * of our own jump to the bottom on a later frame, after the pane may have got
+ * shorter (the window resized), so a scroll event that finds the thread where
+ * it was last put is not the reader's and keeps it held.
  */
 export const useInboxStickToBottom = (options: {
     scroller: Readonly<ShallowRef<HTMLElement | null>>;
@@ -17,6 +22,7 @@ export const useInboxStickToBottom = (options: {
 }) => {
     const { scroller, items } = options;
     let isPinnedToBottom = true;
+    let lastScrollTop = 0;
 
     const isNearBottom = (): boolean => {
         const element = scroller.value;
@@ -32,10 +38,28 @@ export const useInboxStickToBottom = (options: {
     };
 
     const pinToBottom = (): void => {
-        scroller.value?.scrollTo({ top: scroller.value.scrollHeight });
+        const element = scroller.value;
+
+        if (!filled(element)) {
+            return;
+        }
+
+        element.scrollTo({ top: element.scrollHeight });
+        lastScrollTop = element.scrollTop;
     };
 
     const updatePinnedToBottom = (): void => {
+        const element = scroller.value;
+
+        if (!filled(element)) {
+            return;
+        }
+
+        if (element.scrollTop === lastScrollTop) {
+            return;
+        }
+
+        lastScrollTop = element.scrollTop;
         isPinnedToBottom = isNearBottom();
     };
 
