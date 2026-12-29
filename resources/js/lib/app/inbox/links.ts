@@ -5,7 +5,7 @@ interface TextPart {
     href?: string;
 }
 
-const URL_PATTERN = /https?:\/\/[^\s<>()]+/g;
+const URL_PATTERN = /https?:\/\/[^\s<>()]+/gi;
 
 const TRAILING_PUNCTUATION = /[.,;:!?'"]+$/;
 

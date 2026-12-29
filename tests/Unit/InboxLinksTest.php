@@ -8,6 +8,7 @@ test('a message body links each http(s) address on its own, without the punctuat
         ['(https://a.test)'],
         ['a https://a.test/one, b http://b.test/two?!'],
         ['ftp://files.test and javascript:alert(1)'],
+        ['HTTPS://A.test/X and Http://b.test'],
         ['no links here'],
         [''],
     ]);
@@ -23,6 +24,11 @@ test('a message body links each http(s) address on its own, without the punctuat
             ['text' => '?!'],
         ],
         [['text' => 'ftp://files.test and javascript:alert(1)']],
+        [
+            ['text' => 'HTTPS://A.test/X', 'href' => 'HTTPS://A.test/X'],
+            ['text' => ' and '],
+            ['text' => 'Http://b.test', 'href' => 'Http://b.test'],
+        ],
         [['text' => 'no links here']],
         [],
     ]);
