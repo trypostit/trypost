@@ -72,6 +72,13 @@ test('an account without a subscription has to subscribe past the included chann
     expect(accountOnPlan(Slug::Channels, 5, subscribed: false)->channelAllowance(1))->toBe(ChannelAllowance::Subscribe);
 });
 
+test('a no-card trial has to subscribe past the included channels', function () {
+    $account = accountOnPlan(Slug::Channels, 5, subscribed: false);
+    $account->update(['trial_ends_at' => now()->addDays(7)]);
+
+    expect($account->fresh()->channelAllowance(1))->toBe(ChannelAllowance::Subscribe);
+});
+
 test('an account without a plan reads the per-channel plan included channels', function () {
     $account = Account::factory()->create(['plan_id' => null]);
 

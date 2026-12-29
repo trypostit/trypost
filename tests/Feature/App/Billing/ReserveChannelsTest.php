@@ -63,6 +63,23 @@ test('the new channels are counted while no other connection of the account can 
     expect($countedUnderLock)->toBeTrue();
 });
 
+test('a telegram code counts its channel while no other connection of the account can store one', function () {
+    $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
+    $countedUnderLock = null;
+
+    app(ReserveChannels::class)->withoutUser(
+        $this->account->fresh(),
+        function () use (&$countedUnderLock): int {
+            $countedUnderLock = ! Cache::lock(ReserveChannels::lockKey($this->account->id), 5)->get();
+
+            return 0;
+        },
+        fn (): bool => true,
+    );
+
+    expect($countedUnderLock)->toBeTrue();
+});
+
 test('a connection that fails after the charge gives the channel back', function () {
     Queue::fake([ShrinkChannelQuantity::class]);
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once();

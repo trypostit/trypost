@@ -7,6 +7,7 @@ namespace App\Jobs\Billing;
 use App\Actions\Billing\ApplyChannelCount;
 use App\Actions\Billing\ReserveChannels;
 use App\Models\Account;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -17,6 +18,8 @@ class ShrinkChannelQuantity implements ShouldBeUniqueUntilProcessing, ShouldQueu
     use Queueable;
 
     public const int RETRY_SECONDS = 30;
+
+    public const int RETRY_MINUTES = 30;
 
     public int $uniqueFor = 600;
 
@@ -32,6 +35,11 @@ class ShrinkChannelQuantity implements ShouldBeUniqueUntilProcessing, ShouldQueu
         }
 
         self::dispatch($accountId);
+    }
+
+    public function retryUntil(): CarbonInterface
+    {
+        return now()->addMinutes(self::RETRY_MINUTES);
     }
 
     public function uniqueId(): string
@@ -53,7 +61,7 @@ class ShrinkChannelQuantity implements ShouldBeUniqueUntilProcessing, ShouldQueu
     {
         $account = Account::find($this->accountId);
 
-        if (! $account?->plan?->bills_extra_channels) {
+        if (! $account?->billsPerChannel()) {
             return true;
         }
 

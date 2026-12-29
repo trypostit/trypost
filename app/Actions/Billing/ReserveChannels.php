@@ -79,14 +79,16 @@ class ReserveChannels
      *
      * @template TResult
      *
+     * @param  Closure(): int  $countAdding
      * @param  Closure(): TResult  $connect
      * @return TResult
      *
      * @throws ChannelChargeRefused
      */
-    public function withoutUser(Account $account, int $adding, Closure $connect): mixed
+    public function withoutUser(Account $account, Closure $countAdding, Closure $connect): mixed
     {
-        return $this->reserved($account, $connect, function (Account $account) use ($adding): bool {
+        return $this->reserved($account, $connect, function (Account $account) use ($countAdding): bool {
+            $adding = $countAdding();
             $allowance = $account->channelAllowance($adding);
 
             if ($allowance->coversWithoutCharge()) {

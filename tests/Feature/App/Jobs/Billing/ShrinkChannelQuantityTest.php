@@ -50,6 +50,12 @@ test('a shrink waits while channels are being reserved, so it never lowers one j
     $reservation->release();
 });
 
+test('a shrink released while channels are reserved keeps being retried past the single try of its queue', function () {
+    $job = new ShrinkChannelQuantity('account-id');
+
+    expect($job->retryUntil()->isAfter(now()->addMinutes(ShrinkChannelQuantity::RETRY_MINUTES - 1)))->toBeTrue();
+});
+
 test('a charge that fails to connect lowers the quantity after the reservation is released', function () {
     $owner = workspaceOwner();
     $owner->account->update(['plan_id' => Plan::where('slug', Slug::Channels)->value('id')]);

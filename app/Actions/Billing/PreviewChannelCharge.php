@@ -74,7 +74,7 @@ class PreviewChannelCharge
 
     private function perChannelPrice(Account $account): string
     {
-        if ($account->plan?->bills_extra_channels) {
+        if ($account->billsPerChannel()) {
             return $account->plan->stripe_monthly_price_id;
         }
 

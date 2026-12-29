@@ -23,8 +23,7 @@ import type {
     ChannelPriceTier,
     PendingChannelCharge,
 } from '@/types/app/plan';
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
+import type { Translate } from '@/types/translate';
 
 const props = defineProps<{
     charge: PendingChannelCharge | null;

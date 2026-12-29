@@ -8,8 +8,7 @@ import dayjs from '@/dayjs';
 import { cardBrand } from '@/lib/cardBrands';
 import { filled } from '@/lib/helpers';
 import type { PaymentMethod } from '@/types/billing';
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
+import type { Translate } from '@/types/translate';
 
 defineProps<{
     paymentMethods: PaymentMethod[];

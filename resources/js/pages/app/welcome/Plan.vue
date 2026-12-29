@@ -14,6 +14,7 @@ import { filled } from '@/lib/helpers';
 import { store } from '@/routes/app/welcome/plan';
 import type { Offer } from '@/types/app/offer';
 import type { PlanOption } from '@/types/app/plan';
+import type { Translate } from '@/types/translate';
 
 const props = defineProps<{
     plan: PlanOption;
@@ -55,8 +56,6 @@ const priceCopy = computed((): PriceCopy => {
             : 'welcome.plan_cancel_anytime',
     };
 });
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const includedChannelsLine = ($t: Translate): string => {
     const channels = $t('welcome.plan_up_to_channels', {

@@ -53,7 +53,7 @@ class BuildBilling
                 'connected' => $account->billableChannelCount(),
                 'included' => $account->includedChannels(),
                 'billed' => $subscription?->quantity,
-                'bills_extra' => (bool) $account->plan?->bills_extra_channels,
+                'bills_extra' => $account->billsPerChannel(),
                 'must_review' => $account->mustReviewChannels(),
             ],
             'subscription' => self::subscription($subscription),

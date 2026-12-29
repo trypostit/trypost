@@ -114,7 +114,7 @@ final class StripePriceAmounts
      */
     private static function read(string $priceId): ?array
     {
-        $key = "admin:stripe-price:{$priceId}";
+        $key = "stripe-price:{$priceId}";
         $cached = Cache::get($key);
 
         if (is_array($cached)) {

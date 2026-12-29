@@ -2,8 +2,7 @@
 import { tierRange } from '@/lib/app/channelPriceTiers';
 import { filled } from '@/lib/helpers';
 import type { ChannelCharge, ChannelPriceTier } from '@/types/app/plan';
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
+import type { Translate } from '@/types/translate';
 
 defineProps<{
     charge: ChannelCharge;

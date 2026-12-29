@@ -89,6 +89,14 @@ test('nothing reaches Stripe when the quantity already matches', function (int $
     'no channel keeps one' => [1, 0],
 ]);
 
+test('removing every channel lowers the subscription to one, never zero', function () {
+    app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, 6), 0);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([
+        ['updateQuantity', 1, 'create_prorations', 'default_incomplete'],
+    ]);
+});
+
 test('a legacy account past its cap moves to the per-channel price for every channel', function () {
     $account = accountWithSubscription(Slug::Socials, 1);
 

@@ -75,7 +75,7 @@ class BillingController extends Controller
                 'connected' => $account->billableChannelCount(),
                 'quantity' => $account->billedChannelQuantity(),
                 'included' => $account->includedChannels(),
-                'bills_extra' => (bool) $account->plan?->bills_extra_channels,
+                'bills_extra' => $account->billsPerChannel(),
             ],
             ...$this->channelPriceProp($account, $subscription),
             'paymentMethods' => fn (): array => ListAccountCards::execute($account, $subscription),
@@ -132,7 +132,7 @@ class BillingController extends Controller
      */
     private function channelPriceProp(Account $account, ?Subscription $subscription): array
     {
-        if (! $account->plan?->bills_extra_channels) {
+        if (! $account->billsPerChannel()) {
             return [];
         }
 

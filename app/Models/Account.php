@@ -298,6 +298,11 @@ class Account extends Model
         return max(1, $this->billableChannelCount());
     }
 
+    public function billsPerChannel(): bool
+    {
+        return (bool) $this->plan?->bills_extra_channels;
+    }
+
     public function includedChannels(): int
     {
         return $this->plan?->included_channels ?? Plan::perChannel()->included_channels;
@@ -321,7 +326,7 @@ class Account extends Model
             return ChannelAllowance::Subscribe;
         }
 
-        if (! $this->plan?->bills_extra_channels) {
+        if (! $this->billsPerChannel()) {
             return ChannelAllowance::MovePlan;
         }
 
@@ -351,7 +356,7 @@ class Account extends Model
             return false;
         }
 
-        if (blank($this->plan) || $this->plan->bills_extra_channels) {
+        if (blank($this->plan) || $this->billsPerChannel()) {
             return false;
         }
 

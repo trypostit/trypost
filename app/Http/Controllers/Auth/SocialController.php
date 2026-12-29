@@ -17,7 +17,6 @@ use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\FinishSocialConnectionRequest;
 use App\Jobs\PostHog\TrackSocialAccountConnected;
-use App\Jobs\PostHog\TrackSocialAccountRemoved;
 use App\Jobs\RevokeGoogleGrant;
 use App\Models\Repurpose;
 use App\Models\SocialAccount;
@@ -72,20 +71,10 @@ class SocialController extends Controller
         $before = $this->repurposeStatesFor($account);
 
         try {
-            app(DisconnectChannel::class)->execute($account);
+            app(DisconnectChannel::class)->execute($account, $request->user());
         } catch (QueueBusyException $exception) {
             return back()->with('flash.error', $exception->getMessage());
         }
-
-        rescue(function () use ($request, $account): void {
-            TrackSocialAccountRemoved::dispatchIf(
-                PostHogService::isEnabled(),
-                (string) $request->user()->id,
-                (string) $account->id,
-                (string) $account->workspace_id,
-                $account->platform,
-            );
-        });
 
         $this->flashAccountChange($before);
 

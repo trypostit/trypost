@@ -10,6 +10,7 @@ use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Exceptions\Post\QueueBusyException;
 use App\Jobs\Billing\ShrinkChannelQuantity;
 use App\Jobs\PostHog\CaptureAccountEvent;
+use App\Jobs\PostHog\TrackSocialAccountRemoved;
 use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -136,6 +137,21 @@ test('removing channels deletes them with their posts', function () {
 
     expect($this->workspace->socialAccounts()->count())->toBe(29)
         ->and(Post::find($post->id))->toBeNull();
+});
+
+test('removing channels tracks each one as removed, like disconnecting it from its settings', function () {
+    enablePostHog();
+    Bus::fake([TrackSocialAccountRemoved::class]);
+    reviewLegacyAccount(31);
+    $channels = $this->workspace->socialAccounts()->take(2)->get();
+
+    $this->actingAs($this->owner)
+        ->delete(route('app.billing.channels.review.destroy'), ['channels' => $channels->pluck('id')->all()])
+        ->assertRedirect(route('app.billing.channels.review'));
+
+    Bus::assertDispatchedTimes(TrackSocialAccountRemoved::class, 2);
+    Bus::assertDispatched(TrackSocialAccountRemoved::class, fn (TrackSocialAccountRemoved $job): bool => $job->userId === (string) $this->owner->id
+        && $job->socialAccountId === (string) $channels->first()->id);
 });
 
 test('removing channels gives back what a move from another tab already charged', function () {

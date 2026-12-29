@@ -43,7 +43,7 @@ class ApplyChannelCount
             $account = $account->fresh();
             $subscription = $account->subscription(Account::SUBSCRIPTION_NAME);
 
-            if (blank($subscription) || $account->plan?->bills_extra_channels) {
+            if (blank($subscription) || $account->billsPerChannel()) {
                 return;
             }
 
@@ -100,7 +100,7 @@ class ApplyChannelCount
         }
 
         try {
-            if ($account->plan?->bills_extra_channels) {
+            if ($account->billsPerChannel()) {
                 $this->updateQuantity($account, $subscription, $quantity);
 
                 return;

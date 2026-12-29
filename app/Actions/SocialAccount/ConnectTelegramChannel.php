@@ -54,7 +54,7 @@ class ConnectTelegramChannel
         try {
             $account = app(ReserveChannels::class)->withoutUser(
                 $workspace->account,
-                self::addedChannels($workspace, $chatId, $reconnect),
+                fn (): int => self::addedChannels($workspace, $chatId, $reconnect),
                 fn (): ?SocialAccount => self::link($workspace, $chat, $chatId, $username, $nonce, $reconnect),
             );
         } catch (ChannelChargeRefused $refusal) {

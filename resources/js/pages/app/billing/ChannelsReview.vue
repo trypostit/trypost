@@ -28,10 +28,9 @@ import {
     move as moveRoute,
 } from '@/routes/app/billing/channels/review';
 import type { PendingChannelCharge } from '@/types/app/plan';
+import type { Translate } from '@/types/translate';
 
 type Choice = 'move' | 'remove' | 'cancel';
-
-type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 interface ReviewedChannel {
     id: string;

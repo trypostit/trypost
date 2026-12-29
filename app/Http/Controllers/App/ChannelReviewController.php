@@ -24,14 +24,10 @@ use Inertia\Response;
 
 class ChannelReviewController extends Controller
 {
-    public function show(Request $request): Response|RedirectResponse
+    public function show(Request $request): Response
     {
         $user = $request->user();
         $account = $user->account;
-
-        if (! $account->mustReviewChannels()) {
-            return redirect()->route('app.billing.index');
-        }
 
         $workspaces = $account->workspaces()
             ->whereHas('socialAccounts')
@@ -52,10 +48,6 @@ class ChannelReviewController extends Controller
     {
         $account = $request->user()->account;
 
-        if (! $account->mustReviewChannels()) {
-            return redirect()->route('app.billing.index');
-        }
-
         $channels = $account->billableChannelCount();
 
         try {
@@ -71,14 +63,10 @@ class ChannelReviewController extends Controller
 
     public function destroy(RemoveReviewedChannelsRequest $request, DisconnectChannel $disconnectChannel): RedirectResponse
     {
-        if (! $request->user()->account->mustReviewChannels()) {
-            return redirect()->route('app.billing.index');
-        }
-
         $channels = SocialAccount::query()->whereKey($request->validated('channels'))->get();
 
         try {
-            $channels->each(fn (SocialAccount $channel) => $disconnectChannel->execute($channel));
+            $channels->each(fn (SocialAccount $channel) => $disconnectChannel->execute($channel, $request->user()));
         } catch (QueueBusyException $exception) {
             return back()->withErrors(['channels' => $exception->getMessage()]);
         }
@@ -91,10 +79,6 @@ class ChannelReviewController extends Controller
     public function cancel(ReviewChannelsRequest $request): RedirectResponse
     {
         $account = $request->user()->account;
-
-        if (! $account->mustReviewChannels()) {
-            return redirect()->route('app.billing.index');
-        }
 
         TrackChannelBilling::capture($account, ChannelBillingEvent::ReviewCancelled, ['channels' => $account->billableChannelCount()]);
 

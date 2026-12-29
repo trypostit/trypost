@@ -17,7 +17,7 @@ import type { AvailablePlatform } from '@/types/app/social-account';
 import type { WalletStatus, XPublishPrices } from '@/types/app/wallet';
 import type { ScrollChangelogEntries, SharedChangelog } from '@/types/changelog';
 
-export type { AuthPlan, PlanOption } from '@/types/app/plan';
+export type { AuthPlan } from '@/types/app/plan';
 export type { BillingInterval } from '@/types/billing';
 export type { WelcomeStep } from '@/types/app/welcome';
 

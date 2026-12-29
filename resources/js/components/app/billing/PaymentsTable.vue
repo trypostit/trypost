@@ -23,7 +23,8 @@ import {
 } from '@/components/ui/table';
 import date from '@/date';
 import { blank, filled, range } from '@/lib/helpers';
-import type { PaymentKind, PaymentPage } from '@/types/app/payment';
+import type { Payment, PaymentKind, PaymentPage } from '@/types/app/payment';
+import type { Translate } from '@/types/translate';
 
 const KIND_ICONS: Record<PaymentKind, Component> = {
     subscription: IconRepeat,
@@ -35,6 +36,10 @@ const props = defineProps<{
 }>();
 
 const hasNoPayments = computed((): boolean => blank(props.payments?.data));
+
+const paymentDescription = ($t: Translate, payment: Payment): string => {
+    return $t(`billing.payments.descriptions.${payment.description}`);
+};
 </script>
 
 <template>
@@ -117,11 +122,7 @@ const hasNoPayments = computed((): boolean => blank(props.payments?.data));
                                             class="truncate font-medium whitespace-nowrap text-foreground"
                                             :data-testid="`billing-payment-description-${payment.id}`"
                                         >
-                                            {{
-                                                $t(
-                                                    `billing.payments.descriptions.${payment.description}`,
-                                                )
-                                            }}
+                                            {{ paymentDescription($t, payment) }}
                                         </span>
                                         <span
                                             v-if="filled(payment.number)"
