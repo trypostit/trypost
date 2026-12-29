@@ -95,14 +95,14 @@ final class ThreadProgress
     }
 
     /**
-     * The X create in flight is answered by this write, so its pending marker
+     * The X or LinkedIn create in flight is answered by this write, so its pending marker
      * goes in the same one: a crash between the two could never re-post it.
      *
      * @param  list<array<string, mixed>>  $posted
      */
     public static function remember(Post $post, array $posted): void
     {
-        $post->writeErrorContext([self::KEY => $posted], forget: [PublishCheckpoint::X_CREATE_PENDING]);
+        $post->writeErrorContext([self::KEY => $posted], forget: [PublishCheckpoint::X_CREATE_PENDING, PublishCheckpoint::LINKEDIN_POST_PENDING]);
     }
 
     /**

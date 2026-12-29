@@ -776,6 +776,12 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             $message = __('posts.errors.pinterest.pin_unconfirmed');
         }
 
+        $refused = ErrorCategory::tryFromContext($failureContext) === ErrorCategory::ContentPolicy;
+
+        if (PublishCheckpoint::linkedInPostIsUnconfirmed($failureContext) && ! $refused) {
+            $message = __('posts.errors.linkedin.post_unconfirmed');
+        }
+
         $this->post->markPublicationFailed(
             ThreadProgress::failureMessage($this->post, $message, $failureContext),
             $failureContext === [] ? null : $failureContext,

@@ -85,6 +85,7 @@ test('a post LinkedIn refuses or fails to create warns that it may already be li
     });
 
     Http::assertSentCount(1);
+    expect(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeTrue();
 })->with([
     'a refusal' => [fn () => Http::response(['message' => 'Content is a duplicate of urn:li:share:1'], 422), 'posts.errors.linkedin.post_refused', ErrorCategory::ContentPolicy, '422'],
     'a server error' => [fn () => Http::response(null, 503), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, '503'],
@@ -96,6 +97,7 @@ test('a post whose request never reached LinkedIn is left for the queue to retry
     Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => fn () => throw new ConnectionException($connectException->getMessage(), 0, $connectException)]);
 
     expect(fn () => $this->publisher->publish($this->post))->toThrow(PlatformUnavailableException::class);
+    expect(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
 });
 
 test('a post LinkedIn does not create for another reason keeps its own message', function () {
@@ -103,6 +105,7 @@ test('a post LinkedIn does not create for another reason keeps its own message',
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(LinkedInPublishException::class, 'Not authorized to post to this account.');
+    expect(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
 });
 
 test('a post LinkedIn fails to create logs the ids of its answer', function () {
@@ -2098,6 +2101,15 @@ test('a linkedin comment refused after the post went live fails the publish and 
 
     expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123')
         ->and(linkedInPostRequests())->toHaveCount(1);
+});
+
+test('a linkedin post that went live is no longer pending when its comment fails', function () {
+    linkedInCommentFake([Http::response(['message' => 'Internal error'], 500)]);
+    $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
+
+    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(LinkedInPublishException::class);
+
+    expect(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
 });
 
 test('a linkedin comment that gets no response never says the post is unconfirmed', function () {

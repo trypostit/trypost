@@ -123,6 +123,10 @@ abstract class AbstractLinkedInPublisher
 
     public function publish(Post $post): array
     {
+        if (PublishCheckpoint::linkedInPostIsUnconfirmed($post->error_context)) {
+            throw LinkedInPublishException::unconfirmedPost();
+        }
+
         PublishContentValidator::validate($post);
 
         $content = app(ContentSanitizer::class)->forPost($post);
@@ -416,12 +420,16 @@ abstract class AbstractLinkedInPublisher
      */
     private function createPost(array $payload, string $context): array
     {
+        $this->post->writeErrorContext([PublishCheckpoint::LINKEDIN_POST_PENDING => true]);
+
         try {
             $response = $this->getHttpClient()->post("{$this->baseUrl()}/rest/posts", $payload);
         } catch (ConnectionException $exception) {
             Log::error("{$this->label()} {$context} got no response", ['message' => $exception->getMessage()]);
 
             if (NeverSentRequest::matches($exception)) {
+                $this->forgetPendingPost();
+
                 throw new PlatformUnavailableException("{$this->label()} could not be reached to create the post");
             }
 
@@ -436,6 +444,10 @@ abstract class AbstractLinkedInPublisher
                 'created_id' => $response->header('x-restli-id'),
             ]);
 
+            if (! $response->serverError() && ! $response->unprocessableEntity()) {
+                $this->forgetPendingPost();
+            }
+
             throw LinkedInPublishException::fromPostCreation($response);
         }
 
@@ -445,6 +457,11 @@ abstract class AbstractLinkedInPublisher
             'id' => $postId ?? 'unknown',
             'url' => $this->postUrl($postId ?: null),
         ];
+    }
+
+    private function forgetPendingPost(): void
+    {
+        $this->post->writeErrorContext([], forget: [PublishCheckpoint::LINKEDIN_POST_PENDING]);
     }
 
     /**
