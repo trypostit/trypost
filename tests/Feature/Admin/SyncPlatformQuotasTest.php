@@ -174,9 +174,24 @@ test('keeps only the latest reading, no history', function () {
     expect(data_get(QuotaSnapshot::latest(QuotaSource::X), 'data'))->toBe(['index' => 2]);
 });
 
-test('runs four times a day', function () {
-    $event = collect(app(Schedule::class)->events())
-        ->first(fn (Event $event): bool => str_contains((string) $event->command, 'quotas:sync'));
+test('reads the youtube quota every hour and the x spend four times a day', function () {
+    $expressionFor = fn (QuotaSource $source): ?string => collect(app(Schedule::class)->events())
+        ->first(fn (Event $event): bool => str_contains((string) $event->command, "quotas:sync '{$source->value}'"))
+        ?->expression;
 
-    expect($event?->expression)->toBe('0 */6 * * *');
+    expect($expressionFor(QuotaSource::YouTube))->toBe('0 * * * *')
+        ->and($expressionFor(QuotaSource::X))->toBe('0 */6 * * *');
+});
+
+test('syncs only the source it is given', function () {
+    adminFakeXUsage();
+
+    $this->artisan(SyncPlatformQuotas::class, ['source' => 'x'])->assertSuccessful();
+
+    expect(QuotaSnapshot::latest(QuotaSource::X))->not->toBeNull()
+        ->and(QuotaSnapshot::latest(QuotaSource::YouTube))->toBeNull();
+});
+
+test('refuses an unknown source', function () {
+    $this->artisan(SyncPlatformQuotas::class, ['source' => 'tiktok'])->assertFailed();
 });

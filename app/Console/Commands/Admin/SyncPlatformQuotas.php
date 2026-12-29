@@ -13,17 +13,26 @@ use Throwable;
 
 class SyncPlatformQuotas extends Command
 {
-    protected $signature = 'quotas:sync';
+    protected $signature = 'quotas:sync {source? : youtube or x; both when left out}';
 
     protected $description = 'Read the YouTube quota and the X spend for the admin';
 
     public function handle(YouTubeQuotaReader $youtube, XQuotaReader $x): int
     {
-        if ($youtube->isConfigured()) {
+        $requested = $this->argument('source');
+        $source = QuotaSource::tryFrom((string) $requested);
+
+        if (filled($requested) && blank($source)) {
+            $this->error("Unknown quota source: {$requested}");
+
+            return self::FAILURE;
+        }
+
+        if ($source !== QuotaSource::X && $youtube->isConfigured()) {
             $this->sync(QuotaSource::YouTube, fn (): array => $youtube->read());
         }
 
-        if ($x->isConfigured()) {
+        if ($source !== QuotaSource::YouTube && $x->isConfigured()) {
             $this->sync(QuotaSource::X, fn (): array => $x->read());
         }
 
