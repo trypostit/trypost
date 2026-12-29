@@ -1,13 +1,16 @@
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import dayjs from '@/dayjs';
 import { blank, filled } from '@/lib/helpers';
-import { isVideo } from '@/lib/mediaType';
+import { isVideo, MediaType } from '@/lib/mediaType';
 import {
     INBOX_STORY_CONTENT_TYPES,
     InboxDirectMessageContentType,
+    type InboxAttachmentContent,
     type InboxDirectConversation,
     type InboxDirectMessage,
     type InboxDirectMessageContent,
+    type InboxMediaItem,
+    type InboxSharedPostContent,
     type InboxStoryContent,
 } from '@/types/app/inbox';
 import { Platform, type PlatformValue } from '@/types/platform';
@@ -248,4 +251,76 @@ export const participantHandle = (
     }
 
     return participantName(conversation);
+};
+
+export const sharedPostContent = (
+    content: InboxDirectMessageContent | null,
+): InboxSharedPostContent | null => {
+    if (!filled(content)) {
+        return null;
+    }
+
+    if (content.type !== InboxDirectMessageContentType.SharedPost) {
+        return null;
+    }
+
+    if (hasSharedPostPreview(content)) {
+        return content;
+    }
+
+    if (filled(content.url)) {
+        return content;
+    }
+
+    return null;
+};
+
+export const storyContent = (
+    content: InboxDirectMessageContent | null,
+): InboxStoryContent | null => {
+    if (isStoryContent(content)) {
+        return content;
+    }
+
+    return null;
+};
+
+export const attachmentContent = (
+    content: InboxDirectMessageContent | null,
+): InboxAttachmentContent | null => {
+    if (!filled(content)) {
+        return null;
+    }
+
+    if (content.type === InboxDirectMessageContentType.Attachment) {
+        return content;
+    }
+
+    return null;
+};
+
+const sharedPostVisualType = (post: InboxSharedPostContent): MediaType => {
+    if (isVideo({ type: post.thumbnail_type })) {
+        return MediaType.Video;
+    }
+
+    return MediaType.Image;
+};
+
+export const sharedPostVisual = (
+    post: InboxSharedPostContent | null,
+): InboxMediaItem | null => {
+    if (!filled(post)) {
+        return null;
+    }
+
+    if (!filled(post.thumbnail_url)) {
+        return null;
+    }
+
+    return {
+        type: sharedPostVisualType(post),
+        url: post.thumbnail_url,
+        thumbnail_url: null,
+    };
 };
