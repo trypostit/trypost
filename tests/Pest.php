@@ -590,6 +590,32 @@ function holdRequests(mixed $page, string $method): void
     JS);
 }
 
+/**
+ * Holds every Inertia partial reload that asks for `$prop` until
+ * `releaseHeldRequests()`, and counts in `window.__heldRequestsDone` those
+ * that finished once released.
+ */
+function holdInboxPartialReloads(mixed $page, string $prop): void
+{
+    $page->script(<<<JS
+        (() => {
+            const prototype = XMLHttpRequest.prototype;
+            const { setRequestHeader, send } = prototype;
+            window.__heldRequests = [];
+            window.__heldRequestsDone = 0;
+            prototype.setRequestHeader = function (name, value) {
+                if (String(name).toLowerCase() === 'x-inertia-partial-data' && String(value).split(',').includes('{$prop}')) this.__held = true;
+                return setRequestHeader.call(this, name, value);
+            };
+            prototype.send = function (...args) {
+                if (!this.__held) return send.apply(this, args);
+                this.addEventListener('loadend', () => { window.__heldRequestsDone++; });
+                window.__heldRequests.push(() => send.apply(this, args));
+            };
+        })()
+    JS);
+}
+
 function releaseHeldRequests(mixed $page): void
 {
     waitForCondition($page, 'window.__heldRequests.length > 0');

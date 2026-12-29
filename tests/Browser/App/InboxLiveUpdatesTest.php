@@ -490,32 +490,6 @@ test('a steady stream of news still reloads the changed card before the stream s
     $page->assertNoJavaScriptErrors();
 });
 
-/**
- * Holds every Inertia partial reload that asks for `$prop` until
- * `releaseHeldRequests()`, and counts in `window.__heldRequestsDone` those
- * that finished once released.
- */
-function holdInboxPartialReloads(mixed $page, string $prop): void
-{
-    $page->script(<<<JS
-        (() => {
-            const prototype = XMLHttpRequest.prototype;
-            const { setRequestHeader, send } = prototype;
-            window.__heldRequests = [];
-            window.__heldRequestsDone = 0;
-            prototype.setRequestHeader = function (name, value) {
-                if (String(name).toLowerCase() === 'x-inertia-partial-data' && String(value).split(',').includes('{$prop}')) this.__held = true;
-                return setRequestHeader.call(this, name, value);
-            };
-            prototype.send = function (...args) {
-                if (!this.__held) return send.apply(this, args);
-                this.addEventListener('loadend', () => { window.__heldRequestsDone++; });
-                window.__heldRequests.push(() => send.apply(this, args));
-            };
-        })()
-    JS);
-}
-
 test('a card read for the filters before they changed never joins the list of the new filters', function () {
     $resolved = createSecondInboxConversation($this->conversation, 'Resolved post');
     InboxMessage::query()->where('inbox_conversation_id', $resolved->id)->update(['resolved_at' => now(), 'platform_created_at' => now()->subHour()]);
@@ -542,6 +516,35 @@ test('a card read for the filters before they changed never joins the list of th
     $page->assertCount('@inbox-comment-card', 1)
         ->assertSeeIn('@inbox-feed', 'Resolved post')
         ->assertDontSeeIn('@inbox-feed', 'Fresh post')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a post read for the filters before they changed never joins the By post list of the new filters', function () {
+    $resolved = createSecondInboxConversation($this->conversation, 'Resolved post');
+    InboxMessage::query()->where('inbox_conversation_id', $resolved->id)->update(['resolved_at' => now(), 'platform_created_at' => now()->subHour()]);
+    RecountInboxConversation::execute($resolved);
+
+    $page = visit(route('app.inbox.index', ['sort' => 'newest']));
+
+    waitFor($page, "@inbox-post-card-{$this->conversation->id}");
+    holdInboxPartialReloads($page, 'liveConversation');
+    $fresh = createSecondInboxConversation($this->conversation, 'Fresh post');
+    $fresh->update(['last_message_at' => now()->addMinute()]);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+    waitForCondition($page, 'window.__heldRequests.length > 0');
+
+    $page->click('@inbox-status-filter');
+    waitForState($page, '@inbox-status-resolved', inViewport());
+    $page->click('@inbox-status-resolved');
+    waitForCondition($page, "location.search.includes('status=resolved')");
+    waitFor($page, "@inbox-post-card-{$resolved->id}");
+    waitForGone($page, "@inbox-post-card-{$this->conversation->id}");
+
+    releaseHeldRequests($page);
+    waitForCondition($page, 'window.__heldRequestsDone === 1');
+    letPageRun($page, 300);
+    $page->assertMissing("@inbox-post-card-{$fresh->id}")
+        ->assertPresent("@inbox-post-card-{$resolved->id}")
         ->assertNoJavaScriptErrors();
 });
 
