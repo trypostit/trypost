@@ -234,7 +234,7 @@ export default {
     },
 
     /** The day and month in numbers, in the language's own order: "04/12", "12/04", "04.12". */
-    formatNumericMonthDay(date: string | Date) {
+    formatNumericMonthDay(date: string) {
         return new Intl.DateTimeFormat(activeLocale.value, { day: '2-digit', month: '2-digit' }).format(localized(date).toDate());
     },
 

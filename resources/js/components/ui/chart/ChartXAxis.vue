@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { Axis } from '@unovis/ts';
 import { VisAxis, VisAxisSelectors } from '@unovis/vue';
-import { useMemoize } from '@vueuse/core';
 import { computed, useTemplateRef, type ComponentPublicInstance } from 'vue';
 
 import { numericTick } from '@/components/ui/chart';
@@ -36,10 +35,9 @@ const tickSpacing = (): number => {
 const tickFormat = computed(() => {
     const { labels } = props;
     const widths = labels.map(labelWidth.value);
-    const labelledAt = useMemoize((spacing: number): number[] => fittingTickIndexes(widths, spacing), { cache: new Map() });
 
     return numericTick((tick): string => {
-        if (labelledAt(tickSpacing()).includes(tick)) {
+        if (fittingTickIndexes(widths, tickSpacing()).includes(tick)) {
             return labels[tick];
         }
 

@@ -18,7 +18,7 @@ import {
     componentToString,
     numericTick,
 } from '@/components/ui/chart';
-import { DAILY_CHART_PADDING, useDayAxis } from '@/composables/admin/useDayAxis';
+import { DAILY_CHART_PADDING, useDailyChart } from '@/composables/admin/useDailyChart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countOrZero } from '@/lib/admin/format';
 import { filled, isNumber, transform } from '@/lib/helpers';
@@ -33,7 +33,7 @@ type ChartPoint = {
 
 const props = defineProps<{
     days: string[];
-    labels?: string[];
+    tooltipLabels?: string[];
     series: AdminChartSeries[];
     testId?: string;
     /** The values are amounts of a US dollar in this unit: the axis and the tooltip total show them as money. */
@@ -41,7 +41,7 @@ const props = defineProps<{
     showTotal?: boolean;
 }>();
 
-const { buckets, formatTooltipLabel } = useDayAxis(() => props.days, () => props.labels);
+const { buckets, formatTooltipLabel } = useDailyChart(() => props.days, () => props.tooltipLabels);
 
 const formatsAsMoney = computed((): boolean => filled(props.moneyUnit));
 
@@ -147,6 +147,10 @@ const formatSeriesValue = (key: string, value: number, x?: number | Date): strin
     return formatFullNumber(value);
 };
 
+const barAttributes = {
+    [VisStackedBarSelectors.bar]: { 'data-testid': 'admin-chart-bar' },
+};
+
 const appContext = useChartAppContext();
 const tooltipTemplate = computed(() =>
     componentToString(
@@ -186,6 +190,7 @@ const tooltipTriggers = computed(() => ({
                 :rounded-corners="4"
                 :bar-padding="0.35"
                 :bar-max-width="28"
+                :attributes="barAttributes"
             />
             <ChartDateAxis :buckets="buckets" />
             <VisAxis

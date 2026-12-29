@@ -69,3 +69,14 @@ test('the posts chart names the months of a long range', function (int $width) {
     expect($dates->count())->toBeGreaterThanOrEqual(3)
         ->and($dates->first())->toBe($start->format('M Y'));
 })->with(['phone' => 390, 'desktop' => 1280]);
+
+test('the posts chart names the whole week in its tooltip', function () {
+    $page = visit(route('app.insights', ['start' => $this->today->subDays(29)->toDateString(), 'end' => $this->today->toDateString()]));
+    waitFor($page, '@posts-stacked');
+    $page->click('@posts-stacked');
+    waitFor($page, '@analytics-post-bar');
+    $page->hover('[data-testid="analytics-post-bar"] >> nth=0');
+    waitFor($page, '@analytics-chart-tooltip');
+
+    expect($page->text('@analytics-chart-tooltip'))->toMatch('/\d+ [A-Z][a-z]{2} – \d+ [A-Z][a-z]{2}/');
+});

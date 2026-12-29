@@ -12,7 +12,7 @@ const props = defineProps<{
 
 const starts = computed(() => props.chart.periods.map((period) => period.start));
 
-const labels = computed((): string[] =>
+const tooltipLabels = computed((): string[] =>
     props.chart.periods.map((period) => bucketRangeLabel(period, props.chart.resolution)),
 );
 
@@ -35,7 +35,7 @@ const series = computed((): AdminChartSeries[] => [
 <template>
     <DailyStackedBarChart
         :days="starts"
-        :labels="labels"
+        :tooltip-labels="tooltipLabels"
         :series="series"
         test-id="admin-publishing-chart"
     />

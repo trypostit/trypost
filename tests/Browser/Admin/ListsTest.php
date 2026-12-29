@@ -133,6 +133,23 @@ test('the publishing chart keeps its dates readable', function (int $days, int $
     $page->assertNoJavaScriptErrors();
 })->with(['days' => 30, 'weeks' => 120, 'months' => 300])->with(['phone' => 390, 'desktop' => 1280]);
 
+test('the publishing chart names the whole week in its tooltip', function () {
+    $this->actingAs(admin(['timezone' => 'UTC']));
+    $today = CarbonImmutable::now('UTC');
+    $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
+
+    foreach (range(1, 118, 7) as $daysAgo) {
+        Post::factory()->forAccount($channel)->published()->create(['published_at' => $today->subDays($daysAgo), 'publication_updated_at' => $today->subDays($daysAgo)]);
+    }
+
+    $page = visit(route('admin.posts.index', ['range' => 'custom', 'start' => $today->subDays(119)->toDateString(), 'end' => $today->toDateString()]));
+    waitFor($page, '@admin-chart-bar');
+    $page->hover('[data-testid="admin-chart-bar"] >> nth=2');
+    waitFor($page, '@analytics-chart-tooltip');
+
+    expect($page->text('@analytics-chart-tooltip'))->toMatch('/\d+ [A-Z][a-z]{2} – \d+ [A-Z][a-z]{2}/');
+});
+
 test('a daily chart of the networks page keeps its dates readable on a phone', function () {
     $this->actingAs(admin(['timezone' => 'UTC']));
     SocialAccount::factory()->create(['platform' => Platform::X]);

@@ -5,7 +5,6 @@ const MAX_TICKS = 8;
 
 const LABEL_GAP = 8;
 
-/** `ticks` bucket indexes spread over `count` buckets, the first and last always among them. */
 export const evenTickIndexes = (count: number, ticks: number): number[] => {
     if (count <= 0) {
         return [];
@@ -18,8 +17,7 @@ export const evenTickIndexes = (count: number, ticks: number): number[] => {
     return range(0, ticks - 1).map((tick) => Math.round((tick * (count - 1)) / (ticks - 1)));
 };
 
-/** Skipping one bucket here and none there reads as a mistake, so a tick set names every bucket or skips some at every step. */
-const spreadsEvenly = (count: number, ticks: number): boolean => {
+const skipsAtEveryStepOrNone = (count: number, ticks: number): boolean => {
     if (ticks === count) {
         return true;
     }
@@ -39,7 +37,7 @@ export const fittingTickIndexes = (widths: number[], tickSpacing: number): numbe
     const count = widths.length;
     const fewest = Math.min(count, 2);
     const candidates = range(Math.min(count, MAX_TICKS), fewest)
-        .filter((ticks) => spreadsEvenly(count, ticks))
+        .filter((ticks) => skipsAtEveryStepOrNone(count, ticks))
         .map((ticks) => evenTickIndexes(count, ticks));
 
     return candidates.find((indexes) => labelsFit(indexes, widths, tickSpacing)) ?? evenTickIndexes(count, fewest);

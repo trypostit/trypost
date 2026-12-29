@@ -12,7 +12,7 @@ import {
     ChartTooltipContent,
     componentToString,
 } from '@/components/ui/chart';
-import { DAILY_CHART_PADDING, useDayAxis } from '@/composables/admin/useDayAxis';
+import { DAILY_CHART_PADDING, useDailyChart } from '@/composables/admin/useDailyChart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
 import { countOrZero } from '@/lib/admin/format';
 import { blank } from '@/lib/helpers';
@@ -32,7 +32,7 @@ const props = defineProps<{
     testId?: string;
 }>();
 
-const { buckets, formatTooltipLabel } = useDayAxis(() => props.days);
+const { buckets, formatTooltipLabel } = useDailyChart(() => props.days);
 
 const chartConfig = computed(
     (): ChartConfig => ({ value: { label: props.label, color: props.color } }),

@@ -4,7 +4,6 @@ import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { axisBucketLabel, compactAxisBucketLabel } from '@/lib/bucketLabels';
 import { bucketResolution } from '@/lib/chartTicks';
 
-/** The date of every bucket as a chart's axis prints it, shorter on a phone. */
 export const useDateAxisLabels = (buckets: MaybeRefOrGetter<{ start: string }[]>): ComputedRef<string[]> => {
     const belowSm = useBelowBreakpoint('sm');
 

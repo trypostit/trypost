@@ -27,7 +27,7 @@ export const compactAxisBucketLabel = (
     resolution: BucketResolution,
 ): string => {
     if (resolution === 'monthly') {
-        return monthLabel(bucket.start);
+        return axisBucketLabel(bucket, resolution);
     }
 
     return date.formatNumericMonthDay(bucket.start);

@@ -42,7 +42,7 @@ provideChartContext({ id, config });
         :data-chart="chartId"
         :class="
             cn(
-                'flex h-full w-full flex-col justify-center text-xs [&_[data-vis-xy-container]]:h-full [&_[data-vis-xy-container]]:w-full',
+                'flex h-full w-full flex-col justify-center text-xs [&_svg_text]:[direction:ltr] [&_svg_text]:[unicode-bidi:plaintext] [&_[data-vis-xy-container]]:h-full [&_[data-vis-xy-container]]:w-full',
                 props.class,
             )
         "

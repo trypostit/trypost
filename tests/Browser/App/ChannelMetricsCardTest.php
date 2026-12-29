@@ -245,6 +245,7 @@ test('a one-day range still draws the posts of that day', function () {
         ->assertVisible('@insights-metrics-chart')
         ->assertMissing('@insights-metrics-no-history')
         ->assertNoJavaScriptErrors();
+    expect(expectReadableDates($page, '@insights-metrics-chart')->all())->toBe([$today->subDays(2)->format('j M')]);
 });
 
 test('the mode toggle shows the comparison period and both periods', function () {
@@ -362,6 +363,42 @@ test('on a phone every date is whole, in the order of the language', function (s
     'day first with dots' => ['ru', 'd.m'],
 ]);
 
+test('in Arabic the dates stay readable and the value labels stay beside the plot', function (int $width) {
+    $this->user->update(['locale' => 'ar']);
+    $page = visit(route('app.channels.insights', $this->instagram))->resize($width, 844);
+    $dates = expectReadableDates($page, '@insights-metrics-chart');
+    $lastDate = chartAxisLabels($page, '@insights-metrics-chart @chart-x-tick')->last();
+    $lastDay = (data_get($lastDate, 'left') + data_get($lastDate, 'right')) / 2;
+
+    expect($dates->count())->toBeGreaterThanOrEqual(4)
+        ->and(chartAxisLabels($page, '@insights-metrics-right-tick')->min('left'))->toBeGreaterThan($lastDay);
+})->with(['phone' => 390, 'desktop' => 1280]);
+
+test('on a phone the dates are those of the chart in any browser time zone', function () {
+    $today = CarbonImmutable::today('UTC');
+    $page = visit(route('app.channels.insights', $this->instagram))->withTimezone('Asia/Tokyo')->resize(390, 844);
+    $dates = expectReadableDates($page, '@insights-metrics-chart');
+
+    expect($dates->first())->toBe($today->subDays(29)->format('m/d'))
+        ->and($dates->last())->toBe($today->format('m/d'));
+});
+
+test('on a phone the dates start near the edge of the chart', function () {
+    $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
+    $firstDate = chartAxisLabels($page, '@insights-metrics-chart @chart-x-tick')->min('left');
+    $chart = collect(elementsMap($page, '@insights-metrics-chart', 'element.getBoundingClientRect().left'))->first();
+
+    expect($firstDate - $chart)->toBeLessThan(45);
+});
+
+test('a phone turned on its side shows more dates', function () {
+    $page = visit(route('app.channels.insights', $this->instagram))->resize(320, 844);
+    $narrow = expectReadableDates($page, '@insights-metrics-chart');
+    $page->resize(600, 844);
+
+    expect(expectReadableDates($page, '@insights-metrics-chart')->count())->toBeGreaterThan(max(6, $narrow->count()));
+});
+
 test('at the narrowest phone width the dates stay readable', function () {
     $page = visit(route('app.channels.insights', $this->instagram))->resize(320, 844);
 
@@ -461,9 +498,10 @@ test('the value labels are not cut off', function (int $followers, int $width) {
     expect(expectReadableDates($page, '@insights-metrics-chart')->count())->toBeGreaterThanOrEqual(4);
 })->with(['hundreds' => 420, 'long numbers' => 1234567, 'millions' => 48000000])->with(['phone' => 390, 'desktop' => 1280]);
 
-test('the value labels get more room when a wider font arrives after the chart', function () {
+test('the chart makes room when a wider font arrives after it', function () {
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
     $before = chartAxisLabels($page, '@insights-metrics-right-tick')->min('left');
+    $dates = expectReadableDates($page, '@insights-metrics-chart')->count();
     $page->script(<<<'JS'
         (() => {
             const measureText = CanvasRenderingContext2D.prototype.measureText;
@@ -474,7 +512,8 @@ test('the value labels get more room when a wider font arrives after the chart',
         })()
     JS);
 
-    expect(chartAxisLabels($page, '@insights-metrics-right-tick')->min('left'))->toBeLessThan($before - 5);
+    expect(chartAxisLabels($page, '@insights-metrics-right-tick')->min('left'))->toBeLessThan($before - 5)
+        ->and(expectReadableDates($page, '@insights-metrics-chart')->count())->toBeLessThan($dates);
 });
 
 test('the column chooser hides and adds columns and remembers the choice', function () {

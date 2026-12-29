@@ -69,7 +69,7 @@ const chartData = computed<ChartPoint[]>(() => {
     });
 });
 
-const days = computed(() => props.series.map((point) => ({ start: point.date })));
+const buckets = computed(() => props.series.map((point) => ({ start: point.date })));
 
 const chartConfig = computed(() =>
     socialAccountChartConfig(props.accounts, props.colors),
@@ -319,7 +319,7 @@ const crosshairColor = (_point: ChartPoint, index: number): string =>
                         :attributes="pointAttributes(index)"
                     />
                 </template>
-                <ChartDateAxis :buckets="days" />
+                <ChartDateAxis :buckets="buckets" />
                 <VisAxis
                     type="y"
                     :tick-format="formatCountTick"
