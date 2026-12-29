@@ -46,6 +46,50 @@ function recordInboxPartialReloads(mixed $page): void
     JS);
 }
 
+/**
+ * Holds the first response of the row's reload and of the reload matching
+ * `$other`, then delivers both in the same task, the row first.
+ */
+function deliverInboxRowRightBefore(mixed $page, string $other): void
+{
+    $page->script(str_replace('OTHER', $other, <<<'JS'
+        (() => {
+            const held = {};
+            const { open, send, setRequestHeader } = XMLHttpRequest.prototype;
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                this.__request = String(url);
+                return open.call(this, method, url, ...rest);
+            };
+            XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+                if (String(name).toLowerCase() === 'x-inertia-partial-data') this.__request += ` ${value}`;
+                return setRequestHeader.call(this, name, value);
+            };
+            XMLHttpRequest.prototype.send = function (...args) {
+                const name = ['live_conversation', 'OTHER'].find((key) => this.__request.includes(key) && !held[key]);
+                if (name) {
+                    const { onload } = this;
+                    this.onload = (event) => {
+                        held[name] = () => onload.call(this, event);
+                        if (!held.live_conversation || !held.OTHER) return;
+                        held.live_conversation();
+                        held.OTHER();
+                        window.__inboxReloadsDelivered = true;
+                    };
+                }
+                return send.apply(this, args);
+            };
+        })();
+    JS));
+}
+
+/** Resolves the test's conversation as another tab would and tells the open page. */
+function resolveInboxConversationElsewhere(mixed $page, InboxConversation $conversation): void
+{
+    InboxMessage::query()->where('inbox_conversation_id', $conversation->id)->update(['resolved_at' => now()]);
+    RecountInboxConversation::execute($conversation);
+    broadcastToPage($page, "workspace.{$conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $conversation->id, 'kind' => 'comment', 'channel_id' => $conversation->social_account_id]);
+}
+
 function outboundBodies(): array
 {
     return InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->pluck('body')->all();
@@ -363,6 +407,39 @@ test('under the unanswered filter a post resolved elsewhere leaves the list', fu
     waitForGone($page, "@inbox-post-card-{$this->conversation->id}");
     $page->assertCount('@inbox-post-item', 1)
         ->assertPresent("@inbox-post-card-{$second->id}")
+        ->assertNoJavaScriptErrors();
+});
+
+test('a post resolved elsewhere leaves the list when the open post lands right after its row', function () {
+    $second = createSecondInboxConversation($this->conversation);
+
+    $page = visit(route('app.inbox.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-post-item', 2);
+    deliverInboxRowRightBefore($page, 'open_conversation');
+    resolveInboxConversationElsewhere($page, $this->conversation);
+
+    waitForCondition($page, 'window.__inboxReloadsDelivered === true');
+    waitForGone($page, "@inbox-post-card-{$this->conversation->id}");
+    $page->assertCount('@inbox-post-item', 1)
+        ->assertPresent("@inbox-post-card-{$second->id}")
+        ->assertNoJavaScriptErrors();
+});
+
+test('a comment resolved elsewhere leaves the List view when the counts land right after its card', function () {
+    $second = createSecondInboxConversation($this->conversation);
+    $secondComment = InboxMessage::query()->where('inbox_conversation_id', $second->id)->sole();
+
+    $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-comment-card', 2);
+    deliverInboxRowRightBefore($page, 'inboxCounts');
+    resolveInboxConversationElsewhere($page, $this->conversation);
+
+    waitForCondition($page, 'window.__inboxReloadsDelivered === true');
+    waitForGone($page, "@inbox-comment-card-{$this->comment->id}");
+    $page->assertCount('@inbox-comment-card', 1)
+        ->assertPresent("@inbox-comment-card-{$secondComment->id}")
         ->assertNoJavaScriptErrors();
 });
 

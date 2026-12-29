@@ -147,6 +147,19 @@ export const reloadInboxCounts = (): void => {
     });
 };
 
+/**
+ * Inertia commits `replaceProp` outside its response queue, so a response landing
+ * right after copies the old list back over it. The queue waits for the promise
+ * `onSuccess` returns, so every caller must return this one.
+ */
+const replaceListProp = <Item>(
+    prop: 'conversations.data' | 'messages.data',
+    place: (items: Item[]) => Item[],
+): Promise<void> =>
+    new Promise((resolve) => {
+        router.replaceProp(prop, place, { onFinish: () => resolve() });
+    });
+
 const loadedListMessage = (messageId: string): InboxMessage | null =>
     toRaw(
         inboxPage().props.messages?.data.find(
@@ -177,7 +190,7 @@ const reloadListMessage = (messageId: string): void => {
                 isFiltered &&
                 loadedListMessage(messageId) === before
             ) {
-                router.replaceProp(
+                return replaceListProp(
                     'messages.data',
                     (messages: InboxMessage[]) =>
                         messages.filter((message) => message.id !== messageId),
@@ -505,16 +518,16 @@ const filtersOf = (page: Page): string => JSON.stringify(page.props.filters);
  * one, so its result is dropped; the filter visit already read that list.
  */
 const placedUnlessFiltersChanged = (
-    place: () => void,
-): ((page: Page) => void) => {
+    place: () => Promise<void>,
+): ((page: Page) => Promise<void>) => {
     const startedWith = filtersOf(usePage());
 
-    return (page) => {
+    return async (page) => {
         if (filtersOf(page) !== startedWith) {
             return;
         }
 
-        place();
+        await place();
     };
 };
 
@@ -537,7 +550,7 @@ export const reloadConversationRow = (
             const before = conversationRow(conversationId, postId);
             const hasMore = hasMorePages('conversations');
 
-            router.replaceProp(
+            return replaceListProp(
                 'conversations.data',
                 (rows: InboxListedConversation[]) =>
                     placeConversationRow(rows, before, row, filters, hasMore),
@@ -609,7 +622,7 @@ export const reloadListConversation = (conversationId: string): void => {
             const cards = inboxPage().props.liveMessages ?? [];
             const hasMore = hasMorePages('messages');
 
-            router.replaceProp('messages.data', (messages: InboxMessage[]) =>
+            return replaceListProp('messages.data', (messages: InboxMessage[]) =>
                 placeListCards(
                     messages,
                     conversationId,
