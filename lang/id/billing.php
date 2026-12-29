@@ -185,7 +185,7 @@ return [
             'move_body' => 'Beralih ke harga per kanal tanpa kehilangan apa pun.',
             'move_button' => 'Lihat harga baru',
             'remove_heading' => 'Hapus kanal',
-            'remove_body' => 'Tetap di paketmu. Postingannya ikut terhapus.',
+            'remove_body' => 'Tetap di paket. Kanal yang dihapus kehilangan postingan.',
             'remove_pick' => 'Pilih kanal yang akan dihapus',
             'remove_needed' => 'Pilih :count lagi untuk dihapus',
             'remove_progress' => ':selected dari :needed dipilih',

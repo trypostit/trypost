@@ -185,7 +185,7 @@ return [
             'move_body' => 'Kanal başına fiyata geçin, hiçbir şey kaybetmeyin.',
             'move_button' => 'Yeni fiyatı gör',
             'remove_heading' => 'Kanalları kaldır',
-            'remove_body' => 'Planınızda kalın. Gönderileri de silinir.',
+            'remove_body' => 'Planınızda kalın. Kaldırılan kanalların postları silinir.',
             'remove_pick' => 'Kaldırılacak kanalları seç',
             'remove_needed' => 'Kaldırmak için :count tane daha seçin',
             'remove_progress' => ':needed kanaldan :selected seçildi',

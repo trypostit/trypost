@@ -16,12 +16,14 @@ final class TrackChannelBilling
      */
     public static function capture(Account $account, ChannelBillingEvent $event, array $properties): void
     {
-        rescue(fn () => CaptureAccountEvent::dispatchIf(
-            PostHogService::isEnabled(),
-            (string) (auth()->id() ?? $account->owner_id),
-            (string) $account->id,
-            $event,
-            $properties,
-        ));
+        rescue(function () use ($account, $event, $properties): void {
+            CaptureAccountEvent::dispatchIf(
+                PostHogService::isEnabled(),
+                (string) (auth()->id() ?? $account->owner_id),
+                (string) $account->id,
+                $event,
+                $properties,
+            );
+        });
     }
 }

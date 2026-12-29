@@ -51,7 +51,7 @@ test('an owner above the cap removes channels until the plan covers them and goe
 
     $page->click('@channels-review-remove');
     waitFor($page, '@channels-review-channels');
-    $page->assertSeeIn('@channels-review-still-to-remove', __('billing.channels.review.remove_needed', ['count' => 2]));
+    $page->assertSeeIn('@channels-review-still-to-remove', trans_choice('billing.channels.review.remove_needed', 2, ['count' => 2]));
     waitForState($page, '@channels-review-continue', 'element.disabled');
 
     $channels = $owner->currentWorkspace->socialAccounts()->take(2)->pluck('id');
@@ -62,7 +62,7 @@ test('an owner above the cap removes channels until the plan covers them and goe
 
     $page->click('@channels-review-continue');
     waitForOpen($page, '@channels-review-remove-dialog');
-    $page->assertSee(__('billing.channels.review.remove_confirm_title', ['count' => 2]));
+    $page->assertSee(trans_choice('billing.channels.review.remove_confirm_title', 2, ['count' => 2]));
 
     $page->click('@channels-review-remove-confirm');
     waitForPath($page, route('app.billing.index', absolute: false));
@@ -70,6 +70,26 @@ test('an owner above the cap removes channels until the plan covers them and goe
     expect($owner->currentWorkspace->socialAccounts()->count())->toBe(30);
 
     $page->assertNoJavaScriptErrors();
+});
+
+test('an owner one channel above the cap is asked to remove one channel, in the singular', function () {
+    $owner = channelsReviewOwner(31);
+    $this->actingAs($owner);
+
+    $page = visit(route('app.billing.channels.review'));
+    waitFor($page, '@channels-review');
+    $page->click('@channels-review-remove');
+    waitFor($page, '@channels-review-channels');
+    $page->assertSeeIn('@channels-review-still-to-remove', trans_choice('billing.channels.review.remove_needed', 1, ['count' => 1]));
+
+    $channel = $owner->currentWorkspace->socialAccounts()->value('id');
+    $page->click("@channels-review-channel-{$channel}");
+    waitForState($page, '@channels-review-continue', '! element.disabled');
+    $page->click('@channels-review-continue');
+    waitForOpen($page, '@channels-review-remove-dialog');
+
+    $page->assertSeeIn('@channels-review-remove-dialog', 'Remove 1 channel?')
+        ->assertNoJavaScriptErrors();
 });
 
 test('an owner above the cap moves to the plan billed per channel after seeing the price', function () {

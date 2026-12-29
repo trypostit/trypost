@@ -133,7 +133,7 @@ test('a legacy plan at its cap is asked to move before picking a network, and mo
         ->assertSeeIn('@channel-charge-title', __('billing.channels.dialog.title'))
         ->assertSeeIn('@channel-charge-monthly', '$94.00')
         ->assertSeeIn('@channel-charge-due-now', '$74.80')
-        ->assertSeeIn('@channel-charge-monthly-detail', __('billing.channels.dialog.monthly_detail', ['count' => 31]))
+        ->assertSeeIn('@channel-charge-monthly-detail', trans_choice('billing.channels.dialog.monthly_detail', 31, ['count' => 31]))
         ->assertSee(__('billing.channels.dialog.due_now_detail'))
         ->assertSeeIn('@channel-charge-tier-1', __('billing.channels.dialog.tier_range', ['from' => 1, 'to' => 5]))
         ->assertSeeIn('@channel-charge-tier-1', __('billing.channels.dialog.tier_flat', ['amount' => '$19.00']))

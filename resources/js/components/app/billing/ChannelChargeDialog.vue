@@ -211,8 +211,9 @@ const updateAcknowledged = (value: CheckboxCheckedState): void => {
                         data-testid="channel-charge-monthly-detail"
                     >
                         {{
-                            $t(
+                            $tChoice(
                                 'billing.channels.dialog.monthly_detail',
+                                chargedChannels,
                                 channelsReplacements,
                             )
                         }}

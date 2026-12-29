@@ -206,6 +206,16 @@ test('a new channel count is tracked on the member who connected it', function (
         && $job->distinctId === (string) $member->id);
 });
 
+test('a new channel is still charged and counted when tracking it fails', function () {
+    enablePostHog();
+    failDispatchOf(CaptureAccountEvent::class);
+    $account = accountWithSubscription(Slug::Channels, 5);
+
+    app(ApplyChannelCount::class)->execute($account, 6);
+
+    expect(RecordingChannelSubscription::$calls)->toBe([['updateQuantity', 6, 'always_invoice', 'pending_if_incomplete']]);
+});
+
 test('a legacy account moving to the per-channel plan is tracked', function () {
     enablePostHog();
     Bus::fake([CaptureAccountEvent::class]);

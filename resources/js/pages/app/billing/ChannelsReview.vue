@@ -575,8 +575,9 @@ const proceed = (): void => {
                 <DialogHeader>
                     <DialogTitle>
                         {{
-                            $t(
+                            $tChoice(
                                 'billing.channels.review.remove_confirm_title',
+                                selected.length,
                                 selectedReplacements,
                             )
                         }}
