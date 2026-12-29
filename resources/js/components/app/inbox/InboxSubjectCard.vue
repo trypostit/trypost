@@ -10,6 +10,7 @@ import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import MediaLightbox from '@/components/app/media/MediaLightbox.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
@@ -215,6 +216,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
         :class="{ 'cursor-pointer': post }"
         :role="nestedRole"
         :tabindex="nestedTabindex"
+        :aria-busy="isLoadingDetails"
         :data-linked="linkedAttribute"
         data-testid="inbox-subject-card"
         @click="openNestedDetails"
@@ -272,8 +274,15 @@ const setLoadingDetails = (isLoading: boolean): void => {
                 {{ conversation.subject.text }}
             </p>
         </div>
+        <div
+            v-if="isLoadingDetails"
+            class="flex size-12 shrink-0 items-center justify-center"
+            data-testid="inbox-subject-details-loading"
+        >
+            <Spinner class="text-muted-foreground" />
+        </div>
         <img
-            v-if="nestedThumbnail"
+            v-else-if="nestedThumbnail"
             :src="nestedThumbnail"
             alt=""
             class="size-12 shrink-0 rounded-md border border-border-strong object-cover"
@@ -283,6 +292,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
             v-if="post"
             v-model:open="detailsOpen"
             :post-id="post.id"
+            @loading="setLoadingDetails"
         />
     </div>
     <article

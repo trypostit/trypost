@@ -479,3 +479,21 @@ test('links in a comment open on their own in a new tab, without the punctuation
     ]);
     $page->assertSeeIn('@inbox-message-body', 'See https://example.com/one. And (https://example.com/two)!')->assertNoJavaScriptErrors();
 });
+
+test('a linked post in the list view shows it is loading its details', function () {
+    $post = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => 'My launch post']);
+    $this->conversation->forceFill(['post_id' => $post->id])->save();
+
+    $page = visit(route('app.inbox.list.index'));
+
+    waitForState($page, '@inbox-subject-card', inViewport());
+    holdRequests($page, 'GET');
+    $page->click('@inbox-subject-card');
+    waitForState($page, '@inbox-subject-card', "element.getAttribute('aria-busy') === 'true'");
+    waitForState($page, '@inbox-subject-details-loading', inViewport());
+
+    releaseHeldRequests($page);
+    waitForState($page, "@post-details-actions-{$post->id}", inViewport());
+    waitForGone($page, '@inbox-subject-details-loading');
+    $page->assertNoJavaScriptErrors();
+});
