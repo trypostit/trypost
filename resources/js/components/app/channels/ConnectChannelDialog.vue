@@ -147,7 +147,7 @@ const customize = (accountId: string): void => {
                     class="gap-0 px-0 pt-6 pb-0 sm:max-w-[512px]"
                     data-testid="connect-channel-exit-confirm"
                 >
-                    <AlertDialogHeader class="gap-3 px-6 pb-4 text-left">
+                    <AlertDialogHeader class="gap-3 px-6 pb-4 text-start">
                         <AlertDialogTitle class="font-sans text-base font-medium">
                             {{ $t('channels.dialog.exit_confirm.title', { network: networkName }) }}
                         </AlertDialogTitle>

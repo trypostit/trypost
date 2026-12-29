@@ -39,7 +39,7 @@ const confirm = (): void => {
             class="gap-0 px-0 pt-6 pb-0 sm:max-w-[512px]"
             :data-testid="testId"
         >
-            <AlertDialogHeader class="gap-3 px-6 pb-4 text-left">
+            <AlertDialogHeader class="gap-3 px-6 pb-4 text-start">
                 <AlertDialogTitle class="font-sans text-base font-medium">
                     {{ title }}
                 </AlertDialogTitle>
