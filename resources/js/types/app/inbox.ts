@@ -317,25 +317,25 @@ interface InboxConversationBase {
 }
 
 export interface InboxCommentConversation extends InboxConversationBase {
-    kind: 'comment';
+    kind: typeof InboxConversationKind.Comment;
     post: InboxLinkedPost | null;
 }
 
 export interface InboxMentionConversation extends InboxConversationBase {
-    kind: 'mention';
+    kind: typeof InboxConversationKind.Mention;
     participant: InboxParticipant;
     post: InboxLinkedPost | null;
 }
 
 export interface InboxReviewConversation extends InboxConversationBase {
-    kind: 'review';
+    kind: typeof InboxConversationKind.Review;
     participant: InboxParticipant;
     post: InboxLinkedPost | null;
     rating: number | null;
 }
 
 export interface InboxDirectConversation extends InboxConversationBase {
-    kind: 'direct_message';
+    kind: typeof InboxConversationKind.DirectMessage;
     participant: InboxParticipant;
     reply_window_ends_at: string | null;
     can_send_message: boolean;
@@ -549,3 +549,13 @@ export interface InboxPageProps {
 export type InboxPageProp = keyof InboxPageProps;
 
 export type ReplyTargetStep = -1 | 1;
+
+export const InboxReplyWindowState = {
+    None: 'none',
+    Open: 'open',
+    Closed: 'closed',
+    Unavailable: 'unavailable',
+} as const;
+
+export type InboxReplyWindowState =
+    (typeof InboxReplyWindowState)[keyof typeof InboxReplyWindowState];

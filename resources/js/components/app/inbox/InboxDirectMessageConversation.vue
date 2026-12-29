@@ -39,6 +39,7 @@ import {
     type InboxChannel,
     type InboxDirectConversation,
     type InboxDirectMessage,
+    InboxReplyWindowState,
 } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -184,17 +185,6 @@ const toggleResolvedState = (): void => {
 
 const showsResolveLabel = useMediaQuery('(min-width: 768px)');
 
-/** Closed means the network's time to answer ran out (or the person never wrote); unavailable means the channel cannot send messages at all. */
-type ReplyWindowState = 'none' | 'open' | 'closed' | 'unavailable';
-
-const openReplyWindowState = computed((): ReplyWindowState => {
-    if (filled(props.conversation.reply_window_ends_at)) {
-        return 'open';
-    }
-
-    return 'none';
-});
-
 const channelCanSendMessages = computed((): boolean => {
     if (!filled(props.channel)) {
         return false;
@@ -224,25 +214,36 @@ const canSendMessage = computed((): boolean => {
     return props.conversation.can_send_message;
 });
 
-const replyWindowState = computed((): ReplyWindowState => {
+/** Closed means the network's time to answer ran out (or the person never wrote); unavailable means the channel cannot send messages at all. */
+const replyWindowState = computed((): InboxReplyWindowState => {
     if (canSendMessage.value) {
-        return openReplyWindowState.value;
+        if (filled(props.conversation.reply_window_ends_at)) {
+            return InboxReplyWindowState.Open;
+        }
+
+        return InboxReplyWindowState.None;
     }
 
     if (channelCanSendMessages.value) {
-        return 'closed';
+        return InboxReplyWindowState.Closed;
     }
 
-    return 'unavailable';
+    return InboxReplyWindowState.Unavailable;
 });
 
-const isWindowClosed = computed(() => replyWindowState.value === 'closed');
-const isWindowOpen = computed(() => replyWindowState.value === 'open');
-const showsComposer = computed(() => replyWindowState.value !== 'unavailable');
+const isWindowClosed = computed(
+    () => replyWindowState.value === InboxReplyWindowState.Closed,
+);
+const isWindowOpen = computed(
+    () => replyWindowState.value === InboxReplyWindowState.Open,
+);
+const showsComposer = computed(
+    () => replyWindowState.value !== InboxReplyWindowState.Unavailable,
+);
 
 /** A channel that cannot send messages is fixed by reconnecting it, with access to messages. */
 const reconnectChannel = computed((): InboxChannel | null => {
-    if (replyWindowState.value !== 'unavailable') {
+    if (showsComposer.value) {
         return null;
     }
 
@@ -255,7 +256,7 @@ const showsComposerBar = computed((): boolean => {
         return false;
     }
 
-    if (replyWindowState.value !== 'unavailable') {
+    if (showsComposer.value) {
         return true;
     }
 

@@ -8,6 +8,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { filled } from '@/lib/helpers';
 import { channelName } from '@/types/app/channel';
 import {
     InboxScoreLevel,
@@ -22,21 +23,15 @@ const props = defineProps<{
     channelIds: string[];
 }>();
 
-type Tone = 'low' | 'medium' | 'high';
-
-const LEVEL_TONES: Record<InboxScoreLevel, Tone> = {
-    [InboxScoreLevel.GettingStarted]: 'low',
-    [InboxScoreLevel.FindingYourVoice]: 'medium',
-    [InboxScoreLevel.ReplyingRegularly]: 'medium',
-    [InboxScoreLevel.ConversingConsistently]: 'high',
-    [InboxScoreLevel.CommunityChampion]: 'high',
+const LEVEL_STROKE_CLASSES: Record<InboxScoreLevel, string> = {
+    [InboxScoreLevel.GettingStarted]: 'stroke-primary',
+    [InboxScoreLevel.FindingYourVoice]: 'stroke-primary',
+    [InboxScoreLevel.ReplyingRegularly]: 'stroke-primary',
+    [InboxScoreLevel.ConversingConsistently]: 'stroke-success',
+    [InboxScoreLevel.CommunityChampion]: 'stroke-success',
 };
 
-const TONE_STROKE_CLASSES: Record<Tone, string> = {
-    low: 'stroke-primary',
-    medium: 'stroke-primary',
-    high: 'stroke-success',
-};
+const UNSCORED_STROKE_CLASS = 'stroke-primary';
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
 
@@ -52,7 +47,7 @@ const selectedChannel = computed((): InboxChannel | null => {
 });
 
 const scopeTitle = (translate: Translate): string => {
-    if (selectedChannel.value) {
+    if (filled(selectedChannel.value)) {
         return channelName(selectedChannel.value);
     }
 
@@ -65,18 +60,19 @@ const scopeTitle = (translate: Translate): string => {
 
 const EMPTY_VALUE = '—';
 
-const scored = computed((): InboxScored | null => {
-    const score = props.score;
+const isScored = (score: InboxScore): score is InboxScored =>
+    filled(score.score);
 
-    if (score.score === null) {
+const scored = computed((): InboxScored | null => {
+    if (!isScored(props.score)) {
         return null;
     }
 
-    return score;
+    return props.score;
 });
 
 const displayedValue = computed((): string => {
-    if (!scored.value) {
+    if (!filled(scored.value)) {
         return EMPTY_VALUE;
     }
 
@@ -84,7 +80,7 @@ const displayedValue = computed((): string => {
 });
 
 const piePercent = computed((): number => {
-    if (!scored.value) {
+    if (!filled(scored.value)) {
         return 0;
     }
 
@@ -98,11 +94,11 @@ const windowLabel = (translate: Translate): string =>
     translate(`inbox.filters.range.${props.score.range}`);
 
 const pieStrokeClass = computed((): string => {
-    if (!scored.value) {
-        return TONE_STROKE_CLASSES.low;
+    if (!filled(scored.value)) {
+        return UNSCORED_STROKE_CLASS;
     }
 
-    return TONE_STROKE_CLASSES[LEVEL_TONES[scored.value.level]];
+    return LEVEL_STROKE_CLASSES[scored.value.level];
 });
 </script>
 <template>

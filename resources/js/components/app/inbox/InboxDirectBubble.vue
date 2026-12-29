@@ -26,8 +26,8 @@ import {
 import { isOutbound as isOutboundMessage } from '@/lib/app/inbox/threads';
 import { isImageOrVideo } from '@/lib/app/inbox/visuals';
 import { safeHref } from '@/lib/app/safeHref';
-import { blank, filled } from '@/lib/helpers';
-import { isImage, isVideo } from '@/lib/mediaType';
+import { blank, filled, transform } from '@/lib/helpers';
+import { isImage, isVideo, type MediaType } from '@/lib/mediaType';
 import {
     InboxDeliveryStatus,
     InboxDirectMessageContentType,
@@ -59,6 +59,29 @@ const emit = defineEmits<{
     retry: [message: InboxDirectMessage];
 }>();
 
+type SharedPostKind = 'reel' | 'post';
+
+const SHARED_POST_LABEL_KEYS: Record<SharedPostKind, string> = {
+    reel: 'inbox.direct_messages.content.shared_reel',
+    post: 'inbox.direct_messages.content.shared_post',
+};
+
+interface StoryLine {
+    labelKey: string;
+    testId: string;
+}
+
+const STORY_LINES: Record<InboxStoryContent['type'], StoryLine> = {
+    [InboxDirectMessageContentType.StoryReply]: {
+        labelKey: 'inbox.direct_messages.content.story_reply',
+        testId: 'inbox-direct-message-story-reply',
+    },
+    [InboxDirectMessageContentType.StoryMention]: {
+        labelKey: 'inbox.direct_messages.content.story_mention',
+        testId: 'inbox-direct-message-story-mention',
+    },
+};
+
 const { avatarSrc } = useAvatarFallback();
 
 const networkLabel = computed(() => getPlatformLabel(props.platform));
@@ -71,7 +94,7 @@ const isFailed = computed(
 );
 const isRemoved = computed(() => filled(props.message.removed_at));
 const media = computed(() => props.message.media ?? []);
-const content = computed(() => props.message.content ?? null);
+const content = computed(() => props.message.content);
 const unavailableKeys = computed(() => unavailableMessageKeys(props.platform));
 
 const sharedPost = computed((): InboxSharedPostContent | null => {
@@ -122,7 +145,7 @@ const attachment = computed((): InboxAttachmentContent | null => {
 const attachmentUrl = computed(() => safeHref(attachment.value?.url));
 const visuals = computed(() => media.value.filter(isImageOrVideo));
 const hasThumbnailFailed = ref(false);
-const sharedVisualType = computed((): 'video' | 'image' => {
+const sharedVisualType = computed((): MediaType => {
     if (isVideoThumbnail.value) {
         return 'video';
     }
@@ -194,47 +217,43 @@ const showsMediaPending = computed((): boolean => {
 
     return !hasVisuals.value;
 });
-const sharedPostKind = computed((): string => {
+const sharedPostKind = computed((): SharedPostKind => {
     if (isReel.value) {
         return 'reel';
     }
 
     return 'post';
 });
-const sharedPostLabelKey = computed((): string => {
-    if (isReel.value) {
-        return 'inbox.direct_messages.content.shared_reel';
-    }
-
-    return 'inbox.direct_messages.content.shared_post';
-});
-const storyLabelKey = computed(
-    (): string => `inbox.direct_messages.content.${story.value?.type}`,
+const sharedPostLabelKey = computed(
+    (): string => SHARED_POST_LABEL_KEYS[sharedPostKind.value],
 );
-const storyTestId = computed(
-    (): string =>
-        `inbox-direct-message-${story.value?.type.replaceAll('_', '-')}`,
+const storyLine = computed((): StoryLine | null =>
+    transform(story.value, (current) => STORY_LINES[current.type], null),
 );
-const attachmentTag = computed((): string => {
-    if (filled(attachmentUrl.value)) {
-        return 'a';
+const storyLabelKey = computed((): string =>
+    transform(storyLine.value, (line) => line.labelKey, ''),
+);
+const storyTestId = computed((): string =>
+    transform(storyLine.value, (line) => line.testId, ''),
+);
+interface AttachmentElement {
+    tag: 'a' | 'span';
+    attrs: { href?: string; target?: string; rel?: string };
+}
+
+const attachmentElement = computed((): AttachmentElement => {
+    if (!filled(attachmentUrl.value)) {
+        return { tag: 'span', attrs: {} };
     }
 
-    return 'span';
-});
-const attachmentTarget = computed((): string | undefined => {
-    if (filled(attachmentUrl.value)) {
-        return '_blank';
-    }
-
-    return undefined;
-});
-const attachmentRel = computed((): string | undefined => {
-    if (filled(attachmentUrl.value)) {
-        return 'noopener noreferrer';
-    }
-
-    return undefined;
+    return {
+        tag: 'a',
+        attrs: {
+            href: attachmentUrl.value,
+            target: '_blank',
+            rel: 'noopener noreferrer',
+        },
+    };
 });
 const sentByName = computed((): string | null => {
     if (!isOutbound.value) {
@@ -326,7 +345,7 @@ const reactionsClass = computed((): string => {
 const reactions = computed(() => {
     const counts = new Map<string, number>();
 
-    for (const emoji of props.message.reactions ?? []) {
+    for (const emoji of props.message.reactions) {
         counts.set(emoji, (counts.get(emoji) ?? 0) + 1);
     }
 
@@ -561,11 +580,9 @@ const retryMessage = (): void => {
                             </a>
                         </span>
                         <component
-                            :is="attachmentTag"
+                            :is="attachmentElement.tag"
                             v-if="attachment"
-                            :href="attachmentUrl"
-                            :target="attachmentTarget"
-                            :rel="attachmentRel"
+                            v-bind="attachmentElement.attrs"
                             class="flex items-center gap-1.5 text-primary-text hover:underline"
                             data-testid="inbox-direct-message-attachment"
                         >

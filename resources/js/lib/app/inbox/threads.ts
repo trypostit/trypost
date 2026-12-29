@@ -5,6 +5,7 @@ import {
     type InboxMessage,
     type InboxReviewMessage,
 } from '@/types/app/inbox';
+import type { PlatformValue } from '@/types/platform';
 
 export interface InboxCommentThread {
     root: InboxMessage;
@@ -110,7 +111,7 @@ export const answeredPercentage = (answered: number, total: number): number => {
 
 export const inboxAuthorName = (
     message: InboxMessage,
-    platform: string,
+    platform: PlatformValue,
 ): string => {
     if (filled(message.author.name)) {
         return message.author.name;
