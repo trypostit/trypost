@@ -99,6 +99,15 @@ test('a member sees the review screen naming the owner and cannot act', function
             ->where('ownerName', $this->owner->name));
 });
 
+test('a member on the review screen never receives the workspaces and channels of the account', function () {
+    reviewLegacyAccount(31);
+
+    $this->actingAs(reviewMember())
+        ->get(route('app.billing.channels.review'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('workspaces', []));
+});
+
 test('the review screen leaves for billing once nothing needs review', function () {
     reviewLegacyAccount(30);
 
@@ -251,13 +260,22 @@ test('cancelling opens the billing portal on the cancel-now flow', function () {
     ApiRequestor::setHttpClient($client);
 
     $this->actingAs($this->owner)
-        ->get(route('app.billing.channels.review.cancel'))
+        ->post(route('app.billing.channels.review.cancel'))
         ->assertRedirect('https://billing.stripe.test/session');
 
     expect(data_get($client->params, 'configuration'))->toBe('bpc_cancel_now')
         ->and(data_get($client->params, 'flow_data.type'))->toBe('subscription_cancel')
         ->and(data_get($client->params, 'flow_data.subscription_cancel.subscription'))->toBe($subscription->stripe_id)
         ->and(data_get($client->params, 'return_url'))->toBe(route('app.billing.index'));
+});
+
+test('opening the cancel link from another site neither tracks a cancellation nor reaches Stripe', function () {
+    reviewLegacyAccount(31);
+    Bus::fake([CaptureAccountEvent::class]);
+
+    $this->actingAs($this->owner)->get(route('app.billing.channels.review.cancel'))->assertMethodNotAllowed();
+
+    Bus::assertNotDispatched(CaptureAccountEvent::class);
 });
 
 test('a member cannot move, remove or cancel', function () {
@@ -267,7 +285,7 @@ test('a member cannot move, remove or cancel', function () {
 
     $this->actingAs($member)->post(route('app.billing.channels.review.move'))->assertForbidden();
     $this->actingAs($member)->delete(route('app.billing.channels.review.destroy'), ['channels' => []])->assertForbidden();
-    $this->actingAs($member)->get(route('app.billing.channels.review.cancel'))->assertForbidden();
+    $this->actingAs($member)->post(route('app.billing.channels.review.cancel'))->assertForbidden();
 });
 
 test('moving or cancelling once nothing needs review leaves for billing without touching Stripe', function () {
@@ -276,7 +294,7 @@ test('moving or cancelling once nothing needs review leaves for billing without 
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
     $this->actingAs($this->owner)->post(route('app.billing.channels.review.move'))->assertRedirect(route('app.billing.index'));
-    $this->actingAs($this->owner)->get(route('app.billing.channels.review.cancel'))->assertRedirect(route('app.billing.index'));
+    $this->actingAs($this->owner)->post(route('app.billing.channels.review.cancel'))->assertRedirect(route('app.billing.index'));
 
     Bus::assertNotDispatched(CaptureAccountEvent::class);
 });
@@ -315,7 +333,7 @@ test('each review choice is tracked', function (string $method, string $route, a
 })->with([
     'moved' => ['POST', 'app.billing.channels.review.move', [], ChannelBillingEvent::ReviewMoved, ['channels' => 31]],
     'reduced' => ['DELETE', 'app.billing.channels.review.destroy', ['channels'], ChannelBillingEvent::ReviewReduced, ['removed' => 2]],
-    'cancelled' => ['GET', 'app.billing.channels.review.cancel', [], ChannelBillingEvent::ReviewCancelled, ['channels' => 31]],
+    'cancelled' => ['POST', 'app.billing.channels.review.cancel', [], ChannelBillingEvent::ReviewCancelled, ['channels' => 31]],
 ]);
 
 test('a self-hosted install above a legacy cap is never sent to review', function () {

@@ -486,7 +486,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class,
         Route::get('settings/account/billing/channels/review', [ChannelReviewController::class, 'show'])->name('app.billing.channels.review');
         Route::post('settings/account/billing/channels/review/move', [ChannelReviewController::class, 'move'])->name('app.billing.channels.review.move');
         Route::delete('settings/account/billing/channels/review', [ChannelReviewController::class, 'destroy'])->name('app.billing.channels.review.destroy');
-        Route::get('settings/account/billing/channels/review/cancel', [ChannelReviewController::class, 'cancel'])->name('app.billing.channels.review.cancel');
+        Route::post('settings/account/billing/channels/review/cancel', [ChannelReviewController::class, 'cancel'])->name('app.billing.channels.review.cancel');
     });
     Route::middleware(EnsureWalletEnabled::class)->group(function (): void {
         Route::post('settings/account/billing/wallet/top-up', [WalletTopUpController::class, 'store'])->name('app.billing.wallet.top-up.store');

@@ -21,6 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class ChannelReviewController extends Controller
 {
@@ -28,6 +29,25 @@ class ChannelReviewController extends Controller
     {
         $user = $request->user();
         $account = $user->account;
+        $canAct = $user->can('changeChannelBilling', $account);
+
+        return Inertia::render('app/billing/ChannelsReview', [
+            'included' => $account->includedChannels(),
+            'channelCount' => $account->billableChannelCount(),
+            'canAct' => $canAct,
+            'ownerName' => $account->owner->name,
+            'workspaces' => $this->reviewedWorkspaces($request, $account, $canAct),
+        ]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function reviewedWorkspaces(Request $request, Account $account, bool $canAct): array
+    {
+        if (! $canAct) {
+            return [];
+        }
 
         $workspaces = $account->workspaces()
             ->whereHas('socialAccounts')
@@ -35,13 +55,7 @@ class ChannelReviewController extends Controller
             ->orderBy('name')
             ->get();
 
-        return Inertia::render('app/billing/ChannelsReview', [
-            'included' => $account->includedChannels(),
-            'channelCount' => $account->billableChannelCount(),
-            'canAct' => $user->can('changeChannelBilling', $account),
-            'ownerName' => $account->owner->name,
-            'workspaces' => ReviewedWorkspaceResource::collection($workspaces)->resolve($request),
-        ]);
+        return ReviewedWorkspaceResource::collection($workspaces)->resolve($request);
     }
 
     public function move(ReviewChannelsRequest $request, ApplyChannelCount $applyChannelCount): RedirectResponse
@@ -76,13 +90,13 @@ class ChannelReviewController extends Controller
         return redirect()->route('app.billing.channels.review');
     }
 
-    public function cancel(ReviewChannelsRequest $request): RedirectResponse
+    public function cancel(ReviewChannelsRequest $request): SymfonyResponse
     {
         $account = $request->user()->account;
 
         TrackChannelBilling::capture($account, ChannelBillingEvent::ReviewCancelled, ['channels' => $account->billableChannelCount()]);
 
-        return redirect()->away($account->billingPortalUrl(route('app.billing.index'), [
+        return Inertia::location($account->billingPortalUrl(route('app.billing.index'), [
             'configuration' => config('cashier.portal_cancel_now'),
             'flow_data' => [
                 'type' => 'subscription_cancel',

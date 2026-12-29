@@ -339,7 +339,7 @@ const confirmRemove = (): void => {
 };
 
 const cancelSubscription = (): void => {
-    window.location.assign(cancelRoute.url());
+    router.post(cancelRoute.url());
 };
 
 const proceed = (): void => {
