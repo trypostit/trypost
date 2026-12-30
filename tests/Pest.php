@@ -125,6 +125,7 @@ pest()->extend(BrowserTestCase::class)
     ->use(RefreshDatabase::class)
     ->beforeEach(function (): void {
         fakePwnedPasswords();
+        Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
         config(['trypost.tours.enabled' => false]);
         Feature::define('inbox', true);
     })
