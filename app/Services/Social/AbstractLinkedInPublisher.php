@@ -490,12 +490,12 @@ abstract class AbstractLinkedInPublisher
 
     /**
      * LinkedIn may refuse a post as a duplicate of itself after creating it. The
-     * refusal names the post only in its message, and an older post with the
-     * same text is told apart by its creation time.
+     * refusal names the post only in its message, not always with an error code,
+     * and an older post with the same text is told apart by its creation time.
      */
     private function findLivePostUrn(Response $response, CarbonImmutable $sentAt): ?string
     {
-        if (! $this->canReadPublishedPosts() || ! LinkedInPublishException::isDuplicateRefusal($response)) {
+        if (! $this->canReadPublishedPosts() || ! $response->unprocessableEntity()) {
             return null;
         }
 
@@ -549,7 +549,7 @@ abstract class AbstractLinkedInPublisher
                 return null;
             }
 
-            if ($response->json('lifecycleState') === 'PUBLISHED') {
+            if ($response->json('lifecycleState') === 'PUBLISHED' && $response->json('author') === $this->authorUrn()) {
                 return CarbonImmutable::createFromTimestampMs((int) $response->json('createdAt'));
             }
 

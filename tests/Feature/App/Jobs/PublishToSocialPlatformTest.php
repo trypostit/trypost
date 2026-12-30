@@ -2896,7 +2896,7 @@ test('a linkedin post that is not confirmed fails once and stores what LinkedIn 
     'profile' => [Platform::LinkedIn],
     'page' => [Platform::LinkedInPage],
 ])->with([
-    'refused' => [fn () => Http::response('{"message":"Content is a duplicate of urn:li:share:1"}', 422), 'posts.errors.linkedin.post_refused', ErrorCategory::ContentPolicy, '422', '{"message":"Content is a duplicate of urn:li:share:1"}'],
+    'refused' => [fn () => Http::response('{"message":"Duplicate post is detected"}', 422), 'posts.errors.linkedin.post_refused', ErrorCategory::ContentPolicy, '422', '{"message":"Duplicate post is detected"}'],
     'no response' => [fn () => Http::failedConnection(), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, null, null],
 ]);
 
@@ -2905,8 +2905,8 @@ test('a linkedin page post refused as a duplicate of itself ends published with 
     $this->freezeTime();
     $api = config('trypost.platforms.linkedin-page.api');
     Http::fake([
-        "{$api}/rest/posts/*" => Http::response(['lifecycleState' => 'PUBLISHED', 'createdAt' => now()->getTimestampMs()]),
-        "{$api}/rest/posts" => Http::response(['message' => 'Content is a duplicate of urn:li:share:777', 'errorDetails' => ['inputErrors' => [['code' => 'DUPLICATE_POST']]]], 422),
+        "{$api}/rest/posts/*" => Http::response(['lifecycleState' => 'PUBLISHED', 'author' => 'urn:li:organization:12345', 'createdAt' => now()->getTimestampMs()]),
+        "{$api}/rest/posts" => Http::response(['message' => 'Content is a duplicate of urn:li:share:777', 'status' => 422], 422),
         "{$api}/v2/socialActions/*" => Http::response([], 201, ['x-restli-id' => '999']),
     ]);
     $post = publishJobRetarget(

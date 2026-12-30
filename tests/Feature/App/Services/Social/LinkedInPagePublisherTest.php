@@ -514,19 +514,23 @@ function linkedInDuplicateRefusal(array $overrides = []): array
     ];
 }
 
-function fakeLinkedInPageDuplicate(Closure $lookup): void
+function fakeLinkedInPageDuplicate(Closure $lookup, array $refusal = []): void
 {
     $posts = config('trypost.platforms.linkedin-page.api').'/rest/posts';
 
     Http::fake([
         "{$posts}/*" => $lookup,
-        $posts => Http::response(linkedInDuplicateRefusal(), 422),
+        $posts => Http::response(linkedInDuplicateRefusal($refusal), 422),
     ]);
 }
 
 function linkedInLivePost(int $secondsAgo = 0): array
 {
-    return ['lifecycleState' => 'PUBLISHED', 'createdAt' => now()->subSeconds($secondsAgo)->getTimestampMs()];
+    return [
+        'lifecycleState' => 'PUBLISHED',
+        'author' => 'urn:li:organization:123456',
+        'createdAt' => now()->subSeconds($secondsAgo)->getTimestampMs(),
+    ];
 }
 
 test('a page post LinkedIn refuses as a duplicate of itself is published', function (array $notReadyYet, int $secondsBehind) {
@@ -561,6 +565,7 @@ test('a page post LinkedIn refuses as a duplicate stays unconfirmed unless it is
     Http::assertSentCount(1 + $lookups);
 })->with([
     'an older post with the same text' => [fn () => Http::response(linkedInLivePost(secondsAgo: 300)), 1],
+    'a post of another author' => [fn () => Http::response([...linkedInLivePost(), 'author' => 'urn:li:organization:999']), 3],
     'missing' => [fn () => Http::response(null, 404), 3],
     'not allowed to read' => [fn () => Http::response(null, 403), 1],
     'no answer' => [fn () => Http::failedConnection(), 1],
@@ -591,17 +596,21 @@ test('a page post left unconfirmed long ago does not hold back a later one', fun
     expect($this->publisher->publish($this->post)['id'])->toBe('urn:li:share:777');
 });
 
-test('a page refusal that names no duplicate post is not looked up', function (array $refusal) {
-    Http::fake([config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response($refusal, 422)]);
+test('a page post refused without an error code is still looked up', function () {
+    $this->freezeTime();
+    fakeLinkedInPageDuplicate(fn () => Http::response(linkedInLivePost()), refusal: ['errorDetails' => null]);
+
+    expect($this->publisher->publish($this->post)['id'])->toBe('urn:li:share:777');
+});
+
+test('a page refusal that names no post is not looked up', function () {
+    Http::fake([config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response(linkedInDuplicateRefusal(['message' => 'Duplicate post is detected']), 422)]);
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(LinkedInPublishException::class, __('posts.errors.linkedin.post_refused'));
 
     Http::assertSentCount(1);
-})->with([
-    'another reason' => [fn () => linkedInDuplicateRefusal(['errorDetails' => ['inputErrors' => [['code' => 'INVALID_CONTENT']]]])],
-    'no post named' => [fn () => linkedInDuplicateRefusal(['message' => 'Duplicate post is detected'])],
-]);
+});
 
 test('a profile post LinkedIn refuses as a duplicate is not looked up', function () {
     Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(linkedInDuplicateRefusal(), 422)]);
