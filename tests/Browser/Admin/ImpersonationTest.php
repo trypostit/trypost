@@ -101,6 +101,6 @@ test('the profile of an impersonated user offers no account deletion', function 
     $page = visit(route('app.profile.edit'));
 
     waitFor($page, '@impersonation-banner');
-    waitFor($page, '[data-test="update-profile-button"]');
+    waitFor($page, '@update-profile-button');
     $page->assertMissing('@delete-account-button')->assertNoJavaScriptErrors();
 });

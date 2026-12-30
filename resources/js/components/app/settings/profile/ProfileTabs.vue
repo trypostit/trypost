@@ -112,7 +112,7 @@ const user = computed(() => page.props.auth.user);
                     <Button
                         :disabled="processing"
                         class="self-start"
-                        data-test="update-profile-button"
+                        data-testid="update-profile-button"
                     >
                         {{ $t('settings.profile.save') }}
                     </Button>

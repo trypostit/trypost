@@ -14,7 +14,7 @@ test('the profile tabs keep password, login and sessions apart and remember the 
     waitFor($page, $layout);
     waitFor($page, '@profile-tab-login');
 
-    $page->assertVisible('[data-test="update-profile-button"]')
+    $page->assertVisible('@update-profile-button')
         ->assertMissing('@profile-new-password')
         ->click('@profile-tab-login');
     waitFor($page, '@profile-new-password');
@@ -39,7 +39,7 @@ test('a link to the login tab opens it', function () {
     waitFor($page, '@profile-new-password');
 
     $page->assertVisible('@profile-new-password')
-        ->assertMissing('[data-test="update-profile-button"]')
+        ->assertMissing('@update-profile-button')
         ->assertNoJavaScriptErrors();
 });
 
