@@ -133,7 +133,7 @@ const handleDelete = () => {
             :name="name"
             :class="[sizeClasses[size], roundedClasses[rounded]]"
             :fallback-class="[
-                'bg-sidebar-accent text-sidebar-accent-foreground',
+                'bg-sidebar-accent text-sidebar-accent-foreground dark:bg-border-strong',
                 textSizeClasses[size],
             ]"
         />

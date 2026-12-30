@@ -35,7 +35,7 @@ const { clearSession } = useLogout();
                     :src="user.photo_url"
                     :name="user.name"
                     class="size-8 rounded-lg"
-                    fallback-class="bg-sidebar-accent text-sidebar-accent-foreground text-xs"
+                    fallback-class="bg-sidebar-accent text-xs text-sidebar-accent-foreground dark:bg-border-strong"
                 />
             </button>
         </DropdownMenuTrigger>
