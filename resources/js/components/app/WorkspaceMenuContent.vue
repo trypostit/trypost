@@ -210,7 +210,7 @@ const supportLinks = [
                 :src="user.photo_url"
                 :name="user.name"
                 class="size-10 shrink-0 rounded-lg"
-                fallback-class="text-sm bg-primary-subtle text-primary-text font-bold"
+                fallback-class="bg-sidebar-accent text-sm font-bold text-sidebar-accent-foreground dark:bg-border-strong"
                 data-testid="sidebar-menu-avatar"
             />
             <div class="grid min-w-0 gap-0.5">
@@ -265,7 +265,7 @@ const supportLinks = [
                     :src="currentWorkspace?.logo_url ?? null"
                     :name="currentWorkspace?.name ?? ''"
                     class="size-4 shrink-0 rounded-sm"
-                    fallback-class="text-[8px] bg-primary-subtle text-primary-text font-bold"
+                    fallback-class="bg-sidebar-accent text-[8px] font-bold text-sidebar-accent-foreground dark:bg-border-strong"
                 />
                 <span class="min-w-0 truncate">{{ currentWorkspace?.name }}</span>
             </DropdownMenuSubTrigger>
@@ -287,7 +287,7 @@ const supportLinks = [
                             :src="workspace.logo_url"
                             :name="workspace.name"
                             class="h-6 w-6 shrink-0 rounded-md border border-border"
-                            fallback-class="text-[10px] bg-primary-subtle text-primary-text font-bold"
+                            fallback-class="bg-sidebar-accent text-[10px] font-bold text-sidebar-accent-foreground dark:bg-border-strong"
                         />
                         <span class="min-w-0 flex-1 truncate">{{
                             workspace.name
