@@ -557,11 +557,12 @@ test('a page post LinkedIn refuses stays unconfirmed unless a post created with 
     'only an older post' => [fn () => Http::response(linkedInLatestPosts(createdSecondsAgo: 3)), 3],
     'only a later post' => [fn () => Http::response(linkedInLatestPosts(createdSecondsAgo: -3)), 3],
     'no posts' => [fn () => Http::response(['elements' => []]), 3],
-    'not allowed to read' => [fn () => Http::response(null, 403), 1],
-    'no answer' => [fn () => Http::failedConnection(), 1],
+    'not allowed to read' => [fn () => Http::response(null, 403), 3],
+    'no answer' => [fn () => Http::failedConnection(), 3],
 ]);
 
 test('a page post is not published with the link of another post of the same page', function (array $other) {
+    Sleep::fake();
     $this->freezeTime();
     $samePage = SocialAccount::factory()->linkedinPage()->create(['platform_user_id' => $this->socialAccount->platform_user_id]);
     Post::factory()->forAccount($samePage)->create()->writePublication($other);
@@ -591,6 +592,18 @@ test('an unrelated post does not hold back a page post LinkedIn refused after cr
     'just published' => ['123456', 0, ['publish_status' => PublishStatus::Published, 'platform_post_id' => 'urn:li:share:555']],
     'just published without its comment' => ['123456', 0, ['publish_status' => PublishStatus::Failed, 'error_context' => [ThreadProgress::KEY => [['hash' => 'root', 'id' => 'urn:li:share:555']]]]],
 ]);
+
+test('a page post LinkedIn refused after creating it is found behind another one published with it', function () {
+    $this->freezeTime();
+    Post::factory()->forAccount($this->socialAccount)->create()
+        ->writePublication(['publish_status' => PublishStatus::Published, 'platform_post_id' => 'urn:li:share:888']);
+    fakeLinkedInPageRefusal(fn () => Http::response(['elements' => [
+        ['id' => 'urn:li:share:888', 'lifecycleState' => 'PUBLISHED', 'createdAt' => now()->getTimestampMs()],
+        ...linkedInLatestPosts()['elements'],
+    ]]));
+
+    expect($this->publisher->publish($this->post)['id'])->toBe('urn:li:share:777');
+});
 
 test('a page post LinkedIn takes long to refuse is found from when it was sent', function () {
     $this->freezeTime();

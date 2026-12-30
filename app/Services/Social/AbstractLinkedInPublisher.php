@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -498,16 +499,23 @@ abstract class AbstractLinkedInPublisher
             return null;
         }
 
-        $urn = $this->fetchUrnOfPostCreatedBetween(
-            $sentAt->subSeconds(self::CLOCK_SKEW_SECONDS),
-            now()->addSeconds(self::CLOCK_SKEW_SECONDS),
-        );
+        $from = $sentAt->subSeconds(self::CLOCK_SKEW_SECONDS);
+        $to = now()->addSeconds(self::CLOCK_SKEW_SECONDS);
 
-        if (blank($urn) || $this->mayBelongToAnotherPost($urn, $sentAt)) {
-            return null;
+        foreach (range(1, self::LIVE_POST_LOOKUP_ATTEMPTS) as $attempt) {
+            if ($attempt > 1) {
+                Sleep::for(self::LIVE_POST_LOOKUP_DELAY_SECONDS)->seconds();
+            }
+
+            $urn = $this->fetchUrnsOfPostsCreatedBetween($from, $to)
+                ->first(fn (string $urn): bool => ! $this->mayBelongToAnotherPost($urn, $sentAt));
+
+            if (filled($urn)) {
+                return $urn;
+            }
         }
 
-        return $urn;
+        return null;
     }
 
     /**
@@ -528,40 +536,28 @@ abstract class AbstractLinkedInPublisher
             ->exists();
     }
 
-    private function fetchUrnOfPostCreatedBetween(CarbonImmutable $from, CarbonImmutable $to): ?string
+    /**
+     * @return Collection<int, string>
+     */
+    private function fetchUrnsOfPostsCreatedBetween(CarbonImmutable $from, CarbonImmutable $to): Collection
     {
-        foreach (range(1, self::LIVE_POST_LOOKUP_ATTEMPTS) as $attempt) {
-            if ($attempt > 1) {
-                Sleep::for(self::LIVE_POST_LOOKUP_DELAY_SECONDS)->seconds();
-            }
-
-            try {
-                $response = $this->getHttpClient()
-                    ->withHeader('X-RestLi-Method', 'FINDER')
-                    ->get("{$this->baseUrl()}/rest/posts", [
-                        'q' => 'author',
-                        'author' => $this->authorUrn(),
-                        'count' => self::LIVE_POST_LOOKUP_COUNT,
-                        'sortBy' => 'CREATED',
-                    ]);
-            } catch (ConnectionException) {
-                return null;
-            }
-
-            if ($response->failed()) {
-                return null;
-            }
-
-            $post = $response->collect('elements')
-                ->where('lifecycleState', 'PUBLISHED')
-                ->first(fn (array $post): bool => CarbonImmutable::createFromTimestampMs((int) data_get($post, 'createdAt'))->between($from, $to));
-
-            if (filled($post)) {
-                return data_get($post, 'id');
-            }
+        try {
+            $response = $this->getHttpClient()
+                ->withHeader('X-RestLi-Method', 'FINDER')
+                ->get("{$this->baseUrl()}/rest/posts", [
+                    'q' => 'author',
+                    'author' => $this->authorUrn(),
+                    'count' => self::LIVE_POST_LOOKUP_COUNT,
+                    'sortBy' => 'CREATED',
+                ]);
+        } catch (ConnectionException) {
+            return collect();
         }
 
-        return null;
+        return $response->collect('elements')
+            ->where('lifecycleState', 'PUBLISHED')
+            ->filter(fn (array $post): bool => CarbonImmutable::createFromTimestampMs((int) data_get($post, 'createdAt'))->between($from, $to))
+            ->pluck('id');
     }
 
     private function forgetPendingMarker(): void
