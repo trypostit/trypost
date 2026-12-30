@@ -6,10 +6,12 @@ use App\Enums\User\Theme;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-test('the profile tabs keep password, login and sessions apart and remember the open tab in the url', function () {
+test('the profile tabs keep password, login and sessions apart and remember the open tab in the url', function (bool $selfHosted, string $layout) {
+    config(['trypost.self_hosted' => $selfHosted]);
     $this->actingAs(User::factory()->create());
 
     $page = visit(route('app.profile.edit'));
+    waitFor($page, $layout);
     waitFor($page, '@profile-tab-login');
 
     $page->assertVisible('[data-test="update-profile-button"]')
@@ -25,7 +27,10 @@ test('the profile tabs keep password, login and sessions apart and remember the 
     $page->assertQueryStringHas('tab', 'sessions')
         ->assertMissing('@profile-new-password')
         ->assertNoJavaScriptErrors();
-});
+})->with([
+    'with app access' => [true, '@settings-sidebar'],
+    'without app access' => [false, '@welcome-account-menu'],
+]);
 
 test('a link to the login tab opens it', function () {
     $this->actingAs(User::factory()->create());

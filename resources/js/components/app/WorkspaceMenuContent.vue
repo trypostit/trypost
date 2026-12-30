@@ -153,7 +153,6 @@ const handleCreateWorkspace = (): void => {
     emit('createWorkspace');
 };
 
-
 const showChatSupport = computed(() => page.props.selfHosted === false);
 const showChangelog = computed(() => Boolean(page.props.changelog));
 const { openList: openChangelog } = useChangelogDialog();

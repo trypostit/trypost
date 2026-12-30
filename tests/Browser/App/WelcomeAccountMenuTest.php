@@ -33,14 +33,15 @@ test('an owner who never subscribed deletes their account from Welcome', functio
     setBrowserStorageItem($page, $owner, 'composer.autosave', ['content' => 'Private draft'], $workspaceId);
     $page->click('@delete-account-button');
     waitFor($page, '@delete-account-password');
-    $page->fill('@delete-account-password', 'password')
+    $page->assertMissing('@delete-account-balance-warning')
+        ->fill('@delete-account-password', 'password')
         ->click('@delete-account-confirm');
     waitForPath($page, route('login', absolute: false));
+    waitForCondition($page, '('.browserStorageItemJs($owner, 'composer.autosave', $workspaceId).') === null');
 
     $page->assertNoJavaScriptErrors();
     expect(User::find($owner->id))->toBeNull()
-        ->and(Account::find($owner->account_id))->toBeNull()
-        ->and(browserStorageItem($page, $owner, 'composer.autosave', $workspaceId))->toBeNull();
+        ->and(Account::find($owner->account_id))->toBeNull();
 })->with([
     'desktop' => [1280, 900],
     'phone' => [390, 844],
@@ -124,6 +125,7 @@ test('a deletion Stripe refuses keeps the unfinished posts', function () {
         ->click('@delete-account-confirm');
     waitForText($page, '[data-sonner-toast]', __('settings.flash.delete_failed_billing'));
 
+    $page->assertNoJavaScriptErrors();
     $this->assertModelExists($owner);
     expect(browserStorageItem($page, $owner, 'composer.autosave', $owner->current_workspace_id))->toBe(['content' => 'Private draft']);
 });

@@ -11,3 +11,4 @@
   the menu at the top of the welcome screens. Before, someone who never subscribed or whose
   subscription had ended had no way to reach these.
 - Deleting your account now also removes your unfinished posts from the browser, as logging out does.
+  Before, they stayed in that browser after the account was gone.
