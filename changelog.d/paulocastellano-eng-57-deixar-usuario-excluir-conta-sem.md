@@ -2,8 +2,7 @@
 
 - Deleting an account that still has a prepaid balance now tells you how much is left and that it is
   lost with the account.
-- Profiles and workspaces without a photo now show their initials on gray instead of purple in the
-  sidebar.
+- Profiles and workspaces without a photo now show their initials on gray instead of purple.
 
 ### Fixed
 

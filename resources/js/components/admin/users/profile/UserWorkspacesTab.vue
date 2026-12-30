@@ -210,7 +210,7 @@ const workspaceRows = computed(() =>
                             :src="null"
                             :name="member.name"
                             class="size-7 shrink-0 rounded-lg"
-                            fallback-class="bg-primary-subtle text-primary-text text-xs font-medium"
+                            fallback-class="text-xs"
                         />
                         <div class="grid min-w-0 flex-1">
                             <span class="truncate text-sm text-foreground">{{ member.name }}</span>

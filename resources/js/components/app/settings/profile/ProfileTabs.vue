@@ -119,12 +119,14 @@ const user = computed(() => page.props.auth.user);
                 </Form>
             </SettingsSection>
 
-            <Separator />
+            <template v-if="!page.props.impersonating">
+                <Separator />
 
-            <DeleteUser
-                :has-password="hasPassword"
-                :balance-lost-with-account="balanceLostWithAccount"
-            />
+                <DeleteUser
+                    :has-password="hasPassword"
+                    :balance-lost-with-account="balanceLostWithAccount"
+                />
+            </template>
         </TabsContent>
 
         <TabsContent value="login">
