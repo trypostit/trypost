@@ -26,6 +26,7 @@ use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -33,6 +34,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -55,6 +57,10 @@ abstract class AbstractLinkedInPublisher
     private const int ARTICLE_DESCRIPTION_MAX = 4085;
 
     private const int ARTICLE_THUMB_TIMEOUT_SECONDS = 10;
+
+    private const int DUPLICATE_LOOKUP_ATTEMPTS = 3;
+
+    private const int DUPLICATE_LOOKUP_DELAY_SECONDS = 5;
 
     /**
      * LinkedIn answers 404 to a comment on a post it has not finished making
@@ -109,6 +115,11 @@ abstract class AbstractLinkedInPublisher
      * The URN that authors the post and owns its uploaded media.
      */
     abstract protected function authorUrn(): string;
+
+    protected function canReadPublishedPosts(): bool
+    {
+        return false;
+    }
 
     /**
      * Public URL of the created post. Per LinkedIn's Posts API docs, the
@@ -421,6 +432,7 @@ abstract class AbstractLinkedInPublisher
     private function createPost(array $payload, string $context): array
     {
         $this->post->writeErrorContext([PublishCheckpoint::LINKEDIN_POST_PENDING => true]);
+        $sentAt = now();
 
         try {
             $response = $this->getHttpClient()->post("{$this->baseUrl()}/rest/posts", $payload);
@@ -434,6 +446,12 @@ abstract class AbstractLinkedInPublisher
             }
 
             throw LinkedInPublishException::unconfirmedPost();
+        }
+
+        $livePostUrn = $this->livePostRefusedAsDuplicate($response, $sentAt);
+
+        if (filled($livePostUrn)) {
+            return ['id' => $livePostUrn, 'url' => $this->postUrl($livePostUrn)];
         }
 
         if ($response->failed()) {
@@ -458,6 +476,60 @@ abstract class AbstractLinkedInPublisher
             'id' => $postId ?? 'unknown',
             'url' => $this->postUrl($postId ?: null),
         ];
+    }
+
+    /**
+     * LinkedIn may refuse a post as a duplicate of itself after creating it. The
+     * refusal names the post only in its message, and an older post with the
+     * same text is told apart by its creation time.
+     */
+    private function livePostRefusedAsDuplicate(Response $response, CarbonInterface $sentAt): ?string
+    {
+        if (! $this->canReadPublishedPosts() || ! LinkedInPublishException::isDuplicatePost($response)) {
+            return null;
+        }
+
+        $urn = Str::match('/urn:li:(?:share|ugcPost):\d+/', (string) $response->json('message'));
+
+        if (blank($urn)) {
+            return null;
+        }
+
+        $post = $this->findPublishedPost($urn);
+
+        if ((int) data_get($post, 'createdAt') < $sentAt->getTimestampMs()) {
+            return null;
+        }
+
+        return $urn;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function findPublishedPost(string $urn): ?array
+    {
+        foreach (range(1, self::DUPLICATE_LOOKUP_ATTEMPTS) as $attempt) {
+            if ($attempt > 1) {
+                Sleep::for(self::DUPLICATE_LOOKUP_DELAY_SECONDS)->seconds();
+            }
+
+            try {
+                $response = $this->getHttpClient()->get("{$this->baseUrl()}/rest/posts/".rawurlencode($urn));
+            } catch (ConnectionException) {
+                return null;
+            }
+
+            if ($response->json('lifecycleState') === 'PUBLISHED') {
+                return $response->json();
+            }
+
+            if ($response->failed() && ! $response->notFound()) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     private function forgetPendingPost(): void

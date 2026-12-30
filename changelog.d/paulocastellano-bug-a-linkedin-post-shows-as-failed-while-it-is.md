@@ -1,5 +1,7 @@
 ### Fixed
 
+- A LinkedIn Page post that LinkedIn publishes but refuses as a duplicate of itself now shows as
+  published, with its link. Before, it showed as failed while it was live.
 - When LinkedIn refuses the content of a post or does not answer, the error now says that the post
   may already be live and to check LinkedIn first. Before, it said that the content was invalid or
   to try again, which could publish the post twice.

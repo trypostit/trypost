@@ -77,6 +77,15 @@ class LinkedInPublishException extends SocialPublishException
         return $response->serverError() || $response->requestTimeout() || $response->unprocessableEntity();
     }
 
+    public static function isDuplicatePost(Response $response): bool
+    {
+        if (! $response->unprocessableEntity()) {
+            return false;
+        }
+
+        return collect($response->json('errorDetails.inputErrors'))->contains('code', 'DUPLICATE_POST');
+    }
+
     public static function fromUnconfirmedCreation(Response $response): static
     {
         if (! $response->unprocessableEntity()) {

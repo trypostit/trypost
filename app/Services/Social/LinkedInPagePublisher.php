@@ -31,4 +31,9 @@ class LinkedInPagePublisher extends AbstractLinkedInPublisher
 
         return "urn:li:organization:{$organizationId}";
     }
+
+    protected function canReadPublishedPosts(): bool
+    {
+        return true;
+    }
 }

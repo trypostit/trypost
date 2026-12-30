@@ -2896,6 +2896,35 @@ test('a linkedin post that is not confirmed fails once and stores what LinkedIn 
     'no response' => [fn () => Http::failedConnection(), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, null, null],
 ]);
 
+test('a linkedin page post refused as a duplicate of itself ends published with its link and comment', function () {
+    Event::fake();
+    $this->freezeTime();
+    $api = config('trypost.platforms.linkedin-page.api');
+    Http::fake([
+        "{$api}/rest/posts/*" => Http::response(['lifecycleState' => 'PUBLISHED', 'createdAt' => now()->getTimestampMs()]),
+        "{$api}/rest/posts" => Http::response(['message' => 'Content is a duplicate of urn:li:share:777', 'errorDetails' => ['inputErrors' => [['code' => 'DUPLICATE_POST']]]], 422),
+        "{$api}/v2/socialActions/*" => Http::response([], 201, ['x-restli-id' => '999']),
+    ]);
+    $account = SocialAccount::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform' => Platform::LinkedInPage,
+        'scopes' => config('trypost.platforms.linkedin-page.scopes'),
+        'meta' => ['organization_id' => '12345'],
+        'token_expires_at' => now()->addDays(60),
+    ]);
+    $post = publishJobRetarget($this->post, $account);
+    $post->forceFill(['meta' => ['thread_replies' => ['Link below']]])->save();
+
+    (new PublishToSocialPlatform($post->fresh()))->handle();
+
+    $published = $post->fresh();
+    expect($published->status)->toBe(PostStatus::Published)
+        ->and($published->platform_post_id)->toBe('urn:li:share:777')
+        ->and($published->platform_url)->toBe('https://www.linkedin.com/feed/update/urn:li:share:777')
+        ->and($published->thread_reply_ids)->toBe(['999'])
+        ->and($published->error_context)->toBeNull();
+});
+
 test('a linkedin post whose comment fails is marked failed with the thread progress and a retry only comments', function () {
     Event::fake();
     Http::fake([
