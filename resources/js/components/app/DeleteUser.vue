@@ -67,7 +67,7 @@ const focusFirstInput = () => {
                 <Button
                     variant="destructive"
                     class="self-start"
-                    data-test="delete-user-button"
+                    data-testid="delete-account-button"
                 >
                     {{ $t('settings.delete_account.button') }}
                 </Button>
@@ -107,6 +107,7 @@ const focusFirstInput = () => {
                         </Label>
                         <Input
                             id="password"
+                            data-testid="delete-account-password"
                             type="password"
                             name="password"
                             ref="passwordInput"
@@ -157,7 +158,7 @@ const focusFirstInput = () => {
                             type="submit"
                             variant="destructive"
                             :disabled="processing"
-                            data-test="confirm-delete-user-button"
+                            data-testid="delete-account-confirm"
                         >
                             {{ $t('settings.delete_account.confirm') }}
                         </Button>

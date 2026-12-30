@@ -13,6 +13,7 @@ use App\Models\Workspace;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Cashier\Subscription;
 
 test('profile page is displayed', function () {
@@ -161,6 +162,52 @@ test('user can delete their account', function () {
 
     $this->assertGuest();
     expect($user->fresh())->toBeNull();
+});
+
+test('an owner without app access opens their profile and deletes their account', function (?string $endedStatus) {
+    config()->set('trypost.self_hosted', false);
+
+    $owner = User::factory()->create();
+    $workspace = Workspace::factory()->create(['account_id' => $owner->account_id, 'user_id' => $owner->id]);
+    $owner->workspaces()->attach($workspace->id, membershipPivot('admin'));
+
+    if (filled($endedStatus)) {
+        $owner->account->subscriptions()->create([
+            'type' => Account::SUBSCRIPTION_NAME,
+            'stripe_id' => 'sub_ended_'.fake()->uuid(),
+            'stripe_status' => $endedStatus,
+            'stripe_price' => 'price_123',
+            'ends_at' => now()->subDay(),
+        ]);
+    }
+
+    $this->actingAs($owner->fresh())
+        ->get(route('app.profile.edit'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('auth.hasAppAccess', false));
+
+    $this->delete(route('app.profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+    expect(User::find($owner->id))->toBeNull()
+        ->and(Account::find($owner->account_id))->toBeNull()
+        ->and(Workspace::find($workspace->id))->toBeNull();
+})->with([
+    'never subscribed' => [null],
+    'canceled subscription' => ['canceled'],
+]);
+
+test('a subscribed owner has app access on their profile', function () {
+    config()->set('trypost.self_hosted', false);
+
+    $owner = User::factory()->create();
+    subscribeAccount($owner->account);
+
+    $this->actingAs($owner->fresh())
+        ->get(route('app.profile.edit'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('auth.hasAppAccess', true));
 });
 
 test('owner deleting profile revokes their passport tokens', function () {

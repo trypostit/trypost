@@ -9,6 +9,7 @@ import ImpersonationBanner from '@/components/app/ImpersonationBanner.vue';
 import LanguageSelect from '@/components/app/LanguageSelect.vue';
 import ThemeToggle from '@/components/app/ThemeToggle.vue';
 import Toast from '@/components/app/Toast.vue';
+import WelcomeAccountMenu from '@/components/app/welcome/WelcomeAccountMenu.vue';
 import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { filled } from '@/lib/helpers';
 import {
@@ -38,6 +39,8 @@ const props = withDefaults(
         step?: WelcomeStep;
         size?: MaxWidthSize;
         actionsSize?: MaxWidthSize;
+        backUrl?: string;
+        alignTop?: boolean;
     }>(),
     {
         title: undefined,
@@ -45,6 +48,8 @@ const props = withDefaults(
         step: undefined,
         size: '3xl',
         actionsSize: 'sm',
+        backUrl: undefined,
+        alignTop: false,
     },
 );
 
@@ -83,9 +88,25 @@ const showsStepsAboveTitle = computed(
     () => isMobile.value && Boolean(props.title || props.description),
 );
 
-const previousStep = computed(() =>
-    currentIndex.value > 0 ? steps[currentIndex.value - 1] : null,
-);
+const backHref = computed((): string | null => {
+    if (filled(props.backUrl)) {
+        return props.backUrl;
+    }
+
+    if (currentIndex.value > 0) {
+        return steps[currentIndex.value - 1].route.url;
+    }
+
+    return null;
+});
+
+const verticalAlignClass = computed((): string => {
+    if (props.alignTop) {
+        return 'mb-auto';
+    }
+
+    return 'my-auto';
+});
 </script>
 
 <template>
@@ -96,8 +117,8 @@ const previousStep = computed(() =>
         >
             <div class="flex min-w-0 items-center gap-3">
                 <Link
-                    v-if="previousStep"
-                    :href="previousStep.route"
+                    v-if="backHref"
+                    :href="backHref"
                     :aria-label="$t('welcome.back')"
                     :title="$t('welcome.back')"
                     class="flex size-8 shrink-0 items-center justify-center rounded-lg text-foreground transition-control hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
@@ -155,6 +176,7 @@ const previousStep = computed(() =>
                     @update:model-value="changeLanguage"
                 />
                 <ThemeToggle />
+                <WelcomeAccountMenu />
             </div>
         </header>
 
@@ -167,7 +189,8 @@ const previousStep = computed(() =>
         >
             <div
                 :class="[
-                    'mx-auto my-auto flex w-full flex-col items-center gap-8',
+                    'mx-auto flex w-full flex-col items-center gap-8',
+                    verticalAlignClass,
                     maxWidthClass[size],
                 ]"
             >

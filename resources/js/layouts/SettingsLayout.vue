@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import { IconExternalLink } from '@tabler/icons-vue';
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
 
 import SettingsSidebar from '@/components/app/settings/SettingsSidebar.vue';
 import HeaderTitle from '@/components/HeaderTitle.vue';
 import AppSidebarLayout from '@/layouts/AppSidebarLayout.vue';
+import WelcomeLayout from '@/layouts/WelcomeLayout.vue';
+import { index as postsIndex } from '@/routes/app/posts';
+import type { SharedData } from '@/types';
 
 type Props = {
     fullWidth?: boolean;
@@ -42,6 +46,25 @@ const layoutFullWidth = computed((): boolean => {
     return props.wide;
 });
 
+const page = usePage<SharedData>();
+
+const shell = computed((): Component => {
+    if (page.props.auth.hasAppAccess) {
+        return AppSidebarLayout;
+    }
+
+    return WelcomeLayout;
+});
+
+/** Without app access, the server sends the back link on to the Welcome screen that fits the user. */
+const shellProps = computed((): Record<string, unknown> => {
+    if (page.props.auth.hasAppAccess) {
+        return { fullWidth: layoutFullWidth.value };
+    }
+
+    return { backUrl: postsIndex.url(), alignTop: true };
+});
+
 /** A page of columns (the channels list) gets more room than a form. */
 const pageWidth = computed((): string => {
     if (props.wide) {
@@ -53,7 +76,7 @@ const pageWidth = computed((): string => {
 </script>
 
 <template>
-    <AppSidebarLayout :full-width="layoutFullWidth">
+    <component :is="shell" v-bind="shellProps">
         <template #sidebar>
             <SettingsSidebar />
         </template>
@@ -114,5 +137,5 @@ const pageWidth = computed((): string => {
         </div>
 
         <slot v-else />
-    </AppSidebarLayout>
+    </component>
 </template>

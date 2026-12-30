@@ -39,11 +39,10 @@ import {
     DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useChangelogDialog } from '@/composables/app/useChangelogDialog';
-import { clearAllComposerAutosaves } from '@/composables/app/useComposerAutosave';
+import { useLogout } from '@/composables/app/useLogout';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { openSupportChat } from '@/lib/app/supportChat';
 import { cn } from '@/lib/utils';
-import posthog from '@/posthog';
 import { applyTheme, type Theme } from '@/preferences';
 import { logout } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
@@ -156,11 +155,7 @@ const handleCreateWorkspace = (): void => {
     emit('createWorkspace');
 };
 
-const handleLogout = (): void => {
-    posthog.reset();
-    clearAllComposerAutosaves(page.props.auth.user.id);
-    router.flushAll();
-};
+const { clearSession } = useLogout();
 
 const showChatSupport = computed(() => page.props.selfHosted === false);
 const showChangelog = computed(() => Boolean(page.props.changelog));
@@ -543,7 +538,7 @@ const supportLinks = [
             as="button"
             data-test="logout-button"
             data-testid="logout-button"
-            @click="handleLogout"
+            @click="clearSession"
         >
             <IconLogout class="size-4" />
             {{ $t('sidebar.log_out') }}

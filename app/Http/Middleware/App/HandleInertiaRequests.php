@@ -71,6 +71,7 @@ class HandleInertiaRequests extends Middleware
                 'account' => $account ? AuthAccountResource::make($account) : null,
                 'plan' => $account && $account->plan ? AuthPlanResource::make($account, $account->plan) : null,
                 'hasActiveSubscription' => $account ? $account->hasActiveSubscription() : false,
+                'hasAppAccess' => $account ? $account->hasAppAccess() : false,
                 'subscriptionPastDue' => $account ? $account->isPastDue() : false,
             ],
             'postingStreak' => fn (): ?array => ShowPostingStreak::forSidebar($user),

@@ -47,9 +47,9 @@ test('the delete account button sits under a neutral warning', function () {
     expect($page->script(<<<'JS'
         (() => {
             const warning = document.querySelector('[data-testid="delete-account-warning"]').getBoundingClientRect();
-            const button = document.querySelector('[data-test="delete-user-button"]').getBoundingClientRect();
+            const button = document.querySelector('[data-testid="delete-account-button"]').getBoundingClientRect();
             const warningColor = getComputedStyle(document.querySelector('[data-testid="delete-account-warning"]')).backgroundColor;
-            const buttonColor = getComputedStyle(document.querySelector('[data-test="delete-user-button"]')).backgroundColor;
+            const buttonColor = getComputedStyle(document.querySelector('[data-testid="delete-account-button"]')).backgroundColor;
             return button.top >= warning.bottom && Math.round(button.left) === Math.round(warning.left) && warningColor !== buttonColor;
         })()
     JS))->toBeTrue();
