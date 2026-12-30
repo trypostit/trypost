@@ -154,6 +154,7 @@ return [
         'description' => 'Verwijder je account en alle bijbehorende gegevens',
         'warning' => 'Waarschuwing',
         'warning_message' => 'Ga voorzichtig te werk: dit kan niet ongedaan worden gemaakt. Als je de eigenaar van dit account bent, worden uitgenodigde leden ook permanent verwijderd.',
+        'balance_warning' => 'Je hebt nog :balance tegoed. Het wordt niet terugbetaald en vervalt als je je account verwijdert.',
         'button' => 'Account verwijderen',
         'modal_title' => 'Weet je zeker dat je je account wilt verwijderen?',
         'modal_description_password' => 'Zodra je account is verwijderd, worden ook alle bijbehorende gegevens permanent verwijderd. Als je de eigenaar van het account bent, worden uitgenodigde leden ook permanent verwijderd. Voer je wachtwoord in om te bevestigen.',

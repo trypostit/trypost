@@ -132,10 +132,7 @@ const handleDelete = () => {
             :src="photoUrl"
             :name="name"
             :class="[sizeClasses[size], roundedClasses[rounded]]"
-            :fallback-class="[
-                'bg-sidebar-accent text-sidebar-accent-foreground',
-                textSizeClasses[size],
-            ]"
+            :fallback-class="textSizeClasses[size]"
         />
 
         <div v-if="canUpload" class="flex flex-col gap-2">

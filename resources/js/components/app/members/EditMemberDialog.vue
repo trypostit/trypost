@@ -61,7 +61,6 @@ watch(
                         :src="member.photo_url"
                         :name="member.name"
                         class="size-10 rounded-lg"
-                        fallback-class="bg-sidebar-accent text-sidebar-accent-foreground"
                     />
                     <div class="flex min-w-0 flex-col">
                         <p class="truncate text-sm font-emphasis text-foreground">

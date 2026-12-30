@@ -6,13 +6,15 @@ use App\Enums\User\Theme;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-test('the profile tabs keep password, login and sessions apart and remember the open tab in the url', function () {
+test('the profile tabs keep password, login and sessions apart and remember the open tab in the url', function (bool $selfHosted, string $layout) {
+    config(['trypost.self_hosted' => $selfHosted]);
     $this->actingAs(User::factory()->create());
 
     $page = visit(route('app.profile.edit'));
+    waitFor($page, $layout);
     waitFor($page, '@profile-tab-login');
 
-    $page->assertVisible('[data-test="update-profile-button"]')
+    $page->assertVisible('@update-profile-button')
         ->assertMissing('@profile-new-password')
         ->click('@profile-tab-login');
     waitFor($page, '@profile-new-password');
@@ -25,7 +27,10 @@ test('the profile tabs keep password, login and sessions apart and remember the 
     $page->assertQueryStringHas('tab', 'sessions')
         ->assertMissing('@profile-new-password')
         ->assertNoJavaScriptErrors();
-});
+})->with([
+    'with app access' => [true, '@settings-sidebar'],
+    'without app access' => [false, '@welcome-account-menu'],
+]);
 
 test('a link to the login tab opens it', function () {
     $this->actingAs(User::factory()->create());
@@ -34,7 +39,7 @@ test('a link to the login tab opens it', function () {
     waitFor($page, '@profile-new-password');
 
     $page->assertVisible('@profile-new-password')
-        ->assertMissing('[data-test="update-profile-button"]')
+        ->assertMissing('@update-profile-button')
         ->assertNoJavaScriptErrors();
 });
 
@@ -47,9 +52,9 @@ test('the delete account button sits under a neutral warning', function () {
     expect($page->script(<<<'JS'
         (() => {
             const warning = document.querySelector('[data-testid="delete-account-warning"]').getBoundingClientRect();
-            const button = document.querySelector('[data-test="delete-user-button"]').getBoundingClientRect();
+            const button = document.querySelector('[data-testid="delete-account-button"]').getBoundingClientRect();
             const warningColor = getComputedStyle(document.querySelector('[data-testid="delete-account-warning"]')).backgroundColor;
-            const buttonColor = getComputedStyle(document.querySelector('[data-test="delete-user-button"]')).backgroundColor;
+            const buttonColor = getComputedStyle(document.querySelector('[data-testid="delete-account-button"]')).backgroundColor;
             return button.top >= warning.bottom && Math.round(button.left) === Math.round(warning.left) && warningColor !== buttonColor;
         })()
     JS))->toBeTrue();

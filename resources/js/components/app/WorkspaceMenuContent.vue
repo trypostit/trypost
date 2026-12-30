@@ -13,7 +13,6 @@ import {
     IconMessageChatbot,
     IconDeviceDesktop,
     IconLanguage,
-    IconLogout,
     IconMoon,
     IconPlus,
     IconSettings,
@@ -26,6 +25,7 @@ import { computed, ref } from 'vue';
 import PreferencesController from '@/actions/App/Http/Controllers/App/Settings/PreferencesController';
 import { updateLanguage } from '@/actions/App/Http/Controllers/App/Settings/ProfileController';
 import LanguagePicker from '@/components/app/LanguagePicker.vue';
+import LogoutMenuItem from '@/components/app/LogoutMenuItem.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { buttonVariants } from '@/components/ui/button';
 import {
@@ -39,13 +39,10 @@ import {
     DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useChangelogDialog } from '@/composables/app/useChangelogDialog';
-import { clearAllComposerAutosaves } from '@/composables/app/useComposerAutosave';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { openSupportChat } from '@/lib/app/supportChat';
 import { cn } from '@/lib/utils';
-import posthog from '@/posthog';
 import { applyTheme, type Theme } from '@/preferences';
-import { logout } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { members } from '@/routes/app';
 import { index as billingIndex } from '@/routes/app/billing';
@@ -156,12 +153,6 @@ const handleCreateWorkspace = (): void => {
     emit('createWorkspace');
 };
 
-const handleLogout = (): void => {
-    posthog.reset();
-    clearAllComposerAutosaves(page.props.auth.user.id);
-    router.flushAll();
-};
-
 const showChatSupport = computed(() => page.props.selfHosted === false);
 const showChangelog = computed(() => Boolean(page.props.changelog));
 const { openList: openChangelog } = useChangelogDialog();
@@ -215,7 +206,7 @@ const supportLinks = [
                 :src="user.photo_url"
                 :name="user.name"
                 class="size-10 shrink-0 rounded-lg"
-                fallback-class="text-sm bg-primary-subtle text-primary-text font-bold"
+                fallback-class="text-sm font-bold"
                 data-testid="sidebar-menu-avatar"
             />
             <div class="grid min-w-0 gap-0.5">
@@ -270,7 +261,7 @@ const supportLinks = [
                     :src="currentWorkspace?.logo_url ?? null"
                     :name="currentWorkspace?.name ?? ''"
                     class="size-4 shrink-0 rounded-sm"
-                    fallback-class="text-[8px] bg-primary-subtle text-primary-text font-bold"
+                    fallback-class="text-[8px] font-bold"
                 />
                 <span class="min-w-0 truncate">{{ currentWorkspace?.name }}</span>
             </DropdownMenuSubTrigger>
@@ -292,7 +283,7 @@ const supportLinks = [
                             :src="workspace.logo_url"
                             :name="workspace.name"
                             class="h-6 w-6 shrink-0 rounded-md border border-border"
-                            fallback-class="text-[10px] bg-primary-subtle text-primary-text font-bold"
+                            fallback-class="text-[10px] font-bold"
                         />
                         <span class="min-w-0 flex-1 truncate">{{
                             workspace.name
@@ -536,17 +527,5 @@ const supportLinks = [
 
     <DropdownMenuSeparator />
 
-    <DropdownMenuItem :as-child="true">
-        <Link
-            class="block w-full cursor-pointer"
-            :href="logout()"
-            as="button"
-            data-test="logout-button"
-            data-testid="logout-button"
-            @click="handleLogout"
-        >
-            <IconLogout class="size-4" />
-            {{ $t('sidebar.log_out') }}
-        </Link>
-    </DropdownMenuItem>
+    <LogoutMenuItem />
 </template>

@@ -71,7 +71,6 @@ const editMember = (member: WorkspaceMember): void => {
                     :src="member.photo_url"
                     :name="member.name"
                     class="size-12 rounded-lg"
-                    fallback-class="bg-sidebar-accent text-sidebar-accent-foreground"
                 />
                 <div class="flex min-w-0 flex-1 flex-col gap-1">
                     <div class="flex min-w-0 flex-wrap items-center gap-2">

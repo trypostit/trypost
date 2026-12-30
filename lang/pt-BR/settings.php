@@ -154,6 +154,7 @@ return [
         'description' => 'Exclua sua conta e todos os seus recursos',
         'warning' => 'Atenção',
         'warning_message' => 'Continue com cuidado: isso não pode ser desfeito. Se você for o dono desta conta, os membros convidados também serão excluídos permanentemente.',
+        'balance_warning' => 'Você ainda tem :balance de saldo. Ele não é reembolsável e será perdido quando você excluir a conta.',
         'button' => 'Excluir conta',
         'modal_title' => 'Tem certeza que deseja excluir sua conta?',
         'modal_description_password' => 'Uma vez excluída, todos os seus recursos e dados também serão permanentemente removidos. Se você for o dono da conta, os membros convidados também serão excluídos permanentemente. Digite sua senha para confirmar.',

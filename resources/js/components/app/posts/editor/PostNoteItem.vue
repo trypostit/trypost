@@ -105,7 +105,6 @@ const requestPeople = () => {
             :src="note.user.photo_url"
             :name="note.user.name"
             class="size-7 shrink-0 text-xs"
-            fallback-class="bg-sidebar-accent text-sidebar-accent-foreground"
         />
 
         <div class="min-w-0 flex-1">

@@ -201,7 +201,7 @@ test('the sidebar new button and its menu use the brand colors', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('workspaces without a logo use the brand colors in the workspace menu', function () {
+test('workspaces without a logo use the empty photo colors', function () {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -239,7 +239,7 @@ test('workspaces without a logo use the brand colors in the workspace menu', fun
         })()
     JS);
 
-    expect($colors)->toBe(['rgb(237, 233, 254)', 'rgb(109, 40, 217)']);
+    expect($colors)->toBe(['rgb(234, 232, 229)', 'rgb(41, 41, 40)']);
 
     $page->assertNoJavaScriptErrors();
 });

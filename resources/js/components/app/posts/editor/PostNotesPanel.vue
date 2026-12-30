@@ -457,7 +457,6 @@ onMounted(focusLinkedNote);
                 :src="currentUser.photo_url"
                 :name="currentUser.name"
                 class="mb-[5px] size-7 shrink-0 text-xs"
-                fallback-class="bg-sidebar-accent text-sidebar-accent-foreground"
             />
             <InputGroup
                 class="h-auto min-h-9 min-w-0 flex-1 items-end rounded-[18px] border-transparent bg-muted shadow-none transition-colors hover:border-border-strong has-[[data-slot=input-group-control]:focus-visible]:bg-card"

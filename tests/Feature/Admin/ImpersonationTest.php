@@ -52,6 +52,18 @@ test('the app shares the impersonation state alongside the signed-in user', func
         );
 });
 
+test('an admin cannot delete the account of the user they impersonate', function () {
+    $user = workspaceOwner(['password' => null]);
+
+    $this->actingAs($user)
+        ->withSession([Impersonation::SESSION_KEY => $this->admin->id])
+        ->delete(route('app.profile.destroy'), ['email_confirmation' => $user->email])
+        ->assertForbidden();
+
+    $this->assertModelExists($user);
+    $this->assertModelExists($user->account);
+});
+
 test('stopping signs the admin back in and returns to the user page', function () {
     $user = workspaceOwner(['name' => 'Grace']);
 
