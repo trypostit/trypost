@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Exceptions\Social\LinkedInPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -14,6 +15,7 @@ use App\Services\Social\LinkCard\LinkCardMetadata;
 use App\Services\Social\LinkedInPagePublisher;
 use App\Services\Social\LinkedInPublisher;
 use App\Support\Social\PublishCheckpoint;
+use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -552,6 +554,33 @@ test('a page post LinkedIn refuses as a duplicate stays unconfirmed unless it is
     'missing' => [fn () => Http::response(null, 404), 3],
     'not allowed to read' => [fn () => Http::response(null, 403), 1],
     'no answer' => [fn () => Http::failedConnection(), 1],
+]);
+
+test('a page post LinkedIn creates while its clock is behind is still recognized', function () {
+    $this->freezeTime();
+    Http::fake([
+        config('trypost.platforms.linkedin-page.api').'/rest/posts/*' => Http::response(['lifecycleState' => 'PUBLISHED', 'createdAt' => now()->subSeconds(3)->getTimestampMs()]),
+        config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response(linkedInDuplicateRefusal(), 422),
+    ]);
+
+    expect($this->publisher->publish($this->post)['id'])->toBe('urn:li:share:777');
+});
+
+test('a page post is not published with the link of another post of the same page', function (array $other) {
+    $this->freezeTime();
+    $samePage = SocialAccount::factory()->linkedinPage()->create(['platform_user_id' => $this->socialAccount->platform_user_id]);
+    Post::factory()->forAccount($samePage)->create()->forceFill($other)->save();
+    Http::fake([
+        config('trypost.platforms.linkedin-page.api').'/rest/posts/*' => Http::response(['lifecycleState' => 'PUBLISHED', 'createdAt' => now()->getTimestampMs()]),
+        config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response(linkedInDuplicateRefusal(), 422),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(LinkedInPublishException::class, __('posts.errors.linkedin.post_refused'));
+})->with([
+    'already published' => [['publish_status' => PublishStatus::Published, 'platform_post_id' => 'urn:li:share:777']],
+    'live without its comment' => [['publish_status' => PublishStatus::Failed, 'error_context' => [ThreadProgress::KEY => [['hash' => 'root', 'id' => 'urn:li:share:777']]]]],
+    'still going out' => [['publish_status' => PublishStatus::Publishing]],
 ]);
 
 test('a page refusal that names no duplicate post is not looked up', function (array $refusal) {

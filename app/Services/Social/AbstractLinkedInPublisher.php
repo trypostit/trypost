@@ -8,6 +8,7 @@ use App\Dto\MediaItem;
 use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\LinkedIn\AssetStatus;
 use App\Enums\Media\Type as MediaType;
+use App\Enums\Post\PublishStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
@@ -28,6 +29,7 @@ use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use Carbon\CarbonInterface;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -61,6 +63,8 @@ abstract class AbstractLinkedInPublisher
     private const int DUPLICATE_LOOKUP_ATTEMPTS = 3;
 
     private const int DUPLICATE_LOOKUP_DELAY_SECONDS = 5;
+
+    private const int CLOCK_SKEW_SECONDS = 5;
 
     /**
      * LinkedIn answers 404 to a comment on a post it has not finished making
@@ -497,11 +501,33 @@ abstract class AbstractLinkedInPublisher
 
         $post = $this->findPublishedPost($urn);
 
-        if ((int) data_get($post, 'createdAt') < $sentAt->getTimestampMs()) {
+        if ((int) data_get($post, 'createdAt') < $sentAt->copy()->subSeconds(self::CLOCK_SKEW_SECONDS)->getTimestampMs()) {
+            return null;
+        }
+
+        if ($this->mayBelongToAnotherPost($urn)) {
             return null;
         }
 
         return $urn;
+    }
+
+    /**
+     * Another post of this Page still going out may be the one LinkedIn named,
+     * before it stores its id.
+     */
+    private function mayBelongToAnotherPost(string $urn): bool
+    {
+        return Post::query()
+            ->whereKeyNot($this->post->id)
+            ->whereHas('socialAccount', fn (Builder $account) => $account
+                ->where('platform', $this->platform())
+                ->where('platform_user_id', $this->account->platform_user_id))
+            ->where(fn (Builder $query) => $query
+                ->where('platform_post_id', $urn)
+                ->orWhere('error_context->'.ThreadProgress::KEY.'[0]->id', $urn)
+                ->orWhere('publish_status', PublishStatus::Publishing))
+            ->exists();
     }
 
     /**
