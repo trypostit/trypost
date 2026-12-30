@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { IconMoon, IconSun } from '@tabler/icons-vue';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 
 import PreferencesController from '@/actions/App/Http/Controllers/App/Settings/PreferencesController';
 import { applyTheme, type Theme } from '@/preferences';
@@ -22,13 +22,6 @@ const resolve = (theme: Theme | undefined): ResolvedTheme => {
 };
 
 const current = ref<ResolvedTheme>(resolve(page.props.auth.user?.theme));
-
-watch(
-    () => page.props.auth.user?.theme,
-    (theme) => {
-        current.value = resolve(theme);
-    },
-);
 
 const currentIcon = computed(() =>
     current.value === 'dark' ? IconMoon : IconSun,

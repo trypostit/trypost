@@ -177,7 +177,7 @@ test('an owner without app access opens their profile and deletes their account'
     $this->actingAs($owner->fresh())
         ->get(route('app.profile.edit'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('auth.hasAppAccess', false));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('hasAppAccess', false));
 
     $this->delete(route('app.profile.destroy'), ['password' => 'password'])
         ->assertSessionHasNoErrors()
@@ -200,7 +200,7 @@ test('a subscribed owner has app access on their profile', function () {
 
     $this->actingAs($owner->fresh())
         ->get(route('app.profile.edit'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('auth.hasAppAccess', true));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('hasAppAccess', true));
 });
 
 test('an owner without a password confirms the deletion with their email', function () {

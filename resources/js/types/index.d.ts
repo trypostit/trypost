@@ -44,7 +44,6 @@ export interface Auth {
     account: AuthAccount | null;
     plan: AuthPlan | null;
     hasActiveSubscription: boolean;
-    hasAppAccess: boolean;
     subscriptionPastDue: boolean;
 }
 

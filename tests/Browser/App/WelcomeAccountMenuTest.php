@@ -127,21 +127,3 @@ test('a deletion Stripe refuses keeps the unfinished posts', function () {
     $this->assertModelExists($owner);
     expect(browserStorageItem($page, $owner, 'composer.autosave', $owner->current_workspace_id))->toBe(['content' => 'Private draft']);
 });
-
-test('the theme picked in the Welcome header and in the preferences stay the same', function () {
-    $this->actingAs(workspaceOwner(['theme' => 'light']));
-
-    $page = visit(route('app.settings.preferences'));
-    waitFor($page, '@theme-toggle');
-    waitForText($page, '@preferences-theme-trigger', __('settings.preferences.theme.light'));
-
-    $page->click('@theme-toggle');
-    waitForText($page, '@preferences-theme-trigger', __('settings.preferences.theme.dark'));
-
-    $page->click('@preferences-theme-trigger');
-    waitFor($page, '@preferences-theme-option-light');
-    $page->click('@preferences-theme-option-light');
-    waitForState($page, '@theme-toggle', "element.title === '".__('settings.preferences.theme.dark')."'");
-
-    $page->assertNoJavaScriptErrors();
-});

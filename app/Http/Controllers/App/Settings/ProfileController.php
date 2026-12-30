@@ -30,6 +30,7 @@ class ProfileController extends Controller
 
         return Inertia::render('app/settings/profile/Profile', [
             'tab' => $request->string('tab')->toString(),
+            'hasAppAccess' => $user->account?->hasAppAccess() === true,
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'hasPassword' => (bool) $user->password,
             'passwordRequirements' => PasswordRequirements::checklist(),
