@@ -48,6 +48,9 @@ class BlueskyPublisher
     /** Wall-clock budget (seconds) for the whole upload+poll+retry flow before media preparation fails. */
     private const VIDEO_PROCESSING_BUDGET = 420;
 
+    /** Longest tag the app.bsky.richtext.facet lexicon accepts. */
+    private const MAX_TAG_GRAPHEMES = 64;
+
     private const JOB_STATE_COMPLETED = 'JOB_STATE_COMPLETED';
 
     private const JOB_STATE_FAILED = 'JOB_STATE_FAILED';
@@ -814,7 +817,7 @@ class BlueskyPublisher
 
         // Parse mentions (@handle.bsky.social)
         preg_match_all(
-            '/@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?/u',
+            '/(?<![^\s(])@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?/u',
             $text,
             $mentionMatches,
             PREG_OFFSET_CAPTURE
@@ -852,17 +855,23 @@ class BlueskyPublisher
             ];
         }
 
-        // Parse hashtags (#tag)
+        // Parse hashtags (#tag) as the atproto tokenizer does: `-` and `_` belong to the tag,
+        // digits alone are not one, and `#` before a variation selector is the keycap emoji.
         preg_match_all(
-            '/#[^\s\p{P}]+/u',
+            '/(?<![^\s(])#(?!\x{FE0F})\S*[^\d\s\p{P}]\S*/u',
             $text,
             $hashtagMatches,
             PREG_OFFSET_CAPTURE
         );
 
         foreach ($hashtagMatches[0] as $match) {
-            $hashtag = $match[0];
+            $hashtag = (string) preg_replace('/\p{P}+$/u', '', $match[0]);
             $tag = substr($hashtag, 1); // Remove #
+
+            if (grapheme_strlen($tag) > self::MAX_TAG_GRAPHEMES) {
+                continue;
+            }
+
             $start = (int) $match[1];
             $end = $start + strlen($hashtag);
 

@@ -154,6 +154,61 @@ test('bluesky publisher keeps a closing paren that has a matching open paren', f
     });
 });
 
+test('bluesky publisher tags a whole hashtag and only a real one', function (string $content, array $expected) {
+    $this->post->update(['content' => $content]);
+
+    Http::fake([
+        config('trypost.platforms.bluesky.default_service').'/xrpc/com.atproto.repo.createRecord' => Http::response([
+            'uri' => 'at://did:plc:testuser123/app.bsky.feed.post/3abc123xyz',
+            'cid' => 'bafyreiabc123',
+        ], 200),
+    ]);
+
+    $this->publisher->publish($this->post);
+
+    Http::assertSent(function (Request $request) use ($expected) {
+        $record = $request['record'];
+        $facets = collect(data_get($record, 'facets', []))
+            ->filter(fn (array $facet): bool => $facet['features'][0]['$type'] === 'app.bsky.richtext.facet#tag');
+        $marked = $facets->map(fn (array $facet): string => substr(
+            $record['text'],
+            $facet['index']['byteStart'],
+            $facet['index']['byteEnd'] - $facet['index']['byteStart'],
+        ));
+
+        return $facets->map(fn (array $facet): string => $facet['features'][0]['tag'])->values()->all() === $expected
+            && $marked->values()->all() === array_map(fn (string $tag): string => "#{$tag}", $expected);
+    });
+})->with([
+    'underscore' => ['Our #black_friday sale is live', ['black_friday']],
+    'hyphen' => ['Tips for #self-hosted apps', ['self-hosted']],
+    'trailing punctuation' => ['Out now: #launch, (#v2-beta)!', ['launch', 'v2-beta']],
+    'URL fragment' => ['Prices: https://acme.com/pricing#faq', []],
+    'digits only' => ['We are #1 in Brazil', []],
+    'longer than Bluesky allows' => ['#'.str_repeat('a', 65).' #ok', ['ok']],
+]);
+
+test('bluesky publisher does not mention the domain of an email address or a URL path', function (string $content) {
+    $this->post->update(['content' => $content]);
+
+    Http::fake([
+        '*/xrpc/com.atproto.identity.resolveHandle*' => Http::response(['did' => 'did:plc:stranger'], 200),
+        config('trypost.platforms.bluesky.default_service').'/xrpc/com.atproto.repo.createRecord' => Http::response([
+            'uri' => 'at://did:plc:testuser123/app.bsky.feed.post/3abc123xyz',
+            'cid' => 'bafyreiabc123',
+        ], 200),
+    ]);
+
+    $this->publisher->publish($this->post);
+
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'resolveHandle'));
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'createRecord')
+        && ! str_contains(json_encode($request['record']), 'did:plc:stranger'));
+})->with([
+    'email address' => ['Questions? Write to tips@nytimes.com'],
+    'URL path' => ['Read https://medium.com/@nytimes.com'],
+]);
+
 test('bluesky publisher computes byte offsets after multibyte characters', function () {
     $this->post->update(['content' => 'Olá 🎉 #café']);
 
