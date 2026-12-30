@@ -447,7 +447,13 @@ abstract class AbstractLinkedInPublisher
     private function createPost(array $payload, string $context): array
     {
         $sentAt = now();
-        $response = $this->sendOnce(PublishCheckpoint::LINKEDIN_POST_PENDING, '/rest/posts', $payload, $context, LinkedInPublishException::unconfirmedPost());
+        $response = $this->sendOnce(
+            PublishCheckpoint::LINKEDIN_POST_PENDING,
+            '/rest/posts',
+            $payload,
+            $context,
+            LinkedInPublishException::unconfirmedPost(),
+        );
         $livePostUrn = $this->findLivePostUrn($response, $sentAt);
 
         if (filled($livePostUrn)) {
@@ -617,7 +623,7 @@ abstract class AbstractLinkedInPublisher
                 'body' => $this->redactResponseBody($response->body()),
             ]);
 
-            if (LinkedInPublishException::isUnanswered($response)) {
+            if (LinkedInPublishException::isUnconfirmed($response)) {
                 throw LinkedInPublishException::unconfirmedComment($response);
             }
 

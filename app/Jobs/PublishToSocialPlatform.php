@@ -9,6 +9,7 @@ use App\Enums\GoogleBusiness\LocalPostState;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\Post\DailyLimit;
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\RetryCheck;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\SocialAccount\Status;
@@ -764,30 +765,30 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
 
         $failureContext = Arr::except([...$previousContext, ...($context ?? [])], PublishCheckpoint::DAILY_LIMIT_CHECKED_AT);
 
-        if (PublishCheckpoint::instagramCommentIsUnconfirmed($failureContext)) {
-            $message = __('posts.errors.instagram.comment_unconfirmed');
-        }
-
-        if (PublishCheckpoint::xPostIsUnconfirmed($failureContext)) {
-            $message = __('posts.errors.x.post_unconfirmed');
-        }
-
-        if (PublishCheckpoint::pinterestPinIsUnconfirmed($failureContext)) {
-            $message = __('posts.errors.pinterest.pin_unconfirmed');
-        }
-
-        if (PublishCheckpoint::linkedInPostIsUnconfirmed($failureContext) && ! $this->networkRefusedContent($failureContext)) {
-            $message = __('posts.errors.linkedin.post_unconfirmed');
-        }
-
-        if (PublishCheckpoint::linkedInCommentIsUnconfirmed($failureContext)) {
-            $message = __('posts.errors.linkedin.comment_unconfirmed');
-        }
+        $message = $this->unconfirmedMessage($failureContext) ?? $message;
 
         $this->post->markPublicationFailed(
             ThreadProgress::failureMessage($this->post, $message, $failureContext),
             $failureContext === [] ? null : $failureContext,
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    private function unconfirmedMessage(array $context): ?string
+    {
+        $check = RetryCheck::tryFromContext($context);
+
+        if (blank($check)) {
+            return null;
+        }
+
+        if ($check === RetryCheck::LinkedInPost && $this->networkRefusedContent($context)) {
+            return null;
+        }
+
+        return __($check->messageKey());
     }
 
     /**

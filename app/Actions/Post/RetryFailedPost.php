@@ -37,27 +37,7 @@ class RetryFailedPost
 
     public function check(Post $post): ?RetryCheck
     {
-        if (PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context)) {
-            return RetryCheck::InstagramComment;
-        }
-
-        if (PublishCheckpoint::pinterestPinIsUnconfirmed($post->error_context)) {
-            return RetryCheck::PinterestPin;
-        }
-
-        if (PublishCheckpoint::xPostIsUnconfirmed($post->error_context)) {
-            return RetryCheck::XPost;
-        }
-
-        if (PublishCheckpoint::linkedInPostIsUnconfirmed($post->error_context)) {
-            return RetryCheck::LinkedInPost;
-        }
-
-        if (PublishCheckpoint::linkedInCommentIsUnconfirmed($post->error_context)) {
-            return RetryCheck::LinkedInComment;
-        }
-
-        return null;
+        return RetryCheck::tryFromContext($post->error_context);
     }
 
     /** What refuses the retry before anyone is asked anything; null when it may run. */

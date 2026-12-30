@@ -165,3 +165,19 @@ test('posts:retry resumes a post refused for balance that holds only its uploade
     'insufficient balance' => [ErrorCategory::InsufficientBalance, 'Resume'],
     'server error' => [ErrorCategory::ServerError, 'New'],
 ]);
+
+test('posts:retry asks whether what LinkedIn never confirmed is missing', function (string $marker, string $question) {
+    $this->post->forceFill(['error_context' => [
+        ThreadProgress::KEY => [['hash' => 'root', 'id' => 'urn:li:share:1']],
+        $marker => true,
+    ]])->save();
+
+    $this->artisan('posts:retry', ['post' => $this->post->id])
+        ->expectsConfirmation($question, 'no')
+        ->assertFailed();
+
+    Bus::assertNotDispatched(PublishToSocialPlatform::class);
+})->with([
+    'post' => [PublishCheckpoint::LINKEDIN_POST_PENDING, 'Did you check the profile or Page on LinkedIn and confirm the post is missing?'],
+    'comment' => [PublishCheckpoint::LINKEDIN_COMMENT_PENDING, 'Did you check the post on LinkedIn and confirm its comment is missing?'],
+]);

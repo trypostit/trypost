@@ -535,7 +535,7 @@ test('a page post LinkedIn refuses after creating it is published', function (ar
     Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
         && $request->hasHeader('X-RestLi-Method', 'FINDER')
         && $request->data() === ['q' => 'author', 'author' => 'urn:li:organization:123456', 'count' => 10, 'sortBy' => 'CREATED']);
-    Sleep::assertSequence(array_map(fn (): Sleep => Sleep::for(5)->seconds(), $notReadyYet));
+    Sleep::assertSequence(collect($notReadyYet)->map(fn (): Sleep => Sleep::for(5)->seconds())->all());
 })->with([
     'found at once' => [[], 0],
     'found after it finishes' => [fn () => [Http::response(['elements' => []]), Http::response(linkedInLatestPosts(lifecycleState: 'PROCESSING'))], 0],

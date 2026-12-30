@@ -74,10 +74,10 @@ class LinkedInPublishException extends SocialPublishException
      */
     public static function mayHaveCreatedPost(Response $response): bool
     {
-        return self::isUnanswered($response) || $response->unprocessableEntity();
+        return self::isUnconfirmed($response) || $response->unprocessableEntity();
     }
 
-    public static function isUnanswered(Response $response): bool
+    public static function isUnconfirmed(Response $response): bool
     {
         return $response->serverError() || $response->requestTimeout();
     }

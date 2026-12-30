@@ -6,12 +6,12 @@ namespace App\Console\Commands;
 
 use App\Actions\Post\FinalizePostPublication;
 use App\Enums\Post\PublishStatus;
+use App\Enums\Post\RetryCheck;
 use App\Events\PostStatusUpdated;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\ReconcileGoogleBusinessPost;
 use App\Models\Post;
 use App\Support\Social\GoogleBusinessDerivativeCleaner;
-use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\TikTokPhotoDerivativeCleaner;
 use Illuminate\Console\Command;
 
@@ -71,27 +71,7 @@ class RecoverStuckPosts extends Command
 
     private function timedOutMessageKey(Post $post): string
     {
-        if (PublishCheckpoint::instagramCommentIsUnconfirmed($post->error_context)) {
-            return 'posts.errors.instagram.comment_unconfirmed';
-        }
-
-        if (PublishCheckpoint::xPostIsUnconfirmed($post->error_context)) {
-            return 'posts.errors.x.post_unconfirmed';
-        }
-
-        if (PublishCheckpoint::pinterestPinIsUnconfirmed($post->error_context)) {
-            return 'posts.errors.pinterest.pin_unconfirmed';
-        }
-
-        if (PublishCheckpoint::linkedInPostIsUnconfirmed($post->error_context)) {
-            return 'posts.errors.linkedin.post_unconfirmed';
-        }
-
-        if (PublishCheckpoint::linkedInCommentIsUnconfirmed($post->error_context)) {
-            return 'posts.errors.linkedin.comment_unconfirmed';
-        }
-
-        return 'posts.errors.publishing_timed_out';
+        return RetryCheck::tryFromContext($post->error_context)?->messageKey() ?? 'posts.errors.publishing_timed_out';
     }
 
     /**

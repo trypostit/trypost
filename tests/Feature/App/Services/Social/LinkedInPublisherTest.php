@@ -2124,14 +2124,15 @@ test('a linkedin thread resumed after the post went live only posts the comment'
         ->and(linkedInCommentRequests())->toHaveCount(1);
 });
 
-test('a linkedin comment that is not confirmed is never sent again on its own', function (Closure $answer, ?string $code) {
+test('a linkedin comment that is not confirmed is never sent again on its own', function (Closure $answer, ?string $code, ?string $rawResponse) {
     linkedInCommentFake([$answer()]);
     $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
 
-    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(function (LinkedInPublishException $exception) use ($code): void {
+    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(function (LinkedInPublishException $exception) use ($code, $rawResponse): void {
         expect($exception->userMessage)->toBe(__('posts.errors.linkedin.comment_unconfirmed'))
             ->and($exception->category)->toBe(ErrorCategory::ServerError)
-            ->and($exception->platformErrorCode)->toBe($code);
+            ->and($exception->platformErrorCode)->toBe($code)
+            ->and($exception->rawResponse)->toBe($rawResponse);
     });
     expect(fn () => $this->publisher->publish($this->post->fresh()))
         ->toThrow(LinkedInPublishException::class, __('posts.errors.linkedin.comment_unconfirmed'));
@@ -2143,9 +2144,9 @@ test('a linkedin comment that is not confirmed is never sent again on its own', 
         ->and(linkedInPostRequests())->toHaveCount(1)
         ->and(linkedInCommentRequests())->toHaveCount(1);
 })->with([
-    'a server error' => [fn () => Http::response(['message' => 'Internal error'], 500), '500'],
-    'a request timeout' => [fn () => Http::response(null, 408), '408'],
-    'no response' => [fn () => Http::failedConnection(), null],
+    'a server error' => [fn () => Http::response(['message' => 'Internal error'], 500), '500', '{"message":"Internal error"}'],
+    'a request timeout' => [fn () => Http::response(null, 408), '408', ''],
+    'no response' => [fn () => Http::failedConnection(), null, null],
 ]);
 
 test('a linkedin comment is marked as sent before LinkedIn receives it and cleared once it answers', function () {
@@ -2209,11 +2210,11 @@ test('a linkedin token that expires on the comment is refreshed without creating
 test('a linkedin comment refused after a token refresh surfaces the real error, not an expired token', function () {
     linkedInCommentFake([
         Http::response(['code' => 'EXPIRED_ACCESS_TOKEN'], 401),
-        Http::response(['message' => 'Internal error'], 500),
+        Http::response(['message' => 'Comment refused'], 403),
     ]);
     $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
 
-    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(LinkedInPublishException::class);
+    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(LinkedInPublishException::class, 'Not authorized to post to this account.');
 
     expect(linkedInPostRequests())->toHaveCount(1)
         ->and(linkedInCommentRequests())->toHaveCount(2);
