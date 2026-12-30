@@ -585,6 +585,24 @@ test('a new conversation joins the top of the messages list on its own and the o
         ->assertNoJavaScriptErrors();
 });
 
+test('a conversation resolved elsewhere leaves the messages list when the open one lands right after its row', function () {
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m-second', at: now()->subHours(2), participant: 'igsid-2'));
+    $second = InboxConversation::query()->where('platform_conversation_id', 'igsid-2')->sole();
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages', 'status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-direct-message-item', 2);
+    waitForState($page, "@inbox-direct-message-card-{$this->conversation->id}", "element.getAttribute('aria-current') === 'true'");
+    holdInboxReloadResponses($page, ['liveConversation', 'conversation']);
+    resolveInboxConversationElsewhere($page, $this->conversation);
+    releaseHeldResponses($page);
+
+    waitForGone($page, "@inbox-direct-message-card-{$this->conversation->id}");
+    $page->assertCount('@inbox-direct-message-item', 1)
+        ->assertPresent("@inbox-direct-message-card-{$second->id}")
+        ->assertNoJavaScriptErrors();
+});
+
 test('a message that arrives in the open conversation shows in the thread on its own', function () {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
     waitForState($page, "@inbox-direct-message-card-{$this->conversation->id}", "element.getAttribute('aria-current') === 'true'");

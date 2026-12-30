@@ -356,13 +356,109 @@ test('under the unanswered filter a post resolved elsewhere leaves the list', fu
     $page = visit(route('app.inbox.index', ['status' => 'unanswered']));
 
     waitForCount($page, '@inbox-post-item', 2);
-    $this->comment->update(['resolved_at' => now()]);
-    RecountInboxConversation::execute($this->conversation);
-    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+    resolveInboxConversationElsewhere($page, $this->conversation);
 
     waitForGone($page, "@inbox-post-card-{$this->conversation->id}");
     $page->assertCount('@inbox-post-item', 1)
         ->assertPresent("@inbox-post-card-{$second->id}")
+        ->assertNoJavaScriptErrors();
+});
+
+test('a post resolved elsewhere leaves the list when the open post lands right after its row', function () {
+    $second = createSecondInboxConversation($this->conversation);
+
+    $page = visit(route('app.inbox.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-post-item', 2);
+    holdInboxReloadResponses($page, ['liveConversation', 'conversation']);
+    resolveInboxConversationElsewhere($page, $this->conversation);
+    releaseHeldResponses($page);
+
+    waitForGone($page, "@inbox-post-card-{$this->conversation->id}");
+    $page->assertCount('@inbox-post-item', 1)
+        ->assertPresent("@inbox-post-card-{$second->id}")
+        ->assertNoJavaScriptErrors();
+});
+
+test('two posts resolved elsewhere at once both leave the list', function () {
+    $second = createSecondInboxConversation($this->conversation);
+    $third = createSecondInboxConversation($this->conversation, 'Third post');
+
+    $page = visit(route('app.inbox.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-post-item', 3);
+    holdInboxReloadResponses($page, ['liveConversation', 'liveConversation']);
+    resolveInboxConversationElsewhere($page, $this->conversation);
+    resolveInboxConversationElsewhere($page, $second);
+    releaseHeldResponses($page);
+
+    waitForCount($page, '@inbox-post-item', 1);
+    $page->assertPresent("@inbox-post-card-{$third->id}")->assertNoJavaScriptErrors();
+});
+
+test('a new post joins the top of the list when the counts land right after its row', function () {
+    $page = visit(route('app.inbox.index', ['status' => 'all', 'sort' => 'newest']));
+
+    waitForCount($page, '@inbox-post-item', 1);
+    holdInboxReloadResponses($page, ['liveConversation', 'inboxCounts']);
+    $fresh = createSecondInboxConversation($this->conversation, 'Fresh post');
+    InboxMessage::query()->where('inbox_conversation_id', $fresh->id)->update(['platform_created_at' => now()->addMinute()]);
+    RecountInboxConversation::execute($fresh);
+    broadcastInboxUpdate($page, $fresh);
+    releaseHeldResponses($page);
+
+    waitFor($page, "@inbox-post-item:first-child @inbox-post-card-{$fresh->id}");
+    $page->assertCount('@inbox-post-item', 2)->assertNoJavaScriptErrors();
+});
+
+test('a comment resolved elsewhere leaves the List view when the counts land right after its card', function () {
+    $second = createSecondInboxConversation($this->conversation);
+    $secondComment = InboxMessage::query()->where('inbox_conversation_id', $second->id)->sole();
+
+    $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-comment-card', 2);
+    holdInboxReloadResponses($page, ['liveMessages', 'inboxCounts']);
+    resolveInboxConversationElsewhere($page, $this->conversation);
+    releaseHeldResponses($page);
+
+    waitForGone($page, "@inbox-comment-card-{$this->comment->id}");
+    $page->assertCount('@inbox-comment-card', 1)
+        ->assertPresent("@inbox-comment-card-{$secondComment->id}")
+        ->assertNoJavaScriptErrors();
+});
+
+test('a new comment joins the top of the List view when the counts land right after its card', function () {
+    $page = visit(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest']));
+
+    waitForCount($page, '@inbox-comment-card', 1);
+    holdInboxReloadResponses($page, ['liveMessages', 'inboxCounts']);
+    $fresh = createSecondInboxConversation($this->conversation, 'Fresh post');
+    InboxMessage::query()->where('inbox_conversation_id', $fresh->id)->update(['platform_created_at' => now()->addMinute()]);
+    broadcastInboxUpdate($page, $fresh);
+    releaseHeldResponses($page);
+
+    waitForText($page, '@inbox-comment-card:first-child', 'Fresh post');
+    $page->assertCount('@inbox-comment-card', 2)->assertNoJavaScriptErrors();
+});
+
+test('a comment resolved here leaves the List view when news of another card lands right after it', function () {
+    $second = createSecondInboxConversation($this->conversation);
+    $secondComment = InboxMessage::query()->where('inbox_conversation_id', $second->id)->sole();
+    $resolve = "[data-testid=\"inbox-comment-card-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]";
+
+    $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-comment-card', 2);
+    waitForState($page, $resolve, inViewport());
+    holdInboxReloadResponses($page, ['messages', 'liveMessages']);
+    $page->click($resolve);
+    broadcastInboxUpdate($page, $second);
+    releaseHeldResponses($page);
+
+    waitForGone($page, "@inbox-comment-card-{$this->comment->id}");
+    $page->assertCount('@inbox-comment-card', 1)
+        ->assertPresent("@inbox-comment-card-{$secondComment->id}")
         ->assertNoJavaScriptErrors();
 });
 
@@ -373,9 +469,7 @@ test('under the unanswered filter a comment resolved elsewhere leaves the List v
     $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
 
     waitForCount($page, '@inbox-comment-card', 2);
-    $this->comment->update(['resolved_at' => now()]);
-    RecountInboxConversation::execute($this->conversation);
-    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+    resolveInboxConversationElsewhere($page, $this->conversation);
 
     waitForGone($page, "@inbox-comment-card-{$this->comment->id}");
     $page->assertCount('@inbox-comment-card', 1)
@@ -516,6 +610,31 @@ test('a card read for the filters before they changed never joins the list of th
     $page->assertCount('@inbox-comment-card', 1)
         ->assertSeeIn('@inbox-feed', 'Resolved post')
         ->assertDontSeeIn('@inbox-feed', 'Fresh post')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a card resolved here right before the filters change brings no card of the old filters to the new list', function () {
+    createSecondInboxConversation($this->conversation);
+    $resolve = "[data-testid=\"inbox-comment-card-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]";
+
+    $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
+
+    waitForCount($page, '@inbox-comment-card', 2);
+    waitForState($page, $resolve, inViewport());
+    holdInboxReloadResponses($page, ['messages']);
+    $page->click($resolve);
+    waitForCondition($page, 'window.__heldResponses[0].deliver !== null');
+
+    $page->click('@inbox-status-filter');
+    waitForState($page, '@inbox-status-resolved', inViewport());
+    $page->click('@inbox-status-resolved');
+    waitForCondition($page, "location.search.includes('status=resolved')");
+    waitForCount($page, '@inbox-comment-card', 1);
+
+    releaseHeldResponses($page);
+    letPageRun($page, 300);
+    $page->assertCount('@inbox-comment-card', 1)
+        ->assertPresent("@inbox-comment-card-{$this->comment->id}")
         ->assertNoJavaScriptErrors();
 });
 

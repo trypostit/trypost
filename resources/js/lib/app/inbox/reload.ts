@@ -93,6 +93,8 @@ const cancelsPreviousReload = (key: string) => ({
     },
 });
 
+type InboxPage = Page<SharedData & InboxPageProps>;
+
 const inboxPage = () => usePage<SharedData & InboxPageProps>();
 
 const conversationIdOf = (
@@ -147,11 +149,35 @@ export const reloadInboxCounts = (): void => {
     });
 };
 
-const loadedListMessage = (messageId: string): InboxMessage | null =>
+/**
+ * Changes the list of a reload before Inertia commits it. `router.replaceProp`
+ * in `onSuccess` would be a second commit, and a response landing between the
+ * two brings the old list back. When a filter visit landed meanwhile, the
+ * response is dropped: Inertia already merged its cards into the new list.
+ */
+const placedUnlessFiltersChanged = (
+    place: (props: InboxPageProps) => void,
+): ((page: Page) => void) => {
+    const startedWith = toRaw(usePage().props.filters);
+
+    return (page) => {
+        if (page.props.filters !== startedWith) {
+            page.props = toRaw(usePage().props);
+            page.scrollProps = toRaw(usePage().scrollProps);
+
+            return;
+        }
+
+        place((page as InboxPage).props);
+    };
+};
+
+const loadedListMessage = (
+    { messages }: InboxPageProps,
+    messageId: string,
+): InboxMessage | null =>
     toRaw(
-        inboxPage().props.messages?.data.find(
-            (message) => message.id === messageId,
-        ) ?? null,
+        messages?.data.find((message) => message.id === messageId) ?? null,
     );
 
 /**
@@ -161,29 +187,30 @@ const loadedListMessage = (messageId: string): InboxMessage | null =>
  * no longer matches it and leaves the list.
  */
 const reloadListMessage = (messageId: string): void => {
-    const before = loadedListMessage(messageId);
+    const before = loadedListMessage(inboxPage().props, messageId);
 
     router.reload({
         only: ['messages'],
         data: { list_around: messageId },
         preserveUrl: true,
         ...cancelsPreviousReload('messages'),
-        onSuccess: () => {
-            const isFiltered =
-                inboxPage().props.filters.status !== InboxStatusFilter.All;
+        onBeforeUpdate: placedUnlessFiltersChanged((props) => {
+            const { filters, messages } = props;
 
             if (
                 filled(before) &&
-                isFiltered &&
-                loadedListMessage(messageId) === before
+                filled(messages) &&
+                filters.status !== InboxStatusFilter.All &&
+                loadedListMessage(props, messageId) === before
             ) {
-                router.replaceProp(
-                    'messages.data',
-                    (messages: InboxMessage[]) =>
-                        messages.filter((message) => message.id !== messageId),
-                );
+                props.messages = {
+                    ...messages,
+                    data: messages.data.filter(
+                        (message) => message.id !== messageId,
+                    ),
+                };
             }
-        },
+        }),
     });
 };
 
@@ -497,27 +524,6 @@ const conversationRow = (
     );
 };
 
-const filtersOf = (page: Page): string => JSON.stringify(page.props.filters);
-
-/**
- * A live reload is read with the filters of the moment it starts. When a filter
- * visit lands while it is in flight, the list it would place into is another
- * one, so its result is dropped; the filter visit already read that list.
- */
-const placedUnlessFiltersChanged = (
-    place: () => void,
-): ((page: Page) => void) => {
-    const startedWith = filtersOf(usePage());
-
-    return (page) => {
-        if (filtersOf(page) !== startedWith) {
-            return;
-        }
-
-        place();
-    };
-};
-
 /**
  * Reads the row of a conversation that changed and puts it in the list
  * without starting the list over (By post and Messages).
@@ -531,17 +537,23 @@ export const reloadConversationRow = (
         data: { live_conversation: conversationId },
         preserveUrl: true,
         ...cancelsPreviousReload(`row-${conversationId}`),
-        onSuccess: placedUnlessFiltersChanged(() => {
-            const filters = inboxPage().props.filters;
-            const row = inboxPage().props.liveConversation ?? null;
-            const before = conversationRow(conversationId, postId);
-            const hasMore = hasMorePages('conversations');
+        onBeforeUpdate: placedUnlessFiltersChanged((props) => {
+            const { conversations, filters, liveConversation } = props;
 
-            router.replaceProp(
-                'conversations.data',
-                (rows: InboxListedConversation[]) =>
-                    placeConversationRow(rows, before, row, filters, hasMore),
-            );
+            if (!filled(conversations)) {
+                return;
+            }
+
+            props.conversations = {
+                ...conversations,
+                data: placeConversationRow(
+                    conversations.data,
+                    conversationRow(conversationId, postId),
+                    liveConversation ?? null,
+                    filters,
+                    hasMorePages('conversations'),
+                ),
+            };
         }),
     });
 };
@@ -604,20 +616,23 @@ export const reloadListConversation = (conversationId: string): void => {
         data: { live_conversation: conversationId },
         preserveUrl: true,
         ...cancelsPreviousReload(`cards-${conversationId}`),
-        onSuccess: placedUnlessFiltersChanged(() => {
-            const filters = inboxPage().props.filters;
-            const cards = inboxPage().props.liveMessages ?? [];
-            const hasMore = hasMorePages('messages');
+        onBeforeUpdate: placedUnlessFiltersChanged((props) => {
+            const { filters, liveMessages, messages } = props;
 
-            router.replaceProp('messages.data', (messages: InboxMessage[]) =>
-                placeListCards(
-                    messages,
+            if (!filled(messages)) {
+                return;
+            }
+
+            props.messages = {
+                ...messages,
+                data: placeListCards(
+                    messages.data,
                     conversationId,
-                    cards,
+                    liveMessages ?? [],
                     filters,
-                    hasMore,
+                    hasMorePages('messages'),
                 ),
-            );
+            };
         }),
     });
 };
