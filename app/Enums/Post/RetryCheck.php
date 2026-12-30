@@ -12,12 +12,15 @@ enum RetryCheck: string
 
     case XPost = 'x_post';
 
+    case LinkedInPost = 'linkedin_post';
+
     public function question(): string
     {
         return match ($this) {
             self::InstagramComment => 'Did you check Instagram and confirm the first comment is missing?',
             self::PinterestPin => 'Did you check the board on Pinterest and confirm the Pin is missing?',
             self::XPost => 'Did you check the profile on X and confirm the post is missing?',
+            self::LinkedInPost => 'Did you check the profile or Page on LinkedIn and confirm the post is missing?',
         };
     }
 }

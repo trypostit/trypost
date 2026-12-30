@@ -1026,6 +1026,8 @@ return [
         ],
         'linkedin' => [
             'server_error' => 'LinkedIn fick ett serverfel. Försök igen.',
+            'post_unconfirmed' => 'LinkedIn bekräftade inte inlägget. Kontrollera LinkedIn innan du försöker igen: det kan redan vara publicerat.',
+            'post_refused' => 'LinkedIn nekade inlägget, men det kan redan vara publicerat. Kontrollera LinkedIn först. Om det inte finns där ändrar du texten och försöker igen.',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube misslyckades när uppladdningen skulle slutföras. Kontrollera din kanal innan du försöker igen: videon kan redan ligga där.',

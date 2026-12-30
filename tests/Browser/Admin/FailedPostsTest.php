@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Post\RetryFailedPost;
 use App\Enums\Post\Status;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\PublishToSocialPlatform;
@@ -152,17 +153,17 @@ test('retrying an Instagram post asks first whether the first comment is missing
     $page->assertNoJavaScriptErrors();
 });
 
-test('retrying an X post X never answered asks first whether the post is missing on X', function () {
+test('retrying a post its network never confirmed asks first whether the post is missing there', function (array $errorContext, string $title) {
     Queue::fake();
     $this->actingAs(admin());
     $post = adminBrowserFailedPost();
-    $post->forceFill(['error_context' => [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0]]])->save();
+    $post->forceFill(['error_context' => $errorContext])->save();
 
     $page = visit(route('admin.posts.index', ['tab' => 'failed']));
     waitFor($page, "@admin-retry-post-{$post->id}");
     $page->click("@admin-retry-post-{$post->id}");
     waitForOpen($page, '@admin-retry-check-dialog');
-    $page->assertSeeIn('@admin-retry-check-dialog', 'Check the post on X');
+    $page->assertSeeIn('@admin-retry-check-dialog', $title);
 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 
@@ -170,6 +171,9 @@ test('retrying an X post X never answered asks first whether the post is missing
     waitForGone($page, "@admin-failed-post-{$post->id}");
 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
-    expect(PublishCheckpoint::xPostIsUnconfirmed($post->fresh()->error_context))->toBeFalse();
+    expect(app(RetryFailedPost::class)->check($post->fresh()))->toBeNull();
     $page->assertNoJavaScriptErrors();
-});
+})->with([
+    'X' => [[PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0]], 'Check the post on X'],
+    'LinkedIn' => [[PublishCheckpoint::LINKEDIN_POST_PENDING => true], 'Check the post on LinkedIn'],
+]);

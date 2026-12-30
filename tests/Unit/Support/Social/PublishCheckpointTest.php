@@ -117,6 +117,15 @@ test('pinterestPinIsUnconfirmed is true only for a pin marked as sent', function
     'malformed' => ['1', false],
 ]);
 
+test('linkedInPostIsUnconfirmed is true only for a post marked as sent', function (mixed $pending, bool $expected) {
+    expect(PublishCheckpoint::linkedInPostIsUnconfirmed([PublishCheckpoint::LINKEDIN_POST_PENDING => $pending]))->toBe($expected)
+        ->and(PublishCheckpoint::mayHaveReachedNetwork([PublishCheckpoint::LINKEDIN_POST_PENDING => $pending]))->toBe($expected);
+})->with([
+    'sent' => [true, true],
+    'not sent' => [false, false],
+    'malformed' => ['1', false],
+]);
+
 test('uploadedMediaKey changes with the media item and its url', function () {
     $key = PublishCheckpoint::uploadedMediaKey('media-1', 'https://example.com/a.mp4');
 
