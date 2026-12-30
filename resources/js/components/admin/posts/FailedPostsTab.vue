@@ -129,6 +129,12 @@ const RETRY_CHECK_COPY: Record<RetryCheck, { title: string; description: string;
             'X never answered when TryPost sent this post, so it may be live. Retry only after checking that it is missing on X, or it will be posted twice.',
         confirm: 'The post is missing, retry',
     },
+    linkedin_post: {
+        title: 'Check the post on LinkedIn',
+        description:
+            'LinkedIn may have created this post without confirming it. Retry only after checking that it is missing on the profile or Page, or it will be posted twice.',
+        confirm: 'The post is missing, retry',
+    },
 };
 
 const confirmingCheck = ref<RetryCheck>('instagram_comment');

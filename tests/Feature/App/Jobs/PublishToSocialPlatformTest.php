@@ -83,6 +83,17 @@ beforeEach(function () {
     ]);
 });
 
+function publishJobLinkedInAccount(Workspace $workspace, Platform $platform): SocialAccount
+{
+    return SocialAccount::factory()->create([
+        'workspace_id' => $workspace->id,
+        'platform' => $platform,
+        'scopes' => config("trypost.platforms.{$platform->value}.scopes"),
+        'meta' => ['organization_id' => '12345'],
+        'token_expires_at' => now()->addDays(60),
+    ]);
+}
+
 /**
  * @param  array<string, mixed>  $attributes
  */
@@ -2860,6 +2871,59 @@ test('a post on another network never asks TikTok for a video id', function () {
 
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Published);
     Queue::assertNotPushed(ResolveTikTokVideoId::class);
+});
+
+test('a linkedin post that is not confirmed fails once and stores what LinkedIn answered', function (Platform $platform, Closure $answer, string $messageKey, ErrorCategory $category, ?string $code, ?string $rawResponse) {
+    Event::fake();
+    Exceptions::fake();
+    Queue::fake([PublishToSocialPlatform::class]);
+    $posts = config("trypost.platforms.{$platform->value}.api").'/rest/posts';
+    Http::fake([$posts => $answer, "{$posts}?*" => Http::response(null, 403)]);
+    $post = publishJobRetarget($this->post, publishJobLinkedInAccount($this->workspace, $platform));
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    $failed = $post->fresh();
+    expect($failed->status)->toBe(PostStatus::Failed)
+        ->and($failed->publish_status)->toBe(PlatformStatus::Failed)
+        ->and($failed->error_message)->toBe(__($messageKey))
+        ->and(data_get($failed->error_context, 'category'))->toBe($category->value)
+        ->and(data_get($failed->error_context, 'platform_error_code'))->toBe($code)
+        ->and(data_get($failed->error_context, 'raw_response'))->toBe($rawResponse);
+    expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST'))->toHaveCount(1);
+    Exceptions::assertReported(LinkedInPublishException::class);
+    Queue::assertNotPushed(PublishToSocialPlatform::class);
+})->with([
+    'profile' => [Platform::LinkedIn],
+    'page' => [Platform::LinkedInPage],
+])->with([
+    'refused' => [fn () => Http::response('{"message":"Duplicate post is detected"}', 422), 'posts.errors.linkedin.post_refused', ErrorCategory::ContentPolicy, '422', '{"message":"Duplicate post is detected"}'],
+    'no response' => [fn () => Http::failedConnection(), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, null, null],
+]);
+
+test('a linkedin page post refused after it was created ends published with its link and comment', function () {
+    Event::fake();
+    $this->freezeTime();
+    $api = config('trypost.platforms.linkedin-page.api');
+    Http::fake([
+        "{$api}/rest/posts?*" => Http::response(['elements' => [['id' => 'urn:li:share:777', 'lifecycleState' => 'PUBLISHED', 'createdAt' => now()->getTimestampMs()]]]),
+        "{$api}/rest/posts" => Http::response(['message' => 'Content is a duplicate of urn:li:share:777', 'status' => 422], 422),
+        "{$api}/v2/socialActions/*" => Http::response([], 201, ['x-restli-id' => '999']),
+    ]);
+    $post = publishJobRetarget(
+        $this->post,
+        publishJobLinkedInAccount($this->workspace, Platform::LinkedInPage),
+        ['meta' => ['thread_replies' => ['Link below']]],
+    );
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    $published = $post->fresh();
+    expect($published->status)->toBe(PostStatus::Published)
+        ->and($published->platform_post_id)->toBe('urn:li:share:777')
+        ->and($published->platform_url)->toBe('https://www.linkedin.com/feed/update/urn:li:share:777')
+        ->and($published->thread_reply_ids)->toBe(['999'])
+        ->and($published->error_context)->toBeNull();
 });
 
 test('a linkedin post whose comment fails is marked failed with the thread progress and a retry only comments', function () {
