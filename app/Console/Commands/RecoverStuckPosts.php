@@ -87,6 +87,10 @@ class RecoverStuckPosts extends Command
             return 'posts.errors.linkedin.post_unconfirmed';
         }
 
+        if (PublishCheckpoint::linkedInCommentIsUnconfirmed($post->error_context)) {
+            return 'posts.errors.linkedin.comment_unconfirmed';
+        }
+
         return 'posts.errors.publishing_timed_out';
     }
 

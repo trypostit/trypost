@@ -74,7 +74,12 @@ class LinkedInPublishException extends SocialPublishException
      */
     public static function mayHaveCreatedPost(Response $response): bool
     {
-        return $response->serverError() || $response->requestTimeout() || $response->unprocessableEntity();
+        return self::isUnanswered($response) || $response->unprocessableEntity();
+    }
+
+    public static function isUnanswered(Response $response): bool
+    {
+        return $response->serverError() || $response->requestTimeout();
     }
 
     public static function fromUnconfirmedCreation(Response $response): static
@@ -93,8 +98,18 @@ class LinkedInPublishException extends SocialPublishException
 
     public static function unconfirmedPost(?Response $response = null): static
     {
+        return self::unconfirmed(__('posts.errors.linkedin.post_unconfirmed'), $response);
+    }
+
+    public static function unconfirmedComment(?Response $response = null): static
+    {
+        return self::unconfirmed(__('posts.errors.linkedin.comment_unconfirmed'), $response);
+    }
+
+    private static function unconfirmed(string $userMessage, ?Response $response): static
+    {
         return new static(
-            userMessage: __('posts.errors.linkedin.post_unconfirmed'),
+            userMessage: $userMessage,
             category: ErrorCategory::ServerError,
             platformErrorCode: transform($response?->status(), fn (int $status): string => (string) $status),
             rawResponse: $response?->body(),

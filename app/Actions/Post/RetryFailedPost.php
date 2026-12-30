@@ -53,6 +53,10 @@ class RetryFailedPost
             return RetryCheck::LinkedInPost;
         }
 
+        if (PublishCheckpoint::linkedInCommentIsUnconfirmed($post->error_context)) {
+            return RetryCheck::LinkedInComment;
+        }
+
         return null;
     }
 

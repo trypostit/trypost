@@ -1028,6 +1028,7 @@ return [
             'server_error' => 'LinkedIn でサーバーエラーが発生しました。もう一度お試しください。',
             'post_unconfirmed' => 'LinkedIn でこの投稿を確認できませんでした。すでに公開されている可能性があるため、再試行する前に LinkedIn を確認してください。',
             'post_refused' => 'LinkedIn がこの投稿を拒否しましたが、すでに公開されている可能性があります。まず LinkedIn を確認し、投稿がなければテキストを変更してもう一度お試しください。',
+            'comment_unconfirmed' => 'LinkedIn でコメントを確認できませんでした。再試行する前に LinkedIn で投稿を確認してください。',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTubeでアップロードの完了中にエラーが発生しました。再試行する前にチャンネルを確認してください。動画がすでに公開されている可能性があります。',

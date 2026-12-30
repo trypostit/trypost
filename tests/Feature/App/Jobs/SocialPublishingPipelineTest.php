@@ -317,6 +317,45 @@ test('a linkedin post confirmed missing is sent again', function () {
         ->and($target->fresh()->platform_post_id)->toBe('urn:li:share:2');
 });
 
+test('a linkedin comment interrupted before its answer fails asking to check it and only the comment is sent again', function (string $recovery) {
+    $api = config('trypost.platforms.linkedin.api');
+    Http::fake(["{$api}/v2/socialActions/*" => Http::response([], 201, ['x-restli-id' => '999'])]);
+    $target = scheduledPipelineTarget(Platform::LinkedIn);
+    $target->forceFill([
+        'meta' => ['thread_replies' => ['Link below']],
+        'status' => PostStatus::Publishing,
+        'publish_status' => PlatformStatus::Publishing,
+        'updated_at' => now()->subHours(2),
+        'publication_updated_at' => now()->subHours(2),
+        'error_context' => [
+            ThreadProgress::KEY => [['hash' => 'root', 'id' => 'urn:li:share:123']],
+            PublishCheckpoint::LINKEDIN_COMMENT_PENDING => true,
+        ],
+    ])->save();
+
+    match ($recovery) {
+        'worker failure' => (new PublishToSocialPlatform($target))->failed(new RuntimeException('Worker timed out')),
+        'job delivered again' => (new PublishToSocialPlatform($target))->handle(),
+        'stale publication' => $this->artisan('social:recover-stuck-posts')->assertSuccessful(),
+    };
+
+    $failed = $target->fresh();
+    expect($failed->status)->toBe(PostStatus::Failed)
+        ->and($failed->error_message)->toContain(__('posts.errors.linkedin.comment_unconfirmed'))
+        ->and(app(RetryFailedPost::class)->check($failed))->toBe(RetryCheck::LinkedInComment)
+        ->and(app(RetryFailedPost::class)->execute($failed))->toBe(RetryOutcome::AwaitsNetworkCheck);
+    Http::assertNothingSent();
+
+    Queue::fake([PublishToSocialPlatform::class]);
+    expect(app(RetryFailedPost::class)->execute($failed, networkChecked: true))->toBe(RetryOutcome::Queued);
+    (new PublishToSocialPlatform($target->fresh()))->handle();
+
+    expect($target->fresh()->status)->toBe(PostStatus::Published)
+        ->and($target->fresh()->platform_post_id)->toBe('urn:li:share:123')
+        ->and($target->fresh()->thread_reply_ids)->toBe(['999']);
+    Http::assertSentCount(1);
+})->with(['worker failure', 'job delivered again', 'stale publication']);
+
 function scheduledPipelineTarget(Platform $platform): Post
 {
     $account = SocialAccount::factory()->create([

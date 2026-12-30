@@ -149,6 +149,10 @@ abstract class AbstractLinkedInPublisher
             throw LinkedInPublishException::unconfirmedPost();
         }
 
+        if (PublishCheckpoint::linkedInCommentIsUnconfirmed($post->error_context)) {
+            throw LinkedInPublishException::unconfirmedComment();
+        }
+
         PublishContentValidator::validate($post);
 
         $content = app(ContentSanitizer::class)->forPost($post);
@@ -442,23 +446,8 @@ abstract class AbstractLinkedInPublisher
      */
     private function createPost(array $payload, string $context): array
     {
-        $this->post->writeErrorContext([PublishCheckpoint::LINKEDIN_POST_PENDING => true]);
         $sentAt = now();
-
-        try {
-            $response = $this->getHttpClient()->post("{$this->baseUrl()}/rest/posts", $payload);
-        } catch (ConnectionException $exception) {
-            if (NeverSentRequest::matches($exception)) {
-                $this->forgetPendingMarker();
-
-                throw new PlatformUnavailableException("{$this->label()} could not be reached to create the post: {$exception->getMessage()}");
-            }
-
-            Log::error("{$this->label()} {$context} got no response", ['message' => $exception->getMessage()]);
-
-            throw LinkedInPublishException::unconfirmedPost();
-        }
-
+        $response = $this->sendOnce(PublishCheckpoint::LINKEDIN_POST_PENDING, '/rest/posts', $payload, $context, LinkedInPublishException::unconfirmedPost());
         $livePostUrn = $this->findLivePostUrn($response, $sentAt);
 
         if (filled($livePostUrn)) {
@@ -477,7 +466,7 @@ abstract class AbstractLinkedInPublisher
                 throw LinkedInPublishException::fromUnconfirmedCreation($response);
             }
 
-            $this->forgetPendingMarker();
+            $this->forgetPending(PublishCheckpoint::LINKEDIN_POST_PENDING);
             $this->handleApiError($response);
         }
 
@@ -560,9 +549,34 @@ abstract class AbstractLinkedInPublisher
             ->pluck('id');
     }
 
-    private function forgetPendingMarker(): void
+    /**
+     * The marker is written before the request, so a create that LinkedIn never
+     * confirmed is not sent again.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function sendOnce(string $pendingMarker, string $path, array $payload, string $context, LinkedInPublishException $unconfirmed): Response
     {
-        $this->post->writeErrorContext([], forget: [PublishCheckpoint::LINKEDIN_POST_PENDING]);
+        $this->post->writeErrorContext([$pendingMarker => true]);
+
+        try {
+            return $this->getHttpClient()->post("{$this->baseUrl()}{$path}", $payload);
+        } catch (ConnectionException $exception) {
+            if (NeverSentRequest::matches($exception)) {
+                $this->forgetPending($pendingMarker);
+
+                throw new PlatformUnavailableException("{$this->label()} could not be reached for the {$context}: {$exception->getMessage()}");
+            }
+
+            Log::error("{$this->label()} {$context} got no response", ['message' => $exception->getMessage()]);
+
+            throw $unconfirmed;
+        }
+    }
+
+    private function forgetPending(string $marker): void
+    {
+        $this->post->writeErrorContext([], forget: [$marker]);
     }
 
     /**
@@ -574,16 +588,21 @@ abstract class AbstractLinkedInPublisher
      */
     private function createComment(string $postUrn, string $text): string
     {
-        $response = $this->getHttpClient()->post(
-            "{$this->baseUrl()}/v2/socialActions/".rawurlencode($postUrn).'/comments',
+        $response = $this->sendOnce(
+            PublishCheckpoint::LINKEDIN_COMMENT_PENDING,
+            '/v2/socialActions/'.rawurlencode($postUrn).'/comments',
             [
                 'actor' => $this->authorUrn(),
                 'object' => $postUrn,
                 'message' => ['text' => $text],
             ],
+            'comment creation',
+            LinkedInPublishException::unconfirmedComment(),
         );
 
         if ($response->notFound()) {
+            $this->forgetPending(PublishCheckpoint::LINKEDIN_COMMENT_PENDING);
+
             throw new PlatformUnavailableException(
                 "{$this->label()} post is not ready for its comment yet",
                 $response->status(),
@@ -597,6 +616,12 @@ abstract class AbstractLinkedInPublisher
                 'status' => $response->status(),
                 'body' => $this->redactResponseBody($response->body()),
             ]);
+
+            if (LinkedInPublishException::isUnanswered($response)) {
+                throw LinkedInPublishException::unconfirmedComment($response);
+            }
+
+            $this->forgetPending(PublishCheckpoint::LINKEDIN_COMMENT_PENDING);
             $this->handleApiError($response);
         }
 

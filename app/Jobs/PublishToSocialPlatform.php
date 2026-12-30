@@ -780,6 +780,10 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
             $message = __('posts.errors.linkedin.post_unconfirmed');
         }
 
+        if (PublishCheckpoint::linkedInCommentIsUnconfirmed($failureContext)) {
+            $message = __('posts.errors.linkedin.comment_unconfirmed');
+        }
+
         $this->post->markPublicationFailed(
             ThreadProgress::failureMessage($this->post, $message, $failureContext),
             $failureContext === [] ? null : $failureContext,

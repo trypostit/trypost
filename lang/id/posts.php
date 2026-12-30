@@ -1028,6 +1028,7 @@ return [
             'server_error' => 'LinkedIn mengalami error server. Coba lagi.',
             'post_unconfirmed' => 'LinkedIn belum mengonfirmasi postingan ini. Periksa LinkedIn sebelum mencoba lagi: postingan mungkin sudah tayang.',
             'post_refused' => 'LinkedIn menolak postingan ini, tetapi mungkin sudah tayang. Periksa LinkedIn dulu. Jika tidak ada, ubah teksnya lalu coba lagi.',
+            'comment_unconfirmed' => 'LinkedIn belum mengonfirmasi komentar. Periksa postingan di LinkedIn sebelum mencoba lagi.',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube gagal saat menyelesaikan unggahan. Periksa channel kamu sebelum mencoba lagi: videonya mungkin sudah ada di sana.',

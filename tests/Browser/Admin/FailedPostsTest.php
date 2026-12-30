@@ -176,4 +176,8 @@ test('retrying a post its network never confirmed asks first whether the post is
 })->with([
     'X' => [[PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0]], 'Check the post on X'],
     'LinkedIn' => [[PublishCheckpoint::LINKEDIN_POST_PENDING => true], 'Check the post on LinkedIn'],
+    'LinkedIn comment' => [[
+        ThreadProgress::KEY => [['hash' => 'root', 'id' => 'urn:li:share:1']],
+        PublishCheckpoint::LINKEDIN_COMMENT_PENDING => true,
+    ], 'Check the comment on LinkedIn'],
 ]);
