@@ -7,6 +7,7 @@ namespace App\Http\Controllers\App\Settings;
 use App\Actions\Auth\ListActiveSessions;
 use App\Actions\Auth\ListConnectedAccounts;
 use App\Actions\User\DeleteUser;
+use App\Actions\Wallet\ShowBalanceLostWithAccount;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\Settings\ProfileDeleteRequest;
 use App\Http\Requests\App\Settings\ProfileUpdateRequest;
@@ -33,6 +34,7 @@ class ProfileController extends Controller
             'hasPassword' => (bool) $user->password,
             'passwordRequirements' => PasswordRequirements::checklist(),
             'connectedAccounts' => ListConnectedAccounts::execute($user),
+            'balanceLostWithAccount' => ShowBalanceLostWithAccount::execute($user),
             'sessions' => ListActiveSessions::execute($user, $request->session()->getId()),
         ]);
     }

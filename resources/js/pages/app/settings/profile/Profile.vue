@@ -31,6 +31,7 @@ interface Props {
     passwordRequirements: PasswordRequirement[];
     connectedAccounts: ConnectedAccount[];
     sessions: ActiveSession[];
+    balanceLostWithAccount: string | null;
     tab: string;
 }
 
@@ -137,7 +138,10 @@ const user = computed(() => page.props.auth.user);
 
                 <Separator />
 
-                <DeleteUser :has-password="hasPassword" />
+                <DeleteUser
+                    :has-password="hasPassword"
+                    :lost-balance="balanceLostWithAccount"
+                />
             </TabsContent>
 
             <TabsContent value="login">

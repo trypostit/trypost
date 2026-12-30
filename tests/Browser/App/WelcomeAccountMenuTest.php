@@ -106,3 +106,15 @@ test('a subscribed owner keeps the settings sidebar on their profile', function 
     $page->assertMissing('@welcome-account-menu')
         ->assertNoJavaScriptErrors();
 });
+
+test('an owner with a balance is told it is lost with the account', function () {
+    config(['trypost.wallet.enabled' => true]);
+    $owner = welcomeAccountOwner();
+    fundWalletThroughLedger($owner->account->wallet, 12_400_000);
+    $this->actingAs($owner->fresh());
+
+    $page = visit(route('app.profile.edit'))->resize(390, 844);
+    waitForText($page, '@delete-account-balance-warning', '$12.40');
+
+    $page->assertNoJavaScriptErrors();
+});

@@ -20,9 +20,11 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { filled } from '@/lib/helpers';
 
 const props = defineProps<{
     hasPassword: boolean;
+    lostBalance: string | null;
 }>();
 
 const page = usePage();
@@ -58,6 +60,17 @@ const focusFirstInput = () => {
                 </p>
                 <p class="text-muted-foreground">
                     {{ $t('settings.delete_account.warning_message') }}
+                </p>
+                <p
+                    v-if="filled(lostBalance)"
+                    class="mt-1.5 text-foreground"
+                    data-testid="delete-account-balance-warning"
+                >
+                    {{
+                        $t('settings.delete_account.balance_warning', {
+                            balance: lostBalance,
+                        })
+                    }}
                 </p>
             </div>
         </div>

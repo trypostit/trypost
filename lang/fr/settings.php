@@ -154,6 +154,7 @@ return [
         'description' => 'Supprimez votre compte et toutes ses ressources',
         'warning' => 'Avertissement',
         'warning_message' => 'Procédez avec prudence : cette action est irréversible. Si vous êtes propriétaire de ce compte, les membres invités seront aussi définitivement supprimés.',
+        'balance_warning' => 'Il vous reste :balance de solde. Il n\'est pas remboursable et sera perdu à la suppression de votre compte.',
         'button' => 'Supprimer le compte',
         'modal_title' => 'Voulez-vous vraiment supprimer votre compte ?',
         'modal_description_password' => 'Une fois votre compte supprimé, toutes ses ressources et données seront également supprimées définitivement. Si vous êtes propriétaire du compte, les membres invités seront aussi définitivement supprimés. Veuillez saisir votre mot de passe pour confirmer.',

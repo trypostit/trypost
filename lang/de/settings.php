@@ -154,6 +154,7 @@ return [
         'description' => 'Lösche dein Konto und alle zugehörigen Ressourcen',
         'warning' => 'Warnung',
         'warning_message' => 'Sei vorsichtig: Das kann nicht rückgängig gemacht werden. Wenn du Eigentümer dieses Kontos bist, werden eingeladene Mitglieder ebenfalls dauerhaft gelöscht.',
+        'balance_warning' => 'Du hast noch :balance Guthaben. Es wird nicht erstattet und verfällt, wenn du dein Konto löschst.',
         'button' => 'Konto löschen',
         'modal_title' => 'Möchtest du dein Konto wirklich löschen?',
         'modal_description_password' => 'Sobald dein Konto gelöscht ist, werden auch alle zugehörigen Ressourcen und Daten dauerhaft gelöscht. Wenn du Eigentümer des Kontos bist, werden eingeladene Mitglieder ebenfalls dauerhaft gelöscht. Bitte gib dein Passwort ein, um zu bestätigen.',

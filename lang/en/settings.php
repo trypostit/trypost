@@ -154,6 +154,7 @@ return [
         'description' => 'Delete your account and all of its resources',
         'warning' => 'Warning',
         'warning_message' => 'Please proceed with caution, this cannot be undone. If you own this account, invited members will also be permanently deleted.',
+        'balance_warning' => 'You still have :balance in your balance. It can\'t be refunded and will be lost when you delete your account.',
         'button' => 'Delete account',
         'modal_title' => 'Are you sure you want to delete your account?',
         'modal_description_password' => 'Once your account is deleted, all of its resources and data will also be permanently deleted. If you own the account, invited members will be permanently deleted too. Please enter your password to confirm.',
