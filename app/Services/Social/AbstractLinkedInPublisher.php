@@ -448,7 +448,7 @@ abstract class AbstractLinkedInPublisher
             $response = $this->getHttpClient()->post("{$this->baseUrl()}/rest/posts", $payload);
         } catch (ConnectionException $exception) {
             if (NeverSentRequest::matches($exception)) {
-                $this->forgetPendingPost();
+                $this->forgetPendingMarker();
 
                 throw new PlatformUnavailableException("{$this->label()} could not be reached to create the post: {$exception->getMessage()}");
             }
@@ -458,7 +458,7 @@ abstract class AbstractLinkedInPublisher
             throw LinkedInPublishException::unconfirmedPost();
         }
 
-        $livePostUrn = $this->livePostRefusedAsDuplicate($response, $sentAt);
+        $livePostUrn = $this->findLivePostUrn($response, $sentAt);
 
         if (filled($livePostUrn)) {
             return ['id' => $livePostUrn, 'url' => $this->postUrl($livePostUrn)];
@@ -476,7 +476,7 @@ abstract class AbstractLinkedInPublisher
                 throw LinkedInPublishException::fromUnconfirmedCreation($response);
             }
 
-            $this->forgetPendingPost();
+            $this->forgetPendingMarker();
             $this->handleApiError($response);
         }
 
@@ -493,9 +493,9 @@ abstract class AbstractLinkedInPublisher
      * refusal names the post only in its message, and an older post with the
      * same text is told apart by its creation time.
      */
-    private function livePostRefusedAsDuplicate(Response $response, CarbonImmutable $sentAt): ?string
+    private function findLivePostUrn(Response $response, CarbonImmutable $sentAt): ?string
     {
-        if (! $this->canReadPublishedPosts() || ! LinkedInPublishException::isDuplicatePost($response)) {
+        if (! $this->canReadPublishedPosts() || ! LinkedInPublishException::isDuplicateRefusal($response)) {
             return null;
         }
 
@@ -505,7 +505,7 @@ abstract class AbstractLinkedInPublisher
             return null;
         }
 
-        $createdAt = $this->publishedPostCreatedAt($urn);
+        $createdAt = $this->fetchPublishedPostCreatedAt($urn);
 
         if (blank($createdAt) || $createdAt->isBefore($sentAt->subSeconds(self::CLOCK_SKEW_SECONDS))) {
             return null;
@@ -536,7 +536,7 @@ abstract class AbstractLinkedInPublisher
             ->exists();
     }
 
-    private function publishedPostCreatedAt(string $urn): ?CarbonImmutable
+    private function fetchPublishedPostCreatedAt(string $urn): ?CarbonImmutable
     {
         foreach (range(1, self::DUPLICATE_LOOKUP_ATTEMPTS) as $attempt) {
             if ($attempt > 1) {
@@ -561,7 +561,7 @@ abstract class AbstractLinkedInPublisher
         return null;
     }
 
-    private function forgetPendingPost(): void
+    private function forgetPendingMarker(): void
     {
         $this->post->writeErrorContext([], forget: [PublishCheckpoint::LINKEDIN_POST_PENDING]);
     }
