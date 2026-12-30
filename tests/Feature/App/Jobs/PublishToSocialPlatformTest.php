@@ -86,6 +86,17 @@ beforeEach(function () {
 /**
  * @param  array<string, mixed>  $attributes
  */
+function publishJobLinkedInAccount(Workspace $workspace, Platform $platform): SocialAccount
+{
+    return SocialAccount::factory()->create([
+        'workspace_id' => $workspace->id,
+        'platform' => $platform,
+        'scopes' => config("trypost.platforms.{$platform->value}.scopes"),
+        'meta' => ['organization_id' => '12345'],
+        'token_expires_at' => now()->addDays(60),
+    ]);
+}
+
 function publishJobRetarget(Post $post, SocialAccount $account, array $attributes = []): Post
 {
     $post->forceFill([
@@ -2867,14 +2878,7 @@ test('a linkedin post that is not confirmed fails once and stores what LinkedIn 
     Exceptions::fake();
     Queue::fake([PublishToSocialPlatform::class]);
     Http::fake([config("trypost.platforms.{$platform->value}.api").'/rest/posts' => $answer]);
-    $account = SocialAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'platform' => $platform,
-        'scopes' => config("trypost.platforms.{$platform->value}.scopes"),
-        'meta' => ['organization_id' => '12345'],
-        'token_expires_at' => now()->addDays(60),
-    ]);
-    $post = publishJobRetarget($this->post, $account);
+    $post = publishJobRetarget($this->post, publishJobLinkedInAccount($this->workspace, $platform));
 
     (new PublishToSocialPlatform($post))->handle();
 
@@ -2905,17 +2909,13 @@ test('a linkedin page post refused as a duplicate of itself ends published with 
         "{$api}/rest/posts" => Http::response(['message' => 'Content is a duplicate of urn:li:share:777', 'errorDetails' => ['inputErrors' => [['code' => 'DUPLICATE_POST']]]], 422),
         "{$api}/v2/socialActions/*" => Http::response([], 201, ['x-restli-id' => '999']),
     ]);
-    $account = SocialAccount::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'platform' => Platform::LinkedInPage,
-        'scopes' => config('trypost.platforms.linkedin-page.scopes'),
-        'meta' => ['organization_id' => '12345'],
-        'token_expires_at' => now()->addDays(60),
-    ]);
-    $post = publishJobRetarget($this->post, $account);
-    $post->forceFill(['meta' => ['thread_replies' => ['Link below']]])->save();
+    $post = publishJobRetarget(
+        $this->post,
+        publishJobLinkedInAccount($this->workspace, Platform::LinkedInPage),
+        ['meta' => ['thread_replies' => ['Link below']]],
+    );
 
-    (new PublishToSocialPlatform($post->fresh()))->handle();
+    (new PublishToSocialPlatform($post))->handle();
 
     $published = $post->fresh();
     expect($published->status)->toBe(PostStatus::Published)

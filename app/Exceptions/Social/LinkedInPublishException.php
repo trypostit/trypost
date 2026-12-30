@@ -83,21 +83,21 @@ class LinkedInPublishException extends SocialPublishException
             return false;
         }
 
-        return collect($response->json('errorDetails.inputErrors'))->contains('code', 'DUPLICATE_POST');
+        return $response->collect('errorDetails.inputErrors')->contains('code', 'DUPLICATE_POST');
     }
 
     public static function fromUnconfirmedCreation(Response $response): static
     {
-        if (! $response->unprocessableEntity()) {
-            return self::unconfirmedPost($response);
+        if ($response->unprocessableEntity()) {
+            return new static(
+                userMessage: __('posts.errors.linkedin.post_refused'),
+                category: ErrorCategory::ContentPolicy,
+                platformErrorCode: (string) $response->status(),
+                rawResponse: $response->body(),
+            );
         }
 
-        return new static(
-            userMessage: __('posts.errors.linkedin.post_refused'),
-            category: ErrorCategory::ContentPolicy,
-            platformErrorCode: (string) $response->status(),
-            rawResponse: $response->body(),
-        );
+        return self::unconfirmedPost($response);
     }
 
     public static function unconfirmedPost(?Response $response = null): static

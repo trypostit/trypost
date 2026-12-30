@@ -8,7 +8,6 @@ use App\Dto\MediaItem;
 use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\LinkedIn\AssetStatus;
 use App\Enums\Media\Type as MediaType;
-use App\Enums\Post\PublishStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
@@ -27,7 +26,7 @@ use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
-use Carbon\CarbonInterface;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
@@ -65,6 +64,10 @@ abstract class AbstractLinkedInPublisher
     private const int DUPLICATE_LOOKUP_DELAY_SECONDS = 5;
 
     private const int CLOCK_SKEW_SECONDS = 5;
+
+    private const int UNCONFIRMED_POST_WINDOW_MINUTES = 10;
+
+    private const string POST_URN_PATTERN = '/urn:li:(?:share|ugcPost):\d+/';
 
     /**
      * LinkedIn answers 404 to a comment on a post it has not finished making
@@ -120,6 +123,9 @@ abstract class AbstractLinkedInPublisher
      */
     abstract protected function authorUrn(): string;
 
+    /**
+     * Reading a member's posts needs `r_member_social`, which TryPost does not have.
+     */
     protected function canReadPublishedPosts(): bool
     {
         return false;
@@ -441,13 +447,13 @@ abstract class AbstractLinkedInPublisher
         try {
             $response = $this->getHttpClient()->post("{$this->baseUrl()}/rest/posts", $payload);
         } catch (ConnectionException $exception) {
-            Log::error("{$this->label()} {$context} got no response", ['message' => $exception->getMessage()]);
-
             if (NeverSentRequest::matches($exception)) {
                 $this->forgetPendingPost();
 
-                throw new PlatformUnavailableException("{$this->label()} could not be reached to create the post");
+                throw new PlatformUnavailableException("{$this->label()} could not be reached to create the post: {$exception->getMessage()}");
             }
+
+            Log::error("{$this->label()} {$context} got no response", ['message' => $exception->getMessage()]);
 
             throw LinkedInPublishException::unconfirmedPost();
         }
@@ -487,25 +493,25 @@ abstract class AbstractLinkedInPublisher
      * refusal names the post only in its message, and an older post with the
      * same text is told apart by its creation time.
      */
-    private function livePostRefusedAsDuplicate(Response $response, CarbonInterface $sentAt): ?string
+    private function livePostRefusedAsDuplicate(Response $response, CarbonImmutable $sentAt): ?string
     {
         if (! $this->canReadPublishedPosts() || ! LinkedInPublishException::isDuplicatePost($response)) {
             return null;
         }
 
-        $urn = Str::match('/urn:li:(?:share|ugcPost):\d+/', (string) $response->json('message'));
+        $urn = $response->fluent()->string('message')->match(self::POST_URN_PATTERN)->toString();
 
         if (blank($urn)) {
             return null;
         }
 
-        $post = $this->findPublishedPost($urn);
+        $createdAt = $this->publishedPostCreatedAt($urn);
 
-        if ((int) data_get($post, 'createdAt') < $sentAt->copy()->subSeconds(self::CLOCK_SKEW_SECONDS)->getTimestampMs()) {
+        if (blank($createdAt) || $createdAt->isBefore($sentAt->subSeconds(self::CLOCK_SKEW_SECONDS))) {
             return null;
         }
 
-        if ($this->mayBelongToAnotherPost($urn)) {
+        if ($this->mayBelongToAnotherPost($urn, $sentAt)) {
             return null;
         }
 
@@ -513,27 +519,24 @@ abstract class AbstractLinkedInPublisher
     }
 
     /**
-     * Another post of this Page still going out may be the one LinkedIn named,
-     * before it stores its id.
+     * Another post of this Page that LinkedIn has not confirmed may be the one it
+     * named, so it counts even without an id.
      */
-    private function mayBelongToAnotherPost(string $urn): bool
+    private function mayBelongToAnotherPost(string $urn, CarbonImmutable $sentAt): bool
     {
         return Post::query()
             ->whereKeyNot($this->post->id)
-            ->whereHas('socialAccount', fn (Builder $account) => $account
-                ->where('platform', $this->platform())
-                ->where('platform_user_id', $this->account->platform_user_id))
-            ->where(fn (Builder $query) => $query
+            ->whereHas('socialAccount', fn (Builder $account): Builder => $account->identityOn($this->platform(), $this->account->platform_user_id))
+            ->where(fn (Builder $query): Builder => $query
                 ->where('platform_post_id', $urn)
-                ->orWhere('error_context->'.ThreadProgress::KEY.'[0]->id', $urn)
-                ->orWhere('publish_status', PublishStatus::Publishing))
+                ->orWhereJsonContains('error_context->'.ThreadProgress::KEY, [['id' => $urn]])
+                ->orWhere(fn (Builder $unconfirmed): Builder => $unconfirmed
+                    ->where('error_context->'.PublishCheckpoint::LINKEDIN_POST_PENDING, true)
+                    ->where('publication_updated_at', '>=', $sentAt->subMinutes(self::UNCONFIRMED_POST_WINDOW_MINUTES))))
             ->exists();
     }
 
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function findPublishedPost(string $urn): ?array
+    private function publishedPostCreatedAt(string $urn): ?CarbonImmutable
     {
         foreach (range(1, self::DUPLICATE_LOOKUP_ATTEMPTS) as $attempt) {
             if ($attempt > 1) {
@@ -547,7 +550,7 @@ abstract class AbstractLinkedInPublisher
             }
 
             if ($response->json('lifecycleState') === 'PUBLISHED') {
-                return $response->json();
+                return CarbonImmutable::createFromTimestampMs((int) $response->json('createdAt'));
             }
 
             if ($response->failed() && ! $response->notFound()) {
