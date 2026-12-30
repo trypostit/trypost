@@ -20,6 +20,7 @@ use App\Services\Social\LinkCard\LinkCardMetadata;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
@@ -59,6 +60,83 @@ function sentBlueskyFacets(): array
         ))
         ->values()
         ->all();
+}
+
+/**
+ * @return array<string, array{string, list<string>}>
+ */
+function blueskyLinkScenarios(): array
+{
+    return [
+        'mention alone' => ['@alice.bsky.social', ['mention @alice.bsky.social']],
+        'mention after a space' => ['Hi @alice.bsky.social', ['mention @alice.bsky.social']],
+        'mention on a new line' => ["Hi\n@alice.bsky.social", ['mention @alice.bsky.social']],
+        'mention with a custom domain' => ['Hi @nytimes.com', ['mention @nytimes.com']],
+        'mention in parentheses' => ['Photo (@alice.bsky.social)', ['mention @alice.bsky.social']],
+        'mention in brackets' => ['[@alice.bsky.social]', ['mention @alice.bsky.social']],
+        'mention in straight quotes' => ['"@alice.bsky.social"', ['mention @alice.bsky.social']],
+        'mention in curly quotes' => ['“@alice.bsky.social”', ['mention @alice.bsky.social']],
+        'mention after a dot' => ['.@alice.bsky.social said', ['mention @alice.bsky.social']],
+        'mention after a colon' => ['cc:@alice.bsky.social', ['mention @alice.bsky.social']],
+        'mention after an em dash' => ['Great—@alice.bsky.social', ['mention @alice.bsky.social']],
+        'mention signed with a hyphen' => ['Great quote -@alice.bsky.social', ['mention @alice.bsky.social']],
+        'mention after an emoji' => ['👏@alice.bsky.social', ['mention @alice.bsky.social']],
+        'mention after an emoji with a variation selector' => ['❤️@alice.bsky.social', ['mention @alice.bsky.social']],
+        'mention after Japanese text' => ['ありがとう@alice.bsky.social', ['mention @alice.bsky.social']],
+        'mention before punctuation' => ['Hi @alice.bsky.social.', ['mention @alice.bsky.social']],
+        'mention before a possessive' => ["@alice.bsky.social's post", ['mention @alice.bsky.social']],
+        'mentions split by a comma' => ['@alice.bsky.social,@bob.bsky.social', ['mention @alice.bsky.social', 'mention @bob.bsky.social']],
+        'mentions split by a slash' => ['@alice.bsky.social/@bob.bsky.social', ['mention @alice.bsky.social', 'mention @bob.bsky.social']],
+        'name without a domain' => ['Hi @alice', []],
+
+        'email address' => ['Write to tips@nytimes.com', []],
+        'email address with symbols' => ['first.last+news@nytimes.com', []],
+        'email address ending in a digit' => ['tips24@nytimes.com', []],
+        'email address ending in an underscore' => ['tips_@nytimes.com', []],
+        'email address ending in a hyphen' => ['tips-@nytimes.com', []],
+        'email address with an accent' => ['josé@nytimes.com', []],
+        'email address with a combining accent' => ["jose\u{0301}@nytimes.com", []],
+        'email address in Cyrillic' => ['почта@nytimes.com', []],
+        'email address after mailto' => ['mailto:tips@nytimes.com', []],
+        'email address next to a mention' => ['tips@nytimes.com or @alice.bsky.social', ['mention @alice.bsky.social']],
+        'fediverse address' => ['Follow @alice@mastodon.social', []],
+        'fediverse address with a dotted name' => ['Follow @john.me@mastodon.social', []],
+
+        'handle in a link' => ['https://medium.com/@nytimes.com', ['link https://medium.com/@nytimes.com']],
+        'handle in the query of a link' => ['https://acme.com/?by=@nytimes.com', ['link https://acme.com/?by=@nytimes.com']],
+        'handle in a link without scheme' => ['Read medium.com/@nytimes.com', []],
+        'fragment of a link' => ['https://acme.com/pricing#faq', ['link https://acme.com/pricing#faq']],
+        'fragment of a link with a port' => ['https://acme.com:8080/docs#faq', ['link https://acme.com:8080/docs#faq']],
+        'fragment in parentheses of a link' => ['https://acme.com/A_(#faq)', ['link https://acme.com/A_(#faq)']],
+        'fragment of a link without scheme' => ['See acme.com/pricing#faq and acme.com#faq', []],
+        'link glued to a hashtag' => ['#launch:https://acme.com', ['tag #launch', 'link https://acme.com']],
+        'link between a mention and a hashtag' => ['🎉 @alice.bsky.social https://acme.com #ok', ['mention @alice.bsky.social', 'link https://acme.com', 'tag #ok']],
+
+        'hashtag with an underscore' => ['Our #black_friday sale', ['tag #black_friday']],
+        'hashtag with a hyphen' => ['Tips for #self-hosted apps', ['tag #self-hosted']],
+        'hashtag with an accent' => ['Bom dia #café', ['tag #café']],
+        'hashtag with an emoji' => ['#🔥', ['tag #🔥']],
+        'hashtag starting with digits' => ['#1st and #2026-goals', ['tag #1st', 'tag #2026-goals']],
+        'hashtag before punctuation' => ['Out now: #launch, #beta! #new_ #soon-', ['tag #launch', 'tag #beta', 'tag #new', 'tag #soon']],
+        'hashtag before a possessive' => ["#AI's future", ['tag #AI']],
+        'hashtag in parentheses' => ['(#v2-beta)', ['tag #v2-beta']],
+        'hashtag in brackets' => ['[#tag]', ['tag #tag']],
+        'hashtag in quotes' => ['"#tag"', ['tag #tag']],
+        'hashtag after an emoji' => ['🔥#tag', ['tag #tag']],
+        'hashtags split by commas' => ['#marketing,#sales,#ai', ['tag #marketing', 'tag #sales', 'tag #ai']],
+        'hashtags split by a slash' => ['#dev/#ops', ['tag #dev', 'tag #ops']],
+        'hashtags with a dot split by a slash' => ['#node.js/#react', ['tag #node', 'tag #react']],
+        'hashtags with nothing between them' => ['#one#two', ['tag #one', 'tag #two']],
+        'hashtag before a zero-width space' => ["#one\u{200B} two", ['tag #one']],
+        'hashtag in a Japanese sentence' => ['#タグ、今日はいい天気です', ['tag #タグ']],
+        'hashtag with the full-width sign' => ['＃タグ', ['tag ＃タグ']],
+        'digits only' => ['We are #1 in 2026 #2026-2027', []],
+        'keycap emoji' => ['Press #️⃣ now', []],
+        'sign alone' => ['# title and #_', []],
+        'hashtag at the length limit' => ['#'.str_repeat('a', 64), ['tag #'.str_repeat('a', 64)]],
+        'hashtag over the length limit' => ['#'.str_repeat('a', 65).' #ok', ['tag #ok']],
+        'hashtag over the byte limit' => ['#'.str_repeat('👨‍👩‍👧', 40).' #ok', ['tag #ok']],
+    ];
 }
 
 beforeEach(function () {
@@ -198,76 +276,21 @@ test('bluesky publisher links the mentions, hashtags and links of a text', funct
     $this->publisher->publish($this->post);
 
     expect(sentBlueskyFacets())->toBe($expected);
-})->with([
-    'mention alone' => ['@alice.bsky.social', ['mention @alice.bsky.social']],
-    'mention after a space' => ['Hi @alice.bsky.social', ['mention @alice.bsky.social']],
-    'mention on a new line' => ["Hi\n@alice.bsky.social", ['mention @alice.bsky.social']],
-    'mention with a custom domain' => ['Hi @nytimes.com', ['mention @nytimes.com']],
-    'mention in parentheses' => ['Photo (@alice.bsky.social)', ['mention @alice.bsky.social']],
-    'mention in brackets' => ['[@alice.bsky.social]', ['mention @alice.bsky.social']],
-    'mention in straight quotes' => ['"@alice.bsky.social"', ['mention @alice.bsky.social']],
-    'mention in curly quotes' => ['“@alice.bsky.social”', ['mention @alice.bsky.social']],
-    'mention after a dot' => ['.@alice.bsky.social said', ['mention @alice.bsky.social']],
-    'mention after a colon' => ['cc:@alice.bsky.social', ['mention @alice.bsky.social']],
-    'mention after an em dash' => ['Great—@alice.bsky.social', ['mention @alice.bsky.social']],
-    'mention signed with a hyphen' => ['Great quote -@alice.bsky.social', ['mention @alice.bsky.social']],
-    'mention after an emoji' => ['👏@alice.bsky.social', ['mention @alice.bsky.social']],
-    'mention after an emoji with a variation selector' => ['❤️@alice.bsky.social', ['mention @alice.bsky.social']],
-    'mention after Japanese text' => ['ありがとう@alice.bsky.social', ['mention @alice.bsky.social']],
-    'mention before punctuation' => ['Hi @alice.bsky.social.', ['mention @alice.bsky.social']],
-    'mention before a possessive' => ["@alice.bsky.social's post", ['mention @alice.bsky.social']],
-    'mentions split by a comma' => ['@alice.bsky.social,@bob.bsky.social', ['mention @alice.bsky.social', 'mention @bob.bsky.social']],
-    'mentions split by a slash' => ['@alice.bsky.social/@bob.bsky.social', ['mention @alice.bsky.social', 'mention @bob.bsky.social']],
-    'name without a domain' => ['Hi @alice', []],
+})->with(blueskyLinkScenarios());
 
-    'email address' => ['Write to tips@nytimes.com', []],
-    'email address with symbols' => ['first.last+news@nytimes.com', []],
-    'email address ending in a digit' => ['tips24@nytimes.com', []],
-    'email address ending in an underscore' => ['tips_@nytimes.com', []],
-    'email address ending in a hyphen' => ['tips-@nytimes.com', []],
-    'email address with an accent' => ['josé@nytimes.com', []],
-    'email address with a combining accent' => ["jose\u{0301}@nytimes.com", []],
-    'email address in Cyrillic' => ['почта@nytimes.com', []],
-    'email address after mailto' => ['mailto:tips@nytimes.com', []],
-    'email address next to a mention' => ['tips@nytimes.com or @alice.bsky.social', ['mention @alice.bsky.social']],
-    'fediverse address' => ['Follow @alice@mastodon.social', []],
-    'fediverse address with a dotted name' => ['Follow @john.me@mastodon.social', []],
+test('the bluesky preview links what the publisher links', function () {
+    $scenarios = collect(blueskyLinkScenarios());
 
-    'handle in a link' => ['https://medium.com/@nytimes.com', ['link https://medium.com/@nytimes.com']],
-    'handle in the query of a link' => ['https://acme.com/?by=@nytimes.com', ['link https://acme.com/?by=@nytimes.com']],
-    'handle in a link without scheme' => ['Read medium.com/@nytimes.com', []],
-    'fragment of a link' => ['https://acme.com/pricing#faq', ['link https://acme.com/pricing#faq']],
-    'fragment of a link with a port' => ['https://acme.com:8080/docs#faq', ['link https://acme.com:8080/docs#faq']],
-    'fragment in parentheses of a link' => ['https://acme.com/A_(#faq)', ['link https://acme.com/A_(#faq)']],
-    'fragment of a link without scheme' => ['See acme.com/pricing#faq and acme.com#faq', []],
-    'link glued to a hashtag' => ['#launch:https://acme.com', ['tag #launch', 'link https://acme.com']],
-    'link between a mention and a hashtag' => ['🎉 @alice.bsky.social https://acme.com #ok', ['mention @alice.bsky.social', 'link https://acme.com', 'tag #ok']],
+    $previews = callTypeScript('lib/app/blueskyLinks', 'blueskyLinks', $scenarios->map(fn (array $scenario): array => [$scenario[0]])->values()->all());
 
-    'hashtag with an underscore' => ['Our #black_friday sale', ['tag #black_friday']],
-    'hashtag with a hyphen' => ['Tips for #self-hosted apps', ['tag #self-hosted']],
-    'hashtag with an accent' => ['Bom dia #café', ['tag #café']],
-    'hashtag with an emoji' => ['#🔥', ['tag #🔥']],
-    'hashtag starting with digits' => ['#1st and #2026-goals', ['tag #1st', 'tag #2026-goals']],
-    'hashtag before punctuation' => ['Out now: #launch, #beta! #new_ #soon-', ['tag #launch', 'tag #beta', 'tag #new', 'tag #soon']],
-    'hashtag before a possessive' => ["#AI's future", ['tag #AI']],
-    'hashtag in parentheses' => ['(#v2-beta)', ['tag #v2-beta']],
-    'hashtag in brackets' => ['[#tag]', ['tag #tag']],
-    'hashtag in quotes' => ['"#tag"', ['tag #tag']],
-    'hashtag after an emoji' => ['🔥#tag', ['tag #tag']],
-    'hashtags split by commas' => ['#marketing,#sales,#ai', ['tag #marketing', 'tag #sales', 'tag #ai']],
-    'hashtags split by a slash' => ['#dev/#ops', ['tag #dev', 'tag #ops']],
-    'hashtags with a dot split by a slash' => ['#node.js/#react', ['tag #node', 'tag #react']],
-    'hashtags with nothing between them' => ['#one#two', ['tag #one', 'tag #two']],
-    'hashtag before a zero-width space' => ["#one\u{200B} two", ['tag #one']],
-    'hashtag in a Japanese sentence' => ['#タグ、今日はいい天気です', ['tag #タグ']],
-    'hashtag with the full-width sign' => ['＃タグ', ['tag ＃タグ']],
-    'digits only' => ['We are #1 in 2026 #2026-2027', []],
-    'keycap emoji' => ['Press #️⃣ now', []],
-    'sign alone' => ['# title and #_', []],
-    'hashtag at the length limit' => ['#'.str_repeat('a', 64), ['tag #'.str_repeat('a', 64)]],
-    'hashtag over the length limit' => ['#'.str_repeat('a', 65).' #ok', ['tag #ok']],
-    'hashtag over the byte limit' => ['#'.str_repeat('👨‍👩‍👧', 40).' #ok', ['tag #ok']],
-]);
+    $linked = $scenarios->keys()->combine($previews)->map(
+        fn (array $links): array => collect($links)->map(fn (array $link): string => "{$link['kind']} {$link['value']}")->all(),
+    );
+
+    expect($linked->all())->toBe($scenarios->map(
+        fn (array $scenario): array => Arr::map($scenario[1], fn (string $facet): string => Str::replaceStart('mention ', 'tag ', $facet)),
+    )->all());
+});
 
 test('bluesky publisher never looks up the domain of an email address or a link', function () {
     fakeBlueskyFacets();
