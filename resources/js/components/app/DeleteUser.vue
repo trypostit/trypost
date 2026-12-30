@@ -61,17 +61,6 @@ const focusFirstInput = () => {
                 <p class="text-muted-foreground">
                     {{ $t('settings.delete_account.warning_message') }}
                 </p>
-                <p
-                    v-if="filled(lostBalance)"
-                    class="mt-1.5 text-foreground"
-                    data-testid="delete-account-balance-warning"
-                >
-                    {{
-                        $t('settings.delete_account.balance_warning', {
-                            balance: lostBalance,
-                        })
-                    }}
-                </p>
             </div>
         </div>
 
@@ -113,6 +102,23 @@ const focusFirstInput = () => {
                             }}
                         </DialogDescription>
                     </DialogHeader>
+
+                    <div
+                        v-if="filled(lostBalance)"
+                        class="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground"
+                        data-testid="delete-account-balance-warning"
+                    >
+                        <IconAlertTriangle
+                            class="mt-0.5 size-4 shrink-0 text-destructive"
+                        />
+                        <p>
+                            {{
+                                $t('settings.delete_account.balance_warning', {
+                                    balance: lostBalance,
+                                })
+                            }}
+                        </p>
+                    </div>
 
                     <div v-if="hasPassword" class="grid gap-2">
                         <Label for="password" class="sr-only">

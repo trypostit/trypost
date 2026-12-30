@@ -114,6 +114,9 @@ test('an owner with a balance is told it is lost with the account', function () 
     $this->actingAs($owner->fresh());
 
     $page = visit(route('app.profile.edit'))->resize(390, 844);
+    waitFor($page, '@delete-account-button');
+    $page->assertMissing('@delete-account-balance-warning')->click('@delete-account-button');
+    waitForOpen($page, '[role="dialog"]');
     waitForText($page, '@delete-account-balance-warning', '$12.40');
 
     $page->assertNoJavaScriptErrors();
