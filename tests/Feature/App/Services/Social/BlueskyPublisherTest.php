@@ -24,6 +24,43 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
+function fakeBlueskyFacets(): void
+{
+    Http::fake([
+        '*/xrpc/com.atproto.identity.resolveHandle*' => Http::response(['did' => 'did:plc:resolved']),
+        '*/xrpc/com.atproto.repo.createRecord' => Http::response([
+            'uri' => 'at://did:plc:testuser123/app.bsky.feed.post/3abc123xyz',
+            'cid' => 'bafyreiabc123',
+        ]),
+    ]);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function sentBlueskyRecord(): array
+{
+    return Http::recorded(fn (Request $request): bool => str_contains($request->url(), 'createRecord'))->sole()[0]['record'];
+}
+
+/**
+ * @return list<string>
+ */
+function sentBlueskyFacets(): array
+{
+    $record = sentBlueskyRecord();
+
+    return collect(data_get($record, 'facets', []))
+        ->sortBy('index.byteStart')
+        ->map(fn (array $facet): string => Str::after($facet['features'][0]['$type'], '#').' '.substr(
+            $record['text'],
+            $facet['index']['byteStart'],
+            $facet['index']['byteEnd'] - $facet['index']['byteStart'],
+        ))
+        ->values()
+        ->all();
+}
+
 beforeEach(function () {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -154,60 +191,119 @@ test('bluesky publisher keeps a closing paren that has a matching open paren', f
     });
 });
 
-test('bluesky publisher tags a whole hashtag and only a real one', function (string $content, array $expected) {
+test('bluesky publisher links the mentions, hashtags and links of a text', function (string $content, array $expected) {
+    fakeBlueskyFacets();
     $this->post->update(['content' => $content]);
-
-    Http::fake([
-        config('trypost.platforms.bluesky.default_service').'/xrpc/com.atproto.repo.createRecord' => Http::response([
-            'uri' => 'at://did:plc:testuser123/app.bsky.feed.post/3abc123xyz',
-            'cid' => 'bafyreiabc123',
-        ], 200),
-    ]);
 
     $this->publisher->publish($this->post);
 
-    Http::assertSent(function (Request $request) use ($expected) {
-        $record = $request['record'];
-        $facets = collect(data_get($record, 'facets', []))
-            ->filter(fn (array $facet): bool => $facet['features'][0]['$type'] === 'app.bsky.richtext.facet#tag');
-        $marked = $facets->map(fn (array $facet): string => substr(
-            $record['text'],
-            $facet['index']['byteStart'],
-            $facet['index']['byteEnd'] - $facet['index']['byteStart'],
-        ));
-
-        return $facets->map(fn (array $facet): string => $facet['features'][0]['tag'])->values()->all() === $expected
-            && $marked->values()->all() === array_map(fn (string $tag): string => "#{$tag}", $expected);
-    });
+    expect(sentBlueskyFacets())->toBe($expected);
 })->with([
-    'underscore' => ['Our #black_friday sale is live', ['black_friday']],
-    'hyphen' => ['Tips for #self-hosted apps', ['self-hosted']],
-    'trailing punctuation' => ['Out now: #launch, (#v2-beta)!', ['launch', 'v2-beta']],
-    'URL fragment' => ['Prices: https://acme.com/pricing#faq', []],
-    'digits only' => ['We are #1 in Brazil', []],
-    'longer than Bluesky allows' => ['#'.str_repeat('a', 65).' #ok', ['ok']],
+    'mention alone' => ['@alice.bsky.social', ['mention @alice.bsky.social']],
+    'mention after a space' => ['Hi @alice.bsky.social', ['mention @alice.bsky.social']],
+    'mention on a new line' => ["Hi\n@alice.bsky.social", ['mention @alice.bsky.social']],
+    'mention with a custom domain' => ['Hi @nytimes.com', ['mention @nytimes.com']],
+    'mention in parentheses' => ['Photo (@alice.bsky.social)', ['mention @alice.bsky.social']],
+    'mention in brackets' => ['[@alice.bsky.social]', ['mention @alice.bsky.social']],
+    'mention in straight quotes' => ['"@alice.bsky.social"', ['mention @alice.bsky.social']],
+    'mention in curly quotes' => ['“@alice.bsky.social”', ['mention @alice.bsky.social']],
+    'mention after a dot' => ['.@alice.bsky.social said', ['mention @alice.bsky.social']],
+    'mention after a colon' => ['cc:@alice.bsky.social', ['mention @alice.bsky.social']],
+    'mention after an em dash' => ['Great—@alice.bsky.social', ['mention @alice.bsky.social']],
+    'mention signed with a hyphen' => ['Great quote -@alice.bsky.social', ['mention @alice.bsky.social']],
+    'mention after an emoji' => ['👏@alice.bsky.social', ['mention @alice.bsky.social']],
+    'mention after an emoji with a variation selector' => ['❤️@alice.bsky.social', ['mention @alice.bsky.social']],
+    'mention after Japanese text' => ['ありがとう@alice.bsky.social', ['mention @alice.bsky.social']],
+    'mention before punctuation' => ['Hi @alice.bsky.social.', ['mention @alice.bsky.social']],
+    'mention before a possessive' => ["@alice.bsky.social's post", ['mention @alice.bsky.social']],
+    'mentions split by a comma' => ['@alice.bsky.social,@bob.bsky.social', ['mention @alice.bsky.social', 'mention @bob.bsky.social']],
+    'mentions split by a slash' => ['@alice.bsky.social/@bob.bsky.social', ['mention @alice.bsky.social', 'mention @bob.bsky.social']],
+    'name without a domain' => ['Hi @alice', []],
+
+    'email address' => ['Write to tips@nytimes.com', []],
+    'email address with symbols' => ['first.last+news@nytimes.com', []],
+    'email address ending in a digit' => ['tips24@nytimes.com', []],
+    'email address ending in an underscore' => ['tips_@nytimes.com', []],
+    'email address ending in a hyphen' => ['tips-@nytimes.com', []],
+    'email address with an accent' => ['josé@nytimes.com', []],
+    'email address with a combining accent' => ["jose\u{0301}@nytimes.com", []],
+    'email address in Cyrillic' => ['почта@nytimes.com', []],
+    'email address after mailto' => ['mailto:tips@nytimes.com', []],
+    'email address next to a mention' => ['tips@nytimes.com or @alice.bsky.social', ['mention @alice.bsky.social']],
+    'fediverse address' => ['Follow @alice@mastodon.social', []],
+    'fediverse address with a dotted name' => ['Follow @john.me@mastodon.social', []],
+
+    'handle in a link' => ['https://medium.com/@nytimes.com', ['link https://medium.com/@nytimes.com']],
+    'handle in the query of a link' => ['https://acme.com/?by=@nytimes.com', ['link https://acme.com/?by=@nytimes.com']],
+    'handle in a link without scheme' => ['Read medium.com/@nytimes.com', []],
+    'fragment of a link' => ['https://acme.com/pricing#faq', ['link https://acme.com/pricing#faq']],
+    'fragment of a link with a port' => ['https://acme.com:8080/docs#faq', ['link https://acme.com:8080/docs#faq']],
+    'fragment in parentheses of a link' => ['https://acme.com/A_(#faq)', ['link https://acme.com/A_(#faq)']],
+    'fragment of a link without scheme' => ['See acme.com/pricing#faq and acme.com#faq', []],
+    'link glued to a hashtag' => ['#launch:https://acme.com', ['tag #launch', 'link https://acme.com']],
+    'link between a mention and a hashtag' => ['🎉 @alice.bsky.social https://acme.com #ok', ['mention @alice.bsky.social', 'link https://acme.com', 'tag #ok']],
+
+    'hashtag with an underscore' => ['Our #black_friday sale', ['tag #black_friday']],
+    'hashtag with a hyphen' => ['Tips for #self-hosted apps', ['tag #self-hosted']],
+    'hashtag with an accent' => ['Bom dia #café', ['tag #café']],
+    'hashtag with an emoji' => ['#🔥', ['tag #🔥']],
+    'hashtag starting with digits' => ['#1st and #2026-goals', ['tag #1st', 'tag #2026-goals']],
+    'hashtag before punctuation' => ['Out now: #launch, #beta! #new_ #soon-', ['tag #launch', 'tag #beta', 'tag #new', 'tag #soon']],
+    'hashtag before a possessive' => ["#AI's future", ['tag #AI']],
+    'hashtag in parentheses' => ['(#v2-beta)', ['tag #v2-beta']],
+    'hashtag in brackets' => ['[#tag]', ['tag #tag']],
+    'hashtag in quotes' => ['"#tag"', ['tag #tag']],
+    'hashtag after an emoji' => ['🔥#tag', ['tag #tag']],
+    'hashtags split by commas' => ['#marketing,#sales,#ai', ['tag #marketing', 'tag #sales', 'tag #ai']],
+    'hashtags split by a slash' => ['#dev/#ops', ['tag #dev', 'tag #ops']],
+    'hashtags with a dot split by a slash' => ['#node.js/#react', ['tag #node', 'tag #react']],
+    'hashtags with nothing between them' => ['#one#two', ['tag #one', 'tag #two']],
+    'hashtag before a zero-width space' => ["#one\u{200B} two", ['tag #one']],
+    'hashtag in a Japanese sentence' => ['#タグ、今日はいい天気です', ['tag #タグ']],
+    'hashtag with the full-width sign' => ['＃タグ', ['tag ＃タグ']],
+    'digits only' => ['We are #1 in 2026 #2026-2027', []],
+    'keycap emoji' => ['Press #️⃣ now', []],
+    'sign alone' => ['# title and #_', []],
+    'hashtag at the length limit' => ['#'.str_repeat('a', 64), ['tag #'.str_repeat('a', 64)]],
+    'hashtag over the length limit' => ['#'.str_repeat('a', 65).' #ok', ['tag #ok']],
+    'hashtag over the byte limit' => ['#'.str_repeat('👨‍👩‍👧', 40).' #ok', ['tag #ok']],
 ]);
 
-test('bluesky publisher does not mention the domain of an email address or a URL path', function (string $content) {
-    $this->post->update(['content' => $content]);
-
-    Http::fake([
-        '*/xrpc/com.atproto.identity.resolveHandle*' => Http::response(['did' => 'did:plc:stranger'], 200),
-        config('trypost.platforms.bluesky.default_service').'/xrpc/com.atproto.repo.createRecord' => Http::response([
-            'uri' => 'at://did:plc:testuser123/app.bsky.feed.post/3abc123xyz',
-            'cid' => 'bafyreiabc123',
-        ], 200),
-    ]);
+test('bluesky publisher never looks up the domain of an email address or a link', function () {
+    fakeBlueskyFacets();
+    $this->post->update(['content' => 'tips@nytimes.com https://medium.com/@nytimes.com medium.com/@nytimes.com']);
 
     $this->publisher->publish($this->post);
 
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'resolveHandle'));
-    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'createRecord')
-        && ! str_contains(json_encode($request['record']), 'did:plc:stranger'));
-})->with([
-    'email address' => ['Questions? Write to tips@nytimes.com'],
-    'URL path' => ['Read https://medium.com/@nytimes.com'],
-]);
+});
+
+test('bluesky publisher sends the tag without its sign and the mention with its DID', function () {
+    fakeBlueskyFacets();
+    $this->post->update(['content' => '@alice.bsky.social #black_friday ＃タグ']);
+
+    $this->publisher->publish($this->post);
+
+    expect(collect(sentBlueskyRecord()['facets'])->pluck('features.0')->all())->toBe([
+        ['$type' => 'app.bsky.richtext.facet#mention', 'did' => 'did:plc:resolved'],
+        ['$type' => 'app.bsky.richtext.facet#tag', 'tag' => 'black_friday'],
+        ['$type' => 'app.bsky.richtext.facet#tag', 'tag' => 'タグ'],
+    ]);
+});
+
+test('a bluesky reply links its mentions and hashtags like a post', function () {
+    fakeBlueskyFacets();
+    $reference = ['uri' => 'at://did:plc:other/app.bsky.feed.post/1', 'cid' => 'bafyother'];
+
+    $this->publisher->replyTo(
+        $this->socialAccount,
+        '.@alice.bsky.social write to tips@nytimes.com #black_friday',
+        $reference,
+        $reference,
+    );
+
+    expect(sentBlueskyFacets())->toBe(['mention @alice.bsky.social', 'tag #black_friday']);
+});
 
 test('bluesky publisher computes byte offsets after multibyte characters', function () {
     $this->post->update(['content' => 'Olá 🎉 #café']);
