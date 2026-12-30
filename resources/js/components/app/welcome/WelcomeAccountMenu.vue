@@ -28,14 +28,14 @@ const { clearSession } = useLogout();
             <button
                 type="button"
                 :aria-label="user.name"
-                class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-control hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                class="flex size-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-border bg-card text-foreground transition-control hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring data-[state=open]:bg-accent"
                 data-testid="welcome-account-menu"
             >
                 <Avatar
                     :src="user.photo_url"
                     :name="user.name"
-                    class="size-8 rounded-lg"
-                    fallback-class="bg-primary-strong text-primary-strong-foreground text-xs font-semibold"
+                    class="size-full rounded-none"
+                    fallback-class="bg-transparent text-xs font-semibold"
                 />
             </button>
         </DropdownMenuTrigger>
