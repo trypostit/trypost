@@ -30,7 +30,7 @@ const hasProps = computed(() => props.src !== undefined || props.name !== undefi
       />
       <div
         v-else
-        :class="cn('flex size-full items-center justify-center bg-muted font-medium', props.fallbackClass)"
+        :class="cn('flex size-full items-center justify-center bg-avatar font-medium text-avatar-foreground', props.fallbackClass)"
       >
         {{ name ? getInitials(name) : '' }}
       </div>

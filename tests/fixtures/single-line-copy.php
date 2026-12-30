@@ -434,6 +434,7 @@ return [
     'canned_responses.picker.insert' => 9,
     'canned_responses.title' => 24,
     'settings.sidebar.groups.developers' => 16,
+    'settings.sidebar.items.profile' => 12,
     'settings.sidebar.items.integrations' => 14,
     'integrations.description' => 56,
     'integrations.setup_guide' => 30,

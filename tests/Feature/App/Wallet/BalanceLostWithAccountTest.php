@@ -19,12 +19,13 @@ test('an owner without a subscription sees the balance they would lose with the 
     assertBalanceLostWithAccount($owner, '$12.40');
 });
 
-test('an owner with less than a cent has no balance to lose', function (int $balanceMicros) {
+test('an owner with less than a cent or an overdrawn wallet has no balance to lose', function (int $balanceMicros) {
     $owner = workspaceOwner();
     setWalletBalanceThroughLedger($owner->account->wallet, $balanceMicros);
 
     assertBalanceLostWithAccount($owner, null);
 })->with([
+    'overdrawn' => [-5_000_000],
     'nothing' => [0],
     'less than a cent' => [9_999],
 ]);

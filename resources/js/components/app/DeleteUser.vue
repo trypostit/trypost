@@ -20,15 +20,25 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { filled } from '@/lib/helpers';
+import { clearSession } from '@/lib/app/clearSession';
+import { blank, filled } from '@/lib/helpers';
 
 const props = defineProps<{
     hasPassword: boolean;
-    lostBalance: string | null;
+    balanceLostWithAccount: string | null;
 }>();
 
 const page = usePage();
 const userEmail = computed(() => page.props.auth.user.email);
+
+const userId = page.props.auth.user.id;
+
+/** A deletion Stripe refuses also lands here as a success, with the user still signed in. */
+const clearDeletedSession = (): void => {
+    if (blank(page.props.auth.user)) {
+        clearSession(userId);
+    }
+};
 
 const passwordInput = useTemplateRef('passwordInput');
 const emailInput = useTemplateRef('emailInput');
@@ -78,6 +88,7 @@ const focusFirstInput = () => {
                 <Form
                     v-bind="ProfileController.destroy.form()"
                     reset-on-success
+                    @success="clearDeletedSession"
                     @error="focusFirstInput"
                     :options="{
                         preserveScroll: true,
@@ -104,7 +115,7 @@ const focusFirstInput = () => {
                     </DialogHeader>
 
                     <div
-                        v-if="filled(lostBalance)"
+                        v-if="filled(balanceLostWithAccount)"
                         class="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground"
                         data-testid="delete-account-balance-warning"
                     >
@@ -114,7 +125,7 @@ const focusFirstInput = () => {
                         <p>
                             {{
                                 $t('settings.delete_account.balance_warning', {
-                                    balance: lostBalance,
+                                    balance: balanceLostWithAccount,
                                 })
                             }}
                         </p>
@@ -176,7 +187,7 @@ const focusFirstInput = () => {
                         <Button
                             type="submit"
                             variant="destructive"
-                            :disabled="processing"
+                            :loading="processing"
                             data-testid="delete-account-confirm"
                         >
                             {{ $t('settings.delete_account.confirm') }}

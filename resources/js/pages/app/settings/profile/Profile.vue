@@ -140,7 +140,7 @@ const user = computed(() => page.props.auth.user);
 
                 <DeleteUser
                     :has-password="hasPassword"
-                    :lost-balance="balanceLostWithAccount"
+                    :balance-lost-with-account="balanceLostWithAccount"
                 />
             </TabsContent>
 

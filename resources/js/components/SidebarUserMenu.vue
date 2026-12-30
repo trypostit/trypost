@@ -87,7 +87,7 @@ const handleCreateWorkspace = (): void => {
                             :src="user.photo_url"
                             :name="user.name"
                             class="size-8 shrink-0 rounded-lg"
-                            fallback-class="bg-sidebar-accent text-xs text-sidebar-accent-foreground transition-control group-hover/user-menu:bg-border-strong group-data-[state=open]/user-menu:bg-border-strong dark:bg-border-strong"
+                            fallback-class="text-xs transition-control group-hover/user-menu:bg-border-strong group-data-[state=open]/user-menu:bg-border-strong"
                         />
                         <span
                             class="grid min-w-0 flex-1 group-data-[collapsible=icon]:hidden"

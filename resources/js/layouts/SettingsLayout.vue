@@ -48,21 +48,21 @@ const layoutFullWidth = computed((): boolean => {
 
 const page = usePage<SharedData>();
 
-const shell = computed((): Component => {
-    if (page.props.auth.hasAppAccess) {
-        return AppSidebarLayout;
-    }
-
-    return WelcomeLayout;
-});
+type Shell = { layout: Component; props: Record<string, unknown> };
 
 /** Without app access, the server sends the back link on to the Welcome screen that fits the user. */
-const shellProps = computed((): Record<string, unknown> => {
+const shell = computed((): Shell => {
     if (page.props.auth.hasAppAccess) {
-        return { fullWidth: layoutFullWidth.value };
+        return {
+            layout: AppSidebarLayout,
+            props: { fullWidth: layoutFullWidth.value },
+        };
     }
 
-    return { backUrl: postsIndex.url(), alignTop: true };
+    return {
+        layout: WelcomeLayout,
+        props: { backUrl: postsIndex.url(), alignTop: true },
+    };
 });
 
 /** A page of columns (the channels list) gets more room than a form. */
@@ -76,7 +76,7 @@ const pageWidth = computed((): string => {
 </script>
 
 <template>
-    <component :is="shell" v-bind="shellProps">
+    <component :is="shell.layout" v-bind="shell.props">
         <template #sidebar>
             <SettingsSidebar />
         </template>

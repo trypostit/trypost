@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { IconLogout, IconUser } from '@tabler/icons-vue';
+import { IconUser } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
+import LogoutMenuItem from '@/components/app/LogoutMenuItem.vue';
 import { Avatar } from '@/components/ui/avatar';
 import {
     DropdownMenu,
@@ -11,15 +12,11 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useLogout } from '@/composables/app/useLogout';
-import { logout } from '@/routes';
 import { edit as profileEdit } from '@/routes/app/profile';
 import type { SharedData, User } from '@/types';
 
 const page = usePage<SharedData>();
 const user = computed((): User => page.props.auth.user);
-
-const { clearSession } = useLogout();
 </script>
 
 <template>
@@ -28,14 +25,14 @@ const { clearSession } = useLogout();
             <button
                 type="button"
                 :aria-label="user.name"
-                class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-control hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                class="flex size-8 shrink-0 cursor-pointer rounded-lg transition-control hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                 data-testid="welcome-account-menu"
             >
                 <Avatar
                     :src="user.photo_url"
                     :name="user.name"
                     class="size-8 rounded-lg"
-                    fallback-class="bg-sidebar-accent text-xs text-sidebar-accent-foreground dark:bg-border-strong"
+                    fallback-class="text-xs"
                 />
             </button>
         </DropdownMenuTrigger>
@@ -66,18 +63,7 @@ const { clearSession } = useLogout();
                     {{ $t('settings.sidebar.items.profile') }}
                 </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem as-child>
-                <Link
-                    :href="logout()"
-                    as="button"
-                    class="block w-full cursor-pointer"
-                    data-testid="welcome-account-logout"
-                    @click="clearSession"
-                >
-                    <IconLogout class="size-4" />
-                    {{ $t('sidebar.log_out') }}
-                </Link>
-            </DropdownMenuItem>
+            <LogoutMenuItem />
         </DropdownMenuContent>
     </DropdownMenu>
 </template>

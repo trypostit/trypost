@@ -5,7 +5,7 @@ import {
     IconMoon,
     IconSun,
 } from '@tabler/icons-vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import PreferencesController from '@/actions/App/Http/Controllers/App/Settings/PreferencesController';
 import { updateLanguage } from '@/actions/App/Http/Controllers/App/Settings/ProfileController';
@@ -19,6 +19,7 @@ import { Separator } from '@/components/ui/separator';
 import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
+import { filled } from '@/lib/helpers';
 import {
     applyTheme,
     type DefaultPostAction,
@@ -52,6 +53,22 @@ const weekStartsOn = ref<WeekStart>(user.value.week_starts_on);
 const defaultPostAction = ref<DefaultPostAction>(
     user.value.default_post_action,
 );
+watch(
+    () => page.props.auth.user?.theme,
+    (value) => {
+        if (filled(value)) {
+            theme.value = value;
+        }
+    },
+);
+
+watch(
+    () => page.props.locale as string,
+    (value) => {
+        locale.value = value;
+    },
+);
+
 const savedField = ref<PreferenceField | null>(null);
 
 const themeOptions: SettingsSelectOption[] = [
