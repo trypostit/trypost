@@ -790,8 +790,10 @@ test('the notes toggle says whether it shows or hides the notes', function () {
     $page->assertSeeIn("@post-notes-tooltip-{$post->id}", __('notes.show'));
 
     $page->click("@post-notes-trigger-{$post->id}");
-    waitFor($page, '@note-input');
-    $page->hover('@note-input')->hover("@post-notes-trigger-{$post->id}");
+    waitForOpen($page, "@post-notes-section-{$post->id}");
+    $page->hover('@note-input');
+    waitForGone($page, "@post-notes-tooltip-{$post->id}");
+    $page->hover("@post-notes-trigger-{$post->id}");
     waitFor($page, "@post-notes-tooltip-{$post->id}");
 
     $page->assertSeeIn("@post-notes-tooltip-{$post->id}", __('notes.hide'))

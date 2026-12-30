@@ -122,6 +122,14 @@ test('the connection status says whether the AI connected to this workspace, and
         ->assertInertia(fn ($page) => $page->where('mcpPrompt', null));
 });
 
+test('asking for the connection status keeps the errors waiting for the next page', function () {
+    $this->actingAs($this->user->fresh())
+        ->withSession(['notice' => 'Waiting for the next page', '_flash' => ['old' => ['notice'], 'new' => []]])
+        ->getJson(route('app.mcp.prompt.show'))
+        ->assertOk()
+        ->assertSessionHas('notice', 'Waiting for the next page');
+});
+
 test('a member of the account is invited too, and self-hosted needs no subscription', function (Closure $actor) {
     $user = $actor($this->workspace);
 
