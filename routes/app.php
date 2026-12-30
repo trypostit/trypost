@@ -106,7 +106,6 @@ use App\Http\Middleware\App\EnsureAccountReady;
 use App\Http\Middleware\App\EnsureChannelsReviewed;
 use App\Http\Middleware\App\EnsureHasWorkspace;
 use App\Http\Middleware\App\EnsureReviewingChannels;
-use App\Http\Middleware\App\ReadSessionOnly;
 use App\Http\Middleware\EnsureWalletEnabled;
 use App\Support\TemplateLibrary;
 use Illuminate\Support\Facades\Route;
@@ -448,7 +447,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class,
     Route::get('settings/workspace/mcp', [McpSettingsController::class, 'index'])->name('app.mcp.index');
     Route::delete('settings/workspace/mcp/{client}', [McpSettingsController::class, 'disconnect'])->name('app.mcp.disconnect');
     Route::get('settings/workspace/mcp/prompt', [McpPromptController::class, 'show'])
-        ->middleware(['throttle:60,1', ReadSessionOnly::class])
+        ->middleware('throttle:60,1')
         ->name('app.mcp.prompt.show');
     Route::post('settings/workspace/mcp/prompt', [McpPromptController::class, 'store'])
         ->middleware('throttle:30,1')

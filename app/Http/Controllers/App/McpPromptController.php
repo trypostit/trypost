@@ -21,9 +21,15 @@ class McpPromptController extends Controller
     /**
      * Whether the AI the user is connecting from the card has connected to
      * the current workspace; once it has, the card is no longer shared.
+     *
+     * Saving the session drops the errors flashed for the next page, so this
+     * poll would take those of a save refused just before it. Laravel only
+     * skips that save for a precognitive request.
      */
     public function show(Request $request): McpConnectionStatusResource
     {
+        $request->attributes->set('precognitive', true);
+
         $user = $request->user();
         $workspace = $user->currentWorkspace;
         $connected = filled($workspace) && HasConnectedMcpClient::execute($user, $workspace);
