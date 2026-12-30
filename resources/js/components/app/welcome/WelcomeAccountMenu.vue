@@ -28,13 +28,13 @@ const { clearSession } = useLogout();
             <button
                 type="button"
                 :aria-label="user.name"
-                class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-control hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-control hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 data-testid="welcome-account-menu"
             >
                 <Avatar
                     :src="user.photo_url"
                     :name="user.name"
-                    class="size-8"
+                    class="size-8 rounded-lg"
                     fallback-class="bg-primary-strong text-primary-strong-foreground text-xs font-semibold"
                 />
             </button>
