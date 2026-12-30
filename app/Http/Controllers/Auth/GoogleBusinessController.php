@@ -13,6 +13,7 @@ use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -72,7 +73,7 @@ class GoogleBusinessController extends SocialController
                 array_map(fn (array $location): array => PendingConnection::identity(
                     $this->platform,
                     (string) data_get($location, 'id'),
-                    data_get($location, 'title'),
+                    $this->locationDisplayName($location),
                     null,
                     null,
                     $this->platform->identityType()->value,
@@ -140,7 +141,7 @@ class GoogleBusinessController extends SocialController
 
         return [
             'username' => $title,
-            'display_name' => $title,
+            'display_name' => $this->locationDisplayName($location),
             'access_token' => data_get($oauth, 'access_token'),
             'refresh_token' => data_get($oauth, 'refresh_token'),
             'token_expires_at' => data_get($oauth, 'expires_in')
@@ -150,10 +151,28 @@ class GoogleBusinessController extends SocialController
             'meta' => [
                 'location_id' => data_get($location, 'id'),
                 'account_name' => data_get($location, 'account_name'),
+                'address' => data_get($location, 'address'),
                 'location_name' => data_get($location, 'location_name'),
                 'maps_uri' => data_get($location, 'maps_uri'),
                 'google_user_id' => data_get($oauth, 'user_id'),
             ],
         ];
+    }
+
+    /** @param  array<string, mixed>  $location */
+    private function locationDisplayName(array $location): ?string
+    {
+        $title = data_get($location, 'title');
+        $address = data_get($location, 'address');
+
+        if (blank($address)) {
+            return $title;
+        }
+
+        $name = "{$title} — {$address}";
+
+        return Str::length($name) > 255
+            ? Str::substr($name, 0, 254).'…'
+            : $name;
     }
 }
