@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import { defaultLinks } from '@/lib/app/defaultLinks';
 import type { PreviewLink } from '@/types/app/preview-link';
 
 type SegmentKind = 'text' | PreviewLink['kind'];
@@ -9,9 +10,6 @@ interface Segment {
     kind: SegmentKind;
     value: string;
 }
-
-const TOKEN =
-    /(^|[^\p{L}\p{N}_])(https?:\/\/\S*[^\s.,!?;:)'"]|www\.\S*[^\s.,!?;:)'"]|[#@][\p{L}\p{N}_]+)/gu;
 
 const props = withDefaults(
     defineProps<{
@@ -32,13 +30,6 @@ const props = withDefaults(
         findLinks: undefined,
     },
 );
-
-const defaultLinks = (text: string): PreviewLink[] =>
-    Array.from(text.matchAll(TOKEN), (match) => ({
-        kind: /^[#@]/.test(match[2]) ? 'tag' : 'link',
-        start: match.index + match[1].length,
-        value: match[2],
-    }));
 
 const foundLinks = computed((): PreviewLink[] => {
     if (props.findLinks !== undefined) {
