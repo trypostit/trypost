@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -22,14 +25,14 @@ env:
 
 jobs:
   tests:
-    name: Tests (${{ matrix.name }} ${{ matrix.shard }}/2)
+    name: Tests (${{ matrix.name }} ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
         name: [PostgreSQL, MySQL]
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
         include:
           - name: PostgreSQL
             connection: pgsql
@@ -93,7 +96,7 @@ jobs:
         env:
           DB_PORT: ${{ job.services.database.ports[matrix.port] }}
           REDIS_PORT: ${{ job.services.redis.ports['6379'] }}
-        run: ./vendor/bin/pest --compact --parallel --shard=${{ matrix.shard }}/2
+        run: ./vendor/bin/pest --compact --parallel --shard=${{ matrix.shard }}/4
 
       - name: Show logged warnings of failed tests
         if: failure()
@@ -137,12 +140,12 @@ jobs:
         run: test -z "$(git ls-files --deleted)"
 
   browser:
-    name: Browser (${{ matrix.shard }}/3)
+    name: Browser (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
 
     services:
       postgres:
@@ -202,7 +205,7 @@ jobs:
         env:
           DB_PORT: ${{ job.services.postgres.ports['5432'] }}
           REDIS_PORT: ${{ job.services.redis.ports['6379'] }}
-        run: ./vendor/bin/pest tests/Browser --compact --parallel --processes=3 --shard=${{ matrix.shard }}/3
+        run: ./vendor/bin/pest tests/Browser --compact --parallel --processes=3 --shard=${{ matrix.shard }}/6
 
       - name: Upload Playwright artifacts
         if: failure()

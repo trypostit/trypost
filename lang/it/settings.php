@@ -154,6 +154,7 @@ return [
         'description' => 'Elimina il tuo account e tutte le sue risorse',
         'warning' => 'Attenzione',
         'warning_message' => 'Procedi con cautela: questa azione non può essere annullata. Se sei il proprietario di questo account, anche i membri invitati verranno eliminati in modo permanente.',
+        'balance_warning' => 'Hai ancora :balance di saldo. Non è rimborsabile e andrà perso quando elimini il tuo account.',
         'button' => 'Elimina account',
         'modal_title' => 'Vuoi davvero eliminare il tuo account?',
         'modal_description_password' => 'Una volta eliminato il tuo account, tutte le sue risorse e i suoi dati saranno eliminati definitivamente. Se sei il proprietario dell’account, anche i membri invitati verranno eliminati in modo permanente. Inserisci la tua password per confermare.',

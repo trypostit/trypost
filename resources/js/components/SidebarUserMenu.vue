@@ -79,7 +79,7 @@ const handleCreateWorkspace = (): void => {
                 <DropdownMenuTrigger as-child>
                     <button
                         type="button"
-                        class="-ms-1.5 flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg py-1 ps-2 pe-0 text-start outline-hidden transition-control hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[state=open]:bg-sidebar-accent group-data-[collapsible=icon]:ms-0 group-data-[collapsible=icon]:flex-none group-data-[collapsible=icon]:py-0 group-data-[collapsible=icon]:ps-0"
+                        class="group/user-menu -ms-1.5 flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg py-1 ps-2 pe-0 text-start outline-hidden transition-control hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[state=open]:bg-sidebar-accent group-data-[collapsible=icon]:ms-0 group-data-[collapsible=icon]:flex-none group-data-[collapsible=icon]:py-0 group-data-[collapsible=icon]:ps-0"
                         data-test="sidebar-menu-button"
                         data-testid="sidebar-workspace-menu"
                     >
@@ -87,7 +87,7 @@ const handleCreateWorkspace = (): void => {
                             :src="user.photo_url"
                             :name="user.name"
                             class="size-8 shrink-0 rounded-lg"
-                            fallback-class="bg-primary-subtle text-primary-text text-xs font-medium"
+                            fallback-class="text-xs transition-control group-hover/user-menu:bg-border-strong group-data-[state=open]/user-menu:bg-border-strong"
                         />
                         <span
                             class="grid min-w-0 flex-1 group-data-[collapsible=icon]:hidden"

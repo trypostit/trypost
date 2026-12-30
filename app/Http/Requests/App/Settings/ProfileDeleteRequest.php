@@ -10,6 +10,11 @@ use Illuminate\Validation\Rule;
 
 class ProfileDeleteRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        return $this->user()->can('delete', $this->user());
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */

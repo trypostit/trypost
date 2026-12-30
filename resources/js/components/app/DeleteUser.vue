@@ -20,13 +20,25 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { clearSession } from '@/lib/app/clearSession';
+import { blank, filled } from '@/lib/helpers';
 
 const props = defineProps<{
     hasPassword: boolean;
+    balanceLostWithAccount: string | null;
 }>();
 
 const page = usePage();
 const userEmail = computed(() => page.props.auth.user.email);
+
+const userId = page.props.auth.user.id;
+
+/** A deletion Stripe refuses also lands here as a success, with the user still signed in. */
+const clearDeletedSession = (): void => {
+    if (blank(page.props.auth.user)) {
+        clearSession(userId);
+    }
+};
 
 const passwordInput = useTemplateRef('passwordInput');
 const emailInput = useTemplateRef('emailInput');
@@ -67,7 +79,7 @@ const focusFirstInput = () => {
                 <Button
                     variant="destructive"
                     class="self-start"
-                    data-test="delete-user-button"
+                    data-testid="delete-account-button"
                 >
                     {{ $t('settings.delete_account.button') }}
                 </Button>
@@ -76,6 +88,7 @@ const focusFirstInput = () => {
                 <Form
                     v-bind="ProfileController.destroy.form()"
                     reset-on-success
+                    @success="clearDeletedSession"
                     @error="focusFirstInput"
                     :options="{
                         preserveScroll: true,
@@ -101,12 +114,30 @@ const focusFirstInput = () => {
                         </DialogDescription>
                     </DialogHeader>
 
+                    <div
+                        v-if="filled(balanceLostWithAccount)"
+                        class="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground"
+                        data-testid="delete-account-balance-warning"
+                    >
+                        <IconAlertTriangle
+                            class="mt-0.5 size-4 shrink-0 text-destructive"
+                        />
+                        <p>
+                            {{
+                                $t('settings.delete_account.balance_warning', {
+                                    balance: balanceLostWithAccount,
+                                })
+                            }}
+                        </p>
+                    </div>
+
                     <div v-if="hasPassword" class="grid gap-2">
                         <Label for="password" class="sr-only">
                             {{ $t('settings.delete_account.password') }}
                         </Label>
                         <Input
                             id="password"
+                            data-testid="delete-account-password"
                             type="password"
                             name="password"
                             ref="passwordInput"
@@ -156,8 +187,8 @@ const focusFirstInput = () => {
                         <Button
                             type="submit"
                             variant="destructive"
-                            :disabled="processing"
-                            data-test="confirm-delete-user-button"
+                            :loading="processing"
+                            data-testid="delete-account-confirm"
                         >
                             {{ $t('settings.delete_account.confirm') }}
                         </Button>

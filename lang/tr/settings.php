@@ -154,6 +154,7 @@ return [
         'description' => 'Hesabınızı ve tüm kaynaklarını silin',
         'warning' => 'Uyarı',
         'warning_message' => 'Dikkatli olun: bu işlem geri alınamaz. Bu hesabın sahibiyseniz, davet edilen üyeler de kalıcı olarak silinir.',
+        'balance_warning' => 'Hâlâ :balance bakiyeniz var. Bu bakiye iade edilmez ve hesabınızı sildiğinizde kaybolur.',
         'button' => 'Hesabı sil',
         'modal_title' => 'Hesabınızı silmek istediğinizden emin misiniz?',
         'modal_description_password' => 'Hesabınız silindiğinde, tüm kaynakları ve verileri de kalıcı olarak silinecek. Bu hesabın sahibiyseniz, davet edilen üyeler de kalıcı olarak silinir. Onaylamak için lütfen parolanızı girin.',

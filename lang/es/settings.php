@@ -154,6 +154,7 @@ return [
         'description' => 'Elimina tu cuenta y todos sus recursos',
         'warning' => 'Advertencia',
         'warning_message' => 'Procede con cuidado: esto no se puede deshacer. Si eres el propietario de esta cuenta, los miembros invitados también se eliminarán de forma permanente.',
+        'balance_warning' => 'Aún tienes :balance de saldo. No es reembolsable y lo perderás al eliminar tu cuenta.',
         'button' => 'Eliminar cuenta',
         'modal_title' => '¿Estás seguro de que deseas eliminar tu cuenta?',
         'modal_description_password' => 'Una vez eliminada, todos sus recursos y datos también se eliminarán permanentemente. Si eres el propietario de la cuenta, los miembros invitados también se eliminarán de forma permanente. Introduce tu contraseña para confirmar.',

@@ -94,3 +94,13 @@ test('the banner stays on the page that authorizes an AI app, so an admin never 
     waitFor($page, '@impersonation-banner');
     $page->assertSeeIn('@impersonation-banner', 'grace@example.test')->assertNoJavaScriptErrors();
 });
+
+test('the profile of an impersonated user offers no account deletion', function () {
+    $this->actingAs(workspaceOwner())->withSession([Impersonation::SESSION_KEY => admin()->id]);
+
+    $page = visit(route('app.profile.edit'));
+
+    waitFor($page, '@impersonation-banner');
+    waitFor($page, '@update-profile-button');
+    $page->assertMissing('@delete-account-button')->assertNoJavaScriptErrors();
+});

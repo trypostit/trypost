@@ -188,7 +188,7 @@ const planVariant = (user: AdminUser): BadgeVariant => {
                                             :src="user.photo_url"
                                             :name="user.name"
                                             class="size-8 shrink-0 rounded-lg"
-                                            fallback-class="bg-primary-subtle text-primary-text text-xs font-medium"
+                                            fallback-class="text-xs"
                                         />
                                         <span class="grid min-w-0">
                                             <span
