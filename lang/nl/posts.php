@@ -1026,6 +1026,8 @@ return [
         ],
         'linkedin' => [
             'server_error' => 'LinkedIn had een serverfout. Probeer het opnieuw.',
+            'post_unconfirmed' => 'LinkedIn heeft dit bericht niet bevestigd. Controleer LinkedIn voordat je het opnieuw probeert: het staat misschien al online.',
+            'post_refused' => 'LinkedIn heeft dit bericht geweigerd, maar het staat misschien al online. Controleer eerst LinkedIn. Staat het er niet, pas dan de tekst aan en probeer het opnieuw.',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube faalde bij het afronden van de upload. Controleer je kanaal voordat je het opnieuw probeert: de video staat er misschien al.',

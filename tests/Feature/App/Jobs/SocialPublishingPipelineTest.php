@@ -6,6 +6,7 @@ use App\Actions\Analytics\UpsertAnalyticsPublication;
 use App\Actions\Post\ImportExternalPosts;
 use App\Actions\Post\RetryFailedPost;
 use App\Enums\Post\PublishStatus as PlatformStatus;
+use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
@@ -273,6 +274,48 @@ test('a pinterest pin interrupted before its answer fails asking to check the bo
         ->and($failed->error_message)->toBe(__('posts.errors.pinterest.pin_unconfirmed'))
         ->and(app(RetryFailedPost::class)->execute($failed))->toBe(RetryOutcome::AwaitsNetworkCheck);
 })->with(['worker failure', 'stale publication']);
+
+test('a linkedin post interrupted before its answer fails asking to check LinkedIn', function (string $recovery) {
+    Http::fake();
+    $target = scheduledPipelineTarget(Platform::LinkedIn);
+    $target->forceFill([
+        'status' => PostStatus::Publishing,
+        'publish_status' => PlatformStatus::Publishing,
+        'updated_at' => now()->subHours(2),
+        'publication_updated_at' => now()->subHours(2),
+        'error_context' => [PublishCheckpoint::LINKEDIN_POST_PENDING => true],
+    ])->save();
+
+    match ($recovery) {
+        'worker failure' => (new PublishToSocialPlatform($target))->failed(new RuntimeException('Worker timed out')),
+        'job delivered again' => (new PublishToSocialPlatform($target))->handle(),
+        'stale publication' => $this->artisan('social:recover-stuck-posts')->assertSuccessful(),
+    };
+
+    $failed = $target->fresh();
+    expect($failed->status)->toBe(PostStatus::Failed)
+        ->and($failed->error_message)->toBe(__('posts.errors.linkedin.post_unconfirmed'))
+        ->and(app(RetryFailedPost::class)->execute($failed))->toBe(RetryOutcome::AwaitsNetworkCheck)
+        ->and(linkedInPipelineRequests('/rest/posts'))->toBeEmpty();
+})->with(['worker failure', 'job delivered again', 'stale publication']);
+
+test('a linkedin post confirmed missing is sent again', function () {
+    Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => Http::sequence()
+        ->push(null, 503)
+        ->push(null, 201, ['x-restli-id' => 'urn:li:share:2'])]);
+    $target = scheduledPipelineTarget(Platform::LinkedIn);
+    $target->forceFill(['status' => PostStatus::Publishing])->save();
+    (new PublishToSocialPlatform($target))->handle();
+    Queue::fake([PublishToSocialPlatform::class]);
+
+    expect(app(RetryFailedPost::class)->check($target->fresh()))->toBe(RetryCheck::LinkedInPost)
+        ->and(app(RetryFailedPost::class)->execute($target->fresh(), networkChecked: true))->toBe(RetryOutcome::Queued);
+
+    (new PublishToSocialPlatform($target->fresh()))->handle();
+
+    expect($target->fresh()->status)->toBe(PostStatus::Published)
+        ->and($target->fresh()->platform_post_id)->toBe('urn:li:share:2');
+});
 
 function scheduledPipelineTarget(Platform $platform): Post
 {

@@ -1026,6 +1026,8 @@ return [
         ],
         'linkedin' => [
             'server_error' => 'LinkedIn 服务器出错，请重试。',
+            'post_unconfirmed' => 'LinkedIn 未确认此帖子。它可能已经发布，请先在 LinkedIn 查看，再重试。',
+            'post_refused' => 'LinkedIn 拒绝了此帖子，但它可能已经发布。请先在 LinkedIn 查看。如果没有找到，请修改文字后重试。',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube 在完成上传时失败。重试前请先检查你的频道：视频可能已经在那里了。',

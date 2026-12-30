@@ -83,6 +83,10 @@ class RecoverStuckPosts extends Command
             return 'posts.errors.pinterest.pin_unconfirmed';
         }
 
+        if (PublishCheckpoint::linkedInPostIsUnconfirmed($post->error_context)) {
+            return 'posts.errors.linkedin.post_unconfirmed';
+        }
+
         return 'posts.errors.publishing_timed_out';
     }
 

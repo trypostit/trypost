@@ -1026,6 +1026,8 @@ return [
         ],
         'linkedin' => [
             'server_error' => 'LinkedIn\'de bir sunucu hatası oluştu. Lütfen tekrar deneyin.',
+            'post_unconfirmed' => 'LinkedIn bu gönderiyi onaylamadı. Tekrar denemeden önce LinkedIn’i kontrol edin: gönderi zaten yayında olabilir.',
+            'post_refused' => 'LinkedIn bu gönderiyi reddetti ama gönderi zaten yayında olabilir. Önce LinkedIn’i kontrol edin. Orada yoksa metni değiştirip tekrar deneyin.',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube yüklemeyi tamamlarken başarısız oldu. Tekrar denemeden önce kanalınızı kontrol edin: video zaten orada olabilir.',

@@ -68,6 +68,39 @@ class LinkedInPublishException extends SocialPublishException
         ))->asNetworkRejectionIf(in_array($statusCode, self::USER_REJECTION_STATUSES, true));
     }
 
+    /**
+     * LinkedIn may refuse or fail the request that creates a post after the
+     * post went live.
+     */
+    public static function mayHaveCreatedPost(Response $response): bool
+    {
+        return $response->serverError() || $response->requestTimeout() || $response->unprocessableEntity();
+    }
+
+    public static function fromUnconfirmedCreation(Response $response): static
+    {
+        if ($response->unprocessableEntity()) {
+            return new static(
+                userMessage: __('posts.errors.linkedin.post_refused'),
+                category: ErrorCategory::ContentPolicy,
+                platformErrorCode: (string) $response->status(),
+                rawResponse: $response->body(),
+            );
+        }
+
+        return self::unconfirmedPost($response);
+    }
+
+    public static function unconfirmedPost(?Response $response = null): static
+    {
+        return new static(
+            userMessage: __('posts.errors.linkedin.post_unconfirmed'),
+            category: ErrorCategory::ServerError,
+            platformErrorCode: transform($response?->status(), fn (int $status): string => (string) $status),
+            rawResponse: $response?->body(),
+        );
+    }
+
     public function platform(): Platform
     {
         return Platform::LinkedIn;

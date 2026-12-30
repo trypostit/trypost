@@ -8,7 +8,7 @@ import type { SocialAccountStatusValue } from '@/types/social-account-status';
 export type PostCreatedVia = 'web' | 'api' | 'mcp' | 'repurpose';
 
 /** Mirrors `App\Enums\Post\RetryCheck`. */
-export type RetryCheck = 'instagram_comment' | 'pinterest_pin' | 'x_post';
+export type RetryCheck = 'instagram_comment' | 'pinterest_pin' | 'x_post' | 'linkedin_post';
 
 export interface ErrorCategoryCount {
     category: ErrorCategory;

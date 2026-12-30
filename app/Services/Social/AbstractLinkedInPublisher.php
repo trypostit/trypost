@@ -21,17 +21,22 @@ use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
+use App\Support\Http\NeverSentRequest;
 use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
+use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -54,6 +59,16 @@ abstract class AbstractLinkedInPublisher
     private const int ARTICLE_DESCRIPTION_MAX = 4085;
 
     private const int ARTICLE_THUMB_TIMEOUT_SECONDS = 10;
+
+    private const int LIVE_POST_LOOKUP_ATTEMPTS = 3;
+
+    private const int LIVE_POST_LOOKUP_DELAY_SECONDS = 5;
+
+    private const int LIVE_POST_LOOKUP_COUNT = 10;
+
+    private const int CLOCK_SKEW_SECONDS = 2;
+
+    private const int UNCONFIRMED_POST_WINDOW_MINUTES = 10;
 
     /**
      * LinkedIn answers 404 to a comment on a post it has not finished making
@@ -110,6 +125,14 @@ abstract class AbstractLinkedInPublisher
     abstract protected function authorUrn(): string;
 
     /**
+     * Reading a member's posts needs `r_member_social`, which TryPost does not have.
+     */
+    protected function canReadPublishedPosts(): bool
+    {
+        return false;
+    }
+
+    /**
      * Public URL of the created post. Per LinkedIn's Posts API docs, the
      * feed/update permalink applies to any published post regardless of
      * whether the author is a member or an organization, so subclasses
@@ -122,6 +145,10 @@ abstract class AbstractLinkedInPublisher
 
     public function publish(Post $post): array
     {
+        if (PublishCheckpoint::linkedInPostIsUnconfirmed($post->error_context)) {
+            throw LinkedInPublishException::unconfirmedPost();
+        }
+
         PublishContentValidator::validate($post);
 
         $content = app(ContentSanitizer::class)->forPost($post);
@@ -415,13 +442,42 @@ abstract class AbstractLinkedInPublisher
      */
     private function createPost(array $payload, string $context): array
     {
-        $response = $this->getHttpClient()->post("{$this->baseUrl()}/rest/posts", $payload);
+        $this->post->writeErrorContext([PublishCheckpoint::LINKEDIN_POST_PENDING => true]);
+        $sentAt = now();
+
+        try {
+            $response = $this->getHttpClient()->post("{$this->baseUrl()}/rest/posts", $payload);
+        } catch (ConnectionException $exception) {
+            if (NeverSentRequest::matches($exception)) {
+                $this->forgetPendingMarker();
+
+                throw new PlatformUnavailableException("{$this->label()} could not be reached to create the post: {$exception->getMessage()}");
+            }
+
+            Log::error("{$this->label()} {$context} got no response", ['message' => $exception->getMessage()]);
+
+            throw LinkedInPublishException::unconfirmedPost();
+        }
+
+        $livePostUrn = $this->findLivePostUrn($response, $sentAt);
+
+        if (filled($livePostUrn)) {
+            return ['id' => $livePostUrn, 'url' => $this->postUrl($livePostUrn)];
+        }
 
         if ($response->failed()) {
             Log::error("{$this->label()} {$context} failed", [
                 'status' => $response->status(),
                 'body' => $this->redactResponseBody($response->body()),
+                'request_id' => $response->header('x-li-uuid'),
+                'created_id' => $response->header('x-restli-id'),
             ]);
+
+            if (LinkedInPublishException::mayHaveCreatedPost($response)) {
+                throw LinkedInPublishException::fromUnconfirmedCreation($response);
+            }
+
+            $this->forgetPendingMarker();
             $this->handleApiError($response);
         }
 
@@ -431,6 +487,82 @@ abstract class AbstractLinkedInPublisher
             'id' => $postId ?? 'unknown',
             'url' => $this->postUrl($postId ?: null),
         ];
+    }
+
+    /**
+     * LinkedIn may refuse a post as a duplicate of itself after creating it, so a
+     * post of this Page created while the request ran is that post.
+     */
+    private function findLivePostUrn(Response $response, CarbonImmutable $sentAt): ?string
+    {
+        if (! $this->canReadPublishedPosts() || ! $response->unprocessableEntity()) {
+            return null;
+        }
+
+        $from = $sentAt->subSeconds(self::CLOCK_SKEW_SECONDS);
+        $to = now()->addSeconds(self::CLOCK_SKEW_SECONDS);
+
+        foreach (range(1, self::LIVE_POST_LOOKUP_ATTEMPTS) as $attempt) {
+            if ($attempt > 1) {
+                Sleep::for(self::LIVE_POST_LOOKUP_DELAY_SECONDS)->seconds();
+            }
+
+            $urn = $this->fetchUrnsOfPostsCreatedBetween($from, $to)
+                ->first(fn (string $urn): bool => ! $this->mayBelongToAnotherPost($urn, $sentAt));
+
+            if (filled($urn)) {
+                return $urn;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Another post of this Page that LinkedIn has not confirmed may be the one
+     * found, so it counts even without an id.
+     */
+    private function mayBelongToAnotherPost(string $urn, CarbonImmutable $sentAt): bool
+    {
+        return Post::query()
+            ->whereKeyNot($this->post->id)
+            ->whereHas('socialAccount', fn (Builder $account): Builder => $account->identityOn($this->platform(), $this->account->platform_user_id))
+            ->where(fn (Builder $query): Builder => $query
+                ->where('platform_post_id', $urn)
+                ->orWhereJsonContains('error_context->'.ThreadProgress::KEY, [['id' => $urn]])
+                ->orWhere(fn (Builder $unconfirmed): Builder => $unconfirmed
+                    ->where('error_context->'.PublishCheckpoint::LINKEDIN_POST_PENDING, true)
+                    ->where('publication_updated_at', '>=', $sentAt->subMinutes(self::UNCONFIRMED_POST_WINDOW_MINUTES))))
+            ->exists();
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    private function fetchUrnsOfPostsCreatedBetween(CarbonImmutable $from, CarbonImmutable $to): Collection
+    {
+        try {
+            $response = $this->getHttpClient()
+                ->withHeader('X-RestLi-Method', 'FINDER')
+                ->get("{$this->baseUrl()}/rest/posts", [
+                    'q' => 'author',
+                    'author' => $this->authorUrn(),
+                    'count' => self::LIVE_POST_LOOKUP_COUNT,
+                    'sortBy' => 'CREATED',
+                ]);
+        } catch (ConnectionException) {
+            return collect();
+        }
+
+        return $response->collect('elements')
+            ->where('lifecycleState', 'PUBLISHED')
+            ->filter(fn (array $post): bool => CarbonImmutable::createFromTimestampMs((int) data_get($post, 'createdAt'))->between($from, $to))
+            ->pluck('id');
+    }
+
+    private function forgetPendingMarker(): void
+    {
+        $this->post->writeErrorContext([], forget: [PublishCheckpoint::LINKEDIN_POST_PENDING]);
     }
 
     /**

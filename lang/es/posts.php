@@ -1026,6 +1026,8 @@ return [
         ],
         'linkedin' => [
             'server_error' => 'LinkedIn tuvo un error del servidor. Inténtalo de nuevo.',
+            'post_unconfirmed' => 'LinkedIn no confirmó esta publicación. Revisa LinkedIn antes de volver a intentarlo: puede que ya esté publicada.',
+            'post_refused' => 'LinkedIn rechazó esta publicación, pero puede que ya esté publicada. Revisa LinkedIn primero. Si no está allí, cambia el texto e inténtalo de nuevo.',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube falló al terminar la subida. Revisa tu canal antes de volver a intentarlo: puede que el vídeo ya esté allí.',
