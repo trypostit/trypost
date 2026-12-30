@@ -13,7 +13,6 @@ use App\Models\Workspace;
 use App\Services\Social\LinkCard\LinkCardFetcher;
 use App\Services\Social\LinkCard\LinkCardMetadata;
 use App\Services\Social\LinkedInPagePublisher;
-use App\Services\Social\LinkedInPublisher;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\Request;
@@ -504,40 +503,29 @@ test('a linkedin page thread posts its reply as a comment from the organization'
         ]);
 });
 
-function linkedInDuplicateRefusal(array $overrides = []): array
-{
-    return [
-        'message' => 'Content is a duplicate of urn:li:share:777',
-        'errorDetails' => ['inputErrors' => [['code' => 'DUPLICATE_POST']]],
-        'status' => 422,
-        ...$overrides,
-    ];
-}
-
-function fakeLinkedInPageDuplicate(Closure $lookup, array $refusal = []): void
+function fakeLinkedInPageRefusal(Closure $latestPosts): void
 {
     $posts = config('trypost.platforms.linkedin-page.api').'/rest/posts';
 
     Http::fake([
-        "{$posts}/*" => $lookup,
-        $posts => Http::response(linkedInDuplicateRefusal($refusal), 422),
+        "{$posts}?*" => $latestPosts,
+        $posts => Http::response(['message' => 'Content is a duplicate of urn:li:share:777', 'status' => 422], 422),
     ]);
 }
 
-function linkedInLivePost(int $secondsAgo = 0): array
+function linkedInLatestPosts(int $createdSecondsAgo = 0, string $lifecycleState = 'PUBLISHED'): array
 {
-    return [
-        'lifecycleState' => 'PUBLISHED',
-        'author' => 'urn:li:organization:123456',
-        'createdAt' => now()->subSeconds($secondsAgo)->getTimestampMs(),
-    ];
+    return ['elements' => [
+        ['id' => 'urn:li:share:777', 'lifecycleState' => $lifecycleState, 'createdAt' => now()->subSeconds($createdSecondsAgo)->getTimestampMs()],
+        ['id' => 'urn:li:share:111', 'lifecycleState' => 'PUBLISHED', 'createdAt' => now()->subDay()->getTimestampMs()],
+    ]];
 }
 
-test('a page post LinkedIn refuses as a duplicate of itself is published', function (array $notReadyYet, int $secondsBehind) {
+test('a page post LinkedIn refuses after creating it is published', function (array $notReadyYet, int $createdSecondsAgo) {
     Sleep::fake();
     $this->freezeTime();
-    $lookup = Http::sequence([...$notReadyYet, Http::response(linkedInLivePost($secondsBehind))]);
-    fakeLinkedInPageDuplicate($lookup(...));
+    $latestPosts = Http::sequence([...$notReadyYet, Http::response(linkedInLatestPosts($createdSecondsAgo))]);
+    fakeLinkedInPageRefusal($latestPosts(...));
 
     expect($this->publisher->publish($this->post))->toBe([
         'id' => 'urn:li:share:777',
@@ -545,18 +533,20 @@ test('a page post LinkedIn refuses as a duplicate of itself is published', funct
     ]);
 
     Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
-        && $request->url() === config('trypost.platforms.linkedin-page.api').'/rest/posts/urn%3Ali%3Ashare%3A777');
+        && $request->hasHeader('X-RestLi-Method', 'FINDER')
+        && $request->data() === ['q' => 'author', 'author' => 'urn:li:organization:123456', 'count' => 10, 'sortBy' => 'CREATED']);
     Sleep::assertSleptTimes(count($notReadyYet));
 })->with([
     'found at once' => [[], 0],
-    'found after it finishes' => [fn () => [Http::response(null, 404), Http::response(['lifecycleState' => 'PROCESSING'])], 0],
-    'created while the LinkedIn clock is behind' => [[], 3],
+    'found after it finishes' => [fn () => [Http::response(['elements' => []]), Http::response(linkedInLatestPosts(lifecycleState: 'PROCESSING'))], 0],
+    'created while the LinkedIn clock is behind' => [[], 1],
+    'created while the LinkedIn clock is ahead' => [[], -1],
 ]);
 
-test('a page post LinkedIn refuses as a duplicate stays unconfirmed unless it is found live', function (Closure $lookup, int $lookups) {
+test('a page post LinkedIn refuses stays unconfirmed unless a post created with it is found', function (Closure $latestPosts, int $lookups) {
     Sleep::fake();
     $this->freezeTime();
-    fakeLinkedInPageDuplicate($lookup);
+    fakeLinkedInPageRefusal($latestPosts);
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(LinkedInPublishException::class, __('posts.errors.linkedin.post_refused'));
@@ -564,9 +554,9 @@ test('a page post LinkedIn refuses as a duplicate stays unconfirmed unless it is
     expect(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeTrue();
     Http::assertSentCount(1 + $lookups);
 })->with([
-    'an older post with the same text' => [fn () => Http::response(linkedInLivePost(secondsAgo: 300)), 1],
-    'a post of another author' => [fn () => Http::response([...linkedInLivePost(), 'author' => 'urn:li:organization:999']), 3],
-    'missing' => [fn () => Http::response(null, 404), 3],
+    'only an older post' => [fn () => Http::response(linkedInLatestPosts(createdSecondsAgo: 3)), 3],
+    'only a later post' => [fn () => Http::response(linkedInLatestPosts(createdSecondsAgo: -3)), 3],
+    'no posts' => [fn () => Http::response(['elements' => []]), 3],
     'not allowed to read' => [fn () => Http::response(null, 403), 1],
     'no answer' => [fn () => Http::failedConnection(), 1],
 ]);
@@ -575,7 +565,7 @@ test('a page post is not published with the link of another post of the same pag
     $this->freezeTime();
     $samePage = SocialAccount::factory()->linkedinPage()->create(['platform_user_id' => $this->socialAccount->platform_user_id]);
     Post::factory()->forAccount($samePage)->create()->writePublication($other);
-    fakeLinkedInPageDuplicate(fn () => Http::response(linkedInLivePost()));
+    fakeLinkedInPageRefusal(fn () => Http::response(linkedInLatestPosts()));
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(LinkedInPublishException::class, __('posts.errors.linkedin.post_refused'));
@@ -586,39 +576,33 @@ test('a page post is not published with the link of another post of the same pag
     'failed without confirmation' => [['publish_status' => PublishStatus::Failed, 'error_context' => [PublishCheckpoint::LINKEDIN_POST_PENDING => true]]],
 ]);
 
-test('a page post left unconfirmed long ago does not hold back a later one', function () {
-    Post::factory()->forAccount($this->socialAccount)->create()
-        ->writePublication(['publish_status' => PublishStatus::Failed, 'error_context' => [PublishCheckpoint::LINKEDIN_POST_PENDING => true]]);
-    $this->travel(1)->hours();
+test('an unrelated post does not hold back a page post LinkedIn refused after creating it', function (string $page, int $minutesAgo, array $other) {
+    $this->travel(-$minutesAgo)->minutes();
+    $account = SocialAccount::factory()->linkedinPage()->create(['platform_user_id' => $page]);
+    Post::factory()->forAccount($account)->create()->writePublication($other);
+    $this->travelBack();
     $this->freezeTime();
-    fakeLinkedInPageDuplicate(fn () => Http::response(linkedInLivePost()));
+    fakeLinkedInPageRefusal(fn () => Http::response(linkedInLatestPosts()));
 
     expect($this->publisher->publish($this->post)['id'])->toBe('urn:li:share:777');
-});
+})->with([
+    'unconfirmed on another page' => ['999', 0, ['publish_status' => PublishStatus::Failed, 'error_context' => [PublishCheckpoint::LINKEDIN_POST_PENDING => true]]],
+    'unconfirmed long before' => ['123456', 11, ['publish_status' => PublishStatus::Failed, 'error_context' => [PublishCheckpoint::LINKEDIN_POST_PENDING => true]]],
+    'just published' => ['123456', 0, ['publish_status' => PublishStatus::Published, 'platform_post_id' => 'urn:li:share:555']],
+    'just published without its comment' => ['123456', 0, ['publish_status' => PublishStatus::Failed, 'error_context' => [ThreadProgress::KEY => [['hash' => 'root', 'id' => 'urn:li:share:555']]]]],
+]);
 
-test('a page post refused without an error code is still looked up', function () {
+test('a page post LinkedIn takes long to refuse is found from when it was sent', function () {
     $this->freezeTime();
-    fakeLinkedInPageDuplicate(fn () => Http::response(linkedInLivePost()), refusal: ['errorDetails' => null]);
+    $posts = config('trypost.platforms.linkedin-page.api').'/rest/posts';
+    Http::fake([
+        "{$posts}?*" => fn () => Http::response(linkedInLatestPosts(createdSecondsAgo: 15)),
+        $posts => function () {
+            $this->travel(20)->seconds();
+
+            return Http::response(null, 422);
+        },
+    ]);
 
     expect($this->publisher->publish($this->post)['id'])->toBe('urn:li:share:777');
-});
-
-test('a page refusal that names no post is not looked up', function () {
-    Http::fake([config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response(linkedInDuplicateRefusal(['message' => 'Duplicate post is detected']), 422)]);
-
-    expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(LinkedInPublishException::class, __('posts.errors.linkedin.post_refused'));
-
-    Http::assertSentCount(1);
-});
-
-test('a profile post LinkedIn refuses as a duplicate is not looked up', function () {
-    Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(linkedInDuplicateRefusal(), 422)]);
-    $profile = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id, 'token_expires_at' => now()->addDays(60)]);
-    $post = Post::factory()->forAccount($profile)->create(['user_id' => $this->user->id, 'content' => 'Hello']);
-
-    expect(fn () => (new LinkedInPublisher)->publish($post))
-        ->toThrow(LinkedInPublishException::class, __('posts.errors.linkedin.post_refused'));
-
-    Http::assertSentCount(1);
 });

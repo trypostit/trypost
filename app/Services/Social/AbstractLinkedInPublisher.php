@@ -59,15 +59,15 @@ abstract class AbstractLinkedInPublisher
 
     private const int ARTICLE_THUMB_TIMEOUT_SECONDS = 10;
 
-    private const int DUPLICATE_LOOKUP_ATTEMPTS = 3;
+    private const int LIVE_POST_LOOKUP_ATTEMPTS = 3;
 
-    private const int DUPLICATE_LOOKUP_DELAY_SECONDS = 5;
+    private const int LIVE_POST_LOOKUP_DELAY_SECONDS = 5;
 
-    private const int CLOCK_SKEW_SECONDS = 5;
+    private const int LIVE_POST_LOOKUP_COUNT = 10;
+
+    private const int CLOCK_SKEW_SECONDS = 2;
 
     private const int UNCONFIRMED_POST_WINDOW_MINUTES = 10;
-
-    private const string POST_URN_PATTERN = '/urn:li:(?:share|ugcPost):\d+/';
 
     /**
      * LinkedIn answers 404 to a comment on a post it has not finished making
@@ -489,9 +489,8 @@ abstract class AbstractLinkedInPublisher
     }
 
     /**
-     * LinkedIn may refuse a post as a duplicate of itself after creating it. The
-     * refusal names the post only in its message, not always with an error code,
-     * and an older post with the same text is told apart by its creation time.
+     * LinkedIn may refuse a post as a duplicate of itself after creating it, so a
+     * post of this Page created while the request ran is that post.
      */
     private function findLivePostUrn(Response $response, CarbonImmutable $sentAt): ?string
     {
@@ -499,19 +498,12 @@ abstract class AbstractLinkedInPublisher
             return null;
         }
 
-        $urn = $response->fluent()->string('message')->match(self::POST_URN_PATTERN)->toString();
+        $urn = $this->fetchUrnOfPostCreatedBetween(
+            $sentAt->subSeconds(self::CLOCK_SKEW_SECONDS),
+            now()->addSeconds(self::CLOCK_SKEW_SECONDS),
+        );
 
-        if (blank($urn)) {
-            return null;
-        }
-
-        $createdAt = $this->fetchPublishedPostCreatedAt($urn);
-
-        if (blank($createdAt) || $createdAt->isBefore($sentAt->subSeconds(self::CLOCK_SKEW_SECONDS))) {
-            return null;
-        }
-
-        if ($this->mayBelongToAnotherPost($urn, $sentAt)) {
+        if (blank($urn) || $this->mayBelongToAnotherPost($urn, $sentAt)) {
             return null;
         }
 
@@ -519,8 +511,8 @@ abstract class AbstractLinkedInPublisher
     }
 
     /**
-     * Another post of this Page that LinkedIn has not confirmed may be the one it
-     * named, so it counts even without an id.
+     * Another post of this Page that LinkedIn has not confirmed may be the one
+     * found, so it counts even without an id.
      */
     private function mayBelongToAnotherPost(string $urn, CarbonImmutable $sentAt): bool
     {
@@ -536,25 +528,36 @@ abstract class AbstractLinkedInPublisher
             ->exists();
     }
 
-    private function fetchPublishedPostCreatedAt(string $urn): ?CarbonImmutable
+    private function fetchUrnOfPostCreatedBetween(CarbonImmutable $from, CarbonImmutable $to): ?string
     {
-        foreach (range(1, self::DUPLICATE_LOOKUP_ATTEMPTS) as $attempt) {
+        foreach (range(1, self::LIVE_POST_LOOKUP_ATTEMPTS) as $attempt) {
             if ($attempt > 1) {
-                Sleep::for(self::DUPLICATE_LOOKUP_DELAY_SECONDS)->seconds();
+                Sleep::for(self::LIVE_POST_LOOKUP_DELAY_SECONDS)->seconds();
             }
 
             try {
-                $response = $this->getHttpClient()->get("{$this->baseUrl()}/rest/posts/".rawurlencode($urn));
+                $response = $this->getHttpClient()
+                    ->withHeader('X-RestLi-Method', 'FINDER')
+                    ->get("{$this->baseUrl()}/rest/posts", [
+                        'q' => 'author',
+                        'author' => $this->authorUrn(),
+                        'count' => self::LIVE_POST_LOOKUP_COUNT,
+                        'sortBy' => 'CREATED',
+                    ]);
             } catch (ConnectionException) {
                 return null;
             }
 
-            if ($response->json('lifecycleState') === 'PUBLISHED' && $response->json('author') === $this->authorUrn()) {
-                return CarbonImmutable::createFromTimestampMs((int) $response->json('createdAt'));
+            if ($response->failed()) {
+                return null;
             }
 
-            if ($response->failed() && ! $response->notFound()) {
-                return null;
+            $post = $response->collect('elements')
+                ->where('lifecycleState', 'PUBLISHED')
+                ->first(fn (array $post): bool => CarbonImmutable::createFromTimestampMs((int) data_get($post, 'createdAt'))->between($from, $to));
+
+            if (filled($post)) {
+                return data_get($post, 'id');
             }
         }
 

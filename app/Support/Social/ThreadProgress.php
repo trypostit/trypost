@@ -95,8 +95,8 @@ final class ThreadProgress
     }
 
     /**
-     * The X or LinkedIn create in flight is answered by this write, so its pending marker
-     * goes in the same one: a crash between the two could never re-post it.
+     * The X or LinkedIn create in flight is answered by this write, so its
+     * pending marker goes in the same one: a crash between the two could never re-post it.
      *
      * @param  list<array<string, mixed>>  $posted
      */

@@ -130,6 +130,15 @@ test('a post LinkedIn answers without creating it keeps its own message and can 
     'rate limited' => [429, ['message' => 'Too many requests'], LinkedInPublishException::class, 'LinkedIn rate limit reached. Please try again later.'],
 ]);
 
+test('a post LinkedIn never answers is logged', function () {
+    Log::spy();
+    Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => Http::failedConnection()]);
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow(LinkedInPublishException::class);
+
+    Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message): bool => $message === 'LinkedIn post creation got no response');
+});
+
 test('a post LinkedIn fails to create logs the ids of its answer', function () {
     Log::spy();
     Http::fake([config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(['message' => 'Duplicate'], 422, [

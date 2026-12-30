@@ -83,9 +83,6 @@ beforeEach(function () {
     ]);
 });
 
-/**
- * @param  array<string, mixed>  $attributes
- */
 function publishJobLinkedInAccount(Workspace $workspace, Platform $platform): SocialAccount
 {
     return SocialAccount::factory()->create([
@@ -97,6 +94,9 @@ function publishJobLinkedInAccount(Workspace $workspace, Platform $platform): So
     ]);
 }
 
+/**
+ * @param  array<string, mixed>  $attributes
+ */
 function publishJobRetarget(Post $post, SocialAccount $account, array $attributes = []): Post
 {
     $post->forceFill([
@@ -2877,7 +2877,8 @@ test('a linkedin post that is not confirmed fails once and stores what LinkedIn 
     Event::fake();
     Exceptions::fake();
     Queue::fake([PublishToSocialPlatform::class]);
-    Http::fake([config("trypost.platforms.{$platform->value}.api").'/rest/posts' => $answer]);
+    $posts = config("trypost.platforms.{$platform->value}.api").'/rest/posts';
+    Http::fake([$posts => $answer, "{$posts}?*" => Http::response(null, 403)]);
     $post = publishJobRetarget($this->post, publishJobLinkedInAccount($this->workspace, $platform));
 
     (new PublishToSocialPlatform($post))->handle();
@@ -2889,7 +2890,7 @@ test('a linkedin post that is not confirmed fails once and stores what LinkedIn 
         ->and(data_get($failed->error_context, 'category'))->toBe($category->value)
         ->and(data_get($failed->error_context, 'platform_error_code'))->toBe($code)
         ->and(data_get($failed->error_context, 'raw_response'))->toBe($rawResponse);
-    Http::assertSentCount(1);
+    expect(Http::recorded(fn (Request $request): bool => $request->method() === 'POST'))->toHaveCount(1);
     Exceptions::assertReported(LinkedInPublishException::class);
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 })->with([
@@ -2900,12 +2901,12 @@ test('a linkedin post that is not confirmed fails once and stores what LinkedIn 
     'no response' => [fn () => Http::failedConnection(), 'posts.errors.linkedin.post_unconfirmed', ErrorCategory::ServerError, null, null],
 ]);
 
-test('a linkedin page post refused as a duplicate of itself ends published with its link and comment', function () {
+test('a linkedin page post refused after it was created ends published with its link and comment', function () {
     Event::fake();
     $this->freezeTime();
     $api = config('trypost.platforms.linkedin-page.api');
     Http::fake([
-        "{$api}/rest/posts/*" => Http::response(['lifecycleState' => 'PUBLISHED', 'author' => 'urn:li:organization:12345', 'createdAt' => now()->getTimestampMs()]),
+        "{$api}/rest/posts?*" => Http::response(['elements' => [['id' => 'urn:li:share:777', 'lifecycleState' => 'PUBLISHED', 'createdAt' => now()->getTimestampMs()]]]),
         "{$api}/rest/posts" => Http::response(['message' => 'Content is a duplicate of urn:li:share:777', 'status' => 422], 422),
         "{$api}/v2/socialActions/*" => Http::response([], 201, ['x-restli-id' => '999']),
     ]);
