@@ -49,6 +49,84 @@ test('known subcode 2207042 maps to RateLimit category', function () {
         ->and($exception->userMessage)->toBe('Daily publishing limit reached. Please try again tomorrow.');
 });
 
+test('trial reel quota subcode 2207078 maps to RateLimit category', function () {
+    $response = Http::response([
+        'error' => [
+            'message' => 'Application request limit reached',
+            'type' => 'IGApiException',
+            'code' => 9,
+            'error_subcode' => 2207078,
+            'error_user_msg' => 'You have reached the trial reel publishing limit.',
+        ],
+    ], 400);
+
+    $fakeResponse = Http::fake(['*' => $response])->post('https://graph.instagram.com/test');
+
+    $exception = InstagramPublishException::fromApiResponse($fakeResponse);
+
+    expect($exception->category)->toBe(ErrorCategory::RateLimit)
+        ->and($exception->userMessage)->toBe('Instagram trial reel limit reached. Try again later, or publish it as a regular reel.')
+        ->and($exception->platformErrorCode)->toBe('2207078')
+        ->and($exception->isNetworkRejection())->toBeTrue();
+});
+
+test('missing object code 100 subcode 33 maps to Permission and asks to reconnect', function () {
+    $response = Http::response([
+        'error' => [
+            'message' => 'Unsupported get request. Object with ID 17841453434555681 does not exist, cannot be loaded due to missing permissions, or does not support this operation.',
+            'type' => 'GraphMethodException',
+            'code' => 100,
+            'error_subcode' => 33,
+        ],
+    ], 400);
+
+    $fakeResponse = Http::fake(['*' => $response])->post('https://graph.instagram.com/test');
+
+    $exception = InstagramPublishException::fromApiResponse($fakeResponse);
+
+    expect($exception->category)->toBe(ErrorCategory::Permission)
+        ->and($exception->userMessage)->toBe('Instagram could not access this channel. Reconnect it and try again.')
+        ->and($exception->platformErrorCode)->toBe('33')
+        ->and($exception->isNetworkRejection())->toBeTrue();
+});
+
+test('subcode 33 without code 100 stays unknown', function () {
+    $response = Http::response([
+        'error' => [
+            'message' => 'Unsupported get request.',
+            'type' => 'GraphMethodException',
+            'code' => 24,
+            'error_subcode' => 33,
+        ],
+    ], 400);
+
+    $fakeResponse = Http::fake(['*' => $response])->post('https://graph.instagram.com/test');
+
+    $exception = InstagramPublishException::fromApiResponse($fakeResponse);
+
+    expect($exception->category)->toBe(ErrorCategory::Unknown)
+        ->and($exception->userMessage)->toBe('Unsupported get request.')
+        ->and($exception->isNetworkRejection())->toBeFalse();
+});
+
+test('code 100 without subcode 33 stays unknown', function () {
+    $response = Http::response([
+        'error' => [
+            'message' => 'Invalid parameter',
+            'type' => 'OAuthException',
+            'code' => 100,
+        ],
+    ], 400);
+
+    $fakeResponse = Http::fake(['*' => $response])->post('https://graph.instagram.com/test');
+
+    $exception = InstagramPublishException::fromApiResponse($fakeResponse);
+
+    expect($exception->category)->toBe(ErrorCategory::Unknown)
+        ->and($exception->userMessage)->toBe('Invalid parameter')
+        ->and($exception->isNetworkRejection())->toBeFalse();
+});
+
 test('known subcode 2207050 maps to Permission category', function () {
     $response = Http::response([
         'error' => [
@@ -201,6 +279,8 @@ test('only an Instagram error caused by the account is marked as a network rejec
     'undocumented trial reels subcode' => [100, 2207081, false],
     'caption too long' => [36004, 2207010, true],
     'daily publishing limit' => [9, 2207042, true],
+    'trial reel quota' => [9, 2207078, true],
+    'missing object or lost permission' => [100, 33, true],
     'account restricted' => [25, 2207050, true],
     'user request limit' => [17, null, true],
     'Instagram BUC limit' => [80002, null, true],

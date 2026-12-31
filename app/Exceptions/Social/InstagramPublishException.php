@@ -14,6 +14,8 @@ class InstagramPublishException extends SocialPublishException
 {
     private const int MEDIA_NOT_READY_SUBCODE = 2207027;
 
+    private const int TRIAL_REEL_QUOTA_SUBCODE = 2207078;
+
     private const string UNKNOWN_ERROR_MESSAGE = 'An unknown Instagram error occurred.';
 
     /**
@@ -27,7 +29,7 @@ class InstagramPublishException extends SocialPublishException
      */
     private const array USER_REJECTION_SUBCODES = [
         2207026, 2207004, 2207009, 2207057, 2207010, 2207028, 2207051,
-        2207040, 2207042, 2207050,
+        2207040, 2207042, self::TRIAL_REEL_QUOTA_SUBCODE, 2207050,
     ];
 
     /**
@@ -106,6 +108,16 @@ class InstagramPublishException extends SocialPublishException
             return [...$documentedError, self::isUserRejectionSubcode($subcode)];
         }
 
+        $body = $response->json();
+
+        if (GraphError::isMissingObject(is_array($body) ? $body : null)) {
+            return [
+                'Instagram could not access this channel. Reconnect it and try again.',
+                ErrorCategory::Permission,
+                true,
+            ];
+        }
+
         $message = $response->json('error.error_user_msg')
             ?? $response->json('error.message', self::UNKNOWN_ERROR_MESSAGE);
 
@@ -153,6 +165,7 @@ class InstagramPublishException extends SocialPublishException
             2207037 => ['Invalid product tag. The product may be deleted or not permitted.', ErrorCategory::ContentPolicy],
             2207040 => ['Too many tags (max 20).', ErrorCategory::ContentPolicy],
             2207042 => ['Daily publishing limit reached. Please try again tomorrow.', ErrorCategory::RateLimit],
+            self::TRIAL_REEL_QUOTA_SUBCODE => ['Instagram trial reel limit reached. Try again later, or publish it as a regular reel.', ErrorCategory::RateLimit],
             2207050 => ['Instagram account is restricted or inactive. Please check the Instagram app.', ErrorCategory::Permission],
             default => null,
         };
