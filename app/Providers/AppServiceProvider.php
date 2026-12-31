@@ -57,6 +57,9 @@ use App\Support\Analytics\AnalyticsRateLimits;
 use App\Support\Auth\PasswordRequirements;
 use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\HostRequests;
+use App\Support\Mail\CurrentQueueJob;
+use App\Support\Mail\SendKitRateLimit;
+use App\Support\Mail\SendKitRateLimitedTransport;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -67,11 +70,15 @@ use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Queue\Events\JobAttempted;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -83,6 +90,8 @@ use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
 use PostHog\PostHog;
+use SendKit\Client;
+use SendKit\Laravel\Transport\SendKitTransport;
 use SocialiteProviders\Facebook\FacebookExtendSocialite;
 use SocialiteProviders\LinkedIn\LinkedInExtendSocialite;
 use SocialiteProviders\Manager\SocialiteWasCalled;
@@ -115,6 +124,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureNightwatch();
         $this->configurePostHog();
         $this->configureRateLimiting();
+        $this->configureSendKitMail();
         $this->configureSocialite();
 
         Cashier::useCustomerModel(Account::class);
@@ -144,6 +154,24 @@ class AppServiceProvider extends ServiceProvider
     {
         Http::globalMiddleware(DeliveryAttempt::middleware());
         Event::listen(RequestSending::class, fn (RequestSending $event) => app(HostRequests::class)->record($event));
+    }
+
+    protected function configureSendKitMail(): void
+    {
+        Event::listen(JobProcessing::class, fn (JobProcessing $event) => CurrentQueueJob::set($event->job));
+        Event::listen(JobAttempted::class, fn () => CurrentQueueJob::set(null));
+
+        Queue::createPayloadUsing(function (string $connection, ?string $queue, array $payload): array {
+            if (! SendKitRateLimit::shouldRetryQueuedMail(data_get($payload, 'data.commandName'))) {
+                return [];
+            }
+
+            return SendKitRateLimit::queuedMailPayload();
+        });
+
+        Mail::extend('sendkit', fn (): SendKitRateLimitedTransport => new SendKitRateLimitedTransport(
+            new SendKitTransport($this->app->make(Client::class)),
+        ));
     }
 
     protected function configureFeatureFlags(): void
