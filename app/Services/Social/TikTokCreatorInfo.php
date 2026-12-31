@@ -6,6 +6,7 @@ namespace App\Services\Social;
 
 use App\Enums\TikTok\PrivacyLevel;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\TokenExpiredException;
 use App\Models\SocialAccount;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Support\Social\NetworkLimitReset;
@@ -104,6 +105,7 @@ class TikTokCreatorInfo
      * }
      *
      * @throws PlatformUnavailableException
+     * @throws TokenExpiredException
      */
     public function fetchOrFail(SocialAccount $account): array
     {
@@ -142,11 +144,22 @@ class TikTokCreatorInfo
      * }|null
      *
      * @throws PlatformUnavailableException
+     * @throws TokenExpiredException
      */
     private function fetchFresh(SocialAccount $account): ?array
     {
+        if ($account->isDisconnected()) {
+            throw new TokenExpiredException(__('posts.form.tiktok.creator_info_reconnect'));
+        }
+
         if ($account->needsProactiveTokenRefresh()) {
-            app(ConnectionVerifier::class)->refreshToken($account);
+            try {
+                app(ConnectionVerifier::class)->refreshToken($account);
+            } catch (TokenExpiredException $exception) {
+                $account->markAsTokenExpired($exception->getMessage());
+
+                throw $exception;
+            }
         }
 
         $this->accessToken = $account->access_token;

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\TokenExpiredException;
 use App\Http\Resources\Api\TikTokCreatorInfoResource;
 use App\Models\SocialAccount;
 use App\Services\Social\TikTokCreatorInfo;
@@ -27,6 +28,11 @@ class TikTokCreatorInfoController extends Controller
 
         try {
             $creatorInfo = $tikTokCreatorInfo->interactive()->fetchOrFail($account);
+        } catch (TokenExpiredException) {
+            return response()->json(
+                ['message' => __('posts.form.tiktok.creator_info_reconnect')],
+                Response::HTTP_UNAUTHORIZED,
+            );
         } catch (PlatformUnavailableException $e) {
             return response()->json(
                 ['message' => $e->getMessage()],

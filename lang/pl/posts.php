@@ -390,6 +390,7 @@ return [
             'privacy_required' => 'Poziom prywatności TikTok jest wymagany podczas publikowania.',
             'creator_info_unavailable' => 'TikTok nie odpowiedział. Spróbuj ponownie za chwilę.',
             'creator_info_limit_reached' => 'Osiągnięto limit publikacji TikTok; zaplanowane posty zostaną ponowione automatycznie.',
+            'creator_info_reconnect' => 'TikTok nie zezwolił na tę operację. Połącz ponownie konto TikTok i spróbuj jeszcze raz.',
             'branded_cleared_private' => 'Prywatność została wyczyszczona, ponieważ treść sponsorowana nie może być prywatna.',
             'interaction_disabled_by_creator' => 'Wyłączone w ustawieniach Twojego konta TikTok',
             'max_duration_exceeded' => 'Film trwa :duration s, ale to konto może publikować filmy o długości maks. :max s.',

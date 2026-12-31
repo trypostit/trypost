@@ -390,6 +390,7 @@ return [
             'privacy_required' => 'La visibilidad de TikTok es obligatoria al publicar.',
             'creator_info_unavailable' => 'TikTok no respondió. Inténtalo de nuevo en un momento.',
             'creator_info_limit_reached' => 'Se alcanzó el límite de publicaciones de TikTok; las publicaciones programadas se reintentarán automáticamente.',
+            'creator_info_reconnect' => 'TikTok no lo permitió. Vuelve a conectar tu cuenta de TikTok e inténtalo de nuevo.',
             'branded_cleared_private' => 'La visibilidad se borró porque el contenido de marca no puede ser privado.',
             'interaction_disabled_by_creator' => 'Desactivado en la configuración de tu cuenta TikTok',
             'max_duration_exceeded' => 'El video dura :duration s pero esta cuenta solo permite videos de hasta :max s.',

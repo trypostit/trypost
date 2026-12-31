@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Status;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\SocialAccount\GetTikTokCreatorInfoTool;
@@ -23,6 +24,13 @@ beforeEach(function () {
 
 function tiktokCreatorInfoCalls(string $url): int
 {
+    return Http::recorded(fn (Request $request): bool => $request->url() === $url)->count();
+}
+
+function tiktokTokenRefreshCalls(): int
+{
+    $url = config('trypost.platforms.tiktok.api').'/oauth/token/';
+
     return Http::recorded(fn (Request $request): bool => $request->url() === $url)->count();
 }
 
@@ -155,6 +163,72 @@ test('the web composer still degrades to an empty creator info when tiktok fails
     $this->actingAs($this->user)->getJson(route('app.posts.composer.account', $this->tiktok))
         ->assertOk()
         ->assertJsonPath('tiktokCreatorInfo.privacy_level_options', []);
+});
+
+test('a dead tiktok refresh token answers 401 on the api and a reconnect error on mcp, marks the channel, and is not retried', function () {
+    $this->tiktok->update(['token_expires_at' => now()->subMinute()]);
+
+    Http::fake([
+        config('trypost.platforms.tiktok.api').'/oauth/token/' => Http::response([
+            'error' => 'invalid_grant',
+            'error_description' => 'Refresh token is invalid or expired.',
+        ], 400),
+    ]);
+    $message = __('posts.form.tiktok.creator_info_reconnect');
+
+    $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.tiktok-creator-info', $this->tiktok))
+        ->assertUnauthorized()
+        ->assertExactJson(['message' => $message]);
+    auth()->forgetGuards();
+
+    expect($this->tiktok->fresh()->status)->toBe(Status::TokenExpired);
+
+    $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.tiktok-creator-info', $this->tiktok))
+        ->assertUnauthorized()
+        ->assertExactJson(['message' => $message]);
+    auth()->forgetGuards();
+
+    TryPostServer::actingAs($this->user)->tool(GetTikTokCreatorInfoTool::class, ['account_id' => $this->tiktok->id])
+        ->assertHasErrors([$message]);
+
+    expect(tiktokTokenRefreshCalls())->toBe(1)
+        ->and(tiktokCreatorInfoCalls($this->creatorInfoUrl))->toBe(0);
+});
+
+test('a tiktok channel that already needs reconnecting answers 401 without asking tiktok', function () {
+    $this->tiktok->update([
+        'status' => Status::TokenExpired,
+        'token_expires_at' => now()->subDay(),
+    ]);
+    Http::fake();
+    $message = __('posts.form.tiktok.creator_info_reconnect');
+
+    $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.tiktok-creator-info', $this->tiktok))
+        ->assertUnauthorized()
+        ->assertExactJson(['message' => $message]);
+    auth()->forgetGuards();
+
+    TryPostServer::actingAs($this->user)->tool(GetTikTokCreatorInfoTool::class, ['account_id' => $this->tiktok->id])
+        ->assertHasErrors([$message]);
+
+    Http::assertNothingSent();
+});
+
+test('the web composer still answers when the tiktok refresh token is dead', function () {
+    $this->tiktok->update(['token_expires_at' => now()->subMinute()]);
+
+    Http::fake([
+        config('trypost.platforms.tiktok.api').'/oauth/token/' => Http::response([
+            'error' => 'invalid_grant',
+            'error_description' => 'Refresh token is invalid or expired.',
+        ], 400),
+    ]);
+
+    $this->actingAs($this->user)->getJson(route('app.posts.composer.account', $this->tiktok))
+        ->assertOk()
+        ->assertExactJson(['tiktokCreatorInfo' => null]);
+
+    expect($this->tiktok->fresh()->status)->toBe(Status::TokenExpired);
 });
 
 test('creator info is refused for an account that is not tiktok', function () {

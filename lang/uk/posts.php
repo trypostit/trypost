@@ -390,6 +390,7 @@ return [
             'privacy_required' => 'Під час публікації потрібно вказати рівень приватності TikTok.',
             'creator_info_unavailable' => 'TikTok не відповів. Спробуйте ще раз за мить.',
             'creator_info_limit_reached' => 'Досягнуто ліміту публікацій TikTok; заплановані дописи буде повторено автоматично.',
+            'creator_info_reconnect' => 'TikTok не дозволив цю дію. Перепідключіть акаунт TikTok і спробуйте знову.',
             'branded_cleared_private' => 'Налаштування приватності скинуто, оскільки брендований контент не може бути приватним.',
             'interaction_disabled_by_creator' => 'Вимкнено в налаштуваннях вашого акаунта TikTok',
             'max_duration_exceeded' => 'Відео триває :duration с, але цей акаунт може публікувати відео тривалістю не більше :max с.',

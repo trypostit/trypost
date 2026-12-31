@@ -390,6 +390,7 @@ return [
             'privacy_required' => 'Yayınlarken TikTok gizlilik düzeyi gereklidir.',
             'creator_info_unavailable' => 'TikTok yanıt vermedi. Birazdan tekrar deneyin.',
             'creator_info_limit_reached' => 'TikTok paylaşım sınırına ulaşıldı; planlanan gönderiler otomatik olarak yeniden denenecek.',
+            'creator_info_reconnect' => 'TikTok buna izin vermedi. TikTok hesabınızı yeniden bağlayıp tekrar deneyin.',
             'branded_cleared_private' => 'Markalı İçerik özel olamayacağı için gizlilik temizlendi.',
             'interaction_disabled_by_creator' => 'TikTok hesap ayarlarınızda kapalı',
             'max_duration_exceeded' => 'Video :duration sn uzunluğunda ancak bu hesap yalnızca :max sn\'ye kadar video paylaşabilir.',

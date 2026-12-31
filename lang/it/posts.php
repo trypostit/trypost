@@ -390,6 +390,7 @@ return [
             'privacy_required' => 'Il livello di privacy di TikTok è obbligatorio per la pubblicazione.',
             'creator_info_unavailable' => 'TikTok non ha risposto. Riprova tra un momento.',
             'creator_info_limit_reached' => 'Limite di pubblicazione di TikTok raggiunto; i post programmati verranno ritentati automaticamente.',
+            'creator_info_reconnect' => 'TikTok non lo ha consentito. Ricollega il tuo account TikTok e riprova.',
             'branded_cleared_private' => 'La privacy è stata azzerata perché i contenuti brandizzati non possono essere privati.',
             'interaction_disabled_by_creator' => 'Disattivato nelle impostazioni del tuo account TikTok',
             'max_duration_exceeded' => 'Il video dura :duration s ma questo account può pubblicare solo video fino a :max s.',

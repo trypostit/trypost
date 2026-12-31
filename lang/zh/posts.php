@@ -390,6 +390,7 @@ return [
             'privacy_required' => '发布时必须设置 TikTok 隐私级别。',
             'creator_info_unavailable' => 'TikTok 没有响应。请稍后再试。',
             'creator_info_limit_reached' => '已达到 TikTok 发布上限；已排期的帖子将自动重试。',
+            'creator_info_reconnect' => 'TikTok 不允许此操作。请重新连接你的 TikTok 账号后重试。',
             'branded_cleared_private' => '由于品牌内容不能设为私密，隐私设置已被清除。',
             'interaction_disabled_by_creator' => '已在你的 TikTok 账号设置中关闭',
             'max_duration_exceeded' => '视频时长为 :duration 秒，但此账号只能发布最长 :max 秒的视频。',

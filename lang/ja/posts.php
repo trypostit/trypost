@@ -390,6 +390,7 @@ return [
             'privacy_required' => '公開する際には TikTok の公開範囲が必須です。',
             'creator_info_unavailable' => 'TikTokから応答がありませんでした。しばらくしてからもう一度お試しください。',
             'creator_info_limit_reached' => 'TikTok の投稿上限に達しました。予約投稿は自動的に再試行されます。',
+            'creator_info_reconnect' => 'TikTokで許可されませんでした。TikTokアカウントを再接続して、もう一度お試しください。',
             'branded_cleared_private' => 'ブランドコンテンツは非公開にできないため、公開範囲がクリアされました。',
             'interaction_disabled_by_creator' => 'TikTok アカウントの設定でオフになっています',
             'max_duration_exceeded' => '動画の長さは :duration 秒ですが、このアカウントでは最大 :max 秒までの動画しか投稿できません。',

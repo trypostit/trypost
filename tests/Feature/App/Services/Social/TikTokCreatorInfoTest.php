@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Status;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\TokenExpiredException;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
@@ -107,6 +109,36 @@ test('it refreshes the token before calling when expired', function () {
 
     Http::assertSent(fn ($request) => str_contains($request->url(), '/oauth/token/'));
     expect($this->account->fresh()->access_token)->toBe('new-token');
+});
+
+test('a dead refresh token marks the channel and throws instead of looking like a tiktok outage', function () {
+    $this->account->update(['token_expires_at' => now()->subMinute()]);
+
+    Http::fake([
+        $this->api.'/oauth/token/' => Http::response([
+            'error' => 'invalid_grant',
+            'error_description' => 'Refresh token is invalid or expired.',
+        ], 400),
+    ]);
+
+    expect(fn () => $this->service->fetchOrFail($this->account))
+        ->toThrow(TokenExpiredException::class, 'Refresh token is invalid or expired.');
+
+    expect($this->account->fresh()->status)->toBe(Status::TokenExpired);
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/post/publish/creator_info/query/'));
+});
+
+test('a channel that already needs reconnecting is not asked of tiktok again', function () {
+    $this->account->update([
+        'status' => Status::TokenExpired,
+        'token_expires_at' => now()->subDay(),
+    ]);
+    Http::fake();
+
+    expect(fn () => $this->service->fetchOrFail($this->account))
+        ->toThrow(TokenExpiredException::class);
+
+    Http::assertNothingSent();
 });
 
 test('it drops unknown privacy options returned by creator info', function () {
