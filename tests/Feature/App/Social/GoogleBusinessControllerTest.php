@@ -76,7 +76,7 @@ test('connect redirects to the google-business oauth driver', function () {
     expect(PendingConnection::current()?->workspaceId())->toBe($this->workspace->id);
 });
 
-test('google business callback auto-connects when exactly one location exists', function () {
+test('google business callback auto-connects when exactly one location exists', function (?string $address, string $displayName) {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
     PendingConnection::current()->offer(offeredGoogleBusinessLocations([
         ['id' => 'accounts/1/locations/99', 'title' => 'Abandoned picker'],
@@ -92,9 +92,9 @@ test('google business callback auto-connects when exactly one location exists', 
         Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
     );
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock) use ($address) {
         $mock->shouldReceive('fetchLocations')->once()->with('access-token')->andReturn([
-            ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
+            ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => $address],
         ]);
         $mock->shouldReceive('fetchLocationPhoto')->once()->andReturn(null);
     });
@@ -108,7 +108,8 @@ test('google business callback auto-connects when exactly one location exists', 
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::GoogleBusiness->value,
         'platform_user_id' => 'accounts/1/locations/2',
-        'display_name' => 'Downtown Store',
+        'display_name' => $displayName,
+        'username' => 'Downtown Store',
         'status' => Status::Connected->value,
     ]);
 
@@ -117,8 +118,15 @@ test('google business callback auto-connects when exactly one location exists', 
         ->and($account->meta['location_name'])->toBe('locations/2')
         ->and($account->meta['account_name'])->toBe('accounts/1')
         ->and($account->meta['google_user_id'])->toBe('gid-1')
+        ->and($account->meta['address'])->toBe($address)
         ->and(PendingConnection::current()?->identities() ?? [])->toBe([]);
-});
+})->with([
+    'without address' => [null, 'Downtown Store'],
+    'long address' => [
+        str_repeat('é', 260),
+        'Downtown Store — '.str_repeat('é', 237).'…',
+    ],
+]);
 
 test('google business callback shows the location picker when multiple locations exist', function () {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
@@ -150,6 +158,70 @@ test('google business callback shows the location picker when multiple locations
     expect(PendingConnection::current()->identities())->toHaveCount(2);
 });
 
+test('google business locations with the same title are distinguished by address', function () {
+    startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
+
+    $socialiteUser = Mockery::mock(SocialiteUser::class);
+    $socialiteUser->shouldReceive('getId')->andReturn('gid-1');
+    $socialiteUser->token = 'access-token';
+    $socialiteUser->refreshToken = 'refresh-token';
+    $socialiteUser->expiresIn = 3600;
+
+    Socialite::shouldReceive('driver')->with('google-business')->andReturn(
+        Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
+    );
+
+    $locations = [
+        [
+            'id' => 'accounts/1/locations/2',
+            'account_name' => 'accounts/1',
+            'location_name' => 'locations/2',
+            'title' => 'Example Store',
+            'address' => '10 Main Street, Rome',
+        ],
+        [
+            'id' => 'accounts/1/locations/3',
+            'account_name' => 'accounts/1',
+            'location_name' => 'locations/3',
+            'title' => 'Example Store',
+            'address' => '20 Park Street, Rome',
+        ],
+    ];
+
+    $this->mock(GoogleBusinessPublisher::class, function ($mock) use ($locations) {
+        $mock->shouldReceive('fetchLocations')->once()->andReturn($locations);
+        $mock->shouldReceive('fetchLocationPhoto')->twice()->andReturn(null);
+    });
+
+    $this->actingAs($this->user)
+        ->get(route('app.social.google-business.callback'))
+        ->assertRedirect(route('app.social.connect.show', Platform::GoogleBusiness));
+
+    $identities = PendingConnection::current()->identities();
+
+    expect($identities)->toHaveCount(2)
+        ->and(data_get($identities, '0.name'))->toBe('Example Store — 10 Main Street, Rome')
+        ->and(data_get($identities, '1.name'))->toBe('Example Store — 20 Park Street, Rome');
+
+    $this->post(route('app.social.connect.finish', Platform::GoogleBusiness), [
+        'identities' => [
+            'google_business:accounts/1/locations/2',
+            'google_business:accounts/1/locations/3',
+        ],
+    ])->assertRedirect();
+
+    foreach ($locations as $location) {
+        $account = $this->workspace->socialAccounts()
+            ->where('platform', Platform::GoogleBusiness)
+            ->where('platform_user_id', $location['id'])
+            ->firstOrFail();
+
+        expect($account->display_name)->toBe("Example Store — {$location['address']}")
+            ->and($account->username)->toBe('Example Store')
+            ->and($account->meta['address'])->toBe($location['address']);
+    }
+});
+
 test('google business callback reconnects the original location when google returns several', function () {
     $existingAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -171,7 +243,7 @@ test('google business callback reconnects the original location when google retu
 
     $this->mock(GoogleBusinessPublisher::class, function ($mock) {
         $mock->shouldReceive('fetchLocations')->once()->andReturn([
-            ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
+            ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => '10 Main Street, Rome'],
             ['id' => 'accounts/1/locations/3', 'account_name' => 'accounts/1', 'location_name' => 'locations/3', 'title' => 'Uptown Store', 'address' => null],
         ]);
         $mock->shouldReceive('fetchLocationPhoto')->once()->andReturn(null);
@@ -183,7 +255,9 @@ test('google business callback reconnects the original location when google retu
     finishSocialConnect(Platform::GoogleBusiness)->assertRedirect();
 
     expect($this->workspace->socialAccounts()->where('platform', Platform::GoogleBusiness)->count())->toBe(1)
-        ->and($existingAccount->fresh()->status)->toBe(Status::Connected);
+        ->and($existingAccount->fresh()->status)->toBe(Status::Connected)
+        ->and($existingAccount->fresh()->display_name)->toBe('Downtown Store — 10 Main Street, Rome')
+        ->and($existingAccount->fresh()->meta['address'])->toBe('10 Main Street, Rome');
 });
 
 test('the google business callback marks the google user as connecting before reading its locations', function () {
