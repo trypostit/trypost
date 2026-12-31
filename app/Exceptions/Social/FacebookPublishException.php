@@ -28,6 +28,15 @@ class FacebookPublishException extends SocialPublishException
     /** Graph's "Invalid parameter" error code. */
     private const string INVALID_PARAMETER_CODE = '100';
 
+    /** Graph's "Temporarily blocked for policies violations" error code. */
+    private const int POLICY_BLOCK_CODE = 368;
+
+    /**
+     * Subcode under a code 368 policy block: the Page owner must confirm
+     * identity in the Facebook app before publishing as the Page.
+     */
+    private const int IDENTITY_CONFIRMATION_SUBCODE = 4854002;
+
     /**
      * Graph codes the Video API error reference documents as the Page's own
      * file (size, length, format) plus the duplicate post and the account's
@@ -102,6 +111,9 @@ class FacebookPublishException extends SocialPublishException
             );
         }
 
+        $identityConfirmation = $errorCode === self::POLICY_BLOCK_CODE
+            && $errorSubcode === self::IDENTITY_CONFIRMATION_SUBCODE;
+
         [$message, $category] = match ($errorCode) {
             6000 => ['Problem with file. Try with another file.', ErrorCategory::MediaFormat],
             1363042 => ['No permission to upload video here.', ErrorCategory::Permission],
@@ -130,13 +142,19 @@ class FacebookPublishException extends SocialPublishException
             default => [$errorMessage, ErrorCategory::Unknown],
         };
 
+        if ($identityConfirmation) {
+            $category = ErrorCategory::Permission;
+        }
+
         return (new static(
             userMessage: $message,
             category: $category,
             platformErrorCode: $errorCode !== null ? (string) $errorCode : null,
             rawResponse: $rawResponse,
             platformErrorSubcode: $errorSubcode !== null ? (string) $errorSubcode : null,
-        ))->withNetworkReset($response)->asNetworkRejectionIf(in_array($errorCode, self::USER_REJECTION_CODES, true));
+        ))->withNetworkReset($response)->asNetworkRejectionIf(
+            in_array($errorCode, self::USER_REJECTION_CODES, true) || $identityConfirmation,
+        );
     }
 
     /**
