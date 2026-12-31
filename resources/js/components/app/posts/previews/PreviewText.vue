@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-type SegmentKind = 'text' | 'link' | 'tag';
+import { defaultLinks } from '@/lib/app/defaultLinks';
+import type { PreviewLink } from '@/types/app/preview-link';
+
+type SegmentKind = 'text' | PreviewLink['kind'];
 
 interface Segment {
     kind: SegmentKind;
@@ -16,6 +19,7 @@ const props = withDefaults(
         hostOnly?: boolean;
         tags?: 'link' | 'bare' | 'plain' | 'muted';
         links?: boolean;
+        findLinks?: (text: string) => PreviewLink[];
     }>(),
     {
         overlay: false,
@@ -23,11 +27,17 @@ const props = withDefaults(
         hostOnly: false,
         tags: 'link',
         links: true,
+        findLinks: undefined,
     },
 );
 
-const TOKEN =
-    /(^|[^\p{L}\p{N}_])(https?:\/\/\S*[^\s.,!?;:)'"]|www\.\S*[^\s.,!?;:)'"]|[#@][\p{L}\p{N}_]+)/gu;
+const foundLinks = computed((): PreviewLink[] => {
+    if (props.findLinks !== undefined) {
+        return props.findLinks(props.text);
+    }
+
+    return defaultLinks(props.text);
+});
 
 const display = (kind: SegmentKind, value: string): string => {
     if (kind === 'link' && props.hostOnly) {
@@ -45,16 +55,13 @@ const segments = computed((): Segment[] => {
     const result: Segment[] = [];
     let cursor = 0;
 
-    for (const match of props.text.matchAll(TOKEN)) {
-        const start = (match.index ?? 0) + match[1].length;
-        const kind: SegmentKind = /^[#@]/.test(match[2]) ? 'tag' : 'link';
-
+    for (const { kind, start, value } of foundLinks.value) {
         if (start > cursor) {
             result.push({ kind: 'text', value: props.text.slice(cursor, start) });
         }
 
-        result.push({ kind, value: display(kind, match[2]) });
-        cursor = start + match[2].length;
+        result.push({ kind, value: display(kind, value) });
+        cursor = start + value.length;
     }
 
     if (cursor < props.text.length) {
@@ -101,6 +108,7 @@ const segmentClass = (kind: SegmentKind): string => {
             v-for="(segment, index) in segments"
             :key="index"
             :class="segmentClass(segment.kind)"
+            :data-testid="`preview-text-${segment.kind}`"
             >{{ segment.value }}</span
         ></span
     >
