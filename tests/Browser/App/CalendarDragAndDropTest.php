@@ -521,7 +521,9 @@ test('month drop keeps the clock time', function () {
 
 test('month drop on today after that time lands five minutes from now', function () {
     [$user, $channel] = calendarDragSetup();
-    $today = now('UTC')->startOfDay();
+    $noon = now('UTC')->setTime(12, 0);
+    $this->travelTo($noon);
+    $today = $noon->startOfDay();
     $gridEnd = $today->endOfMonth()->endOfWeek($user->week_starts_on->lastDay())->startOfDay();
     $post = $today->equalTo($gridEnd)
         ? calendarDragPost($channel, $today->subDay(), PostStatus::Draft)
@@ -529,6 +531,8 @@ test('month drop on today after that time lands five minutes from now', function
     $this->actingAs($user);
 
     $page = visit(route('app.calendar', ['view' => 'month', 'month' => $today->format('Y-m-d')]));
+    calendarDragPlaywright($page->page()->context(), 'clockInstall', ['timeNumber' => $noon->getTimestampMs()]);
+    $page->page()->reload();
     waitFor($page, "@calendar-post-{$post->id}");
     calendarDragAssertLive($page, "@calendar-post-{$post->id}");
     calendarDragOnto($page, "@calendar-post-{$post->id}", "@calendar-day-{$today->format('Y-m-d')}");
@@ -537,10 +541,8 @@ test('month drop on today after that time lands five minutes from now', function
 
     waitFor($page, '@calendar-reschedule-success-toast');
 
-    $scheduledAt = $post->refresh()->scheduled_at;
-    expect($scheduledAt->between(now()->addMinutes(3), now()->addMinutes(6)))->toBeTrue()
-        ->and($scheduledAt->second)->toBe(0);
-    $page->assertSeeIn('@calendar-reschedule-success-toast', $scheduledAt->format('g:i A'))
+    expect($post->refresh()->scheduled_at->equalTo($noon->addMinutes(5)))->toBeTrue();
+    $page->assertSeeIn('@calendar-reschedule-success-toast', $noon->addMinutes(5)->format('g:i A'))
         ->assertNoJavaScriptErrors();
 });
 
