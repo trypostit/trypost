@@ -13,6 +13,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\SyncQueue;
 use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -114,6 +115,16 @@ test('a publish failure email sends after sendkit retry-after', function () {
     expect(Queue::connection('database')->size('default'))->toBe(0);
     expect($handler->count())->toBe(0);
     expect($this->failedJobs)->toBe([]);
+});
+
+test('a job still queues when the queue has no connection name', function () {
+    cache()->put('queued-without-connection', false);
+    $queue = new SyncQueue;
+    $queue->setContainer(app());
+
+    $queue->push(fn () => cache()->put('queued-without-connection', true));
+
+    expect(cache()->get('queued-without-connection'))->toBeTrue();
 });
 
 test('a sendkit refusal that is not a rate limit still fails the mail job on the first attempt', function () {

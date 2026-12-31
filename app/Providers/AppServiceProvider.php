@@ -161,7 +161,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(JobProcessing::class, fn (JobProcessing $event) => CurrentQueueJob::set($event->job));
         Event::listen(JobAttempted::class, fn () => CurrentQueueJob::set(null));
 
-        Queue::createPayloadUsing(function (string $connection, ?string $queue, array $payload): array {
+        Queue::createPayloadUsing(function (?string $connection, ?string $queue, array $payload): array {
             if (! SendKitRateLimit::shouldRetryQueuedMail(data_get($payload, 'data.commandName'))) {
                 return [];
             }
