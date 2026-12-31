@@ -13,6 +13,7 @@ use App\Jobs\PublishPost;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Models\WorkspaceLabel;
 use App\Support\Social\XPoll;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -940,6 +941,7 @@ it('persists youtube metadata on store and merges it on update', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $meta = [
         'title' => 'Title', 'category_id' => '27', 'privacy_status' => 'private', 'license' => 'youtube',
+        'tags' => ['AI agents', 'MCP'], 'default_language' => 'zh-CN',
         'notify_subscribers' => false, 'embeddable' => true, 'made_for_kids' => false, 'is_ai_generated' => true,
     ];
 
@@ -951,12 +953,99 @@ it('persists youtube metadata on store and merges it on update', function () {
     ])->assertCreated();
     $post = Post::findOrFail($response->json('id'));
     expect($post->meta)->toEqual($meta);
+    $this->withHeaders($this->headers)->getJson(route('api.posts.show', $post))
+        ->assertOk()
+        ->assertJsonPath('meta.tags', ['AI agents', 'MCP'])
+        ->assertJsonPath('meta.default_language', 'zh-CN');
 
     $this->withHeaders($this->headers)->putJson(route('api.posts.update', $post), [
         'status' => PostStatus::Draft->value,
         'meta' => ['privacy_status' => 'unlisted'],
     ])->assertOk();
     expect($post->fresh()->meta)->toEqual([...$meta, 'privacy_status' => 'unlisted']);
+
+    $this->withHeaders($this->headers)->putJson(route('api.posts.update', $post), [
+        'status' => 'draft',
+        'meta' => ['tags' => [], 'default_language' => null],
+    ])->assertOk();
+    expect($post->fresh()->meta['tags'])->toBe([])
+        ->and($post->fresh()->meta)->not->toHaveKey('default_language');
+});
+
+it('keeps youtube tags and language off an Instagram post in the same batch', function () {
+    $youtube = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
+    $meta = ['tags' => ['AI agents', 'MCP'], 'default_language' => 'en', 'is_ai_generated' => true];
+    $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.batch.store'), [
+        'status' => 'draft',
+        'content' => 'Keep #hashtags here',
+        'label_ids' => [$label->id],
+        'destinations' => [
+            ['social_account_id' => $youtube->id, 'content_type' => ContentType::YouTubeShort->value, 'meta' => $meta],
+            ['social_account_id' => $instagram->id, 'content_type' => ContentType::InstagramFeed->value, 'meta' => $meta],
+        ],
+    ])->assertCreated();
+
+    $short = Post::where('social_account_id', $youtube->id)->sole();
+    expect($short->meta)->toEqual($meta)
+        ->and($short->content)->toBe('Keep #hashtags here')
+        ->and($short->labels->modelKeys())->toBe([$label->id]);
+    expect(Post::where('social_account_id', $instagram->id)->sole()->meta)->toBe(['is_ai_generated' => true]);
+});
+
+it('returns 422 for malformed youtube keywords or unsupported languages without saving a draft', function (array $meta, string $field) {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'social_account_id' => $account->id,
+        'content_type' => ContentType::YouTubeShort->value,
+        'content' => 'Short',
+        'meta' => $meta,
+    ])->assertUnprocessable()->assertJsonValidationErrors("meta.{$field}");
+
+    expect(Post::where('social_account_id', $account->id)->exists())->toBeFalse();
+})->with([
+    'string' => [['tags' => 'AI agents,MCP'], 'tags'],
+    'named keys' => [['tags' => ['keyword' => 'MCP']], 'tags'],
+    'number' => [['tags' => ['AI', 42]], 'tags'],
+    'nested list' => [['tags' => [['AI']]], 'tags'],
+    'blank tag' => [['tags' => [" \t"]], 'tags'],
+    'multiline tag' => [['tags' => ["AI\nMCP"]], 'tags'],
+    'duplicate tag' => [['tags' => ['MCP', 'mcp']], 'tags'],
+    'single character' => [['tags' => ['é']], 'tags'],
+    'over 100 characters' => [['tags' => [str_repeat('a', 101)]], 'tags'],
+    'null list' => [['tags' => null], 'tags'],
+    'unsupported code' => [['default_language' => 'zz'], 'default_language'],
+]);
+
+it('keeps 500 characters of youtube tags and refuses 501 on a scheduled post', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $video = Media::factory()->video()->stored()->temporaryUpload($this->workspace)->create(['meta' => ['duration' => 30]]);
+    $tags = [str_repeat('a', 100), str_repeat('b', 100), str_repeat('c', 100), str_repeat('d', 100), str_repeat('🎬', 96)];
+    $schedule = ['status' => 'scheduled', 'scheduled_at' => now()->addDay()->toIso8601String()];
+    $response = $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        ...$schedule,
+        'social_account_id' => $account->id,
+        'content_type' => ContentType::YouTubeShort->value,
+        'content' => 'Short',
+        'media' => [['id' => $video->id]],
+        'meta' => ['tags' => $tags, 'default_language' => 'en'],
+    ])->assertCreated();
+    $post = Post::findOrFail($response->json('id'));
+    $this->withHeaders($this->headers)->putJson(route('api.posts.update', $post), [
+        ...$schedule, 'meta' => ['title' => 'Revised title'],
+    ])->assertOk()->assertJsonPath('meta.tags', $tags)->assertJsonPath('meta.default_language', 'en');
+    $overflow = $tags;
+    $overflow[4] .= '!';
+
+    $this->withHeaders($this->headers)->putJson(route('api.posts.update', $post), [
+        ...$schedule, 'meta' => ['tags' => $overflow],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['meta.tags' => __('posts.form.youtube.tags_max')]);
+    $this->withHeaders($this->headers)->getJson(route('api.posts.show', $post))
+        ->assertOk()->assertJsonPath('meta.tags', $tags)->assertJsonPath('meta.default_language', 'en');
+    expect($post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
 it('rejects scheduling a youtube title with angle brackets', function () {

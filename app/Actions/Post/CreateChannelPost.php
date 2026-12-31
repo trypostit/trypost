@@ -10,6 +10,7 @@ use App\Enums\Post\PublishStatus;
 use App\Enums\Post\QueuePosition;
 use App\Enums\Post\ScheduleMode;
 use App\Enums\Post\Status as PostStatus;
+use App\Enums\PostPlatform\ContentType;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -63,7 +64,7 @@ class CreateChannelPost
             ...$account->channelSnapshot(),
             'content_type' => $destination['content_type'],
             'publish_status' => PublishStatus::Pending,
-            'meta' => PostMeta::forChannel($account, data_get($destination, 'meta') ?? [], contentType: data_get($destination, 'content_type')),
+            'meta' => PostMeta::forChannel($account, data_get($destination, 'meta') ?? [], contentType: ContentType::resolve(data_get($destination, 'content_type'))),
         ]);
 
         SyncOwnedMedia::execute(

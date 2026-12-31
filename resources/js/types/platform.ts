@@ -44,9 +44,9 @@ export interface PublishConfig {
     privacyLevelOptions?: string[];
     musicUsageConfirmationUrl?: string;
     brandedContentPolicyUrl?: string;
-    /** YouTube: the category list and the default category. */
     categoryOptions?: { value: string; labelKey: string }[];
     defaultCategoryId?: string;
+    languageOptions?: { value: string; label: string }[];
     /** X, Mastodon and Threads: the poll limits. */
     poll?: PollLimits;
 }

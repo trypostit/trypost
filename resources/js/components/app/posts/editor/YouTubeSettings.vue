@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 
 import CharacterCounter from '@/components/app/CharacterCounter.vue';
 import SettingsRow from '@/components/app/posts/editor/SettingsRow.vue';
@@ -16,29 +16,30 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useMetaErrors } from '@/composables/app/useMetaErrors';
+import { trimText } from '@/lib/app/characters';
 import {
     getYouTubeDescriptionIssue,
     YOUTUBE_DESCRIPTION_MAX_BYTES,
     youtubeDescriptionBytes,
 } from '@/lib/app/youtubeDescription';
+import {
+    getYouTubeLanguageIssue,
+    getYouTubeTagsIssue,
+    YOUTUBE_TAGS_MAX,
+    youtubeTagsLength,
+} from '@/lib/app/youtubeMetadata';
+import { filled, isString } from '@/lib/helpers';
 import { htmlToPlainText, toNullableText } from '@/lib/utils';
 import {
     YOUTUBE_TITLE_MAX,
     YouTubeLicense,
     YouTubePrivacyStatus,
 } from '@/types/app/network-options';
-
-interface CategoryOption {
-    value: string;
-    labelKey: string;
-}
+import type { PublishConfig } from '@/types/platform';
 
 interface Props {
     platformIndex: number;
-    publishConfig: {
-        categoryOptions?: CategoryOption[];
-        defaultCategoryId?: string;
-    } | null;
+    publishConfig: PublishConfig | null;
     content?: string;
     meta: Record<string, unknown>;
     disabled?: boolean;
@@ -155,6 +156,60 @@ const labelFor = (
 ): string => options.find((option) => option.value === value)?.labelKey ?? '';
 const titleError = metaError('title');
 
+const tagsId = computed(() => `youtube-tags-${props.platformIndex}`);
+const tags = computed<string[]>(() => {
+    if (Array.isArray(props.meta.tags)) {
+        return props.meta.tags.filter(isString);
+    }
+    return [];
+});
+const tagsText = ref(tags.value.join('\n'));
+const parseTags = (text: string): string[] =>
+    text.split('\n').map(trimText).filter(filled);
+const updateTags = (text: string): void => {
+    tagsText.value = text;
+    update({ tags: parseTags(text) });
+};
+watch(tags, (keywords) => {
+    const text = keywords.join('\n');
+    // Writing the trimmed text back during an edit moves the caret to the last line.
+    if (text !== parseTags(tagsText.value).join('\n')) {
+        tagsText.value = text;
+    }
+});
+const tagsLength = computed(() => youtubeTagsLength(tags.value));
+const tagsIssue = computed(() => getYouTubeTagsIssue(props.meta.tags));
+const hasTagsError = computed(() => filled(tagsIssue.value));
+
+const languageId = computed(() => `youtube-language-${props.platformIndex}`);
+const languages = computed(() => props.publishConfig?.languageOptions);
+const languageIssue = computed(() =>
+    getYouTubeLanguageIssue(props.meta.default_language, props.publishConfig),
+);
+const selectedLanguage = computed(() =>
+    languages.value?.find(
+        (language) => language.value === props.meta.default_language,
+    ),
+);
+const defaultLanguage = computed({
+    get: () => {
+        if (filled(languageIssue.value)) {
+            return '';
+        }
+        if (filled(selectedLanguage.value)) {
+            return selectedLanguage.value.value;
+        }
+        return 'unset';
+    },
+    set: (value: string) => {
+        if (value === 'unset') {
+            update({ default_language: null });
+            return;
+        }
+        update({ default_language: value });
+    },
+});
+
 const description = computed({
     get: () => toNullableText(props.meta.description) ?? '',
     set: (value: string) => update({ description: toNullableText(value) }),
@@ -188,6 +243,75 @@ const hasDescriptionError = computed(
                 "
             />
             <InputError :message="titleError" />
+        </SettingsRow>
+        <SettingsRow
+            :label="$t('posts.form.youtube.tags')"
+            :label-for="tagsId"
+            align-top
+        >
+            <Textarea
+                :id="tagsId"
+                :model-value="tagsText"
+                data-testid="youtube-tags"
+                :disabled="disabled"
+                :aria-invalid="hasTagsError"
+                :placeholder="$t('posts.form.youtube.tags_placeholder')"
+                class="max-h-32"
+                @update:model-value="updateTags(String($event))"
+            />
+            <CharacterCounter
+                class="block"
+                :exceeded="hasTagsError"
+                data-testid="youtube-tags-count"
+            >
+                {{ tagsLength }} / {{ YOUTUBE_TAGS_MAX }}
+            </CharacterCounter>
+            <InputError v-if="tagsIssue" :message="$t(tagsIssue)" />
+        </SettingsRow>
+        <SettingsRow
+            :label="$t('posts.form.youtube.default_language')"
+            :label-for="languageId"
+            align-top
+        >
+            <Select v-model="defaultLanguage" :disabled="disabled">
+                <SelectTrigger
+                    :id="languageId"
+                    class="w-full"
+                    data-testid="youtube-language"
+                    :aria-invalid="filled(languageIssue)"
+                >
+                    <SelectValue>
+                        <span v-if="languageIssue">{{
+                            $t(languageIssue)
+                        }}</span>
+                        <span v-else-if="selectedLanguage">{{
+                            selectedLanguage.label
+                        }}</span>
+                        <span v-else>{{
+                            $t('posts.form.youtube.language_unset')
+                        }}</span>
+                    </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem
+                        value="unset"
+                        data-testid="youtube-language-unset"
+                    >
+                        {{ $t('posts.form.youtube.language_unset') }}
+                    </SelectItem>
+                    <SelectItem
+                        v-for="language in languages"
+                        :key="language.value"
+                        :value="language.value"
+                        :data-testid="`youtube-language-${language.value}`"
+                    >
+                        {{ language.label }}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+            <p class="text-xs text-muted-foreground">
+                {{ $t('posts.form.youtube.language_hint') }}
+            </p>
         </SettingsRow>
         <SettingsRow
             :label="$t('posts.form.youtube.category')"

@@ -139,6 +139,8 @@ class PostPlatformMetaRules
             "{$prefix}.link" => ['sometimes', 'nullable', 'url:http,https', 'max:2048'],
 
             "{$prefix}.description" => ['sometimes', 'nullable', 'string', new ValidYouTubeDescription],
+            "{$prefix}.tags" => ['sometimes', 'bail', 'list', self::validateYouTubeTags(...)],
+            "{$prefix}.default_language" => ['sometimes', 'nullable', 'string', Rule::in(YouTubeMetadata::languageCodes())],
             "{$prefix}.category_id" => ['sometimes', 'nullable', Rule::in(array_column(Category::cases(), 'value'))],
             "{$prefix}.privacy_status" => ['sometimes', 'nullable', 'string', Rule::enum(PrivacyStatus::class)],
             "{$prefix}.license" => ['sometimes', 'nullable', 'string', Rule::enum(License::class)],
@@ -212,6 +214,9 @@ class PostPlatformMetaRules
             "{$prefix}.link.url" => __('posts.form.pinterest.link_invalid'),
             "{$prefix}.link.max" => __('posts.form.pinterest.link_max'),
             "{$prefix}.title.max" => __('posts.form.pinterest.title_max'),
+            "{$prefix}.tags.list" => __('posts.form.youtube.tags_invalid'),
+            "{$prefix}.default_language.in" => __('posts.form.youtube.language_invalid'),
+            "{$prefix}.default_language.string" => __('posts.form.youtube.language_invalid'),
             "{$prefix}.collaborators.max" => __('posts.form.instagram.collaborators.max', ['max' => self::INSTAGRAM_MAX_COLLABORATORS]),
             "{$prefix}.collaborators.*.regex" => __('posts.form.instagram.collaborators.invalid'),
             "{$prefix}.event.end_date.after_or_equal" => __('posts.form.google_business.event_end_date_before_start'),
@@ -237,6 +242,38 @@ class PostPlatformMetaRules
         transform(Poll::optionsCountViolation($value), $fail);
     }
 
+    /** @param  list<mixed>  $value */
+    private static function validateYouTubeTags(string $attribute, array $value, Closure $fail): void
+    {
+        if (self::tagsSentAsObject($attribute)) {
+            $fail(__('posts.form.youtube.tags_invalid'));
+
+            return;
+        }
+
+        $issue = YouTubeMetadata::tagsIssue($value);
+
+        if (filled($issue)) {
+            $fail(__($issue));
+        }
+    }
+
+    private static function tagsSentAsObject(string $attribute): bool
+    {
+        $request = request();
+        $mcp = $request->routeIs('mcp.trypost');
+
+        if (! $mcp && ! $request->isJson()) {
+            return false;
+        }
+
+        // Laravel and MCP decode both {} and [] to an empty array. Only [] may clear tags.
+        $payload = once(fn (): mixed => json_decode($request->getContent()));
+        $path = $mcp ? "params.arguments.{$attribute}" : $attribute;
+
+        return is_object(data_get($payload, $path));
+    }
+
     /**
      * Friendly attribute names so default messages never expose raw meta keys.
      *
@@ -247,16 +284,14 @@ class PostPlatformMetaRules
         return [
             "{$prefix}.title" => __('posts.form.pinterest.title'),
             "{$prefix}.description" => __('posts.form.youtube.description'),
+            "{$prefix}.tags" => __('posts.form.youtube.tags'),
+            "{$prefix}.default_language" => __('posts.form.youtube.default_language'),
             "{$prefix}.link" => __('posts.form.pinterest.link'),
             "{$prefix}.event.title" => __('posts.form.google_business.event_title'),
             "{$prefix}.call_to_action.url" => __('posts.form.google_business.cta_url'),
         ];
     }
 
-    /**
-     * Plain-text description of every per-platform meta key, shown to MCP
-     * clients on the create and update post tools.
-     */
     public static function documentation(): string
     {
         return Arr::join([
@@ -265,7 +300,7 @@ class PostPlatformMetaRules
             'Mastodon: visibility public|unlisted|private (required to publish; unlisted keeps the post out of public timelines, private shows it to followers only; replies in meta.thread_replies take the same visibility) + spoiler_text (content warning, ≤500; counts toward the 500-character post limit).',
             'Pinterest: board_id (required to publish — call list-pinterest-boards-tool first, or create-pinterest-board-tool), title (≤100), link (destination URL). Pin description comes from the post content; a video pin cover frame is the media item meta.cover_offset_ms.',
             'Discord: channel_id (required to publish — call list-discord-channels-tool first), mentions ([{token,label}], e.g. {token: "@everyone"} or {token: "<@&roleId>"}), embeds (up to 10 [{title ≤256, description ≤4096, url, image (URL), color (#RRGGBB)}]).',
-            'YouTube Shorts: title (≤100, no < or >; omitted, it is derived from the first non-empty line of the content with < and > removed, cut to 100 characters), description (plain text, at most 5000 bytes; omit or null to use the content), category_id (YouTube category id: '.collect(Category::cases())->map(fn (Category $category): string => "{$category->value}=".__($category->labelKey(), [], 'en'))->implode(', ').'; default '.Category::DEFAULT->value.'), privacy_status (public|unlisted|private, default public), license (youtube|creativeCommon), notify_subscribers (default true), embeddable (default true), made_for_kids (default false), is_ai_generated (discloses altered or synthetic content). A cover image is the media item meta.cover, set as the thumbnail once YouTube processes the video.',
+            'YouTube Shorts: title (≤100, no < or >; omitted, it is derived from the first non-empty line of the content with < and > removed, cut to 100 characters), description (plain text, at most 5000 bytes; omit or null to use the content), tags (ordered list of nonempty single-line keywords, [] to clear. Surrounding whitespace is trimmed. Duplicates are case-insensitive. Each tag allows up to '.YouTubeMetadata::TAG_MAX_LENGTH.' characters and cannot be a single ASCII or Latin-1 character. The '.YouTubeMetadata::TAGS_MAX_LENGTH.'-character total includes one separator between tags and two extra characters per tag containing spaces), default_language (language of the title and description, one of '.implode(', ', YouTubeMetadata::languageCodes()).', null to clear), category_id (YouTube category id: '.collect(Category::cases())->map(fn (Category $category): string => "{$category->value}=".__($category->labelKey(), [], 'en'))->implode(', ').'; default '.Category::DEFAULT->value.'), privacy_status (public|unlisted|private, default public), license (youtube|creativeCommon), notify_subscribers (default true), embeddable (default true), made_for_kids (default false), is_ai_generated (discloses altered or synthetic content). A cover image is the media item meta.cover, set as the thumbnail once YouTube processes the video.',
             'Instagram: is_ai_generated (feed, reels, stories, carousels), share_to_feed (instagram_reel only, default true), collaborators (up to '.self::INSTAGRAM_MAX_COLLABORATORS.' Instagram usernames invited as co-authors; feed, reels and carousels, not stories; the post shows on a collaborator\'s profile only after they accept the invite in the Instagram app, and a username that does not exist is only refused when the post publishes, so confirm the usernames first), trial_graduation (instagram_reel only: MANUAL|SS_PERFORMANCE publishes a trial reel shown only to non-followers, graduated by hand in the app or by Instagram when it performs well; not with collaborators, and only on accounts where Instagram offers trial reels), audio (instagram_reel only, Instagram connected through Facebook, platform instagram-facebook: {id} of an Instagram audio track from search-instagram-audio-tool, with optional title, artist, cover_url and preview_url copied from that result so the app can show the track, and audio_volume and video_volume from 0 to 100, default 100). An instagram_feed post with a single video publishes as a Reel. People tags are the media item meta.user_tags, a video cover frame is meta.cover_offset_ms and an instagram_reel may take an uploaded image as its cover in the media item meta.cover with cover_source image (it then wins over the frame).',
             'X: is_ai_generated (sent as made_with_ai, discloses AI-generated media on the post). poll (content_type x_poll only, no media; the post content is the question; a reply of the thread can be a poll too, see thread_replies, up to '.XPoll::QUESTION_MAX_LENGTH.' characters): {options (list of '.Poll::MIN_OPTIONS.' to '.Poll::MAX_OPTIONS.' choices of 1 to '.XPoll::OPTION_MAX_LENGTH.' characters, no two the same; blank ones are dropped), duration_minutes ('.XPoll::MIN_DURATION.' to '.XPoll::MAX_DURATION.', how long voting stays open)}, both required to schedule or publish.',
             'Mastodon poll (content_type mastodon_poll only, no media; the post content is the question; a reply of the thread can be a poll too, see thread_replies): {options (list of '.Poll::MIN_OPTIONS.' to '.Poll::MAX_OPTIONS.' choices of 1 to '.MastodonPoll::OPTION_MAX_LENGTH.' characters, no two the same; blank ones are dropped), duration_minutes ('.MastodonPoll::MIN_DURATION.' to '.MastodonPoll::MAX_DURATION.', how long voting stays open), multiple (default false: voters may pick several choices), hide_totals (default false: votes stay hidden until the poll ends)}, options and duration_minutes required to schedule or publish.',
@@ -344,6 +379,11 @@ class PostPlatformMetaRules
      */
     public static function normalize(array $meta): array
     {
+        $tags = data_get($meta, 'tags');
+        if (is_array($tags)) {
+            $meta['tags'] = YouTubeMetadata::trimTags($tags);
+        }
+
         if (is_int(data_get($meta, 'category_id'))) {
             $meta['category_id'] = (string) $meta['category_id'];
         }
@@ -461,7 +501,7 @@ class PostPlatformMetaRules
         $needsGoogleBusinessEvent = $platform === Platform::GoogleBusiness && $topicType->requiresEvent();
 
         return match (true) {
-            $platform === Platform::YouTube => self::youtubeDescriptionViolation($meta) ?? YouTubeMetadata::violation($meta),
+            $platform === Platform::YouTube => self::youtubeDescriptionViolation($meta) ?? YouTubeMetadata::violation(is_array($meta) ? $meta : null),
             $platform === Platform::TikTok => self::tiktokPrivacyViolation($meta),
             $platform === Platform::Mastodon && ! self::hasMastodonVisibility($meta) => ['visibility', trans('posts.form.mastodon.visibility_required')],
             $type === ContentType::InstagramReel => self::instagramReelViolation($platform, $meta),

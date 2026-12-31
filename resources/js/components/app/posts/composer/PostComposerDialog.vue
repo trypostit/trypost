@@ -1581,6 +1581,7 @@ const destinationIssues = (account: ComposerAccount): DestinationIssue[] => {
         account.platform,
         destination.meta ?? {},
         htmlToPlainText(destination.content ?? ''),
+        props.platformConfigs[account.id]?.publishConfig,
     );
     const issues: DestinationIssue[] = [];
 
@@ -1766,9 +1767,14 @@ const metaRequirement = (account: ComposerAccount): string | null => {
         account.platform,
         destination.meta ?? {},
         htmlToPlainText(destination.content ?? ''),
+        props.platformConfigs[account.id]?.publishConfig,
     );
 
-    return result.valid ? null : result.tooltipKey;
+    if (result.valid) {
+        return null;
+    }
+
+    return result.tooltipKey;
 };
 /** Media warnings about the post's set as a whole, shown above the card's editor. */
 const SET_MEDIA_WARNINGS = [

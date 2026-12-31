@@ -13,6 +13,7 @@ use App\Support\Hashtags;
 use App\Support\Social\MastodonPoll;
 use App\Support\Social\ThreadsPoll;
 use App\Support\Social\XPoll;
+use App\Support\YouTubeMetadata;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 
@@ -627,6 +628,7 @@ enum Platform: string
             self::YouTube => [
                 'categoryOptions' => Category::options(),
                 'defaultCategoryId' => Category::DEFAULT->value,
+                'languageOptions' => YouTubeMetadata::languageOptions(),
             ],
             self::X => ['poll' => XPoll::limits()],
             self::Mastodon => ['poll' => MastodonPoll::limits()],

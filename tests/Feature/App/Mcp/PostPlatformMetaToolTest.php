@@ -838,6 +838,55 @@ test('create post persists youtube metadata in MCP', function () {
         ->toEqual(['title' => 'Title', 'privacy_status' => 'unlisted', 'made_for_kids' => true, 'is_ai_generated' => true]);
 });
 
+test('MCP saves, reads and clears youtube keywords and language independently of the title', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $server = TryPostServer::actingAs($this->user);
+    $server->tool(CreatePostTool::class, [
+        'social_account_id' => $account->id,
+        'content_type' => ContentType::YouTubeShort->value,
+        'content' => 'A short',
+        'meta' => ['tags' => ['AI agents', 'MCP'], 'default_language' => 'pt-BR'],
+    ])->assertOk();
+    $post = Post::where('social_account_id', $account->id)->sole();
+
+    $server->tool(UpdatePostTool::class, ['post_id' => $post->id, 'meta' => ['title' => 'New title']])->assertOk();
+    $server->tool(GetPostTool::class, ['post_id' => $post->id])
+        ->assertOk()->assertStructuredContent(fn (AssertableJson $json) => $json
+        ->where('meta.tags', ['AI agents', 'MCP'])->where('meta.default_language', 'pt-BR')->etc());
+    $server->tool(UpdatePostTool::class, ['post_id' => $post->id, 'meta' => ['tags' => ['MCP', 'MCP']]])
+        ->assertHasErrors([__('posts.form.youtube.tags_duplicate')]);
+    expect($post->fresh()->meta['tags'])->toBe(['AI agents', 'MCP']);
+
+    $server->tool(UpdatePostTool::class, [
+        'post_id' => $post->id,
+        'meta' => ['tags' => [], 'default_language' => null],
+    ])->assertOk();
+    expect($post->fresh()->meta)->toEqual(['title' => 'New title', 'tags' => []]);
+});
+
+test('MCP rejects over-budget YouTube tags on edit and when publishing stored metadata', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $tags = [str_repeat('a', 100), str_repeat('b', 100), str_repeat('c', 100), str_repeat('d', 100), str_repeat('日', 96)];
+    $server = TryPostServer::actingAs($this->user);
+    $server->tool(CreatePostTool::class, [
+        'social_account_id' => $account->id,
+        'content' => 'Short',
+        'meta' => ['tags' => $tags],
+    ])->assertOk();
+    $post = Post::where('social_account_id', $account->id)->sole();
+    expect($post->meta['tags'])->toBe($tags);
+
+    $tags[4] .= '!';
+    $server->tool(UpdatePostTool::class, ['post_id' => $post->id, 'meta' => ['tags' => $tags]])
+        ->assertHasErrors([__('posts.form.youtube.tags_max')]);
+
+    $post->update(['meta' => ['tags' => $tags]]);
+    Queue::fake();
+    $server->tool(PublishPostTool::class, ['post_id' => $post->id])
+        ->assertHasErrors([__('posts.form.youtube.tags_max')]);
+    Queue::assertNotPushed(PublishPost::class);
+});
+
 test('create post persists the facebook AI label in MCP', function () {
     $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
 
