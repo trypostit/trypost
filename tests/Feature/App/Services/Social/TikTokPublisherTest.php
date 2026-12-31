@@ -1022,6 +1022,60 @@ test('tiktok publisher publishes with user-selected privacy level even when crea
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/video/list/'));
 });
 
+test('tiktok publisher retries a video init that Akamai answers with 503 HTML', function () {
+    $this->post->update([
+        'media' => [[
+            'id' => 'test-media-video',
+            'path' => 'media/2026-01/test-video.mp4',
+            'url' => 'https://example.com/media/2026-01/test-video.mp4',
+            'mime_type' => 'video/mp4',
+            'original_filename' => 'test-video.mp4',
+        ]],
+    ]);
+
+    Http::fake([
+        $this->api.'/post/publish/video/init/' => Http::response(
+            '<HTML><HEAD><TITLE>Service Unavailable</TITLE></HEAD><BODY>Service Unavailable - Zero size object</BODY></HTML>',
+            503,
+            ['Content-Type' => 'text/html'],
+        ),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->httpStatus)->toBe(503));
+
+    expect($this->post->fresh()->error_context['tiktok_publish_id'] ?? null)->toBeNull();
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/status/fetch/'));
+});
+
+test('tiktok publisher retries a photo init that a gateway answers with non-JSON HTML', function () {
+    $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
+    $this->post->update([
+        'media' => [[
+            'id' => 'test-media-image',
+            'path' => 'media/2026-01/image1.jpg',
+            'url' => 'https://example.com/media/2026-01/image1.jpg',
+            'mime_type' => 'image/jpeg',
+            'original_filename' => 'image1.jpg',
+            'meta' => ['width' => 1080, 'height' => 1080],
+        ]],
+    ]);
+
+    Http::fake([
+        $this->api.'/post/publish/content/init/' => Http::response(
+            '<HTML><HEAD><TITLE>Bad Gateway</TITLE></HEAD><BODY>Bad Gateway</BODY></HTML>',
+            502,
+            ['Content-Type' => 'text/html'],
+        ),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->httpStatus)->toBe(502));
+
+    expect($this->post->fresh()->error_context['tiktok_publish_id'] ?? null)->toBeNull();
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), '/status/fetch/'));
+});
+
 test('tiktok publisher throws exception when publish fails', function () {
     $this->post->update([
         'media' => [

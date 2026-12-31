@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\TikTokPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -121,6 +122,41 @@ test('unknown error code falls through with Unknown category', function () {
     expect($exception->category)->toBe(ErrorCategory::Unknown)
         ->and($exception->userMessage)->toBe('Something went wrong.');
 });
+
+test('HTTP 503 is platform unavailable even when the body is a TikTok JSON error', function () {
+    $fakeResponse = Http::fake(['*' => Http::response([
+        'error' => ['code' => 'internal_error', 'message' => 'Internal server error'],
+    ], 503)])->post(config('trypost.platforms.tiktok.api').'/test');
+
+    expect(fn () => TikTokPublishException::fromApiResponse($fakeResponse))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->httpStatus)->toBe(503));
+});
+
+test('an Akamai 503 HTML body is platform unavailable, not an unknown TikTok error', function () {
+    $fakeResponse = Http::fake(['*' => Http::response(
+        '<HTML><HEAD><TITLE>Service Unavailable</TITLE></HEAD><BODY>Service Unavailable - Zero size object</BODY></HTML>',
+        503,
+        ['Content-Type' => 'text/html'],
+    )])->post(config('trypost.platforms.tiktok.api').'/test');
+
+    expect(fn () => TikTokPublishException::fromApiResponse($fakeResponse))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->httpStatus)->toBe(503));
+});
+
+test('a non-JSON gateway error is platform unavailable', function (int $status) {
+    $fakeResponse = Http::fake(['*' => Http::response(
+        '<HTML><HEAD><TITLE>Bad Gateway</TITLE></HEAD><BODY>Bad Gateway</BODY></HTML>',
+        $status,
+        ['Content-Type' => 'text/html'],
+    )])->post(config('trypost.platforms.tiktok.api').'/test');
+
+    expect(fn () => TikTokPublishException::fromApiResponse($fakeResponse))
+        ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->httpStatus)->toBe($status));
+})->with([
+    'bad gateway' => 502,
+    'gateway timeout' => 504,
+    'internal server error' => 500,
+]);
 
 test('fromFailReason passes raw response through', function () {
     $rawResponse = '{"status":"failed","fail_reason":"video_pull_failed"}';
