@@ -165,7 +165,7 @@ test('a transfer that runs past its deadline fails as unreachable and leaves no 
         },
         'https://93.184.216.34/photo.png' => Http::response(importerFixture('1x1.png')),
     ]);
-    $before = glob(sys_get_temp_dir().'/media_*') ?: [];
+    $before = mediaDownloadTempFiles();
 
     $result = $this->importer->import(
         $this->workspace,
@@ -179,7 +179,7 @@ test('a transfer that runs past its deadline fails as unreachable and leaves no 
     expect($result->failure)->toBe(ImportedFile::UNREACHABLE)
         ->and(Media::query()->count())->toBe(0)
         ->and(Storage::allFiles())->toBe([])
-        ->and(glob(sys_get_temp_dir().'/media_*') ?: [])->toBe($before);
+        ->and(leftoverMediaDownloads($before))->toBe([]);
 
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/photo.png'));
 });
@@ -254,7 +254,7 @@ test('a type outside the allowed types is refused', function () {
 test('an image over its cap fails and leaves no row, stored file or temp file', function () {
     config(['trypost.media.max_size_mb.image' => 1]);
     Http::fake(['https://93.184.216.34/*' => Http::response(importerFixture('1x1.png').str_repeat('0', 1024 * 1024 + 1))]);
-    $before = glob(sys_get_temp_dir().'/media_*') ?: [];
+    $before = mediaDownloadTempFiles();
 
     $result = $this->importer->import(
         $this->workspace,
@@ -266,7 +266,7 @@ test('an image over its cap fails and leaves no row, stored file or temp file', 
     expect($result->failure)->toBe(ImportedFile::TOO_LARGE)
         ->and(Media::query()->count())->toBe(0)
         ->and(Storage::allFiles())->toBe([])
-        ->and(glob(sys_get_temp_dir().'/media_*') ?: [])->toBe($before);
+        ->and(leftoverMediaDownloads($before))->toBe([]);
 });
 
 test('an unsuccessful response is unreachable', function () {
