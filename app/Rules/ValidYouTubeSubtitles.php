@@ -16,7 +16,7 @@ class ValidYouTubeSubtitles implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $key = YouTubeSubtitles::violation($value);
+        $key = is_string($value) ? YouTubeSubtitles::violation($value) : 'posts.form.youtube.subtitles_invalid';
 
         if (filled($key)) {
             $fail($key)->translate();

@@ -40,9 +40,9 @@ final class YouTubeSubtitles
     }
 
     /** The lang key of why YouTube could not use this text as a subtitle file, if it could not. */
-    public static function violation(mixed $content): ?string
+    public static function violation(string $content): ?string
     {
-        if (! is_string($content) || ! mb_check_encoding($content, 'UTF-8')) {
+        if (! mb_check_encoding($content, 'UTF-8')) {
             return 'posts.form.youtube.subtitles_invalid';
         }
 

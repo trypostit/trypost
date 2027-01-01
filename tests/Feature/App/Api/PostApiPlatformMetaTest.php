@@ -999,6 +999,7 @@ it('rejects youtube subtitles without a language or a timed file', function (arr
 
     expect(Post::where('social_account_id', $account->id)->exists())->toBeFalse();
 })->with([
+    'content that is not text' => [['language' => 'ar', 'content' => ["1\n00:00:00,300 --> 00:00:01,500\nHello"]], 'content'],
     'no language' => [['content' => "1\n00:00:00,300 --> 00:00:01,500\nHello"], 'language'],
     'not a language code' => [['language' => 'Arabic!', 'content' => "1\n00:00:00,300 --> 00:00:01,500\nHello"], 'language'],
     'no file' => [['language' => 'en'], 'content'],
