@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Notifier les abonnés',
             'embeddable' => 'Autoriser l\'intégration',
             'made_for_kids' => 'Pour enfants',
+            'subtitles' => 'Sous-titres',
+            'subtitles_choose' => 'Choisir un fichier',
+            'subtitles_remove' => 'Retirer les sous-titres',
+            'subtitles_language' => 'Langue des sous-titres',
+            'subtitles_hint' => 'Un fichier SRT ou VTT. Il est ajouté environ une minute après la publication de la vidéo.',
+            'subtitles_invalid' => 'Ce fichier ne contient pas de minutage de sous-titres. Choisissez un fichier SRT ou VTT.',
+            'subtitles_max' => 'Le fichier de sous-titres ne doit pas dépasser 64 Ko.',
+            'subtitles_language_invalid' => 'Choisissez la langue des sous-titres.',
             'categories' => [
                 'autos_and_vehicles' => 'Auto/Moto',
                 'comedy' => 'Humour',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Attention',
             'title' => 'Étiquette IA non ajoutée',
             'description' => 'Facebook n\'a pas ajouté l\'étiquette IA à cette publication. Vous pouvez l\'ajouter sur Facebook.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Attention',
+            'title' => 'Sous-titres non ajoutés',
+            'description' => 'Vos sous-titres n\'ont pas été ajoutés à cette vidéo. Vous pouvez les ajouter dans YouTube Studio.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Attention',

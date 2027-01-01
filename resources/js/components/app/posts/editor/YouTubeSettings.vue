@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue';
+import { IconX } from '@tabler/icons-vue';
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 
 import CharacterCounter from '@/components/app/CharacterCounter.vue';
 import SettingsRow from '@/components/app/posts/editor/SettingsRow.vue';
 import SettingsSection from '@/components/app/posts/editor/SettingsSection.vue';
 import InputError from '@/components/InputError.vue';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
@@ -21,6 +23,13 @@ import {
     YOUTUBE_DESCRIPTION_MAX_BYTES,
     youtubeDescriptionBytes,
 } from '@/lib/app/youtubeDescription';
+import {
+    defaultSubtitleLanguage,
+    subtitleLanguageOptions,
+    YOUTUBE_SUBTITLES_ACCEPT,
+    YOUTUBE_SUBTITLES_MAX_BYTES,
+    type YouTubeSubtitles,
+} from '@/lib/app/youtubeSubtitles';
 import { htmlToPlainText, toNullableText } from '@/lib/utils';
 import {
     YOUTUBE_TITLE_MAX,
@@ -155,6 +164,52 @@ const labelFor = (
 ): string => options.find((option) => option.value === value)?.labelKey ?? '';
 const titleError = metaError('title');
 
+const subtitles = computed(
+    () => (props.meta.subtitles as YouTubeSubtitles | null | undefined) ?? null,
+);
+const subtitlesInput = useTemplateRef<HTMLInputElement>('subtitlesInput');
+const subtitlesTooBig = ref(false);
+const subtitleLanguages = computed(() =>
+    subtitleLanguageOptions(subtitleLanguage.value),
+);
+const subtitleLanguage = computed({
+    get: () => subtitles.value?.language ?? defaultSubtitleLanguage(),
+    set: (language: string) =>
+        update({ subtitles: { ...subtitles.value, language } }),
+});
+const subtitleLanguageLabel = computed(
+    () =>
+        subtitleLanguages.value.find(
+            (option) => option.value === subtitleLanguage.value,
+        )?.label,
+);
+const subtitlesContentError = metaError('subtitles.content');
+const subtitlesLanguageError = metaError('subtitles.language');
+
+const onSubtitlesSelected = async (event: Event): Promise<void> => {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+
+    if (!file) {
+        return;
+    }
+
+    subtitlesTooBig.value = file.size > YOUTUBE_SUBTITLES_MAX_BYTES;
+
+    if (subtitlesTooBig.value) {
+        return;
+    }
+
+    update({
+        subtitles: {
+            language: subtitleLanguage.value,
+            content: await file.text(),
+            file_name: file.name,
+        },
+    });
+};
+
 const description = computed({
     get: () => toNullableText(props.meta.description) ?? '',
     set: (value: string) => update({ description: toNullableText(value) }),
@@ -268,6 +323,90 @@ const hasDescriptionError = computed(
                     >
                 </SelectContent>
             </Select>
+        </SettingsRow>
+        <SettingsRow
+            :label="$t('posts.form.youtube.subtitles')"
+            :label-for="`youtube-subtitles-${platformIndex}`"
+        >
+            <input
+                ref="subtitlesInput"
+                type="file"
+                class="hidden"
+                tabindex="-1"
+                :accept="YOUTUBE_SUBTITLES_ACCEPT"
+                data-testid="youtube-subtitles-input"
+                @change="onSubtitlesSelected"
+            />
+            <div
+                v-if="subtitles"
+                class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-center"
+            >
+                <div class="flex min-w-0 items-center gap-1">
+                    <bdi
+                        class="truncate text-sm"
+                        data-testid="youtube-subtitles-file"
+                        >{{
+                            subtitles.file_name ??
+                            $t('posts.form.youtube.subtitles')
+                        }}</bdi
+                    >
+                    <Button
+                        :id="`youtube-subtitles-${platformIndex}`"
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        :aria-label="$t('posts.form.youtube.subtitles_remove')"
+                        data-testid="youtube-subtitles-remove"
+                        :disabled="disabled"
+                        @click="update({ subtitles: null })"
+                    >
+                        <IconX class="size-4" />
+                    </Button>
+                </div>
+                <Select v-model="subtitleLanguage" :disabled="disabled">
+                    <SelectTrigger
+                        class="w-full"
+                        :aria-label="
+                            $t('posts.form.youtube.subtitles_language')
+                        "
+                        data-testid="youtube-subtitles-language"
+                    >
+                        <SelectValue>{{ subtitleLanguageLabel }}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem
+                            v-for="option in subtitleLanguages"
+                            :key="option.value"
+                            :value="option.value"
+                            :data-testid="`youtube-subtitles-language-${option.value}`"
+                            >{{ option.label }}</SelectItem
+                        >
+                    </SelectContent>
+                </Select>
+            </div>
+            <Button
+                v-else
+                :id="`youtube-subtitles-${platformIndex}`"
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="youtube-subtitles-choose"
+                :disabled="disabled"
+                @click="subtitlesInput?.click()"
+                ><span data-single-line>{{
+                    $t('posts.form.youtube.subtitles_choose')
+                }}</span></Button
+            >
+            <p class="text-xs text-muted-foreground">
+                {{ $t('posts.form.youtube.subtitles_hint') }}
+            </p>
+            <InputError
+                :message="
+                    subtitlesTooBig
+                        ? $t('posts.form.youtube.subtitles_max')
+                        : (subtitlesContentError ?? subtitlesLanguageError)
+                "
+            />
         </SettingsRow>
         <SettingsRow>
             <div

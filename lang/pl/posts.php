@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Powiadom subskrybentów',
             'embeddable' => 'Zezwól na osadzanie',
             'made_for_kids' => 'Dla dzieci',
+            'subtitles' => 'Napisy',
+            'subtitles_choose' => 'Wybierz plik',
+            'subtitles_remove' => 'Usuń napisy',
+            'subtitles_language' => 'Język napisów',
+            'subtitles_hint' => 'Plik SRT lub VTT. Zostanie dodany około minuty po publikacji filmu.',
+            'subtitles_invalid' => 'Ten plik nie zawiera czasów napisów. Wybierz plik SRT lub VTT.',
+            'subtitles_max' => 'Plik z napisami może mieć maksymalnie 64 KB.',
+            'subtitles_language_invalid' => 'Wybierz język napisów.',
             'categories' => [
                 'autos_and_vehicles' => 'Motoryzacja',
                 'comedy' => 'Komedia',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Uwaga',
             'title' => 'Nie dodano etykiety AI',
             'description' => 'Facebook nie dodał etykiety AI do tego posta. Możesz dodać ją na Facebooku.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Uwaga',
+            'title' => 'Nie dodano napisów',
+            'description' => 'Napisy nie zostały dodane do tego filmu. Możesz dodać je w YouTube Studio.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Uwaga',

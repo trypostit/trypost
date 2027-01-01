@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Notificar inscritos',
             'embeddable' => 'Permitir incorporar',
             'made_for_kids' => 'Para crianças',
+            'subtitles' => 'Legendas',
+            'subtitles_choose' => 'Escolher arquivo',
+            'subtitles_remove' => 'Remover legendas',
+            'subtitles_language' => 'Idioma das legendas',
+            'subtitles_hint' => 'Um arquivo SRT ou VTT. Ele é adicionado cerca de um minuto depois que o vídeo é publicado.',
+            'subtitles_invalid' => 'Este arquivo não tem os tempos das legendas. Escolha um arquivo SRT ou VTT.',
+            'subtitles_max' => 'O arquivo de legendas deve ter no máximo 64 KB.',
+            'subtitles_language_invalid' => 'Escolha o idioma das legendas.',
             'categories' => [
                 'autos_and_vehicles' => 'Automóveis e veículos',
                 'comedy' => 'Comédia',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Atenção',
             'title' => 'Rótulo de IA não adicionado',
             'description' => 'O Facebook não adicionou o rótulo de IA a este post. Você pode adicioná-lo no Facebook.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Atenção',
+            'title' => 'Legendas não adicionadas',
+            'description' => 'Suas legendas não foram adicionadas a este vídeo. Você pode adicioná-las no YouTube Studio.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Atenção',

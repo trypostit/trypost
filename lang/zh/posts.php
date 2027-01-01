@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => '通知订阅者',
             'embeddable' => '允许嵌入',
             'made_for_kids' => '面向儿童',
+            'subtitles' => '字幕',
+            'subtitles_choose' => '选择文件',
+            'subtitles_remove' => '移除字幕',
+            'subtitles_language' => '字幕语言',
+            'subtitles_hint' => 'SRT 或 VTT 文件。视频发布约一分钟后添加。',
+            'subtitles_invalid' => '此文件没有字幕时间轴。请选择 SRT 或 VTT 文件。',
+            'subtitles_max' => '字幕文件不能超过 64 KB。',
+            'subtitles_language_invalid' => '请选择字幕的语言。',
             'categories' => [
                 'autos_and_vehicles' => '汽车',
                 'comedy' => '喜剧',
@@ -1129,6 +1137,11 @@ return [
             'badge' => '注意',
             'title' => '未添加 AI 标签',
             'description' => 'Facebook 未给此帖子添加 AI 标签。你可以在 Facebook 上添加。',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => '注意',
+            'title' => '字幕未添加',
+            'description' => '字幕未添加到此视频。你可以在 YouTube 工作室中添加。',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => '注意',

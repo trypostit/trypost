@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => '구독자에게 알림',
             'embeddable' => '퍼가기 허용',
             'made_for_kids' => '아동용',
+            'subtitles' => '자막',
+            'subtitles_choose' => '파일 선택',
+            'subtitles_remove' => '자막 삭제',
+            'subtitles_language' => '자막 언어',
+            'subtitles_hint' => 'SRT 또는 VTT 파일. 동영상이 게시되고 약 1분 후에 추가됩니다.',
+            'subtitles_invalid' => '이 파일에는 자막 시간 정보가 없습니다. SRT 또는 VTT 파일을 선택하세요.',
+            'subtitles_max' => '자막 파일은 64KB 이하여야 합니다.',
+            'subtitles_language_invalid' => '자막 언어를 선택하세요.',
             'categories' => [
                 'autos_and_vehicles' => '자동차',
                 'comedy' => '코미디',
@@ -1129,6 +1137,11 @@ return [
             'badge' => '주의',
             'title' => 'AI 라벨이 추가되지 않음',
             'description' => 'Facebook이 이 게시물에 AI 라벨을 추가하지 않았습니다. Facebook에서 추가할 수 있습니다.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => '주의',
+            'title' => '자막이 추가되지 않음',
+            'description' => '이 동영상에 자막이 추가되지 않았습니다. YouTube 스튜디오에서 추가할 수 있습니다.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => '주의',

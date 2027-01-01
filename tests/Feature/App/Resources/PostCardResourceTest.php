@@ -36,6 +36,7 @@ function postCardAsBefore(Post $post): array
             'failed_at' => data_get($post->error_context, 'failed_at'),
         ],
         'youtube_thumbnail_warning' => null,
+        'youtube_subtitles_warning' => false,
         'instagram_comment_skipped' => false,
         'facebook_cover_warning' => false,
         'facebook_ai_label_warning' => false,
@@ -82,7 +83,7 @@ test('a card without its relations loaded leaves them out', function () {
     $card = PostCardResource::make($post->fresh())->resolve();
 
     expect($card)->not->toHaveKeys(['social_account', 'user', 'labels'])
-        ->and($card)->toEqual([...$post->fresh()->toArray(), 'failure' => null, 'youtube_thumbnail_warning' => null, 'instagram_comment_skipped' => false, 'facebook_cover_warning' => false, 'facebook_ai_label_warning' => false]);
+        ->and($card)->toEqual([...$post->fresh()->toArray(), 'failure' => null, 'youtube_thumbnail_warning' => null, 'youtube_subtitles_warning' => false, 'instagram_comment_skipped' => false, 'facebook_cover_warning' => false, 'facebook_ai_label_warning' => false]);
 });
 
 test('a rejected post keeps its failure when its context has no category', function () {

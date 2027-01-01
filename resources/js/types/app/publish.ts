@@ -85,6 +85,8 @@ export interface PostCard {
     error_message?: string | null;
     failure?: PostCardFailure | null;
     youtube_thumbnail_warning: YouTubeThumbnailWarning | null;
+    /** YouTube did not take the subtitles of this video (`YouTubeSubtitles::hasWarning()`). */
+    youtube_subtitles_warning: boolean;
     /** Facebook kept its own cover on this video instead of the image picked for it (`FacebookCover::hasWarning()`). */
     facebook_cover_warning: boolean;
     facebook_ai_label_warning: boolean;

@@ -959,6 +959,53 @@ it('persists youtube metadata on store and merges it on update', function () {
     expect($post->fresh()->meta)->toEqual([...$meta, 'privacy_status' => 'unlisted']);
 });
 
+it('keeps, replaces and clears the subtitles of a youtube post', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $subtitles = ['language' => 'ar', 'content' => "1\n00:00:00,300 --> 00:00:01,500\nصباح الخير", 'file_name' => 'morning.srt'];
+
+    $response = $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Short title',
+        'social_account_id' => $account->id,
+        'content_type' => ContentType::YouTubeShort->value,
+        'meta' => ['subtitles' => $subtitles],
+    ])->assertCreated()->assertJsonPath('meta.subtitles', $subtitles);
+    $post = Post::findOrFail($response->json('id'));
+
+    $update = fn (array $meta) => $this->withHeaders($this->headers)->putJson(route('api.posts.update', $post), [
+        'status' => PostStatus::Draft->value,
+        'meta' => $meta,
+    ])->assertOk();
+
+    $update(['privacy_status' => 'unlisted']);
+    expect($post->fresh()->meta['subtitles'])->toEqual($subtitles);
+
+    $replacement = ['language' => 'pt-BR', 'content' => "WEBVTT\n\n00:00.300 --> 00:01.500\nBom dia"];
+    $update(['subtitles' => $replacement]);
+    expect($post->fresh()->meta['subtitles'])->toEqual($replacement);
+
+    $update(['subtitles' => null]);
+    expect($post->fresh()->meta)->not->toHaveKey('subtitles');
+});
+
+it('rejects youtube subtitles without a language or a timed file', function (array $subtitles, string $field) {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Short title',
+        'social_account_id' => $account->id,
+        'content_type' => ContentType::YouTubeShort->value,
+        'meta' => ['subtitles' => $subtitles],
+    ])->assertUnprocessable()->assertJsonValidationErrors("meta.subtitles.{$field}");
+
+    expect(Post::where('social_account_id', $account->id)->exists())->toBeFalse();
+})->with([
+    'content that is not text' => [['language' => 'ar', 'content' => ["1\n00:00:00,300 --> 00:00:01,500\nHello"]], 'content'],
+    'no language' => [['content' => "1\n00:00:00,300 --> 00:00:01,500\nHello"], 'language'],
+    'not a language code' => [['language' => 'Arabic!', 'content' => "1\n00:00:00,300 --> 00:00:01,500\nHello"], 'language'],
+    'no file' => [['language' => 'en'], 'content'],
+    'no timing' => [['language' => 'en', 'content' => 'Hello'], 'content'],
+]);
+
 it('rejects scheduling a youtube title with angle brackets', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->create([

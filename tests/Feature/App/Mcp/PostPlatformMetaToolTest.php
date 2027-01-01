@@ -58,6 +58,25 @@ test('youtube description persists reads retains and clears in MCP', function (s
     'programming text' => ["if (a < b && c > d) {}\n<p>Text about HTML</p>"],
 ]);
 
+test('youtube subtitles persist, read back and are checked in MCP', function () {
+    $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
+    $subtitles = ['language' => 'ar', 'content' => "1\n00:00:00,300 --> 00:00:01,500\nصباح الخير"];
+    TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
+        'content' => 'Short title',
+        'social_account_id' => $account->id,
+        'content_type' => ContentType::YouTubeShort->value,
+        'meta' => ['subtitles' => $subtitles],
+    ])->assertOk();
+    $post = Post::where('social_account_id', $account->id)->sole();
+    TryPostServer::actingAs($this->user)->tool(GetPostTool::class, ['post_id' => $post->id])
+        ->assertOk()->assertStructuredContent(fn (AssertableJson $json) => $json->where('meta.subtitles', $subtitles)->etc());
+    TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
+        'post_id' => $post->id,
+        'meta' => ['subtitles' => ['language' => 'ar', 'content' => 'no timing']],
+    ])->assertHasErrors([__('posts.form.youtube.subtitles_invalid')]);
+    expect($post->fresh()->meta['subtitles'])->toEqual($subtitles);
+});
+
 test('youtube description rejects invalid MCP create input', function (string $description) {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [

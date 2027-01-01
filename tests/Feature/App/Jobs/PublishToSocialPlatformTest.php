@@ -32,6 +32,7 @@ use App\Jobs\ResolveTikTokVideoId;
 use App\Jobs\SendNotification;
 use App\Jobs\SetFacebookReelCover;
 use App\Jobs\SetYouTubeCover;
+use App\Jobs\SetYouTubeSubtitles;
 use App\Mail\AccountDisconnected;
 use App\Mail\PostPublished;
 use App\Mail\PostPublishFailed;
@@ -2704,6 +2705,45 @@ test('a youtube video published with a cover image sets it once youtube processe
 })->with([
     'with a cover image' => [true],
     'without one' => [false],
+]);
+
+test('a youtube video published with subtitles adds them a minute later', function (array $meta, bool $adds) {
+    Event::fake();
+    Mail::fake();
+    Queue::fake([SetYouTubeSubtitles::class]);
+    $this->freezeTime();
+
+    $account = SocialAccount::factory()->youtube()->create([
+        'workspace_id' => $this->workspace->id,
+        'token_expires_at' => now()->addDay(),
+    ]);
+    $this->post->update(['media' => [[
+        'id' => 'video',
+        'path' => 'media/video.mp4',
+        'url' => 'https://example.com/media/video.mp4',
+        'type' => 'video',
+        'mime_type' => 'video/mp4',
+    ]]]);
+    $post = publishJobRetarget($this->post, $account, [
+        'content_type' => ContentType::YouTubeShort,
+        'publish_status' => PlatformStatus::Pending,
+        'meta' => $meta,
+    ]);
+
+    $publisher = Mockery::mock(YouTubePublisher::class);
+    $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'short-id', 'url' => 'https://www.youtube.com/shorts/short-id']);
+    $this->app->instance(YouTubePublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    expect($post->fresh()->publish_status)->toBe(PlatformStatus::Published);
+    $adds
+        ? Queue::assertPushedOn(Platform::YouTube->queue(), SetYouTubeSubtitles::class, fn (SetYouTubeSubtitles $job): bool => $job->post->is($post)
+            && $job->delay->equalTo(now()->addSeconds(SetYouTubeSubtitles::FIRST_TRY_AFTER_SECONDS)))
+        : Queue::assertNotPushed(SetYouTubeSubtitles::class);
+})->with([
+    'with subtitles' => [['subtitles' => ['language' => 'en', 'content' => "1\n00:00:00,300 --> 00:00:01,500\nHello"]], true],
+    'without them' => [[], false],
 ]);
 
 test('a facebook reel published with a cover image sets it a minute later', function (ContentType $type, bool $hasCover, bool $sets) {

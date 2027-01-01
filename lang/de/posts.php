@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Abonnenten benachrichtigen',
             'embeddable' => 'Einbetten erlauben',
             'made_for_kids' => 'Für Kinder',
+            'subtitles' => 'Untertitel',
+            'subtitles_choose' => 'Datei auswählen',
+            'subtitles_remove' => 'Untertitel entfernen',
+            'subtitles_language' => 'Sprache der Untertitel',
+            'subtitles_hint' => 'Eine SRT- oder VTT-Datei. Sie wird etwa eine Minute nach der Veröffentlichung hinzugefügt.',
+            'subtitles_invalid' => 'Diese Datei enthält keine Zeitangaben für Untertitel. Wähle eine SRT- oder VTT-Datei aus.',
+            'subtitles_max' => 'Die Untertiteldatei darf höchstens 64 KB groß sein.',
+            'subtitles_language_invalid' => 'Wähle die Sprache der Untertitel aus.',
             'categories' => [
                 'autos_and_vehicles' => 'Autos & Fahrzeuge',
                 'comedy' => 'Comedy',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Hinweis',
             'title' => 'KI-Label nicht hinzugefügt',
             'description' => 'Facebook hat das KI-Label nicht zu diesem Beitrag hinzugefügt. Du kannst es auf Facebook hinzufügen.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Hinweis',
+            'title' => 'Untertitel nicht hinzugefügt',
+            'description' => 'Deine Untertitel wurden diesem Video nicht hinzugefügt. Du kannst sie in YouTube Studio hinzufügen.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Hinweis',

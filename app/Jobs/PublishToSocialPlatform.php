@@ -45,6 +45,7 @@ use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use App\Support\Social\TikTokPhotoDerivativeCleaner;
 use App\Support\Social\YouTubeCover;
+use App\Support\Social\YouTubeSubtitles;
 use App\Support\ThreadReplies;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -283,6 +284,12 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         if (YouTubeCover::isAwaitedBy($this->post)) {
             SetYouTubeCover::dispatch($this->post)
                 ->delay(now()->addSeconds(SetYouTubeCover::CHECK_EVERY_SECONDS))
+                ->afterCommit();
+        }
+
+        if (YouTubeSubtitles::isAwaitedBy($this->post)) {
+            SetYouTubeSubtitles::dispatch($this->post)
+                ->delay(now()->addSeconds(SetYouTubeSubtitles::FIRST_TRY_AFTER_SECONDS))
                 ->afterCommit();
         }
 

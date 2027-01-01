@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'إشعار المشتركين',
             'embeddable' => 'السماح بالتضمين',
             'made_for_kids' => 'مخصص للأطفال',
+            'subtitles' => 'الترجمة',
+            'subtitles_choose' => 'اختيار ملف',
+            'subtitles_remove' => 'إزالة ملف الترجمة',
+            'subtitles_language' => 'لغة الترجمة',
+            'subtitles_hint' => 'ملف SRT أو VTT. يُضاف بعد نحو دقيقة من نشر الفيديو.',
+            'subtitles_invalid' => 'لا يحتوي هذا الملف على توقيت للترجمة. اختر ملف SRT أو VTT.',
+            'subtitles_max' => 'يجب ألا يتجاوز حجم ملف الترجمة 64 كيلوبايت.',
+            'subtitles_language_invalid' => 'اختر لغة الترجمة.',
             'categories' => [
                 'autos_and_vehicles' => 'السيارات والمركبات',
                 'comedy' => 'كوميديا',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'تنبيه',
             'title' => 'لم تتم إضافة تصنيف الذكاء الاصطناعي',
             'description' => 'لم يُضِف Facebook تصنيف الذكاء الاصطناعي إلى هذا المنشور. يمكنك إضافته على Facebook.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'تنبيه',
+            'title' => 'لم تُضَف الترجمة',
+            'description' => 'لم تُضَف الترجمة إلى هذا الفيديو. يمكنك إضافتها في YouTube Studio.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'تنبيه',
