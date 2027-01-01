@@ -87,6 +87,14 @@ test('subtitles youtube already has from an earlier try count as added', functio
     expect(YouTubeSubtitles::hasWarning($this->post->fresh()->error_context))->toBeFalse();
 });
 
+test('subtitles youtube says it already has on the first try leave a warning, since ours did not go in', function () {
+    Http::fake(youTubeCaptionsAnswer(409, 'captionExists'));
+
+    runSetYouTubeSubtitles($this->post)->assertNotReleased();
+
+    expect(data_get($this->post->fresh()->error_context, YouTubeSubtitles::FAILURE))->toBe(['status' => 409, 'reason' => 'captionExists']);
+});
+
 test('a video removed before its subtitles were added leaves no warning', function () {
     Http::fake(youTubeCaptionsAnswer(404, 'videoNotFound'));
 

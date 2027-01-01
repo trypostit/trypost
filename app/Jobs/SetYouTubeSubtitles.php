@@ -98,9 +98,9 @@ class SetYouTubeSubtitles implements ShouldBeUnique, ShouldQueue
     }
 
     /**
-     * A 409 (`captionExists`) means an earlier try got through without its
-     * answer reaching us, and a 404 that the video was removed meanwhile:
-     * neither leaves anything to warn about.
+     * A video removed meanwhile (404) leaves nothing to warn about, nor does a
+     * 409 (`captionExists`) after the first try: an earlier one got through
+     * without its answer reaching us.
      *
      * @see https://developers.google.com/youtube/v3/docs/captions/insert#errors
      */
@@ -109,7 +109,11 @@ class SetYouTubeSubtitles implements ShouldBeUnique, ShouldQueue
         $status = $exception->getCode();
         $failure = ['status' => $status, 'reason' => data_get($exception->getErrors(), '0.reason')];
 
-        if (in_array($status, [Response::HTTP_CONFLICT, Response::HTTP_NOT_FOUND], true)) {
+        if ($status === Response::HTTP_NOT_FOUND) {
+            return;
+        }
+
+        if ($status === Response::HTTP_CONFLICT && $this->attempts() > 1) {
             return;
         }
 
