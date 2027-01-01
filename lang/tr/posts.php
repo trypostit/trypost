@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Abonelere bildir',
             'embeddable' => 'Yerleştirmeye izin ver',
             'made_for_kids' => 'Çocuklara özel',
+            'subtitles' => 'Altyazılar',
+            'subtitles_choose' => 'Dosya seç',
+            'subtitles_remove' => 'Altyazıları kaldır',
+            'subtitles_language' => 'Altyazı dili',
+            'subtitles_hint' => 'SRT veya VTT dosyası. Videonuz yayınlandıktan yaklaşık bir dakika sonra eklenir.',
+            'subtitles_invalid' => 'Bu dosyada altyazı zamanlaması yok. Bir SRT veya VTT dosyası seçin.',
+            'subtitles_max' => 'Altyazı dosyası en fazla 64 KB olabilir.',
+            'subtitles_language_invalid' => 'Altyazıların dilini seçin.',
             'categories' => [
                 'autos_and_vehicles' => 'Otomobiller ve Araçlar',
                 'comedy' => 'Komedi',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Uyarı',
             'title' => 'AI etiketi eklenmedi',
             'description' => 'Facebook bu gönderiye AI etiketini eklemedi. Etiketi Facebook\'ta ekleyebilirsiniz.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Uyarı',
+            'title' => 'Altyazılar eklenmedi',
+            'description' => 'Altyazılarınız bu videoya eklenmedi. YouTube Studio\'da ekleyebilirsiniz.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Uyarı',

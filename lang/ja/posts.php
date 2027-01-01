@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => '登録者に通知',
             'embeddable' => '埋め込みを許可',
             'made_for_kids' => '子ども向け',
+            'subtitles' => '字幕',
+            'subtitles_choose' => 'ファイルを選択',
+            'subtitles_remove' => '字幕を削除',
+            'subtitles_language' => '字幕の言語',
+            'subtitles_hint' => 'SRT または VTT ファイル。動画の公開から約 1 分後に追加されます。',
+            'subtitles_invalid' => 'このファイルには字幕のタイミングがありません。SRT または VTT ファイルを選択してください。',
+            'subtitles_max' => '字幕ファイルは 64 KB 以下にしてください。',
+            'subtitles_language_invalid' => '字幕の言語を選択してください。',
             'categories' => [
                 'autos_and_vehicles' => '自動車と乗り物',
                 'comedy' => 'コメディー',
@@ -1129,6 +1137,11 @@ return [
             'badge' => '注意',
             'title' => 'AI ラベルが追加されませんでした',
             'description' => 'Facebook でこの投稿に AI ラベルが追加されませんでした。Facebook で追加できます。',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => '注意',
+            'title' => '字幕が追加されませんでした',
+            'description' => 'この動画に字幕は追加されませんでした。YouTube Studio で追加できます。',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => '注意',

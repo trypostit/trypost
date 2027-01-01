@@ -139,6 +139,7 @@ test('a post keeps every setting of its network through create, edit and reopen'
         'privacy_status' => 'unlisted',
         'notify_subscribers' => false,
         'made_for_kids' => false,
+        'subtitles' => ['language' => 'en', 'content' => "1\n00:00:00,300 --> 00:00:01,500\nHello", 'file_name' => 'hello.srt'],
     ]],
     'google business event' => [fn (Workspace $workspace) => SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $workspace->id]), ContentType::GoogleBusinessPost, [
         'topic_type' => 'EVENT',

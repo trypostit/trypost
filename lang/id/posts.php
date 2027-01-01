@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Beri tahu subscriber',
             'embeddable' => 'Izinkan penyematan',
             'made_for_kids' => 'Konten anak',
+            'subtitles' => 'Subtitel',
+            'subtitles_choose' => 'Pilih file',
+            'subtitles_remove' => 'Hapus subtitel',
+            'subtitles_language' => 'Bahasa subtitel',
+            'subtitles_hint' => 'File SRT atau VTT. Ditambahkan sekitar satu menit setelah videomu tayang.',
+            'subtitles_invalid' => 'File ini tidak memiliki waktu subtitel. Pilih file SRT atau VTT.',
+            'subtitles_max' => 'Ukuran file subtitel maksimal 64 KB.',
+            'subtitles_language_invalid' => 'Pilih bahasa subtitel.',
             'categories' => [
                 'autos_and_vehicles' => 'Mobil & Kendaraan',
                 'comedy' => 'Komedi',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Perhatian',
             'title' => 'Label AI tidak ditambahkan',
             'description' => 'Facebook tidak menambahkan label AI ke postingan ini. Kamu bisa menambahkannya di Facebook.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Perhatian',
+            'title' => 'Subtitel tidak ditambahkan',
+            'description' => 'Subtitelmu tidak ditambahkan ke video ini. Kamu bisa menambahkannya di YouTube Studio.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Perhatian',

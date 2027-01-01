@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Уведомить подписчиков',
             'embeddable' => 'Разрешить встраивание',
             'made_for_kids' => 'Для детей',
+            'subtitles' => 'Субтитры',
+            'subtitles_choose' => 'Выбрать файл',
+            'subtitles_remove' => 'Удалить субтитры',
+            'subtitles_language' => 'Язык субтитров',
+            'subtitles_hint' => 'Файл SRT или VTT. Он добавляется примерно через минуту после публикации видео.',
+            'subtitles_invalid' => 'В этом файле нет времени показа субтитров. Выберите файл SRT или VTT.',
+            'subtitles_max' => 'Размер файла субтитров не должен превышать 64 КБ.',
+            'subtitles_language_invalid' => 'Выберите язык субтитров.',
             'categories' => [
                 'autos_and_vehicles' => 'Транспорт',
                 'comedy' => 'Юмор',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Внимание',
             'title' => 'Метка ИИ не добавлена',
             'description' => 'Facebook не добавил метку ИИ к этой публикации. Вы можете добавить её в Facebook.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Внимание',
+            'title' => 'Субтитры не добавлены',
+            'description' => 'Субтитры не были добавлены к этому видео. Вы можете добавить их в Творческой студии YouTube.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Внимание',

@@ -24,6 +24,8 @@ use App\Support\YouTubeMetadata;
 use Google\Client as GoogleClient;
 use Google\Service\Exception;
 use Google\Service\YouTube;
+use Google\Service\YouTube\Caption;
+use Google\Service\YouTube\CaptionSnippet;
 use Google\Service\YouTube\Video;
 use Google\Service\YouTube\VideoSnippet;
 use Google\Service\YouTube\VideoStatus;
@@ -134,6 +136,33 @@ class YouTubePublisher
             'data' => $bytes,
             'mimeType' => $mimeType,
             'uploadType' => 'media',
+        ]);
+    }
+
+    /**
+     * Adds the post's subtitle file (`meta.subtitles`) to its video, in its
+     * language. The track has no name of its own, so YouTube lists it by its
+     * language.
+     *
+     * @see https://developers.google.com/youtube/v3/docs/captions/insert
+     *
+     * @throws Exception
+     */
+    public function addSubtitles(Post $post): void
+    {
+        $snippet = new CaptionSnippet;
+        $snippet->setLanguage(data_get($post->meta, 'subtitles.language'));
+        $snippet->setName('');
+        $snippet->setVideoId($post->platform_post_id);
+
+        $caption = new Caption;
+        $caption->setSnippet($snippet);
+
+        $youtube = new YouTube($this->createGoogleClient($post->socialAccount));
+        $youtube->captions->insert('snippet', $caption, [
+            'data' => data_get($post->meta, 'subtitles.content'),
+            'mimeType' => 'application/octet-stream',
+            'uploadType' => 'multipart',
         ]);
     }
 

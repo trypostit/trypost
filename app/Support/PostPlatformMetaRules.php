@@ -17,11 +17,13 @@ use App\Enums\YouTube\PrivacyStatus;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Rules\ValidYouTubeDescription;
+use App\Rules\ValidYouTubeSubtitles;
 use App\Services\Social\ContentSanitizer;
 use App\Support\Social\MastodonPoll;
 use App\Support\Social\Poll;
 use App\Support\Social\ThreadsPoll;
 use App\Support\Social\XPoll;
+use App\Support\Social\YouTubeSubtitles;
 use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -145,6 +147,10 @@ class PostPlatformMetaRules
             "{$prefix}.notify_subscribers" => ['sometimes', 'boolean'],
             "{$prefix}.embeddable" => ['sometimes', 'boolean'],
             "{$prefix}.made_for_kids" => ['sometimes', 'boolean'],
+            "{$prefix}.subtitles" => ['sometimes', 'nullable', 'array'],
+            "{$prefix}.subtitles.language" => ["required_with:{$prefix}.subtitles", 'string', 'regex:'.YouTubeSubtitles::LANGUAGE_PATTERN],
+            "{$prefix}.subtitles.content" => ["required_with:{$prefix}.subtitles", new ValidYouTubeSubtitles],
+            "{$prefix}.subtitles.file_name" => ['sometimes', 'nullable', 'string', 'max:255'],
 
             "{$prefix}.is_ai_generated" => ['sometimes', 'boolean'],
 
@@ -212,6 +218,9 @@ class PostPlatformMetaRules
             "{$prefix}.link.url" => __('posts.form.pinterest.link_invalid'),
             "{$prefix}.link.max" => __('posts.form.pinterest.link_max'),
             "{$prefix}.title.max" => __('posts.form.pinterest.title_max'),
+            "{$prefix}.subtitles.language.required_with" => __('posts.form.youtube.subtitles_language_invalid'),
+            "{$prefix}.subtitles.language.regex" => __('posts.form.youtube.subtitles_language_invalid'),
+            "{$prefix}.subtitles.content.required_with" => __('posts.form.youtube.subtitles_invalid'),
             "{$prefix}.collaborators.max" => __('posts.form.instagram.collaborators.max', ['max' => self::INSTAGRAM_MAX_COLLABORATORS]),
             "{$prefix}.collaborators.*.regex" => __('posts.form.instagram.collaborators.invalid'),
             "{$prefix}.event.end_date.after_or_equal" => __('posts.form.google_business.event_end_date_before_start'),
@@ -265,7 +274,7 @@ class PostPlatformMetaRules
             'Mastodon: visibility public|unlisted|private (required to publish; unlisted keeps the post out of public timelines, private shows it to followers only; replies in meta.thread_replies take the same visibility) + spoiler_text (content warning, ≤500; counts toward the 500-character post limit).',
             'Pinterest: board_id (required to publish — call list-pinterest-boards-tool first, or create-pinterest-board-tool), title (≤100), link (destination URL). Pin description comes from the post content; a video pin cover frame is the media item meta.cover_offset_ms.',
             'Discord: channel_id (required to publish — call list-discord-channels-tool first), mentions ([{token,label}], e.g. {token: "@everyone"} or {token: "<@&roleId>"}), embeds (up to 10 [{title ≤256, description ≤4096, url, image (URL), color (#RRGGBB)}]).',
-            'YouTube Shorts: title (≤100, no < or >; omitted, it is derived from the first non-empty line of the content with < and > removed, cut to 100 characters), description (plain text, at most 5000 bytes; omit or null to use the content), category_id (YouTube category id: '.collect(Category::cases())->map(fn (Category $category): string => "{$category->value}=".__($category->labelKey(), [], 'en'))->implode(', ').'; default '.Category::DEFAULT->value.'), privacy_status (public|unlisted|private, default public), license (youtube|creativeCommon), notify_subscribers (default true), embeddable (default true), made_for_kids (default false), is_ai_generated (discloses altered or synthetic content). A cover image is the media item meta.cover, set as the thumbnail once YouTube processes the video.',
+            'YouTube Shorts: title (≤100, no < or >; omitted, it is derived from the first non-empty line of the content with < and > removed, cut to 100 characters), description (plain text, at most 5000 bytes; omit or null to use the content), category_id (YouTube category id: '.collect(Category::cases())->map(fn (Category $category): string => "{$category->value}=".__($category->labelKey(), [], 'en'))->implode(', ').'; default '.Category::DEFAULT->value.'), privacy_status (public|unlisted|private, default public), license (youtube|creativeCommon), notify_subscribers (default true), embeddable (default true), made_for_kids (default false), is_ai_generated (discloses altered or synthetic content), subtitles ({language, content, file_name}: one subtitle file added to the video a minute after it publishes; language is the code of the subtitles, e.g. en, ar or pt-BR, content is the whole text of an SRT or VTT file with its timing, up to 64 KB, file_name is optional; null removes it, and a live video keeps the ones it has). A cover image is the media item meta.cover, set as the thumbnail once YouTube processes the video.',
             'Instagram: is_ai_generated (feed, reels, stories, carousels), share_to_feed (instagram_reel only, default true), collaborators (up to '.self::INSTAGRAM_MAX_COLLABORATORS.' Instagram usernames invited as co-authors; feed, reels and carousels, not stories; the post shows on a collaborator\'s profile only after they accept the invite in the Instagram app, and a username that does not exist is only refused when the post publishes, so confirm the usernames first), trial_graduation (instagram_reel only: MANUAL|SS_PERFORMANCE publishes a trial reel shown only to non-followers, graduated by hand in the app or by Instagram when it performs well; not with collaborators, and only on accounts where Instagram offers trial reels), audio (instagram_reel only, Instagram connected through Facebook, platform instagram-facebook: {id} of an Instagram audio track from search-instagram-audio-tool, with optional title, artist, cover_url and preview_url copied from that result so the app can show the track, and audio_volume and video_volume from 0 to 100, default 100). An instagram_feed post with a single video publishes as a Reel. People tags are the media item meta.user_tags, a video cover frame is meta.cover_offset_ms and an instagram_reel may take an uploaded image as its cover in the media item meta.cover with cover_source image (it then wins over the frame).',
             'X: is_ai_generated (sent as made_with_ai, discloses AI-generated media on the post). poll (content_type x_poll only, no media; the post content is the question; a reply of the thread can be a poll too, see thread_replies, up to '.XPoll::QUESTION_MAX_LENGTH.' characters): {options (list of '.Poll::MIN_OPTIONS.' to '.Poll::MAX_OPTIONS.' choices of 1 to '.XPoll::OPTION_MAX_LENGTH.' characters, no two the same; blank ones are dropped), duration_minutes ('.XPoll::MIN_DURATION.' to '.XPoll::MAX_DURATION.', how long voting stays open)}, both required to schedule or publish.',
             'Mastodon poll (content_type mastodon_poll only, no media; the post content is the question; a reply of the thread can be a poll too, see thread_replies): {options (list of '.Poll::MIN_OPTIONS.' to '.Poll::MAX_OPTIONS.' choices of 1 to '.MastodonPoll::OPTION_MAX_LENGTH.' characters, no two the same; blank ones are dropped), duration_minutes ('.MastodonPoll::MIN_DURATION.' to '.MastodonPoll::MAX_DURATION.', how long voting stays open), multiple (default false: voters may pick several choices), hide_totals (default false: votes stay hidden until the poll ends)}, options and duration_minutes required to schedule or publish.',

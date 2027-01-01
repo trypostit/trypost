@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Avisera prenumeranter',
             'embeddable' => 'Tillåt inbäddning',
             'made_for_kids' => 'Gjord för barn',
+            'subtitles' => 'Undertexter',
+            'subtitles_choose' => 'Välj fil',
+            'subtitles_remove' => 'Ta bort undertexter',
+            'subtitles_language' => 'Undertexternas språk',
+            'subtitles_hint' => 'En SRT- eller VTT-fil. Den läggs till ungefär en minut efter att videon har publicerats.',
+            'subtitles_invalid' => 'Filen saknar tider för undertexter. Välj en SRT- eller VTT-fil.',
+            'subtitles_max' => 'Undertextfilen får vara högst 64 kB.',
+            'subtitles_language_invalid' => 'Välj undertexternas språk.',
             'categories' => [
                 'autos_and_vehicles' => 'Bilar och fordon',
                 'comedy' => 'Komedi',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Varning',
             'title' => 'AI-etiketten lades inte till',
             'description' => 'Facebook lade inte till AI-etiketten på det här inlägget. Du kan lägga till den på Facebook.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Varning',
+            'title' => 'Undertexterna lades inte till',
+            'description' => 'Dina undertexter lades inte till i den här videon. Du kan lägga till dem i YouTube Studio.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Varning',

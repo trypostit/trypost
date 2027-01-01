@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Сповістити підписників',
             'embeddable' => 'Дозволити вбудовування',
             'made_for_kids' => 'Для дітей',
+            'subtitles' => 'Субтитри',
+            'subtitles_choose' => 'Вибрати файл',
+            'subtitles_remove' => 'Видалити субтитри',
+            'subtitles_language' => 'Мова субтитрів',
+            'subtitles_hint' => 'Файл SRT або VTT. Його буде додано приблизно за хвилину після публікації відео.',
+            'subtitles_invalid' => 'У цьому файлі немає часу показу субтитрів. Виберіть файл SRT або VTT.',
+            'subtitles_max' => 'Розмір файлу субтитрів не має перевищувати 64 КБ.',
+            'subtitles_language_invalid' => 'Виберіть мову субтитрів.',
             'categories' => [
                 'autos_and_vehicles' => 'Транспорт',
                 'comedy' => 'Гумор',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Увага',
             'title' => 'Позначку AI не додано',
             'description' => 'Facebook не додав позначку AI до цього допису. Ви можете додати її у Facebook.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Увага',
+            'title' => 'Субтитри не додано',
+            'description' => 'Субтитри не було додано до цього відео. Ви можете додати їх у Творчій студії YouTube.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Увага',

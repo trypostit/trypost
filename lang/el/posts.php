@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Ειδοποίηση συνδρομητών',
             'embeddable' => 'Ενσωμάτωση',
             'made_for_kids' => 'Για παιδιά',
+            'subtitles' => 'Υπότιτλοι',
+            'subtitles_choose' => 'Επιλογή αρχείου',
+            'subtitles_remove' => 'Αφαίρεση υποτίτλων',
+            'subtitles_language' => 'Γλώσσα υποτίτλων',
+            'subtitles_hint' => 'Αρχείο SRT ή VTT. Προστίθεται περίπου ένα λεπτό μετά τη δημοσίευση του βίντεο.',
+            'subtitles_invalid' => 'Αυτό το αρχείο δεν έχει χρονισμό υποτίτλων. Επιλέξτε αρχείο SRT ή VTT.',
+            'subtitles_max' => 'Το αρχείο υποτίτλων πρέπει να είναι έως 64 KB.',
+            'subtitles_language_invalid' => 'Επιλέξτε τη γλώσσα των υποτίτλων.',
             'categories' => [
                 'autos_and_vehicles' => 'Αυτοκίνητα και οχήματα',
                 'comedy' => 'Κωμωδία',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Προσοχή',
             'title' => 'Η ετικέτα AI δεν προστέθηκε',
             'description' => 'Το Facebook δεν πρόσθεσε την ετικέτα AI σε αυτή τη δημοσίευση. Μπορείτε να την προσθέσετε στο Facebook.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Προσοχή',
+            'title' => 'Οι υπότιτλοι δεν προστέθηκαν',
+            'description' => 'Οι υπότιτλοι δεν προστέθηκαν σε αυτό το βίντεο. Μπορείτε να τους προσθέσετε στο YouTube Studio.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Προσοχή',

@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Notify subscribers',
             'embeddable' => 'Allow embedding',
             'made_for_kids' => 'Made for kids',
+            'subtitles' => 'Subtitles',
+            'subtitles_choose' => 'Choose file',
+            'subtitles_remove' => 'Remove subtitles',
+            'subtitles_language' => 'Subtitle language',
+            'subtitles_hint' => 'An SRT or VTT file. It\'s added about a minute after your video goes live.',
+            'subtitles_invalid' => 'This file has no subtitle timing. Choose an SRT or VTT file.',
+            'subtitles_max' => 'The subtitle file must be 64 KB or smaller.',
+            'subtitles_language_invalid' => 'Choose the language of the subtitles.',
             'categories' => [
                 'autos_and_vehicles' => 'Autos & Vehicles',
                 'comedy' => 'Comedy',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Warning',
             'title' => 'AI label not added',
             'description' => 'Facebook didn\'t add the AI label to this post. You can add it on Facebook.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Warning',
+            'title' => 'Subtitles not added',
+            'description' => 'Your subtitles weren\'t added to this video. You can add them in YouTube Studio.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Warning',

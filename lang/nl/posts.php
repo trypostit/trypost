@@ -515,6 +515,14 @@ return [
             'notify_subscribers' => 'Abonnees melden',
             'embeddable' => 'Insluiten toestaan',
             'made_for_kids' => 'Voor kinderen',
+            'subtitles' => 'Ondertiteling',
+            'subtitles_choose' => 'Bestand kiezen',
+            'subtitles_remove' => 'Ondertiteling verwijderen',
+            'subtitles_language' => 'Taal van de ondertiteling',
+            'subtitles_hint' => 'Een SRT- of VTT-bestand. Het wordt ongeveer een minuut na publicatie aan je video toegevoegd.',
+            'subtitles_invalid' => 'Dit bestand bevat geen tijden voor ondertiteling. Kies een SRT- of VTT-bestand.',
+            'subtitles_max' => 'Het ondertitelbestand mag maximaal 64 KB zijn.',
+            'subtitles_language_invalid' => 'Kies de taal van de ondertiteling.',
             'categories' => [
                 'autos_and_vehicles' => 'Auto\'s en voertuigen',
                 'comedy' => 'Comedy',
@@ -1129,6 +1137,11 @@ return [
             'badge' => 'Let op',
             'title' => 'AI-label niet toegevoegd',
             'description' => 'Facebook heeft het AI-label niet aan dit bericht toegevoegd. Je kunt het op Facebook toevoegen.',
+        ],
+        'youtube_subtitles_warning' => [
+            'badge' => 'Let op',
+            'title' => 'Ondertiteling niet toegevoegd',
+            'description' => 'Je ondertiteling is niet aan deze video toegevoegd. Je kunt die toevoegen in YouTube Studio.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Let op',
