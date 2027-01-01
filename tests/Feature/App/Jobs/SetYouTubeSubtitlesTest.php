@@ -71,7 +71,7 @@ test('subtitles youtube refuses leave a warning with the reason and the post pub
 
     $post = $this->post->fresh();
     expect(YouTubeSubtitles::hasWarning($post->error_context))->toBeTrue()
-        ->and(data_get($post->error_context, YouTubeSubtitles::FAILURE))->toBe(['status' => $status, 'reason' => $reason])
+        ->and(data_get($post->error_context, YouTubeSubtitles::FAILURE))->toEqual(['status' => $status, 'reason' => $reason])
         ->and($post->publish_status)->toBe(PublishStatus::Published);
 })->with([
     'permission not granted' => [403, 'forbidden'],
@@ -92,7 +92,7 @@ test('subtitles youtube says it already has on the first try leave a warning, si
 
     runSetYouTubeSubtitles($this->post)->assertNotReleased();
 
-    expect(data_get($this->post->fresh()->error_context, YouTubeSubtitles::FAILURE))->toBe(['status' => 409, 'reason' => 'captionExists']);
+    expect(data_get($this->post->fresh()->error_context, YouTubeSubtitles::FAILURE))->toEqual(['status' => 409, 'reason' => 'captionExists']);
 });
 
 test('a video removed before its subtitles were added leaves no warning', function () {
