@@ -390,6 +390,7 @@ return [
             'privacy_required' => 'مستوى الخصوصية على TikTok مطلوب عند النشر.',
             'creator_info_unavailable' => 'لم يستجب TikTok. حاول مرة أخرى بعد قليل.',
             'creator_info_limit_reached' => 'تم بلوغ حد النشر في TikTok؛ ستُعاد محاولة المنشورات المجدولة تلقائيًا.',
+            'creator_info_reconnect' => 'تحتاج إلى إعادة ربط TikTok لتحميل خيارات النشر.',
             'branded_cleared_private' => 'تم مسح الخصوصية لأن المحتوى ذا العلامة التجارية لا يمكن أن يكون خاصًا.',
             'interaction_disabled_by_creator' => 'مُعطَّل في إعدادات حسابك على TikTok',
             'max_duration_exceeded' => 'مدة الفيديو :duration ث لكن هذا الحساب يمكنه نشر مقاطع فيديو حتى :max ث فقط.',

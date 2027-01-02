@@ -390,6 +390,7 @@ return [
             'privacy_required' => 'Tingkat privasi TikTok wajib diisi untuk menerbitkan.',
             'creator_info_unavailable' => 'TikTok tidak merespons. Coba lagi sebentar lagi.',
             'creator_info_limit_reached' => 'Batas posting TikTok tercapai; postingan terjadwal akan dicoba lagi secara otomatis.',
+            'creator_info_reconnect' => 'Kamu perlu menghubungkan kembali TikTok untuk memuat opsi posting.',
             'branded_cleared_private' => 'Privasi dikosongkan karena konten bermerek tidak bisa privat.',
             'interaction_disabled_by_creator' => 'Dimatikan di pengaturan akun TikTok kamu',
             'max_duration_exceeded' => 'Durasi video :duration dtk, tapi akun ini hanya bisa memposting video hingga :max dtk.',

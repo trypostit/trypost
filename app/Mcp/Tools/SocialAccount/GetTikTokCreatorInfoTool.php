@@ -6,6 +6,7 @@ namespace App\Mcp\Tools\SocialAccount;
 
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\TokenExpiredException;
 use App\Http\Resources\Api\TikTokCreatorInfoResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Models\SocialAccount;
@@ -55,6 +56,8 @@ class GetTikTokCreatorInfoTool extends Tool
 
         try {
             $creatorInfo = $tikTokCreatorInfo->interactive()->fetchOrFail($account);
+        } catch (TokenExpiredException) {
+            return Response::error(__('posts.form.tiktok.creator_info_reconnect'));
         } catch (PlatformUnavailableException $e) {
             return Response::error($e->getMessage());
         }

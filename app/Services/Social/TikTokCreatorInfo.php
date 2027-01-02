@@ -6,11 +6,14 @@ namespace App\Services\Social;
 
 use App\Enums\TikTok\PrivacyLevel;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\Social\TikTokPublishException;
+use App\Exceptions\TokenExpiredException;
 use App\Models\SocialAccount;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Support\Social\NetworkLimitReset;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response as HttpResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -62,7 +65,9 @@ class TikTokCreatorInfo
      */
     public function fetch(SocialAccount $account): array
     {
-        $cacheKey = "tiktok:creator_info:{$account->id}";
+        $this->throwIfDisconnected($account);
+
+        $cacheKey = $this->cacheKey($account);
         $cached = Cache::get($cacheKey);
 
         if (is_array($cached)) {
@@ -104,10 +109,13 @@ class TikTokCreatorInfo
      * }
      *
      * @throws PlatformUnavailableException
+     * @throws TokenExpiredException
      */
     public function fetchOrFail(SocialAccount $account): array
     {
-        $cacheKey = "tiktok:creator_info:{$account->id}";
+        $this->throwIfDisconnected($account);
+
+        $cacheKey = $this->cacheKey($account);
         $cached = Cache::get($cacheKey);
 
         if (is_array($cached)) {
@@ -142,11 +150,14 @@ class TikTokCreatorInfo
      * }|null
      *
      * @throws PlatformUnavailableException
+     * @throws TokenExpiredException
      */
-    private function fetchFresh(SocialAccount $account): ?array
+    private function fetchFresh(SocialAccount $account, bool $retriedAfterRefresh = false): ?array
     {
-        if ($account->needsProactiveTokenRefresh()) {
-            app(ConnectionVerifier::class)->refreshToken($account);
+        $this->throwIfDisconnected($account);
+
+        if (! $retriedAfterRefresh && $account->needsProactiveTokenRefresh()) {
+            $this->refreshOrReconnect($account);
         }
 
         $this->accessToken = $account->access_token;
@@ -171,13 +182,22 @@ class TikTokCreatorInfo
 
             if (in_array($errorCode, self::LIMIT_CODES, true)) {
                 $resetAt = NetworkLimitReset::from($response);
+                $retryDelaySeconds = null;
+
+                if ($resetAt !== null) {
+                    $retryDelaySeconds = (int) ceil(now()->diffInSeconds($resetAt));
+                }
 
                 throw new PlatformUnavailableException(
                     __('posts.form.tiktok.creator_info_limit_reached'),
                     Response::HTTP_TOO_MANY_REQUESTS,
                     ['platform_error_code' => $errorCode],
-                    $resetAt === null ? null : (int) ceil(now()->diffInSeconds($resetAt)),
+                    $retryDelaySeconds,
                 );
+            }
+
+            if (TikTokPublishException::isConfirmedDeadToken($response)) {
+                return $this->refreshAndRetryOrReconnect($account, $response, $retriedAfterRefresh);
             }
 
             throw new PlatformUnavailableException(__('posts.form.tiktok.creator_info_unavailable'), Response::HTTP_BAD_GATEWAY);
@@ -233,5 +253,97 @@ class TikTokCreatorInfo
     private function getHttpClient(): PendingRequest
     {
         return $this->socialHttp()->asJson()->withToken($this->accessToken);
+    }
+
+    private function throwIfDisconnected(SocialAccount $account): void
+    {
+        if (! $account->isDisconnected()) {
+            return;
+        }
+
+        $this->forgetCache($account);
+
+        throw new TokenExpiredException(__('posts.form.tiktok.creator_info_reconnect'));
+    }
+
+    /**
+     * Query Creator Info answers access_token_invalid by asking to refresh
+     * the access token and retry. A still-valid token_expires_at is not proof
+     * the token works.
+     *
+     * @see https://developers.tiktok.com/doc/content-posting-api-reference-query-creator-info
+     * @see https://developers.tiktok.com/doc/tiktok-api-v2-error-handling
+     * @see https://developers.tiktok.com/doc/oauth-user-access-token-management
+     * @see https://developers.tiktok.com/docs/en/oauth-refresh-a-user-access-token
+     * @see https://developers.tiktok.com/doc/oauth-error-handling
+     *
+     * @throws PlatformUnavailableException
+     * @throws TokenExpiredException
+     */
+    private function refreshAndRetryOrReconnect(
+        SocialAccount $account,
+        HttpResponse $response,
+        bool $retriedAfterRefresh,
+    ): ?array {
+        if ($retriedAfterRefresh) {
+            $this->markDeadToken($account, $response);
+
+            $errorCode = data_get($response->json(), 'error.code');
+            $platformErrorCode = null;
+
+            if (is_string($errorCode)) {
+                $platformErrorCode = $errorCode;
+            }
+
+            if (is_int($errorCode)) {
+                $platformErrorCode = (string) $errorCode;
+            }
+
+            throw new TokenExpiredException(
+                message: __('posts.form.tiktok.creator_info_reconnect'),
+                platformErrorCode: $platformErrorCode,
+            );
+        }
+
+        $this->refreshOrReconnect($account);
+
+        return $this->fetchFresh($account, retriedAfterRefresh: true);
+    }
+
+    /**
+     * @throws TokenExpiredException
+     */
+    private function refreshOrReconnect(SocialAccount $account): void
+    {
+        try {
+            app(ConnectionVerifier::class)->refreshToken($account);
+        } catch (TokenExpiredException $exception) {
+            $account->markAsTokenExpired($exception->getMessage());
+            $this->forgetCache($account);
+
+            throw $exception;
+        }
+    }
+
+    private function markDeadToken(SocialAccount $account, HttpResponse $response): void
+    {
+        $errorMessage = data_get($response->json(), 'error.message');
+
+        if (! is_string($errorMessage) || blank($errorMessage)) {
+            $errorMessage = __('posts.form.tiktok.creator_info_reconnect');
+        }
+
+        $account->markAsTokenExpired($errorMessage);
+        $this->forgetCache($account);
+    }
+
+    private function cacheKey(SocialAccount $account): string
+    {
+        return "tiktok:creator_info:{$account->id}";
+    }
+
+    private function forgetCache(SocialAccount $account): void
+    {
+        Cache::forget($this->cacheKey($account));
     }
 }

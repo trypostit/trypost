@@ -390,6 +390,7 @@ return [
             'privacy_required' => 'TikTok privacy level is required when publishing.',
             'creator_info_unavailable' => 'TikTok didn\'t answer. Try again in a moment.',
             'creator_info_limit_reached' => 'TikTok posting limit reached; scheduled posts will retry automatically.',
+            'creator_info_reconnect' => 'You need to reconnect TikTok to load posting options.',
             'branded_cleared_private' => 'Privacy was cleared because Branded Content cannot be private.',
             'interaction_disabled_by_creator' => 'Turned off in your TikTok account settings',
             'max_duration_exceeded' => 'Video is :duration s long but this account can only post videos up to :max s.',

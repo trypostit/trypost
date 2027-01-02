@@ -390,6 +390,7 @@ return [
             'privacy_required' => 'Het TikTok-privacyniveau is vereist bij het publiceren.',
             'creator_info_unavailable' => 'TikTok reageerde niet. Probeer het zo meteen opnieuw.',
             'creator_info_limit_reached' => 'TikTok-publicatielimiet bereikt; ingeplande posts worden automatisch opnieuw geprobeerd.',
+            'creator_info_reconnect' => 'Je moet TikTok opnieuw verbinden om de publicatieopties te laden.',
             'branded_cleared_private' => 'De privacy is gewist omdat branded content niet privé kan zijn.',
             'interaction_disabled_by_creator' => 'Uitgeschakeld in je TikTok-accountinstellingen',
             'max_duration_exceeded' => 'De video is :duration s lang, maar dit account kan alleen video\'s tot :max s plaatsen.',
