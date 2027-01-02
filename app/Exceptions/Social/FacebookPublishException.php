@@ -31,10 +31,7 @@ class FacebookPublishException extends SocialPublishException
     /** Graph's "Temporarily blocked for policies violations" error code. */
     private const int POLICY_BLOCK_CODE = 368;
 
-    /**
-     * Subcode under a code 368 policy block: the Page owner must confirm
-     * identity in the Facebook app before publishing as the Page.
-     */
+    /** Under code 368: the Page owner must confirm identity in the Facebook app. */
     private const int IDENTITY_CONFIRMATION_SUBCODE = 4854002;
 
     /**
@@ -111,7 +108,7 @@ class FacebookPublishException extends SocialPublishException
             );
         }
 
-        $identityConfirmation = $errorCode === self::POLICY_BLOCK_CODE
+        $needsIdentityConfirmation = $errorCode === self::POLICY_BLOCK_CODE
             && $errorSubcode === self::IDENTITY_CONFIRMATION_SUBCODE;
 
         [$message, $category] = match ($errorCode) {
@@ -139,12 +136,8 @@ class FacebookPublishException extends SocialPublishException
             4, 32, 341, 613, 80001 => ['Too many API calls. Please try again later.', ErrorCategory::RateLimit],
             17 => ['User call limit reached.', ErrorCategory::RateLimit],
             506 => ['Duplicate post detected. Please modify content.', ErrorCategory::ContentPolicy],
-            default => [$errorMessage, ErrorCategory::Unknown],
+            default => [$errorMessage, $needsIdentityConfirmation ? ErrorCategory::Permission : ErrorCategory::Unknown],
         };
-
-        if ($identityConfirmation) {
-            $category = ErrorCategory::Permission;
-        }
 
         return (new static(
             userMessage: $message,
@@ -153,7 +146,7 @@ class FacebookPublishException extends SocialPublishException
             rawResponse: $rawResponse,
             platformErrorSubcode: $errorSubcode !== null ? (string) $errorSubcode : null,
         ))->withNetworkReset($response)->asNetworkRejectionIf(
-            in_array($errorCode, self::USER_REJECTION_CODES, true) || $identityConfirmation,
+            in_array($errorCode, self::USER_REJECTION_CODES, true) || $needsIdentityConfirmation,
         );
     }
 
