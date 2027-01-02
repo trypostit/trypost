@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Exceptions\Social;
 
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Http\Client\Response;
 
@@ -50,6 +51,13 @@ class TikTokPublishException extends SocialPublishException
     public static function fromApiResponse(mixed $response): static
     {
         /** @var Response $response */
+        if (self::isGatewayUnavailable($response)) {
+            throw new PlatformUnavailableException(
+                message: "TikTok returned {$response->status()}",
+                httpStatus: $response->status(),
+            );
+        }
+
         $body = $response->json();
         $rawResponse = $response->body();
 
@@ -160,5 +168,23 @@ class TikTokPublishException extends SocialPublishException
         $errorCode = data_get($response->json(), 'error.code');
 
         return in_array($errorCode, ['access_token_invalid', 'access_token_expired', 10001, 10002]);
+    }
+
+    /**
+     * Akamai and other gateways answer with HTML when TikTok is down, so a
+     * 503 or a 5xx body that is not a JSON object is an outage, not a
+     * TikTok API error. A 4xx HTML body stays a TikTok refusal.
+     */
+    public static function isGatewayUnavailable(Response $response): bool
+    {
+        if ($response->status() === 503) {
+            return true;
+        }
+
+        if (! $response->serverError()) {
+            return false;
+        }
+
+        return ! is_array($response->json());
     }
 }
