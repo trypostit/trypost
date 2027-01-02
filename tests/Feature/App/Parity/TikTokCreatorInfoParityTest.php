@@ -214,6 +214,54 @@ test('a tiktok channel that already needs reconnecting answers 401 without askin
     Http::assertNothingSent();
 });
 
+test('a cached creator info is not served after the tiktok channel needs reconnecting', function () {
+    Http::fake([
+        $this->creatorInfoUrl => Http::response(['data' => [
+            'creator_nickname' => 'Paulo',
+            'privacy_level_options' => [PrivacyLevel::PublicToEveryone->value],
+        ]]),
+    ]);
+    $message = __('posts.form.tiktok.creator_info_reconnect');
+
+    $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.tiktok-creator-info', $this->tiktok))
+        ->assertOk()
+        ->assertJsonPath('creator_nickname', 'Paulo');
+    auth()->forgetGuards();
+
+    $this->tiktok->update(['status' => Status::TokenExpired]);
+
+    $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.tiktok-creator-info', $this->tiktok))
+        ->assertUnauthorized()
+        ->assertExactJson(['message' => $message]);
+    auth()->forgetGuards();
+
+    TryPostServer::actingAs($this->user)->tool(GetTikTokCreatorInfoTool::class, ['account_id' => $this->tiktok->id])
+        ->assertHasErrors([$message]);
+
+    expect(tiktokCreatorInfoCalls($this->creatorInfoUrl))->toBe(1);
+});
+
+test('a dead tiktok access token on creator info answers 401 on the api and a reconnect error on mcp, and marks the channel', function (string $code) {
+    Http::fake([
+        $this->creatorInfoUrl => Http::response([
+            'error' => ['code' => $code, 'message' => 'The access token is invalid or not found in the request.'],
+        ], 401),
+    ]);
+    $message = __('posts.form.tiktok.creator_info_reconnect');
+
+    $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.tiktok-creator-info', $this->tiktok))
+        ->assertUnauthorized()
+        ->assertExactJson(['message' => $message]);
+    auth()->forgetGuards();
+
+    expect($this->tiktok->fresh()->status)->toBe(Status::TokenExpired);
+
+    TryPostServer::actingAs($this->user)->tool(GetTikTokCreatorInfoTool::class, ['account_id' => $this->tiktok->id])
+        ->assertHasErrors([$message]);
+
+    expect(tiktokCreatorInfoCalls($this->creatorInfoUrl))->toBe(1);
+})->with(['access_token_invalid', 'access_token_expired']);
+
 test('the web composer still answers when the tiktok refresh token is dead', function () {
     $this->tiktok->update(['token_expires_at' => now()->subMinute()]);
 
