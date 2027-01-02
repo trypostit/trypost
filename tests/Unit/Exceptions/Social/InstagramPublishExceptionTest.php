@@ -85,6 +85,49 @@ test('known subcode 2207010 maps to ContentPolicy category', function () {
         ->and($exception->userMessage)->toBe('Caption is too long (max 2,200 characters, 30 hashtags, 20 @mentions).');
 });
 
+test('code 110 subcode 2207018 maps to ContentPolicy and keeps the Graph user message', function () {
+    $graphMessage = 'The following user(s) cannot be accessed: private.account';
+
+    $response = Http::response([
+        'error' => [
+            'message' => 'Invalid user id',
+            'type' => 'OAuthException',
+            'code' => 110,
+            'error_subcode' => 2207018,
+            'error_user_title' => 'Cannot load user with a private profile or invalid username',
+            'error_user_msg' => $graphMessage,
+        ],
+    ], 400);
+
+    $fakeResponse = Http::fake(['*' => $response])->post('https://graph.instagram.com/test');
+
+    $exception = InstagramPublishException::fromApiResponse($fakeResponse);
+
+    expect($exception->userMessage)->toBe($graphMessage)
+        ->and($exception->category)->toBe(ErrorCategory::ContentPolicy)
+        ->and($exception->platformErrorCode)->toBe('2207018')
+        ->and($exception->isNetworkRejection())->toBeTrue();
+});
+
+test('code 110 subcode 2207018 without a Graph user message uses the fallback', function () {
+    $response = Http::response([
+        'error' => [
+            'message' => 'Invalid user id',
+            'type' => 'OAuthException',
+            'code' => 110,
+            'error_subcode' => 2207018,
+        ],
+    ], 400);
+
+    $fakeResponse = Http::fake(['*' => $response])->post('https://graph.instagram.com/test');
+
+    $exception = InstagramPublishException::fromApiResponse($fakeResponse);
+
+    expect($exception->userMessage)->toBe('Instagram could not load a tagged account. Check that the username is correct and the profile is public.')
+        ->and($exception->category)->toBe(ErrorCategory::ContentPolicy)
+        ->and($exception->isNetworkRejection())->toBeTrue();
+});
+
 test('code 190 throws TokenExpiredException', function () {
     $response = Http::response([
         'error' => [
@@ -198,6 +241,7 @@ test('only an Instagram error caused by the account is marked as a network rejec
     'carousel item count' => [100, 2207028, true],
     'activity restricted to protect the community' => [4, 2207051, true],
     'too many tags' => [100, 2207040, true],
+    'inaccessible tagged user' => [110, 2207018, true],
     'undocumented trial reels subcode' => [100, 2207081, false],
     'caption too long' => [36004, 2207010, true],
     'daily publishing limit' => [9, 2207042, true],
@@ -215,6 +259,7 @@ test('a container status is marked only for a subcode caused by the account', fu
     expect(InstagramPublishException::fromContainerStatus($status, null)->isNetworkRejection())->toBe($marked);
 })->with([
     'unsupported video format' => [2207026, true],
+    'inaccessible tagged user' => [2207018, true],
     'the media type we send' => [2207023, false],
 ]);
 
