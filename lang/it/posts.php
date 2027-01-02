@@ -1028,6 +1028,7 @@ return [
             'server_error' => 'LinkedIn ha avuto un errore del server. Riprova.',
             'post_unconfirmed' => 'LinkedIn non ha confermato questo post. Controlla su LinkedIn prima di riprovare: potrebbe essere già online.',
             'post_refused' => 'LinkedIn ha rifiutato questo post, ma potrebbe essere già online. Controlla prima su LinkedIn. Se non c’è, modifica il testo e riprova.',
+            'comment_unconfirmed' => 'LinkedIn non ha confermato il commento. Controlla il post su LinkedIn prima di riprovare.',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube non è riuscito a completare il caricamento. Controlla il tuo canale prima di riprovare: il video potrebbe essere già lì.',

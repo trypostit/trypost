@@ -535,7 +535,7 @@ test('a page post LinkedIn refuses after creating it is published', function (ar
     Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
         && $request->hasHeader('X-RestLi-Method', 'FINDER')
         && $request->data() === ['q' => 'author', 'author' => 'urn:li:organization:123456', 'count' => 10, 'sortBy' => 'CREATED']);
-    Sleep::assertSleptTimes(count($notReadyYet));
+    Sleep::assertSequence(collect($notReadyYet)->map(fn (): Sleep => Sleep::for(5)->seconds())->all());
 })->with([
     'found at once' => [[], 0],
     'found after it finishes' => [fn () => [Http::response(['elements' => []]), Http::response(linkedInLatestPosts(lifecycleState: 'PROCESSING'))], 0],
@@ -561,11 +561,13 @@ test('a page post LinkedIn refuses stays unconfirmed unless a post created with 
     'no answer' => [fn () => Http::failedConnection(), 3],
 ]);
 
-test('a page post is not published with the link of another post of the same page', function (array $other) {
+test('a page post is not published with the link of another post of the same page', function (array $other, int $minutesAgo = 0) {
     Sleep::fake();
-    $this->freezeTime();
+    $this->travel(-$minutesAgo)->minutes();
     $samePage = SocialAccount::factory()->linkedinPage()->create(['platform_user_id' => $this->socialAccount->platform_user_id]);
     Post::factory()->forAccount($samePage)->create()->writePublication($other);
+    $this->travelBack();
+    $this->freezeTime();
     fakeLinkedInPageRefusal(fn () => Http::response(linkedInLatestPosts()));
 
     expect(fn () => $this->publisher->publish($this->post))
@@ -574,7 +576,7 @@ test('a page post is not published with the link of another post of the same pag
     'already published' => [['publish_status' => PublishStatus::Published, 'platform_post_id' => 'urn:li:share:777']],
     'live without its comment' => [['publish_status' => PublishStatus::Failed, 'error_context' => [ThreadProgress::KEY => [['hash' => 'root', 'id' => 'urn:li:share:777']]]]],
     'still going out' => [['publish_status' => PublishStatus::Publishing, 'error_context' => [PublishCheckpoint::LINKEDIN_POST_PENDING => true]]],
-    'failed without confirmation' => [['publish_status' => PublishStatus::Failed, 'error_context' => [PublishCheckpoint::LINKEDIN_POST_PENDING => true]]],
+    'left unconfirmed nine minutes before' => [['publish_status' => PublishStatus::Failed, 'error_context' => [PublishCheckpoint::LINKEDIN_POST_PENDING => true]], 9],
 ]);
 
 test('an unrelated post does not hold back a page post LinkedIn refused after creating it', function (string $page, int $minutesAgo, array $other) {

@@ -1028,6 +1028,7 @@ return [
             'server_error' => 'O LinkedIn teve um erro no servidor. Tente novamente.',
             'post_unconfirmed' => 'O LinkedIn não confirmou este post. Confira no LinkedIn antes de tentar de novo: ele já pode estar no ar.',
             'post_refused' => 'O LinkedIn recusou este post, mas ele já pode estar no ar. Confira no LinkedIn primeiro. Se não estiver lá, mude o texto e tente de novo.',
+            'comment_unconfirmed' => 'O LinkedIn não confirmou o comentário. Confira o post no LinkedIn antes de tentar de novo.',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'O YouTube falhou ao concluir o envio. Confira seu canal antes de tentar de novo: o vídeo pode já estar lá.',

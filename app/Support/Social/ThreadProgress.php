@@ -102,7 +102,11 @@ final class ThreadProgress
      */
     public static function remember(Post $post, array $posted): void
     {
-        $post->writeErrorContext([self::KEY => $posted], forget: [PublishCheckpoint::X_CREATE_PENDING, PublishCheckpoint::LINKEDIN_POST_PENDING]);
+        $post->writeErrorContext([self::KEY => $posted], forget: [
+            PublishCheckpoint::X_CREATE_PENDING,
+            PublishCheckpoint::LINKEDIN_POST_PENDING,
+            PublishCheckpoint::LINKEDIN_COMMENT_PENDING,
+        ]);
     }
 
     /**

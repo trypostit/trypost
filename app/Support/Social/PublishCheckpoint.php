@@ -56,6 +56,8 @@ final class PublishCheckpoint
 
     public const string LINKEDIN_POST_PENDING = 'linkedin_post_pending';
 
+    public const string LINKEDIN_COMMENT_PENDING = 'linkedin_comment_pending';
+
     public const string DAILY_LIMIT_CHECKED_AT = 'daily_limit_passed_at';
 
     /**
@@ -364,6 +366,14 @@ final class PublishCheckpoint
     public static function linkedInPostIsUnconfirmed(?array $context): bool
     {
         return data_get($context, self::LINKEDIN_POST_PENDING) === true;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function linkedInCommentIsUnconfirmed(?array $context): bool
+    {
+        return data_get($context, self::LINKEDIN_COMMENT_PENDING) === true;
     }
 
     /**

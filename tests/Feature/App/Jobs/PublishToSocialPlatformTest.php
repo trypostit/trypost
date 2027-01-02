@@ -2876,6 +2876,7 @@ test('a post on another network never asks TikTok for a video id', function () {
 test('a linkedin post that is not confirmed fails once and stores what LinkedIn answered', function (Platform $platform, Closure $answer, string $messageKey, ErrorCategory $category, ?string $code, ?string $rawResponse) {
     Event::fake();
     Exceptions::fake();
+    Sleep::fake();
     Queue::fake([PublishToSocialPlatform::class]);
     $posts = config("trypost.platforms.{$platform->value}.api").'/rest/posts';
     Http::fake([$posts => $answer, "{$posts}?*" => Http::response(null, 403)]);
@@ -2926,12 +2927,12 @@ test('a linkedin page post refused after it was created ends published with its 
         ->and($published->error_context)->toBeNull();
 });
 
-test('a linkedin post whose comment fails is marked failed with the thread progress and a retry only comments', function () {
+test('a linkedin post whose comment is refused is marked failed with the thread progress and a retry only comments', function () {
     Event::fake();
     Http::fake([
         config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(null, 201, ['x-restli-id' => 'urn:li:share:123']),
         config('trypost.platforms.linkedin.api').'/v2/socialActions/*' => Http::sequence()
-            ->push(['message' => 'Internal error'], 500)
+            ->push(['message' => 'Comment refused'], 422)
             ->push([], 201, ['x-restli-id' => '999']),
     ]);
     $this->post->forceFill(['meta' => ['thread_replies' => ['Link below']]])->save();
@@ -2943,7 +2944,7 @@ test('a linkedin post whose comment fails is marked failed with the thread progr
         ->and($failed->error_message)->toBe(__('posts.errors.thread_incomplete', [
             'published' => 1,
             'total' => 2,
-            'error' => __('posts.errors.linkedin.server_error'),
+            'error' => 'Invalid post data. Please check your content.',
         ]));
 
     $failed->forceFill(['status' => PostStatus::Publishing, 'publish_status' => PlatformStatus::Pending])->save();

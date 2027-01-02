@@ -1028,6 +1028,7 @@ return [
             'server_error' => 'LinkedIn had a server error. Please try again.',
             'post_unconfirmed' => 'LinkedIn didn\'t confirm this post. Check LinkedIn before trying again: it may already be live.',
             'post_refused' => 'LinkedIn refused this post, but it may already be live. Check LinkedIn first. If it isn\'t there, change the text and try again.',
+            'comment_unconfirmed' => 'LinkedIn didn\'t confirm the comment. Check the post on LinkedIn before trying again.',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube failed while finishing the upload. Check your channel before trying again: the video may already be there.',

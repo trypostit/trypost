@@ -2124,26 +2124,72 @@ test('a linkedin thread resumed after the post went live only posts the comment'
         ->and(linkedInCommentRequests())->toHaveCount(1);
 });
 
-test('a linkedin comment refused after the post went live fails the publish and keeps the post checkpointed', function () {
-    linkedInCommentFake([Http::response(['message' => 'Internal error'], 500)]);
+test('a linkedin comment that is not confirmed is never sent again on its own', function (Closure $answer, ?string $code, ?string $rawResponse) {
+    linkedInCommentFake([$answer()]);
     $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
 
-    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(LinkedInPublishException::class);
+    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(function (LinkedInPublishException $exception) use ($code, $rawResponse): void {
+        expect($exception->userMessage)->toBe(__('posts.errors.linkedin.comment_unconfirmed'))
+            ->and($exception->category)->toBe(ErrorCategory::ServerError)
+            ->and($exception->platformErrorCode)->toBe($code)
+            ->and($exception->rawResponse)->toBe($rawResponse);
+    });
+    expect(fn () => $this->publisher->publish($this->post->fresh()))
+        ->toThrow(LinkedInPublishException::class, __('posts.errors.linkedin.comment_unconfirmed'));
 
-    expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123')
-        ->and(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse()
-        ->and(linkedInPostRequests())->toHaveCount(1);
+    $context = $this->post->fresh()->error_context;
+    expect(data_get($context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123')
+        ->and(PublishCheckpoint::linkedInPostIsUnconfirmed($context))->toBeFalse()
+        ->and(PublishCheckpoint::linkedInCommentIsUnconfirmed($context))->toBeTrue()
+        ->and(linkedInPostRequests())->toHaveCount(1)
+        ->and(linkedInCommentRequests())->toHaveCount(1);
+})->with([
+    'a server error' => [fn () => Http::response(['message' => 'Internal error'], 500), '500', '{"message":"Internal error"}'],
+    'a request timeout' => [fn () => Http::response(null, 408), '408', ''],
+    'no response' => [fn () => Http::failedConnection(), null, null],
+]);
+
+test('a linkedin comment is marked as sent before LinkedIn receives it and cleared once it answers', function () {
+    $wasPending = false;
+    $api = config('trypost.platforms.linkedin.api');
+    Http::fake([
+        "{$api}/rest/posts" => Http::response(null, 201, ['x-restli-id' => 'urn:li:share:123']),
+        "{$api}/v2/socialActions/*" => function () use (&$wasPending) {
+            $wasPending = PublishCheckpoint::linkedInCommentIsUnconfirmed($this->post->fresh()->error_context);
+
+            return Http::response([], 201, ['x-restli-id' => '999']);
+        },
+    ]);
+    $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
+
+    $this->publisher->publish($this->post->fresh());
+
+    expect($wasPending)->toBeTrue()
+        ->and(PublishCheckpoint::linkedInCommentIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
 });
 
-test('a linkedin comment that gets no response never says the post is unconfirmed', function () {
-    linkedInCommentFake([Http::failedConnection()]);
+test('a linkedin comment refused after the post went live keeps its own message and can be sent again', function (int $status, string $message) {
+    linkedInCommentFake([Http::response(['message' => 'Comment refused'], $status)]);
     $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
 
-    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(ConnectionException::class);
+    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(LinkedInPublishException::class, $message);
 
-    expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123')
-        ->and(PublishCheckpoint::linkedInPostIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse()
-        ->and(linkedInPostRequests())->toHaveCount(1);
+    $context = $this->post->fresh()->error_context;
+    expect(data_get($context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123')
+        ->and(PublishCheckpoint::linkedInCommentIsUnconfirmed($context))->toBeFalse();
+})->with([
+    'invalid request' => [400, 'Comment refused'],
+    'not authorized' => [403, 'Not authorized to post to this account.'],
+    'invalid content' => [422, 'Invalid post data. Please check your content.'],
+]);
+
+test('a linkedin comment whose request never reached LinkedIn is left for the queue to retry', function () {
+    $connectException = new ConnectException('cURL error 7: Failed to connect', new PsrRequest('POST', config('trypost.platforms.linkedin.api')), handlerContext: ['errno' => CURLE_COULDNT_CONNECT]);
+    linkedInCommentFake([fn () => throw new ConnectionException($connectException->getMessage(), 0, $connectException)]);
+    $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
+
+    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(PlatformUnavailableException::class);
+    expect(PublishCheckpoint::linkedInCommentIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
 });
 
 test('a linkedin token that expires on the comment is refreshed without creating the post again', function () {
@@ -2164,11 +2210,11 @@ test('a linkedin token that expires on the comment is refreshed without creating
 test('a linkedin comment refused after a token refresh surfaces the real error, not an expired token', function () {
     linkedInCommentFake([
         Http::response(['code' => 'EXPIRED_ACCESS_TOKEN'], 401),
-        Http::response(['message' => 'Internal error'], 500),
+        Http::response(['message' => 'Comment refused'], 403),
     ]);
     $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
 
-    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(LinkedInPublishException::class);
+    expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(LinkedInPublishException::class, 'Not authorized to post to this account.');
 
     expect(linkedInPostRequests())->toHaveCount(1)
         ->and(linkedInCommentRequests())->toHaveCount(2);
@@ -2208,7 +2254,8 @@ test('a linkedin post not ready for its comment waits and retries the comment fo
             ->and($e->maxRetries)->toBe(10);
     }
 
-    expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123');
+    expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123')
+        ->and(PublishCheckpoint::linkedInCommentIsUnconfirmed($this->post->fresh()->error_context))->toBeFalse();
 });
 
 dataset('linkedin processed media', [

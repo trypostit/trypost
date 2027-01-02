@@ -1028,6 +1028,7 @@ return [
             'server_error' => 'LinkedIn zgłosił błąd serwera. Spróbuj ponownie.',
             'post_unconfirmed' => 'LinkedIn nie potwierdził tego posta. Sprawdź LinkedIn przed ponowną próbą: post może już być opublikowany.',
             'post_refused' => 'LinkedIn odrzucił ten post, ale może on już być opublikowany. Najpierw sprawdź LinkedIn. Jeśli go tam nie ma, zmień tekst i spróbuj ponownie.',
+            'comment_unconfirmed' => 'LinkedIn nie potwierdził komentarza. Sprawdź post na LinkedIn przed ponowną próbą.',
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube nie zdołał dokończyć przesyłania. Sprawdź swój kanał, zanim spróbujesz ponownie: film może już tam być.',
