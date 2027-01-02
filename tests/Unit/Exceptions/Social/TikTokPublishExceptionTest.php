@@ -158,6 +158,26 @@ test('a non-JSON gateway error is platform unavailable', function (int $status) 
     'internal server error' => 500,
 ]);
 
+test('a failed 4xx HTML body is not platform unavailable', function (int $status) {
+    $fakeResponse = Http::fake(['*' => Http::response(
+        '<HTML><HEAD><TITLE>Bad Request</TITLE></HEAD><BODY>Bad Request</BODY></HTML>',
+        $status,
+        ['Content-Type' => 'text/html'],
+    )])->post(config('trypost.platforms.tiktok.api').'/test');
+
+    $exception = TikTokPublishException::fromApiResponse($fakeResponse);
+
+    expect($exception)
+        ->toBeInstanceOf(TikTokPublishException::class)
+        ->and($exception->category)->toBe(ErrorCategory::Unknown)
+        ->and($exception->userMessage)->toBe('An unknown TikTok error occurred.');
+})->with([
+    'bad request' => 400,
+    'unauthorized' => 401,
+    'forbidden' => 403,
+    'too many requests' => 429,
+]);
+
 test('fromFailReason passes raw response through', function () {
     $rawResponse = '{"status":"failed","fail_reason":"video_pull_failed"}';
 

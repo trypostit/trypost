@@ -172,8 +172,8 @@ class TikTokPublishException extends SocialPublishException
 
     /**
      * Akamai and other gateways answer with HTML when TikTok is down, so a
-     * 503 or a failed body that is not a JSON object is an outage, not a
-     * TikTok API error.
+     * 503 or a 5xx body that is not a JSON object is an outage, not a
+     * TikTok API error. A 4xx HTML body stays a TikTok refusal.
      */
     public static function isGatewayUnavailable(Response $response): bool
     {
@@ -181,7 +181,7 @@ class TikTokPublishException extends SocialPublishException
             return true;
         }
 
-        if (! $response->failed()) {
+        if (! $response->serverError()) {
             return false;
         }
 
