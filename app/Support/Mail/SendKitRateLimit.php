@@ -6,6 +6,7 @@ namespace App\Support\Mail;
 
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Mail\SendQueuedMailable;
+use Illuminate\Support\Number;
 use SendKit\Exceptions\SendKitException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -24,7 +25,7 @@ final class SendKitRateLimit
         }
 
         if (preg_match('/retry after (\d+) seconds/i', self::messages($exception), $matches) === 1) {
-            return self::clamp((int) $matches[1]);
+            return (int) Number::clamp((int) $matches[1], 1, self::RETRY_WINDOW_SECONDS);
         }
 
         return self::DEFAULT_RETRY_AFTER_SECONDS;
@@ -98,24 +99,9 @@ final class SendKitRateLimit
         return implode(' ', $messages);
     }
 
-    private static function clamp(int $seconds): int
-    {
-        if ($seconds < 1) {
-            return 1;
-        }
-
-        if ($seconds > self::RETRY_WINDOW_SECONDS) {
-            return self::RETRY_WINDOW_SECONDS;
-        }
-
-        return $seconds;
-    }
-
     private static function isQueuedMail(Job $job): bool
     {
-        $payload = json_decode($job->getRawBody(), true);
-
-        return data_get($payload, 'data.commandName') === SendQueuedMailable::class;
+        return data_get($job->payload(), 'data.commandName') === SendQueuedMailable::class;
     }
 
     private static function retryWindowOpen(Job $job): bool

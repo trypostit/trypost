@@ -19,6 +19,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use SendKit\Client;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\RawMessage;
 
 beforeEach(function () {
     $this->freezeTime();
@@ -76,6 +81,23 @@ function sendKitAcceptedResponse(): Response
     ]));
 }
 
+function failSmtpMail(): void
+{
+    Mail::extend('smtp', fn (): TransportInterface => new class implements TransportInterface
+    {
+        public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
+        {
+            throw new TransportException('Connection refused');
+        }
+
+        public function __toString(): string
+        {
+            return 'smtp://fail';
+        }
+    });
+    Mail::purge('smtp');
+}
+
 test('a publish failure email waits for sendkit retry-after instead of failing the first attempt', function () {
     fakeSendKit([sendKitRateLimitResponse(42)]);
 
@@ -115,6 +137,33 @@ test('a publish failure email sends after sendkit retry-after', function () {
     expect(Queue::connection('database')->size('default'))->toBe(0);
     expect($handler->count())->toBe(0);
     expect($this->failedJobs)->toBe([]);
+});
+
+test('a publish failure email stops retrying after the 24-hour sendkit window', function () {
+    fakeSendKit([
+        sendKitRateLimitResponse(42),
+        sendKitRateLimitResponse(42),
+    ]);
+
+    Mail::to($this->user)->send(new PostPublishFailed($this->post));
+    $this->worker->runNextJob('database', 'default', $this->workerOptions);
+
+    $this->travel(86401)->seconds();
+    $this->worker->runNextJob('database', 'default', $this->workerOptions);
+
+    expect(Queue::connection('database')->size('default'))->toBe(0);
+    expect($this->failedJobs)->toBe([PostPublishFailed::class]);
+});
+
+test('smtp mail still fails on the first attempt', function () {
+    config()->set('mail.default', 'smtp');
+    failSmtpMail();
+
+    Mail::to($this->user)->send(new PostPublishFailed($this->post));
+    $this->worker->runNextJob('database', 'default', $this->workerOptions);
+
+    expect(Queue::connection('database')->size('default'))->toBe(0);
+    expect($this->failedJobs)->toBe([PostPublishFailed::class]);
 });
 
 test('a job still queues when the queue has no connection name', function () {
