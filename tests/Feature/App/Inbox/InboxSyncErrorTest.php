@@ -145,6 +145,29 @@ test('three failures in a row read as failing and a good sync clears every error
         ->and($state->last_synced_at)->not->toBeNull();
 });
 
+test('an Instagram inbox poll Graph refuses as a missing object keeps Graph\'s message as last_error', function () {
+    $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create([
+        'platform_user_id' => 'app-scoped-1',
+        'meta' => ['ig_user_id' => 'ig-me'],
+        'token_expires_at' => null,
+    ]);
+    $ig = config('trypost.platforms.instagram.graph_api');
+    $gone = Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Object does not exist']], 400);
+
+    Http::fake([
+        "{$ig}/me/conversations*" => Http::response(['data' => [
+            ['id' => 'conv-gone', 'updated_time' => inboxTime('11:30')->format('Y-m-d\TH:i:sO')],
+        ]]),
+        "{$ig}/me?*" => $gone,
+        "{$ig}/conv-gone*" => $gone,
+    ]);
+
+    (new SyncInboxAccount($account->id, ConversationKind::DirectMessage))->handle();
+
+    expect(InboxSyncState::query()->where('social_account_id', $account->id)->where('kind', ConversationKind::DirectMessage)->sole()->last_error)
+        ->toBe('Object does not exist');
+});
+
 test('messages turned off by the account owner read as messages unavailable', function () {
     Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/*' => Http::response(['error' => [
         'message' => '(#200) The account owner has disabled access to instagram direct messages.',

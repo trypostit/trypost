@@ -14,11 +14,14 @@ class InstagramPublishException extends SocialPublishException
 {
     private const int MEDIA_NOT_READY_SUBCODE = 2207027;
 
+    private const int TRIAL_REEL_QUOTA_SUBCODE = 2207078;
+
     private const string UNKNOWN_ERROR_MESSAGE = 'An unknown Instagram error occurred.';
 
     /**
      * Subcodes Instagram documents as caused by the user's media, caption,
-     * tags, cover offset, account or daily limit. 2207005 (its documented
+     * tags, cover offset, account or daily limit, plus the trial reel quota,
+     * which its reference leaves out but the API answers. 2207005 (its documented
      * fix is a permission or token), 2207023 (the media_type we send), the
      * product tag subcodes (we never send product tags) and every server
      * subcode stay reported.
@@ -27,7 +30,7 @@ class InstagramPublishException extends SocialPublishException
      */
     private const array USER_REJECTION_SUBCODES = [
         2207026, 2207004, 2207009, 2207057, 2207010, 2207028, 2207051,
-        2207040, 2207042, 2207050,
+        2207040, 2207042, self::TRIAL_REEL_QUOTA_SUBCODE, 2207050,
     ];
 
     /**
@@ -112,6 +115,35 @@ class InstagramPublishException extends SocialPublishException
         return [$message, ErrorCategory::Unknown, false];
     }
 
+    /**
+     * Graph 100/33 on the Instagram account itself is a missing channel or
+     * lost permission. The same code on a container, media, conversation or
+     * message is a missing item, so fromApiResponse leaves it unknown.
+     */
+    public static function fromChannelObjectResponse(mixed $response): static
+    {
+        $exception = self::fromApiResponse($response);
+
+        if (! self::isMissingObjectResponse($response)) {
+            return $exception;
+        }
+
+        return (new static(
+            userMessage: 'Instagram could not access this channel. Reconnect it and try again.',
+            category: ErrorCategory::Permission,
+            platformErrorCode: $exception->platformErrorCode,
+            rawResponse: $exception->rawResponse,
+        ))->asNetworkRejection();
+    }
+
+    private static function isMissingObjectResponse(mixed $response): bool
+    {
+        /** @var Response $response */
+        $body = $response->json();
+
+        return GraphError::isMissingObject(is_array($body) ? $body : null);
+    }
+
     private static function numericSubcode(mixed $value): ?int
     {
         return is_numeric($value) ? (int) $value : null;
@@ -153,6 +185,7 @@ class InstagramPublishException extends SocialPublishException
             2207037 => ['Invalid product tag. The product may be deleted or not permitted.', ErrorCategory::ContentPolicy],
             2207040 => ['Too many tags (max 20).', ErrorCategory::ContentPolicy],
             2207042 => ['Daily publishing limit reached. Please try again tomorrow.', ErrorCategory::RateLimit],
+            self::TRIAL_REEL_QUOTA_SUBCODE => ['Instagram trial reel limit reached. Try again later, or publish it as a regular reel.', ErrorCategory::RateLimit],
             2207050 => ['Instagram account is restricted or inactive. Please check the Instagram app.', ErrorCategory::Permission],
             default => null,
         };
