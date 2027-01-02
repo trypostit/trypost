@@ -20,7 +20,8 @@ class InstagramPublishException extends SocialPublishException
 
     /**
      * Subcodes Instagram documents as caused by the user's media, caption,
-     * tags, cover offset, account or daily limit. 2207005 (its documented
+     * tags, cover offset, account or daily limit, plus the trial reel quota,
+     * which its reference leaves out but the API answers. 2207005 (its documented
      * fix is a permission or token), 2207023 (the media_type we send), the
      * product tag subcodes (we never send product tags) and every server
      * subcode stay reported.
@@ -108,20 +109,39 @@ class InstagramPublishException extends SocialPublishException
             return [...$documentedError, self::isUserRejectionSubcode($subcode)];
         }
 
-        $body = $response->json();
-
-        if (GraphError::isMissingObject(is_array($body) ? $body : null)) {
-            return [
-                'Instagram could not access this channel. Reconnect it and try again.',
-                ErrorCategory::Permission,
-                true,
-            ];
-        }
-
         $message = $response->json('error.error_user_msg')
             ?? $response->json('error.message', self::UNKNOWN_ERROR_MESSAGE);
 
         return [$message, ErrorCategory::Unknown, false];
+    }
+
+    /**
+     * Graph 100/33 on the Instagram account itself is a missing channel or
+     * lost permission. The same code on a container, media, conversation or
+     * message is a missing item, so fromApiResponse leaves it unknown.
+     */
+    public static function fromChannelObjectResponse(mixed $response): static
+    {
+        $exception = self::fromApiResponse($response);
+
+        if (! self::isMissingObjectResponse($response)) {
+            return $exception;
+        }
+
+        return (new static(
+            userMessage: 'Instagram could not access this channel. Reconnect it and try again.',
+            category: ErrorCategory::Permission,
+            platformErrorCode: $exception->platformErrorCode,
+            rawResponse: $exception->rawResponse,
+        ))->asNetworkRejection();
+    }
+
+    private static function isMissingObjectResponse(mixed $response): bool
+    {
+        /** @var Response $response */
+        $body = $response->json();
+
+        return GraphError::isMissingObject(is_array($body) ? $body : null);
     }
 
     private static function numericSubcode(mixed $value): ?int

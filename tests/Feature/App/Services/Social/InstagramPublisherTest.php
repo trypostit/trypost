@@ -1579,6 +1579,97 @@ test('instagram publisher fails at once on a documented rejection sent under a t
     'thumbnail offset on the container' => ['media', 1, 2207057, ErrorCategory::MediaFormat],
 ]);
 
+test('instagram publisher asks to reconnect when Graph cannot load the channel while publishing', function (string $edge) {
+    $this->post->update([
+        'media' => [[
+            'id' => 'test-media-id',
+            'path' => 'media/2026-01/test-image.jpg',
+            'url' => 'https://example.com/media/2026-01/test-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'original_filename' => 'test.jpg',
+        ]],
+    ]);
+
+    $missing = Http::response(['error' => [
+        'message' => 'Unsupported get request. Object with ID 17841453434555681 does not exist, cannot be loaded due to missing permissions, or does not support this operation.',
+        'code' => 100,
+        'error_subcode' => 33,
+    ]], 400);
+    $graph = config('trypost.platforms.instagram.graph_api');
+
+    Http::fake([
+        "{$graph}/ig_123456789/media" => $edge === 'media' ? $missing : Http::response(['id' => 'container-123']),
+        "{$graph}/container-123*" => Http::response(['status_code' => 'FINISHED']),
+        "{$graph}/ig_123456789/media_publish" => $missing,
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(function (InstagramPublishException $exception): void {
+            expect($exception->userMessage)->toBe('Instagram could not access this channel. Reconnect it and try again.')
+                ->and($exception->category)->toBe(ErrorCategory::Permission)
+                ->and($exception->isNetworkRejection())->toBeTrue();
+        });
+})->with(['media', 'media_publish']);
+
+test('instagram publisher keeps Graph\'s message when a container poll cannot load the container', function () {
+    $this->post->update([
+        'media' => [[
+            'id' => 'test-media-id',
+            'path' => 'media/2026-01/test-image.jpg',
+            'url' => 'https://example.com/media/2026-01/test-image.jpg',
+            'mime_type' => 'image/jpeg',
+            'original_filename' => 'test.jpg',
+        ]],
+    ]);
+
+    $graph = config('trypost.platforms.instagram.graph_api');
+
+    Http::fake([
+        "{$graph}/ig_123456789/media" => Http::response(['id' => 'container-123']),
+        "{$graph}/container-123*" => Http::response(['error' => [
+            'message' => 'Unsupported get request. Object with ID container-123 does not exist, cannot be loaded due to missing permissions, or does not support this operation.',
+            'code' => 100,
+            'error_subcode' => 33,
+        ]], 400),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(function (InstagramPublishException $exception): void {
+            expect($exception->userMessage)->toBe('Unsupported get request. Object with ID container-123 does not exist, cannot be loaded due to missing permissions, or does not support this operation.')
+                ->and($exception->category)->toBe(ErrorCategory::Unknown)
+                ->and($exception->isNetworkRejection())->toBeFalse();
+        });
+});
+
+test('instagram publisher keeps Graph\'s message when the first comment cannot load the published media', function () {
+    $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
+    $this->post->update([
+        'meta' => ['thread_replies' => ['More details in the bio']],
+        'error_context' => ['instagram_workflow' => [
+            'stage' => 'final_container',
+            'container_id' => 'container',
+            PublishCheckpoint::PUBLISH_SENT => true,
+            'media_id' => 'published-media',
+        ]],
+    ]);
+
+    Http::fake([
+        '*/published-media?*' => Http::response(['permalink' => 'https://www.instagram.com/p/PUBLISHED/']),
+        '*/published-media/comments' => Http::response(['error' => [
+            'message' => 'Unsupported get request. Object with ID published-media does not exist, cannot be loaded due to missing permissions, or does not support this operation.',
+            'code' => 100,
+            'error_subcode' => 33,
+        ]], 400),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post->fresh()))
+        ->toThrow(function (InstagramPublishException $exception): void {
+            expect($exception->userMessage)->toBe('Unsupported get request. Object with ID published-media does not exist, cannot be loaded due to missing permissions, or does not support this operation.')
+                ->and($exception->category)->toBe(ErrorCategory::Unknown)
+                ->and($exception->isNetworkRejection())->toBeFalse();
+        });
+});
+
 test('instagram publisher still retries a documented server subcode sent under a transient Graph code', function () {
     $this->post->update([
         'media' => [[
@@ -2255,28 +2346,68 @@ test('instagram publisher retries a 429 on container status without publishing',
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher throws exception when all carousel items fail', function () {
-    $mediaItems = [];
-    for ($i = 0; $i < 3; $i++) {
-        $mediaItems[] = [
-            'id' => "test-media-{$i}",
-            'path' => "media/2026-01/test-image-{$i}.jpg",
-            'url' => "https://example.com/media/2026-01/test-image-{$i}.jpg",
-            'mime_type' => 'image/jpeg',
-            'original_filename' => "test-{$i}.jpg",
-        ];
-    }
+test('instagram publisher gives the reason Instagram refused every carousel item', function (array $error, string $message, ErrorCategory $category) {
     $this->post->update([
-        'media' => $mediaItems]);
+        'media' => collect(range(0, 2))->map(fn (int $index): array => [
+            'id' => "test-media-{$index}",
+            'path' => "media/2026-01/test-image-{$index}.jpg",
+            'url' => "https://example.com/media/2026-01/test-image-{$index}.jpg",
+            'mime_type' => 'image/jpeg',
+            'original_filename' => "test-{$index}.jpg",
+        ])->all(),
+    ]);
 
     Http::fake([
-        config('trypost.platforms.instagram.graph_api').'/ig_123456789/media' => Http::response([
-            'error' => ['message' => 'Upload failed'],
-        ], 400),
+        config('trypost.platforms.instagram.graph_api').'/ig_123456789/media' => Http::response(['error' => $error], 400),
     ]);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(Exception::class, 'Failed to create any carousel items');
+        ->toThrow(function (InstagramPublishException $exception) use ($message, $category): void {
+            expect($exception->userMessage)->toBe($message)
+                ->and($exception->category)->toBe($category);
+        });
+    Http::assertSentCount(3);
+})->with([
+    'channel it can no longer load' => [['code' => 100, 'error_subcode' => 33, 'message' => 'Unsupported post request.'], 'Instagram could not access this channel. Reconnect it and try again.', ErrorCategory::Permission],
+    'documented rejection' => [['code' => 36003, 'error_subcode' => 2207009, 'message' => 'Aspect ratio'], 'Aspect ratio not supported (must be between 4:5 and 1.91:1).', ErrorCategory::MediaFormat],
+    'undocumented error' => [['message' => 'Upload failed'], 'Upload failed', ErrorCategory::Unknown],
+]);
+
+test('instagram publisher retries a carousel whose items all failed transiently', function () {
+    $this->post->update([
+        'media' => collect(range(0, 2))->map(fn (int $index): array => [
+            'id' => "test-media-{$index}",
+            'path' => "media/2026-01/test-image-{$index}.jpg",
+            'url' => "https://example.com/media/2026-01/test-image-{$index}.jpg",
+            'mime_type' => 'image/jpeg',
+            'original_filename' => "test-{$index}.jpg",
+        ])->all(),
+    ]);
+
+    Http::fake([
+        config('trypost.platforms.instagram.graph_api').'/ig_123456789/media' => Http::response(['error' => ['code' => 2, 'message' => 'Service unavailable']], 400),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow(PlatformUnavailableException::class);
+});
+
+test('instagram publisher fails a carousel whose items all came back without an id', function () {
+    $this->post->update([
+        'media' => collect(range(0, 2))->map(fn (int $index): array => [
+            'id' => "test-media-{$index}",
+            'path' => "media/2026-01/test-image-{$index}.jpg",
+            'url' => "https://example.com/media/2026-01/test-image-{$index}.jpg",
+            'mime_type' => 'image/jpeg',
+            'original_filename' => "test-{$index}.jpg",
+        ])->all(),
+    ]);
+
+    Http::fake([
+        config('trypost.platforms.instagram.graph_api').'/ig_123456789/media' => Http::response([]),
+    ]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(InstagramPublishException::class, 'Failed to create any carousel items');
 });
 
 test('instagram publisher can publish single image with null content', function () {

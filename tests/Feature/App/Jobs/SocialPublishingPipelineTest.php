@@ -15,6 +15,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status as AccountStatus;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\LinkedInPublishException;
 use App\Jobs\PublishPost;
 use App\Jobs\PublishToSocialPlatform;
@@ -380,6 +381,55 @@ test('a published facebook photo is not imported again when publishing returned 
         ->and(Post::query()->imported()->count())->toBe(0)
         ->and($target->refresh()->status)->toBe(PostStatus::Published);
     Http::assertSentCount(2);
+    Exceptions::assertNothingReported();
+});
+
+test('an instagram post on a channel Graph can no longer load asks to reconnect and is not reported', function () {
+    $target = scheduledPipelineTarget(Platform::Instagram);
+    $base = config('trypost.platforms.instagram.graph_api');
+
+    Http::fake([
+        "{$base}/{$target->socialAccount->platform_user_id}/media" => Http::response(['error' => [
+            'message' => 'Unsupported post request.',
+            'type' => 'GraphMethodException',
+            'code' => 100,
+            'error_subcode' => 33,
+        ]], 400),
+    ]);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Failed)
+        ->and($target->error_message)->toBe('Instagram could not access this channel. Reconnect it and try again.')
+        ->and(data_get($target->error_context, 'category'))->toBe(ErrorCategory::Permission->value);
+    Exceptions::assertNothingReported();
+});
+
+test('an instagram trial reel over its quota publishes the same container after the wait', function () {
+    $target = scheduledPipelineTarget(Platform::Instagram);
+    $accountId = $target->socialAccount->platform_user_id;
+    $base = config('trypost.platforms.instagram.graph_api');
+
+    Http::fake([
+        "{$base}/{$accountId}/media" => Http::response(['id' => 'container-123']),
+        "{$base}/container-123*" => Http::response(['status_code' => 'FINISHED']),
+        "{$base}/{$accountId}/media_publish" => Http::sequence()
+            ->push(['error' => ['message' => 'User is performing too many actions', 'type' => 'OAuthException', 'code' => 9, 'error_subcode' => 2207078]], 400)
+            ->push(['id' => 'post-123']),
+        "{$base}/post-123*" => Http::response(['permalink' => 'https://www.instagram.com/reel/ABC/']),
+    ]);
+
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Retrying)
+        ->and($target->retry_at->toIso8601String())->toBe(now()->addHour()->toIso8601String());
+
+    $this->travel(1)->hour();
+    (new PublishToSocialPlatform($target))->handle();
+
+    expect($target->refresh()->publish_status)->toBe(PlatformStatus::Published)
+        ->and($target->platform_post_id)->toBe('post-123');
+    expect(Http::recorded(fn (Request $request): bool => $request->url() === "{$base}/{$accountId}/media"))->toHaveCount(1);
     Exceptions::assertNothingReported();
 });
 

@@ -279,6 +279,7 @@ class InstagramPublisher
         // Step 1: Create containers for each media item
         $childContainers = [];
         $processingChildContainers = [];
+        $failedResponse = null;
 
         foreach ($mediaCollection as $media) {
             $isVideo = $media->isVideo();
@@ -311,6 +312,8 @@ class InstagramPublisher
                     'body' => $this->redactResponseBody($containerResponse->body()),
                 ]);
 
+                $failedResponse = $containerResponse;
+
                 continue;
             }
 
@@ -329,7 +332,11 @@ class InstagramPublisher
             }
         }
 
-        if (empty($childContainers)) {
+        if (blank($childContainers) && $failedResponse instanceof Response) {
+            $this->failContainerCreation($failedResponse, 'carousel item');
+        }
+
+        if (blank($childContainers)) {
             throw new InstagramPublishException(
                 userMessage: 'Failed to create any carousel items',
                 category: ErrorCategory::ServerError,
@@ -634,7 +641,7 @@ class InstagramPublisher
             }
 
             $this->rememberWorkflow($workflow);
-            $this->handleApiError($publishResponse);
+            $this->handleChannelApiError($publishResponse);
         }
 
         $mediaId = $this->stringId($publishResponse->json('id'));
@@ -851,22 +858,27 @@ class InstagramPublisher
                 'body' => $this->redactResponseBody($response->body()),
             ]);
 
-            if (! InstagramPublishException::isDocumentedRejection($response) && GraphError::isTransientFailure($response)) {
-                throw new PlatformUnavailableException(
-                    message: "Instagram {$label} creation failed transiently",
-                    httpStatus: $response->status(),
-                    retryDelaySeconds: self::STATUS_RETRY_DELAY_SECONDS,
-                    maxRetries: self::STATUS_MAX_RETRIES,
-                );
-            }
-
-            $this->handleApiError($response);
+            $this->failContainerCreation($response, $label);
         }
 
         return $this->requireGraphId(
             $response->json('id'),
             "Instagram {$label} creation failed: No container ID returned",
         );
+    }
+
+    private function failContainerCreation(Response $response, string $label): never
+    {
+        if (! InstagramPublishException::isDocumentedRejection($response) && GraphError::isTransientFailure($response)) {
+            throw new PlatformUnavailableException(
+                message: "Instagram {$label} creation failed transiently",
+                httpStatus: $response->status(),
+                retryDelaySeconds: self::STATUS_RETRY_DELAY_SECONDS,
+                maxRetries: self::STATUS_MAX_RETRIES,
+            );
+        }
+
+        $this->handleChannelApiError($response);
     }
 
     private function requireGraphId(mixed $id, string $missingMessage): string
@@ -906,5 +918,10 @@ class InstagramPublisher
     private function handleApiError(Response $response): never
     {
         throw InstagramPublishException::fromApiResponse($response);
+    }
+
+    private function handleChannelApiError(Response $response): never
+    {
+        throw InstagramPublishException::fromChannelObjectResponse($response);
     }
 }
