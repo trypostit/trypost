@@ -123,7 +123,27 @@ test('code 110 subcode 2207018 without a Graph user message uses the fallback', 
 
     $exception = InstagramPublishException::fromApiResponse($fakeResponse);
 
-    expect($exception->userMessage)->toBe('Instagram could not load a tagged account. Check that the username is correct and the profile is public.')
+    expect($exception->userMessage)->toBe('Instagram could not load a tagged account or collaborator. Check that the username is correct and the profile is public.')
+        ->and($exception->category)->toBe(ErrorCategory::ContentPolicy)
+        ->and($exception->isNetworkRejection())->toBeTrue();
+});
+
+test('code 110 subcode 2207018 with a blank Graph user message uses the fallback', function () {
+    $response = Http::response([
+        'error' => [
+            'message' => 'Invalid user id',
+            'type' => 'OAuthException',
+            'code' => 110,
+            'error_subcode' => 2207018,
+            'error_user_msg' => '   ',
+        ],
+    ], 400);
+
+    $fakeResponse = Http::fake(['*' => $response])->post('https://graph.instagram.com/test');
+
+    $exception = InstagramPublishException::fromApiResponse($fakeResponse);
+
+    expect($exception->userMessage)->toBe('Instagram could not load a tagged account or collaborator. Check that the username is correct and the profile is public.')
         ->and($exception->category)->toBe(ErrorCategory::ContentPolicy)
         ->and($exception->isNetworkRejection())->toBeTrue();
 });

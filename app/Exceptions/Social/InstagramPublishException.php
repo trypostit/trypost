@@ -18,7 +18,7 @@ class InstagramPublishException extends SocialPublishException
 
     private const string UNKNOWN_ERROR_MESSAGE = 'An unknown Instagram error occurred.';
 
-    private const string INACCESSIBLE_TAGGED_USER_MESSAGE = 'Instagram could not load a tagged account. Check that the username is correct and the profile is public.';
+    private const string INACCESSIBLE_TAGGED_USER_MESSAGE = 'Instagram could not load a tagged account or collaborator. Check that the username is correct and the profile is public.';
 
     /**
      * Subcodes Instagram documents as caused by the user's media, caption,
@@ -97,8 +97,12 @@ class InstagramPublishException extends SocialPublishException
         if (filled($documentedError) && data_get($documentedError, 1) !== ErrorCategory::ServerError) {
             [$message, $category] = $documentedError;
 
+            if ($subcode === self::INACCESSIBLE_TAGGED_USER_SUBCODE) {
+                $message = self::documentedUserMessage($response, $message);
+            }
+
             return [
-                self::documentedUserMessage($response, $subcode, $message),
+                $message,
                 $category,
                 self::isUserRejectionSubcode($subcode),
             ];
@@ -132,16 +136,8 @@ class InstagramPublishException extends SocialPublishException
         return collect(self::USER_REJECTION_SUBCODES)->containsStrict($subcode);
     }
 
-    /**
-     * Graph names the inaccessible tagged user in error_user_msg. Other
-     * documented subcodes keep the mapped sentence.
-     */
-    private static function documentedUserMessage(Response $response, ?int $subcode, string $fallback): string
+    private static function documentedUserMessage(Response $response, string $fallback): string
     {
-        if ($subcode !== self::INACCESSIBLE_TAGGED_USER_SUBCODE) {
-            return $fallback;
-        }
-
         $graphMessage = self::filledMessage($response->json('error.error_user_msg'));
 
         if ($graphMessage !== null) {
