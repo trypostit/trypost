@@ -45,7 +45,7 @@ Schedule::command(RecoverStuckPosts::class)->everyThirtyMinutes()->withoutOverla
 Schedule::command(ReconcileGoogleBusinessPosts::class)->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command(ResolveTikTokVideoIds::class)->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command(PruneWebhookLogs::class)->daily()->withoutOverlapping()->onOneServer();
-Schedule::command(CleanActivitylogCommand::class, ['--force' => true])->daily()->withoutOverlapping()->onOneServer();
+Schedule::command(CleanActivitylogCommand::class, ['--force'])->daily()->withoutOverlapping()->onOneServer();
 Schedule::command(SyncYouTubeQuota::class)->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command(SyncXQuota::class)->everySixHours()->withoutOverlapping()->onOneServer();
 Schedule::command(RankPostingStreaks::class)->daily()->withoutOverlapping()->onOneServer();
