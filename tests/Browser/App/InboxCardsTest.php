@@ -13,7 +13,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
@@ -29,7 +29,7 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
-test('the resolve button in the card footer resolves the comment and undoes it', function (int $width) {
+test('the resolve button in the card footer resolves the comment and undoes it', function (int $width): void {
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
     waitForState($page, '@inbox-resolve', inViewport());
@@ -45,7 +45,7 @@ test('the resolve button in the card footer resolves the comment and undoes it',
     expect($this->comment->fresh()->resolved_at)->toBeNull();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
-test('the card footer keeps its controls inside the card on a phone', function () {
+test('the card footer keeps its controls inside the card on a phone', function (): void {
     $page = visit(route('app.inbox.index'))->resize(390, 900);
 
     waitForState($page, '@inbox-comment-footer', inViewport());
@@ -54,7 +54,7 @@ test('the card footer keeps its controls inside the card on a phone', function (
     $page->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)->assertNoJavaScriptErrors();
 });
 
-test('the reply pill sends on Enter, grows with the text and shows the counter only near the limit', function (int $width) {
+test('the reply pill sends on Enter, grows with the text and shows the counter only near the limit', function (int $width): void {
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
     waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social '");
@@ -80,7 +80,7 @@ test('the reply pill sends on Enter, grows with the text and shows the counter o
     $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
-test('the emoji button inside the reply pill opens the picker', function (int $width) {
+test('the emoji button inside the reply pill opens the picker', function (int $width): void {
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
     waitForState($page, '@inbox-reply-emoji', inViewport());
@@ -89,7 +89,7 @@ test('the emoji button inside the reply pill opens the picker', function (int $w
     $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
-test('try again in the card menu sends the failed reply again', function () {
+test('try again in the card menu sends the failed reply again', function (): void {
     $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
@@ -109,7 +109,7 @@ test('try again in the card menu sends the failed reply again', function () {
     expect($failed->fresh()->delivery_status)->toBe(DeliveryStatus::Sending);
 });
 
-test('a post the inbox cannot link shows where it was published and opens on the network', function (int $width) {
+test('a post the inbox cannot link shows where it was published and opens on the network', function (int $width): void {
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
     waitForState($page, '@inbox-subject-footer', inViewport());
@@ -123,7 +123,7 @@ test('a post the inbox cannot link shows where it was published and opens on the
     $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
-test('a post published through TryPost names its author, shows its media and opens its details', function (int $width) {
+test('a post published through TryPost names its author, shows its media and opens its details', function (int $width): void {
     $author = User::factory()->create(['name' => 'Paula Writer']);
     $post = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create([
         'user_id' => $author->id,
@@ -147,7 +147,7 @@ test('a post published through TryPost names its author, shows its media and ope
     $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
-test('the post media opens in the media viewer without opening the details', function () {
+test('the post media opens in the media viewer without opening the details', function (): void {
     $pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
     $post = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create([
         'content' => 'My launch post',
@@ -168,7 +168,7 @@ test('the post media opens in the media viewer without opening the details', fun
     $page->assertMissing('@media-lightbox')->assertNoJavaScriptErrors();
 });
 
-test('clicking a linked post card opens its details too', function () {
+test('clicking a linked post card opens its details too', function (): void {
     $post = Post::factory()->forAccount($this->conversation->socialAccount)->imported()->create(['content' => 'My launch post']);
     $this->conversation->forceFill(['post_id' => $post->id])->save();
 
@@ -185,7 +185,7 @@ test('clicking a linked post card opens its details too', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a linked post in the list view opens its details', function (int $width) {
+test('a linked post in the list view opens its details', function (int $width): void {
     $post = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => 'My launch post']);
     $this->conversation->forceFill(['post_id' => $post->id])->save();
 
@@ -197,7 +197,7 @@ test('a linked post in the list view opens its details', function (int $width) {
     $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
-test('our replies say discreetly whether they were sent from TryPost or from the network', function () {
+test('our replies say discreetly whether they were sent from TryPost or from the network', function (): void {
     $fromTryPost = InboxMessage::factory()->for($this->conversation, 'conversation')->create([
         'direction' => MessageDirection::Outbound,
         'origin' => 'trypost',
@@ -224,7 +224,7 @@ test('our replies say discreetly whether they were sent from TryPost or from the
         ->assertNoJavaScriptErrors();
 });
 
-test('every comment card names the channel that received it', function () {
+test('every comment card names the channel that received it', function (): void {
     $channel = $this->conversation->socialAccount;
     $channel->update(['username' => 'brand.bsky.social']);
 
@@ -234,7 +234,7 @@ test('every comment card names the channel that received it', function () {
     $page->assertSeeIn('@inbox-comment-channel', 'brand.bsky.social')->assertNoJavaScriptErrors();
 });
 
-test('a comment the channel hid on the network shows the hidden icon with what it means', function () {
+test('a comment the channel hid on the network shows the hidden icon with what it means', function (): void {
     $page = visit(route('app.inbox.index'));
 
     waitFor($page, '@inbox-message-author');
@@ -249,7 +249,7 @@ test('a comment the channel hid on the network shows the hidden icon with what i
     $page->assertNoJavaScriptErrors();
 });
 
-test('an instagram channel lists its posts as full cards, and a video without a still shows its first frame', function () {
+test('an instagram channel lists its posts as full cards, and a video without a still shows its first frame', function (): void {
     $instagram = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
     $post = Post::factory()->forAccount($instagram)->published()->create([
         'content' => 'Reel caption',
@@ -268,7 +268,7 @@ test('an instagram channel lists its posts as full cards, and a video without a 
         ->assertNoJavaScriptErrors();
 });
 
-test('clicking our own reply aims the reply box at the comment it answered', function () {
+test('clicking our own reply aims the reply box at the comment it answered', function (): void {
     $answered = InboxMessage::factory()->answered()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
@@ -295,7 +295,7 @@ test('clicking our own reply aims the reply box at the comment it answered', fun
     $page->assertDontSeeIn('@inbox-replying-to', '@fan.bsky.social')->assertNoJavaScriptErrors();
 });
 
-test('picking an emoji puts it at the caret, closes the picker and keeps typing there', function () {
+test('picking an emoji puts it at the caret, closes the picker and keeps typing there', function (): void {
     $page = visit(route('app.inbox.index'));
 
     waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social '");
@@ -313,7 +313,7 @@ test('picking an emoji puts it at the caret, closes the picker and keeps typing 
     $page->assertNoJavaScriptErrors();
 });
 
-test('enter sends nothing while the reply is only the mention or too long, and shift enter adds a line', function () {
+test('enter sends nothing while the reply is only the mention or too long, and shift enter adds a line', function (): void {
     $page = visit(route('app.inbox.index'));
 
     waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social '");
@@ -337,7 +337,7 @@ test('enter sends nothing while the reply is only the mention or too long, and s
     Queue::assertNotPushed(SendOutboundInboxMessage::class);
 });
 
-test('the arrow keys at the ends of the reply move it between the open comments', function () {
+test('the arrow keys at the ends of the reply move it between the open comments', function (): void {
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['author_username' => 'second.bsky.social', 'platform_created_at' => now()->subMinutes(10)]);
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['author_username' => 'third.bsky.social', 'platform_created_at' => now()->subMinutes(20)]);
     RecountInboxConversation::execute($this->conversation);
@@ -362,7 +362,7 @@ test('the arrow keys at the ends of the reply move it between the open comments'
     $page->assertNoJavaScriptErrors();
 });
 
-test('the list view shows a post once over a run of its comments and again when the post changes', function () {
+test('the list view shows a post once over a run of its comments and again when the post changes', function (): void {
     $this->comment->update(['platform_created_at' => now()->subMinutes(60)]);
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Second on launch', 'platform_created_at' => now()->subMinutes(30)]);
     RecountInboxConversation::execute($this->conversation);
@@ -379,7 +379,7 @@ test('the list view shows a post once over a run of its comments and again when 
     $page->assertNoJavaScriptErrors();
 });
 
-test('details that can no longer load the post close and say so', function () {
+test('details that can no longer load the post close and say so', function (): void {
     $post = Post::factory()->forAccount($this->conversation->socialAccount)->scheduled()->create(['content' => 'My launch post']);
     $this->conversation->forceFill(['post_id' => $post->id])->save();
 
@@ -393,7 +393,7 @@ test('details that can no longer load the post close and say so', function () {
     $page->assertMissing("@post-details-{$post->id}")->assertNoJavaScriptErrors();
 });
 
-test('deleting the post from its details in the inbox deletes it after the confirmation', function () {
+test('deleting the post from its details in the inbox deletes it after the confirmation', function (): void {
     $post = Post::factory()->forAccount($this->conversation->socialAccount)->scheduled()->create(['content' => 'My launch post']);
     $this->conversation->forceFill(['post_id' => $post->id])->save();
 
@@ -414,7 +414,7 @@ test('deleting the post from its details in the inbox deletes it after the confi
     $page->assertNoJavaScriptErrors();
 });
 
-test('editing the post from its details in the inbox opens the composer', function () {
+test('editing the post from its details in the inbox opens the composer', function (): void {
     $post = Post::factory()->forAccount($this->conversation->socialAccount)->scheduled()->create(['content' => 'My launch post']);
     $this->conversation->forceFill(['post_id' => $post->id])->save();
 
@@ -432,7 +432,7 @@ test('editing the post from its details in the inbox opens the composer', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('resolving the last open comment of the open post turns its card in the list into a check', function () {
+test('resolving the last open comment of the open post turns its card in the list into a check', function (): void {
     $card = "@inbox-post-card-{$this->conversation->id}";
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation))->resize(1280, 900);
@@ -446,7 +446,7 @@ test('resolving the last open comment of the open post turns its card in the lis
     $page->assertNoJavaScriptErrors();
 });
 
-test('the post list draws the youtube logo whole and larger, and never fades it once every comment is answered', function () {
+test('the post list draws the youtube logo whole and larger, and never fades it once every comment is answered', function (): void {
     $youtube = InboxConversation::factory()->create([
         'social_account_id' => SocialAccount::factory()->youtube()->create(['workspace_id' => $this->conversation->workspace_id])->id,
         'subject_text' => 'My video',
@@ -467,7 +467,7 @@ test('the post list draws the youtube logo whole and larger, and never fades it 
     $page->assertNoJavaScriptErrors();
 });
 
-test('links in a comment open on their own in a new tab, without the punctuation that ends the sentence', function () {
+test('links in a comment open on their own in a new tab, without the punctuation that ends the sentence', function (): void {
     $this->comment->update(['body' => 'See https://example.com/one. And (https://example.com/two)!']);
 
     $page = visit(route('app.inbox.index'));
@@ -480,7 +480,7 @@ test('links in a comment open on their own in a new tab, without the punctuation
     $page->assertSeeIn('@inbox-message-body', 'See https://example.com/one. And (https://example.com/two)!')->assertNoJavaScriptErrors();
 });
 
-test('a linked post in the list view shows it is loading its details', function () {
+test('a linked post in the list view shows it is loading its details', function (): void {
     $post = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => 'My launch post']);
     $this->conversation->forceFill(['post_id' => $post->id])->save();
 

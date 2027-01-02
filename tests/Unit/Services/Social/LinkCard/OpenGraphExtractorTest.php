@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Services\Social\LinkCard\OpenGraphExtractor;
 
-test('extracts open graph title, description and absolute image', function () {
+test('extracts open graph title, description and absolute image', function (): void {
     $html = <<<'HTML'
     <html><head>
         <meta property="og:title" content="Hello OG">
@@ -20,7 +20,7 @@ test('extracts open graph title, description and absolute image', function () {
         ->and($meta['image'])->toBe('https://example.com/img/card.png');
 });
 
-test('falls back to title tag and meta description', function () {
+test('falls back to title tag and meta description', function (): void {
     $html = '<html><head><title>Plain Title</title>'
         .'<meta name="description" content="Meta desc"></head><body></body></html>';
 
@@ -31,7 +31,7 @@ test('falls back to title tag and meta description', function () {
         ->and($meta['image'])->toBeNull();
 });
 
-test('returns nulls when nothing is present', function () {
+test('returns nulls when nothing is present', function (): void {
     $meta = (new OpenGraphExtractor)->extract('<html><body>no meta</body></html>', 'https://example.com');
 
     expect($meta)->toBe(['title' => null, 'description' => null, 'image' => null]);

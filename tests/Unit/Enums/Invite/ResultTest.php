@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Invite\Result;
 
-test('invite results map to the expected flash banner and style', function (Result $result, string $bannerKey, string $style) {
+test('invite results map to the expected flash banner and style', function (Result $result, string $bannerKey, string $style): void {
     expect($result->flashBanner())->toBe(__($bannerKey));
     expect($result->flashStyle())->toBe($style);
 })->with([

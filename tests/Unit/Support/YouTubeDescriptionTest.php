@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Support\YouTubeDescription;
 
-test('youtube description validates text and byte limits', function (mixed $text, ?string $key) {
+test('youtube description validates text and byte limits', function (mixed $text, ?string $key): void {
     expect(YouTubeDescription::violation($text))->toBe($key);
 })->with([
     'absent' => [null, null],
@@ -23,7 +23,7 @@ test('youtube description validates text and byte limits', function (mixed $text
     'non string' => [['text'], 'posts.form.youtube.description_invalid'],
 ]);
 
-test('youtube description resolves legacy and cleared metadata', function (mixed $description, string $expected) {
+test('youtube description resolves legacy and cleared metadata', function (mixed $description, string $expected): void {
     expect(YouTubeDescription::resolve(['description' => $description], 'Title'))->toBe($expected);
 })->with([
     'null description' => [null, 'Title'],
@@ -35,7 +35,7 @@ test('youtube description resolves legacy and cleared metadata', function (mixed
     'surrounding whitespace' => ["  Custom\ntext  ", "  Custom\ntext  "],
 ]);
 
-test('youtube description resolves absent metadata and content', function () {
+test('youtube description resolves absent metadata and content', function (): void {
     expect(YouTubeDescription::resolve(null, 'Title'))->toBe('Title')
         ->and(YouTubeDescription::resolve([], null))->toBe('');
 });

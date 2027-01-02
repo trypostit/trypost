@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 
-test('setting or changing a password shows the same requirements as sign up', function (bool $hasPassword) {
+test('setting or changing a password shows the same requirements as sign up', function (bool $hasPassword): void {
     $user = User::factory()->create($hasPassword ? [] : ['password' => null]);
     $this->actingAs($user);
 

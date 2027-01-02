@@ -16,7 +16,7 @@ use Symfony\Component\Process\Process;
  * and booleans, empty and filled arrays and objects), and every answer must
  * match.
  */
-test('the typescript helpers agree with laravel on every corpus entry', function () {
+test('the typescript helpers agree with laravel on every corpus entry', function (): void {
     $corpusPath = base_path('tests/fixtures/helpers-corpus.json');
     $corpus = json_decode(file_get_contents($corpusPath), true, flags: JSON_THROW_ON_ERROR);
 

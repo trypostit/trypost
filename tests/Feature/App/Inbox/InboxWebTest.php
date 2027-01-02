@@ -25,7 +25,7 @@ use Inertia\OnceProp;
 use Inertia\OptionalProp;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create();
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
@@ -33,7 +33,7 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->conversation->workspace_id]);
 });
 
-test('the inbox page lists conversations', function () {
+test('the inbox page lists conversations', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('app/inbox/Index', false)
@@ -44,7 +44,7 @@ test('the inbox page lists conversations', function () {
             ->has('conversations.data', 1));
 });
 
-test('the list view renders the messages', function () {
+test('the list view renders the messages', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.list.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('app/inbox/Index', false)
@@ -52,7 +52,7 @@ test('the list view renders the messages', function () {
             ->has('messages.data', 1));
 });
 
-test('every inbox route is refused while no network has the inbox', function (string $method, string $name, string $binding, array $payload) {
+test('every inbox route is refused while no network has the inbox', function (string $method, string $name, string $binding, array $payload): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     useInboxFeatureClass();
     setInboxNetworksEnabled(false);
@@ -76,7 +76,7 @@ test('every inbox route is refused while no network has the inbox', function (st
     'unresolve' => ['DELETE', 'app.inbox.resolutions.destroy', 'message', []],
 ]);
 
-test('the inbox badge is not shared while no network has the inbox', function (bool $enabled) {
+test('the inbox badge is not shared while no network has the inbox', function (bool $enabled): void {
     useInboxFeatureClass();
     setInboxNetworksEnabled($enabled);
 
@@ -85,7 +85,7 @@ test('the inbox badge is not shared while no network has the inbox', function (b
         ->assertInertia(fn (AssertableInertia $page) => $enabled ? $page->has('inboxCounts') : $page->missing('inboxCounts'));
 })->with(['on' => [true], 'off' => [false]]);
 
-test('the inbox badge is not shared with a user who has no workspace yet', function () {
+test('the inbox badge is not shared with a user who has no workspace yet', function (): void {
     $user = User::factory()->create(['current_workspace_id' => null]);
 
     $this->actingAs($user)->get(route('app.workspaces.create'))
@@ -93,7 +93,7 @@ test('the inbox badge is not shared with a user who has no workspace yet', funct
         ->assertInertia(fn (AssertableInertia $page) => $page->missing('inboxCounts'));
 });
 
-test('replying queues the reply and goes back', function () {
+test('replying queues the reply and goes back', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
 
     $this->actingAs($this->user)
@@ -104,25 +104,25 @@ test('replying queues the reply and goes back', function () {
     Queue::assertPushed(SendOutboundInboxMessage::class);
 });
 
-test('a reply over the channel limit is refused', function () {
+test('a reply over the channel limit is refused', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.inbox.replies.store', $this->comment), ['text' => str_repeat('a', 301)])
         ->assertSessionHasErrors('text');
 });
 
-test('a member who needs approval gets a 403 on reply', function () {
+test('a member who needs approval gets a 403 on reply', function (): void {
     $member = workspaceMember($this->conversation->workspace, 'approval');
 
     $this->actingAs($member)->post(route('app.inbox.replies.store', $this->comment), ['text' => 'hi'])->assertForbidden();
 });
 
-test('a conversation of another workspace is a 404', function () {
+test('a conversation of another workspace is a 404', function (): void {
     $foreign = InboxConversation::factory()->create();
 
     $this->actingAs($this->user)->get(route('app.inbox.conversations.show', $foreign))->assertNotFound();
 });
 
-test('resolving the conversation zeroes its open count', function () {
+test('resolving the conversation zeroes its open count', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.inbox.resolutions.store'), ['scope' => 'conversation', 'conversation_id' => $this->conversation->id])
         ->assertRedirect();
@@ -130,7 +130,7 @@ test('resolving the conversation zeroes its open count', function () {
     expect($this->conversation->fresh()->open_count)->toBe(0);
 });
 
-test('a resolved message can be reopened', function () {
+test('a resolved message can be reopened', function (): void {
     $this->comment->update(['resolved_at' => now()]);
 
     $this->actingAs($this->user)
@@ -140,14 +140,14 @@ test('a resolved message can be reopened', function () {
     expect($this->comment->fresh()->resolved_at)->toBeNull();
 });
 
-test('the badge count is shared on every page', function () {
+test('the badge count is shared on every page', function (): void {
     RecountInboxConversation::execute($this->conversation);
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertInertia(fn ($page) => $page->where('inboxCounts.total', 1));
 });
 
-test('the shared channels keep non-inbox channels while inboxChannels lists only inbox ones', function () {
+test('the shared channels keep non-inbox channels while inboxChannels lists only inbox ones', function (): void {
     $workspace = $this->conversation->workspace;
     $tiktok = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => Platform::TikTok]);
 
@@ -158,7 +158,7 @@ test('the shared channels keep non-inbox channels while inboxChannels lists only
             ->where('inboxChannels.0.platform', 'bluesky'));
 });
 
-test('a member who needs approval cannot resolve by conversation, all or older', function (array $payload) {
+test('a member who needs approval cannot resolve by conversation, all or older', function (array $payload): void {
     $member = workspaceMember($this->conversation->workspace, 'approval');
     $payload = array_map(fn ($value) => $value === ':conversation' ? $this->conversation->id : $value, $payload);
 
@@ -169,19 +169,19 @@ test('a member who needs approval cannot resolve by conversation, all or older',
     'older' => [['scope' => 'older']],
 ]);
 
-test('a member who needs approval gets 403 before validation on an over-length reply', function () {
+test('a member who needs approval gets 403 before validation on an over-length reply', function (): void {
     $member = workspaceMember($this->conversation->workspace, 'approval');
 
     $this->actingAs($member)->post(route('app.inbox.replies.store', $this->comment), ['text' => str_repeat('a', 301)])->assertForbidden();
 });
 
-test('a whitespace-only reply is a validation error', function () {
+test('a whitespace-only reply is a validation error', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.inbox.replies.store', $this->comment), ['text' => '   '])
         ->assertSessionHasErrors('text');
 });
 
-test('the list view carries each comment post and the comments replied in the last 7 days', function () {
+test('the list view carries each comment post and the comments replied in the last 7 days', function (): void {
     $this->comment->forceFill(['answered_at' => now()->subDay()])->save();
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['answered_at' => now()->subDays(8)]);
 
@@ -193,7 +193,7 @@ test('the list view carries each comment post and the comments replied in the la
             ->where('messages.data.0.conversation.subject.text', $this->conversation->subject_text));
 });
 
-test('the replied count follows the channel filter and never counts a mention', function () {
+test('the replied count follows the channel filter and never counts a mention', function (): void {
     $other = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->conversation->workspace_id]);
     $comments = InboxConversation::factory()->create(['social_account_id' => $other->id]);
     InboxMessage::factory()->for($comments, 'conversation')->answered()->create();
@@ -206,7 +206,7 @@ test('the replied count follows the channel filter and never counts a mention', 
         ->assertInertia(fn ($page) => $page->where('answeredRecentlyCount', 1));
 });
 
-test('each inbox channel says whether a reply starts with the mention, and the page carries the backfill days', function () {
+test('each inbox channel says whether a reply starts with the mention, and the page carries the backfill days', function (): void {
     config(['trypost.inbox.backfill_days' => 14]);
     $facebook = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
 
@@ -219,14 +219,14 @@ test('each inbox channel says whether a reply starts with the mention, and the p
             ]));
 });
 
-test('the post view leaves out the replied count', function () {
+test('the post view leaves out the replied count', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('app/inbox/Index', false)
             ->where('answeredRecentlyCount', null));
 });
 
-test('retrying a failed reply on the web sends the same row and goes back', function () {
+test('retrying a failed reply on the web sends the same row and goes back', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'delivery_status' => DeliveryStatus::Failed]);
 
@@ -239,17 +239,17 @@ test('retrying a failed reply on the web sends the same row and goes back', func
     Queue::assertPushed(SendOutboundInboxMessage::class);
 });
 
-test('retrying a reply of another workspace is a 404 on the web', function () {
+test('retrying a reply of another workspace is a 404 on the web', function (): void {
     $foreign = InboxMessage::factory()->outbound()->create(['delivery_status' => DeliveryStatus::Failed]);
 
     $this->actingAs($this->user)->post(route('app.inbox.messages.retry', $foreign))->assertNotFound();
 });
 
-test('a reply that did not fail is refused on the web', function () {
+test('a reply that did not fail is refused on the web', function (): void {
     $this->actingAs($this->user)->post(route('app.inbox.messages.retry', $this->comment))->assertSessionHasErrors('message');
 });
 
-test('a workspace without an inbox channel gets the first-use state', function () {
+test('a workspace without an inbox channel gets the first-use state', function (): void {
     $workspace = Workspace::factory()->create();
     $owner = $workspace->owner;
     $owner->update(['current_workspace_id' => $workspace->id]);
@@ -263,7 +263,7 @@ test('a workspace without an inbox channel gets the first-use state', function (
             ->where('visibleTabs', [['tab' => 'comments', 'count' => 0], ['tab' => 'mentions', 'count' => 0], ['tab' => 'messages', 'count' => 0]]));
 });
 
-test('a workspace without an inbox channel still opens the messages tab', function () {
+test('a workspace without an inbox channel still opens the messages tab', function (): void {
     $workspace = Workspace::factory()->create();
     $owner = $workspace->owner;
     $owner->update(['current_workspace_id' => $workspace->id]);
@@ -275,7 +275,7 @@ test('a workspace without an inbox channel still opens the messages tab', functi
             ->where('filters.tab', 'messages'));
 });
 
-test('a connected channel without comments yet keeps the inbox layout', function () {
+test('a connected channel without comments yet keeps the inbox layout', function (): void {
     $workspace = Workspace::factory()->create();
     $owner = $workspace->owner;
     $owner->update(['current_workspace_id' => $workspace->id]);
@@ -290,7 +290,7 @@ test('a connected channel without comments yet keeps the inbox layout', function
             ->where('conversation', null));
 });
 
-test('a network without an inbox driver is not offered', function () {
+test('a network without an inbox driver is not offered', function (): void {
     app()->instance(InboxDrivers::class, new class extends InboxDrivers
     {
         public function forPlatform(Platform $platform): ?InboxDriver
@@ -312,12 +312,12 @@ test('a network without an inbox driver is not offered', function () {
             ->where('inboxCounts.total', 0));
 });
 
-test('opening a conversation by its link tells the page it is open', function () {
+test('opening a conversation by its link tells the page it is open', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.conversations.show', $this->conversation))
         ->assertInertia(fn ($page) => $page->where('isConversationOpened', true)->where('conversation.id', $this->conversation->id));
 });
 
-test('the reply limit comes from the inbox driver', function () {
+test('the reply limit comes from the inbox driver', function (): void {
     $this->mock(BlueskyInboxDriver::class)
         ->shouldReceive('replyLimit')->andReturn(new MessageLimit(10, ReplyLengthUnit::Characters))
         ->shouldReceive('prefillsMention')->andReturn(true)
@@ -331,7 +331,7 @@ test('the reply limit comes from the inbox driver', function () {
         ->assertInertia(fn ($page) => $page->where('inboxChannels.0.replies.max_length', 10));
 });
 
-test('resolving a thread on the web resolves its open replies', function () {
+test('resolving a thread on the web resolves its open replies', function (): void {
     $nested = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'root_id' => $this->comment->id]);
 
     $this->actingAs($this->user)
@@ -341,13 +341,13 @@ test('resolving a thread on the web resolves its open replies', function () {
     expect($nested->fresh()->resolved_at)->not->toBeNull();
 });
 
-test('a thread resolve without a message is a validation error', function () {
+test('a thread resolve without a message is a validation error', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.inbox.resolutions.store'), ['scope' => 'thread'])
         ->assertSessionHasErrors('message_id');
 });
 
-test('replying to our own reply is refused on the web', function () {
+test('replying to our own reply is refused on the web', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $ours = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id]);
 
@@ -358,7 +358,7 @@ test('replying to our own reply is refused on the web', function () {
     Queue::assertNothingPushed();
 });
 
-test('an expired inbox channel keeps the inbox layout with its conversations and a reconnect banner', function () {
+test('an expired inbox channel keeps the inbox layout with its conversations and a reconnect banner', function (): void {
     $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))
@@ -372,7 +372,7 @@ test('an expired inbox channel keeps the inbox layout with its conversations and
             ->where('inboxChannels.0.is_connected', false));
 });
 
-test('the conversation link switches to its workspace', function () {
+test('the conversation link switches to its workspace', function (): void {
     $other = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
     $other->members()->attach($this->user->id, membershipPivot('admin'));
     $this->conversation->workspace->members()->syncWithoutDetaching([$this->user->id => membershipPivot('admin')]);
@@ -388,7 +388,7 @@ test('the conversation link switches to its workspace', function () {
         ->assertInertia(fn ($page) => $page->where('conversation.id', $this->conversation->id));
 });
 
-test('the conversation link of a workspace on another account is a 404 and keeps the current workspace', function () {
+test('the conversation link of a workspace on another account is a 404 and keeps the current workspace', function (): void {
     $foreign = InboxConversation::factory()->create();
     $foreign->workspace->members()->attach($this->user->id, membershipPivot('admin'));
 
@@ -397,27 +397,27 @@ test('the conversation link of a workspace on another account is a 404 and keeps
     expect($this->user->fresh()->current_workspace_id)->toBe($this->conversation->workspace_id);
 });
 
-test('inbox channels carry their kinds and reply unit', function () {
+test('inbox channels carry their kinds and reply unit', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertInertia(fn ($page) => $page
             ->where('inboxChannels.0.kinds', ['comment', 'mention'])
             ->where('inboxChannels.0.replies.unit', 'characters'));
 });
 
-test('by post with a review-only channel opens the list view with the same filters', function () {
+test('by post with a review-only channel opens the list view with the same filters', function (): void {
     $reviews = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->conversation->workspace_id]);
 
     $this->actingAs($this->user)->get(route('app.inbox.index', ['channels' => [$reviews->id], 'status' => 'all']))
         ->assertRedirect(route('app.inbox.list.index', ['channels' => [$reviews->id], 'status' => 'all']));
 });
 
-test('by post with a comment channel stays in by post', function () {
+test('by post with a comment channel stays in by post', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.index', ['channels' => [$this->conversation->social_account_id]]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('view', 'post'));
 });
 
-test('a review link opens the list view on its channel instead of by post', function () {
+test('a review link opens the list view on its channel instead of by post', function (): void {
     $location = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->conversation->workspace_id]);
     $review = InboxConversation::factory()->create([
         'workspace_id' => $this->conversation->workspace_id,
@@ -429,7 +429,7 @@ test('a review link opens the list view on its channel instead of by post', func
         ->assertRedirect(route('app.inbox.list.index', ['channels' => [$review->social_account_id], 'status' => 'all']));
 });
 
-test('the mentions tab renders the feed with its own count', function () {
+test('the mentions tab renders the feed with its own count', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::Mention]);
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => $conversation->platform_conversation_id,
@@ -463,13 +463,13 @@ test('the mentions tab renders the feed with its own count', function () {
             ->where('messages.data.0.is_subject', true));
 });
 
-test('the mentions tab has no by post view', function () {
+test('the mentions tab has no by post view', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.inbox.index', ['tab' => 'mentions', 'status' => 'all']))
         ->assertRedirect(route('app.inbox.list.index', ['tab' => 'mentions', 'status' => 'all']));
 });
 
-test('a mention deep link opens the mentions feed of its channel', function () {
+test('a mention deep link opens the mentions feed of its channel', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::Mention]);
 
     $this->actingAs($this->user)
@@ -477,11 +477,11 @@ test('a mention deep link opens the mentions feed of its channel', function () {
         ->assertRedirect(route('app.inbox.list.index', ['tab' => 'mentions', 'channels' => [$conversation->social_account_id], 'status' => 'all']));
 });
 
-test('an unknown tab is refused', function () {
+test('an unknown tab is refused', function (): void {
     $this->actingAs($this->user)->getJson(route('app.inbox.index', ['tab' => 'dms']))->assertUnprocessable()->assertJsonValidationErrors('tab');
 });
 
-test('the inbox filter visit asks for every prop of the page except the once props it keeps and the optional ones', function () {
+test('the inbox filter visit asks for every prop of the page except the once props it keeps and the optional ones', function (): void {
     $source = (string) file_get_contents(resource_path('js/lib/app/inbox/reload.ts'));
     $listed = fn (string $name): array => preg_match("/const {$name}: \\w+\\[\\] = \\[(.*?)\\];/s", $source, $match) === 1
         ? (preg_match_all("/'([A-Za-z]+)'/", $match[1], $keys) ? $keys[1] : [])
@@ -496,7 +496,7 @@ test('the inbox filter visit asks for every prop of the page except the once pro
         ->and(array_diff($props, $pageKeys))->toBe([]);
 });
 
-test('the mentions availability lists each network once', function () {
+test('the mentions availability lists each network once', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.list.index', ['tab' => 'mentions']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('mentionNetworks', [
             ['platform' => 'x'],
@@ -508,7 +508,7 @@ test('the mentions availability lists each network once', function () {
         ]));
 });
 
-test('by post sends the open conversation threads as a scroll prop', function () {
+test('by post sends the open conversation threads as a scroll prop', function (): void {
     config()->set('app.pagination.default', 1);
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()]);
 
@@ -519,7 +519,7 @@ test('by post sends the open conversation threads as a scroll prop', function ()
             ->where('conversation.answered_count', 0));
 });
 
-test('the next page of a post comments keeps to the post it was opened on', function () {
+test('the next page of a post comments keeps to the post it was opened on', function (): void {
     config()->set('app.pagination.default', 1);
     $opened = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'last_message_at' => now()->subDay()]);
     $first = InboxMessage::factory()->for($opened, 'conversation')->create(['platform_created_at' => now()]);
@@ -532,7 +532,7 @@ test('the next page of a post comments keeps to the post it was opened on', func
             ->where('conversationMessages.data.0.id', $second->id));
 });
 
-test('the next page of comments never opens a conversation of another workspace or of another tab', function (string $which) {
+test('the next page of comments never opens a conversation of another workspace or of another tab', function (string $which): void {
     $named = match ($which) {
         'another workspace' => InboxConversation::factory()->create(),
         'a direct message' => InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::DirectMessage]),
@@ -547,7 +547,7 @@ test('the next page of comments never opens a conversation of another workspace 
             ->where('conversationMessages.data', fn ($threads): bool => ! collect($threads)->pluck('id')->contains($foreign->id)));
 })->with(['another workspace', 'a direct message']);
 
-test('the Messages tab without a channel that reads direct messages goes back to the comments', function () {
+test('the Messages tab without a channel that reads direct messages goes back to the comments', function (): void {
     enableInboxOnlyFor(Platform::Bluesky, InboxTab::Comments, InboxTab::Mentions);
 
     $this->actingAs($this->user)
@@ -555,7 +555,7 @@ test('the Messages tab without a channel that reads direct messages goes back to
         ->assertRedirect(route('app.inbox.index', ['status' => 'all']));
 });
 
-test('a workspace whose inbox channels cannot have direct messages hides the Messages tab and sends it back to the comments', function () {
+test('a workspace whose inbox channels cannot have direct messages hides the Messages tab and sends it back to the comments', function (): void {
     $workspace = Workspace::factory()->create();
     $owner = $workspace->owner;
     $owner->update(['current_workspace_id' => $workspace->id]);
@@ -570,7 +570,7 @@ test('a workspace whose inbox channels cannot have direct messages hides the Mes
         ->assertRedirect(route('app.inbox.index'));
 });
 
-test('a conversation whose kind is disabled for its network is a 404', function () {
+test('a conversation whose kind is disabled for its network is a 404', function (): void {
     enableInboxOnlyFor(Platform::Bluesky, InboxTab::Comments);
     $mention = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::Mention]);
     $direct = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::DirectMessage]);
@@ -581,7 +581,7 @@ test('a conversation whose kind is disabled for its network is a 404', function 
     expect(InboxMessage::query()->where('inbox_conversation_id', $direct->id)->exists())->toBeFalse();
 });
 
-test('reading the post comments again around a comment returns the page that holds it', function () {
+test('reading the post comments again around a comment returns the page that holds it', function (): void {
     config()->set('app.pagination.default', 1);
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()]);
     $reply = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'root_id' => $this->comment->id, 'platform_created_at' => now()]);
@@ -593,7 +593,7 @@ test('reading the post comments again around a comment returns the page that hol
             ->where('conversationMessages.data.0.id', $this->comment->id));
 });
 
-test('a workspace whose inbox channels all have reviews only opens the list view', function () {
+test('a workspace whose inbox channels all have reviews only opens the list view', function (): void {
     Queue::fake();
     $account = SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create();
     $user = $account->workspace->owner;
@@ -604,13 +604,13 @@ test('a workspace whose inbox channels all have reviews only opens the list view
         ->assertRedirect(route('app.inbox.list.index', ['status' => 'all']));
 });
 
-test('a member who needs approval gets 403 before validation on a bulk resolve', function () {
+test('a member who needs approval gets 403 before validation on a bulk resolve', function (): void {
     $member = workspaceMember($this->conversation->workspace, 'approval');
 
     $this->actingAs($member)->post(route('app.inbox.resolutions.store'), ['scope' => 'all', 'tab' => 'nope'])->assertForbidden();
 });
 
-test('replying, resolving or reopening a message of another of the owner workspaces is a 404 on the web', function () {
+test('replying, resolving or reopening a message of another of the owner workspaces is a 404 on the web', function (): void {
     $other = InboxConversation::factory()->create(['workspace_id' => Workspace::factory()->create(['user_id' => $this->user->id])->id]);
     $other->socialAccount->update(['workspace_id' => $other->workspace_id]);
     $foreign = InboxMessage::factory()->for($other, 'conversation')->create(['social_account_id' => $other->social_account_id, 'resolved_at' => now()]);
@@ -622,7 +622,7 @@ test('replying, resolving or reopening a message of another of the owner workspa
     expect($foreign->fresh()->resolved_at)->not->toBeNull();
 });
 
-test('filtering by two channels keeps only their conversations, messages and counts', function () {
+test('filtering by two channels keeps only their conversations, messages and counts', function (): void {
     RecountInboxConversation::execute($this->conversation);
     $second = InboxConversation::factory()->create(['social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->conversation->workspace_id])->id]);
     InboxMessage::factory()->for($second, 'conversation')->create();
@@ -643,7 +643,7 @@ test('filtering by two channels keeps only their conversations, messages and cou
         ->assertInertia(fn ($page) => $page->has('messages.data', 2));
 });
 
-test('no channel filter keeps every channel', function () {
+test('no channel filter keeps every channel', function (): void {
     $second = InboxConversation::factory()->create(['social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->conversation->workspace_id])->id]);
     InboxMessage::factory()->for($second, 'conversation')->create();
 
@@ -652,7 +652,7 @@ test('no channel filter keeps every channel', function () {
         ->assertInertia(fn ($page) => $page->where('filters.channels', [])->has('conversations.data', 2));
 });
 
-test('a channel of another workspace is refused', function () {
+test('a channel of another workspace is refused', function (): void {
     $foreign = SocialAccount::factory()->bluesky()->create();
 
     $this->actingAs($this->user)->getJson(route('app.inbox.index', ['channels' => [$this->conversation->social_account_id, $foreign->id]]))
@@ -664,7 +664,7 @@ test('a channel of another workspace is refused', function () {
         ->assertSessionHasErrors('channels.0');
 });
 
-test('the channel filter lists every channel and flags the ones without an inbox', function () {
+test('the channel filter lists every channel and flags the ones without an inbox', function (): void {
     $pinterest = SocialAccount::factory()->pinterest()->create(['workspace_id' => $this->conversation->workspace_id]);
     $linkedInPage = SocialAccount::factory()->linkedinPage()->create(['workspace_id' => $this->conversation->workspace_id]);
 
@@ -677,7 +677,7 @@ test('the channel filter lists every channel and flags the ones without an inbox
             ->has('inboxChannels', 1));
 });
 
-test('a channel without an inbox cannot be picked', function () {
+test('a channel without an inbox cannot be picked', function (): void {
     $pinterest = SocialAccount::factory()->pinterest()->create(['workspace_id' => $this->conversation->workspace_id]);
 
     $this->actingAs($this->user)->getJson(route('app.inbox.index', ['channels' => [$pinterest->id]]))

@@ -21,7 +21,7 @@ function billingProcessingSubscriber(): User
     return $user;
 }
 
-test('once the subscription and plan are ready the processing page opens the schedule', function () {
+test('once the subscription and plan are ready the processing page opens the schedule', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(billingProcessingSubscriber());
@@ -35,7 +35,7 @@ test('once the subscription and plan are ready the processing page opens the sch
         ->assertNoJavaScriptErrors();
 });
 
-test('a subscription started from billing returns to billing, not the onboarding', function () {
+test('a subscription started from billing returns to billing, not the onboarding', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = billingProcessingSubscriber();
@@ -51,7 +51,7 @@ test('a subscription started from billing returns to billing, not the onboarding
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the processing page opens the schedule too', function () {
+test('on a phone the processing page opens the schedule too', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(billingProcessingSubscriber());
@@ -65,7 +65,7 @@ test('on a phone the processing page opens the schedule too', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('while checkout settles the processing page uses the neutral auth layout, not the welcome one', function () {
+test('while checkout settles the processing page uses the neutral auth layout, not the welcome one', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = User::factory()->create();

@@ -10,7 +10,7 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response as GuzzleResponse;
 use Illuminate\Http\Request;
 
-test('instagram provider has correct scopes', function () {
+test('instagram provider has correct scopes', function (): void {
     $request = Request::create('/');
     $provider = new InstagramProvider($request, 'client-id', 'client-secret', 'https://example.com/callback');
 
@@ -22,7 +22,7 @@ test('instagram provider has correct scopes', function () {
     expect($property->getValue($provider))->toContain('instagram_business_content_publish');
 });
 
-test('instagram provider has correct token url', function () {
+test('instagram provider has correct token url', function (): void {
     $request = Request::create('/');
     $provider = new InstagramProvider($request, 'client-id', 'client-secret', 'https://example.com/callback');
 
@@ -33,7 +33,7 @@ test('instagram provider has correct token url', function () {
     expect($method->invoke($provider))->toBe(config('trypost.platforms.instagram.oauth_api').'/oauth/access_token');
 });
 
-test('instagram provider generates correct token fields', function () {
+test('instagram provider generates correct token fields', function (): void {
     $request = Request::create('/');
     $provider = new InstagramProvider($request, 'client-id', 'client-secret', 'https://example.com/callback');
 
@@ -50,7 +50,7 @@ test('instagram provider generates correct token fields', function () {
     expect($fields['code'])->toBe('test-code');
 });
 
-test('instagram provider maps user to object correctly', function () {
+test('instagram provider maps user to object correctly', function (): void {
     $request = Request::create('/');
     $provider = new InstagramProvider($request, 'client-id', 'client-secret', 'https://example.com/callback');
 
@@ -71,7 +71,7 @@ test('instagram provider maps user to object correctly', function () {
     expect($user->getAvatar())->toBe('https://example.com/avatar.jpg');
 });
 
-test('instagram provider maps user without name uses username', function () {
+test('instagram provider maps user without name uses username', function (): void {
     $request = Request::create('/');
     $provider = new InstagramProvider($request, 'client-id', 'client-secret', 'https://example.com/callback');
 
@@ -87,7 +87,7 @@ test('instagram provider maps user without name uses username', function () {
     expect($user->getName())->toBe('testuser');
 });
 
-test('instagram provider reports the permissions the login granted as its scopes', function (array $tokenResponse) {
+test('instagram provider reports the permissions the login granted as its scopes', function (array $tokenResponse): void {
     $provider = new InstagramProvider(Request::create('/'), 'client-id', 'client-secret', 'https://example.com/callback');
     $provider->setHttpClient(new Client(['handler' => HandlerStack::create(new MockHandler([
         new GuzzleResponse(200, ['Content-Type' => 'application/json'], json_encode($tokenResponse)),
@@ -104,7 +104,7 @@ test('instagram provider reports the permissions the login granted as its scopes
     'flat shape' => [['access_token' => 'short-token', 'user_id' => '1', 'permissions' => ['instagram_business_basic', 'instagram_business_content_publish']]],
 ]);
 
-test('instagram provider asks for the professional account id with the profile', function () {
+test('instagram provider asks for the professional account id with the profile', function (): void {
     $history = [];
     $stack = HandlerStack::create(new MockHandler([
         new GuzzleResponse(200, ['Content-Type' => 'application/json'], json_encode(['id' => 'app-scoped-1', 'user_id' => '17841400000000001', 'username' => 'brand'])),

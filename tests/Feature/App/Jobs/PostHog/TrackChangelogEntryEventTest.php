@@ -13,7 +13,7 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     Queue::fake();
 
@@ -26,11 +26,11 @@ beforeEach(function () {
     ]);
 });
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     expect((new TrackChangelogEntryEvent((string) Str::uuid(), ChangelogEvent::EntryViewed))->queue)->toBe('posthog');
 });
 
-test('a view captures changelog.entry_viewed for the viewer with the entry and account group', function () {
+test('a view captures changelog.entry_viewed for the viewer with the entry and account group', function (): void {
     (new TrackChangelogEntryEvent($this->view->id, ChangelogEvent::EntryViewed))->handle(app(PostHogService::class));
 
     Queue::assertPushed(SendEvent::class, fn (SendEvent $job): bool => $job->method === 'capture'
@@ -43,7 +43,7 @@ test('a view captures changelog.entry_viewed for the viewer with the entry and a
         && data_get($job->payload, 'properties.$groups.account') === $this->user->account_id);
 });
 
-test('a reaction captures changelog.entry_reacted with the reaction it was given, not the stored one', function (?Reaction $reaction) {
+test('a reaction captures changelog.entry_reacted with the reaction it was given, not the stored one', function (?Reaction $reaction): void {
     (new TrackChangelogEntryEvent($this->view->id, ChangelogEvent::EntryReacted, $reaction))->handle(app(PostHogService::class));
 
     Queue::assertPushed(SendEvent::class, fn (SendEvent $job): bool => data_get($job->payload, 'event') === ChangelogEvent::EntryReacted->value
@@ -52,7 +52,7 @@ test('a reaction captures changelog.entry_reacted with the reaction it was given
         && data_get($job->payload, 'properties.reaction') === $reaction?->value);
 })->with(['like' => [Reaction::Like], 'cleared' => [null]]);
 
-test('nothing is captured when the view is gone or PostHog is off', function (Closure $setup) {
+test('nothing is captured when the view is gone or PostHog is off', function (Closure $setup): void {
     $setup($this->view);
 
     (new TrackChangelogEntryEvent($this->view->id, ChangelogEvent::EntryReacted, Reaction::Like))->handle(app(PostHogService::class));

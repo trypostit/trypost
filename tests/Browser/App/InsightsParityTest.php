@@ -96,7 +96,7 @@ function insightsParitySetup(): array
     return ['user' => $user, 'instagram' => $accounts['alpha'], 'facebook' => $accounts['bravo'], 'post' => $post];
 }
 
-test('the header offers CSV and Markdown exports of the filtered page and explains the sync cadence', function () {
+test('the header offers CSV and Markdown exports of the filtered page and explains the sync cadence', function (): void {
     ['user' => $user, 'instagram' => $instagram] = insightsParitySetup();
     $this->actingAs($user);
 
@@ -131,7 +131,7 @@ test('the header offers CSV and Markdown exports of the filtered page and explai
         ->assertNoJavaScriptErrors();
 });
 
-test('followers and posts charts show network logos and say how many channels are shown', function () {
+test('followers and posts charts show network logos and say how many channels are shown', function (): void {
     ['user' => $user, 'instagram' => $instagram] = insightsParitySetup();
     $this->actingAs($user);
 
@@ -153,7 +153,7 @@ test('followers and posts charts show network logos and say how many channels ar
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel whose connection is lost shows the disconnected dot in the filter, the table and the charts', function () {
+test('a channel whose connection is lost shows the disconnected dot in the filter, the table and the charts', function (): void {
     ['user' => $user, 'facebook' => $facebook] = insightsParitySetup();
     $facebook->update(['status' => SocialAccountStatus::TokenExpired]);
     $this->actingAs($user);
@@ -170,7 +170,7 @@ test('a channel whose connection is lost shows the disconnected dot in the filte
     $page->assertNoJavaScriptErrors();
 });
 
-test('the insights dashboard shows channel avatars, explains itself, sorts and customizes the table and opens top posts', function () {
+test('the insights dashboard shows channel avatars, explains itself, sorts and customizes the table and opens top posts', function (): void {
     ['user' => $user, 'post' => $post] = insightsParitySetup();
     $this->actingAs($user);
 

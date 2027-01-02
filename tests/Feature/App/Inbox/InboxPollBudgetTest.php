@@ -26,7 +26,7 @@ use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
 });
@@ -36,7 +36,7 @@ function spendInboxPollBudget(): void
     app()->instance(InboxSyncBudget::class, new InboxSyncBudget(CarbonImmutable::now()->subSecond()));
 }
 
-test('a facebook poll that spends its budget keeps what it read and resumes after the last post it finished', function () {
+test('a facebook poll that spends its budget keeps what it read and resumes after the last post it finished', function (): void {
     $graph = config('trypost.platforms.facebook.graph_api');
     $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake([
@@ -59,7 +59,7 @@ test('a facebook poll that spends its budget keeps what it read and resumes afte
         ->and($second->outcome)->not->toBe(SyncOutcome::StoppedAtBudget);
 });
 
-test('a stopped facebook scan whose last post is no longer listed starts again from the newest', function () {
+test('a stopped facebook scan whose last post is no longer listed starts again from the newest', function (): void {
     $graph = config('trypost.platforms.facebook.graph_api');
     $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake([
@@ -77,7 +77,7 @@ test('a stopped facebook scan whose last post is no longer listed starts again f
         ->and($result->outcome)->not->toBe(SyncOutcome::StoppedAtBudget);
 });
 
-test('a meta direct message poll that spends its budget resumes at the next conversation page', function () {
+test('a meta direct message poll that spends its budget resumes at the next conversation page', function (): void {
     $graph = config('trypost.platforms.facebook.graph_api');
     $account = SocialAccount::factory()->facebook()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake([
@@ -96,7 +96,7 @@ test('a meta direct message poll that spends its budget resumes at the next conv
     Http::assertSentCount(2);
 });
 
-test('a youtube poll that spends its budget keeps the threads it read and the cursor it had', function () {
+test('a youtube poll that spends its budget keeps the threads it read and the cursor it had', function (): void {
     $api = config('trypost.platforms.youtube.data_api');
     $account = SocialAccount::factory()->youtube()->create(['platform_user_id' => 'UCme', 'token_expires_at' => now()->addHour()]);
     $thread = fn (string $id) => ['id' => $id, 'snippet' => ['videoId' => 'v1', 'totalReplyCount' => 0, 'topLevelComment' => ['id' => $id, 'snippet' => [
@@ -115,7 +115,7 @@ test('a youtube poll that spends its budget keeps the threads it read and the cu
         ->and($result->cursor)->toBe(inboxDay(-15)->toIso8601ZuluString());
 });
 
-test('a partial sync stores what it read, comes back at once and finishes its backfill from the cursor', function () {
+test('a partial sync stores what it read, comes back at once and finishes its backfill from the cursor', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
@@ -137,7 +137,7 @@ test('a partial sync stores what it read, comes back at once and finishes its ba
         ->and($state->cursor)->toBe(inboxTime('12:00')->toIso8601ZuluString());
 });
 
-test('a sync killed by its timeout records the failure and backs off', function () {
+test('a sync killed by its timeout records the failure and backs off', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     $state = InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'next_sync_at' => null]);
 
@@ -148,12 +148,12 @@ test('a sync killed by its timeout records the failure and backs off', function 
         ->and($state->next_sync_at->isFuture())->toBeTrue();
 });
 
-test('the sync job outlives its poll budget and the inbox supervisor outlives the job', function () {
+test('the sync job outlives its poll budget and the inbox supervisor outlives the job', function (): void {
     expect((new SyncInboxAccount('id', ConversationKind::Comment))->timeout)->toBeGreaterThan((int) config('trypost.inbox.poll_budget_seconds') + 2 * (int) config('trypost.inbox.http_timeout_seconds'))
         ->and(config('horizon.defaults.inbox.timeout'))->toBeGreaterThan((new SyncInboxAccount('id', ConversationKind::Comment))->timeout);
 });
 
-test('every inbox driver sends with the publishing timeout and reads with the short one', function (string $driverClass) {
+test('every inbox driver sends with the publishing timeout and reads with the short one', function (string $driverClass): void {
     $timeouts = (fn (): array => [$this->sendingHttp()->getOptions()['timeout'], $this->readingHttp()->getOptions()['timeout']])->call(app($driverClass));
 
     expect($timeouts)->toBe([120, (int) config('trypost.inbox.http_timeout_seconds')]);
@@ -168,7 +168,7 @@ test('every inbox driver sends with the publishing timeout and reads with the sh
     YouTubeInboxDriver::class,
 ]);
 
-test('a poll budget lasts the configured seconds and is spent at its deadline', function () {
+test('a poll budget lasts the configured seconds and is spent at its deadline', function (): void {
     $this->freezeSecond();
     config()->set('trypost.inbox.poll_budget_seconds', 40);
     $budget = new InboxSyncBudget;
@@ -180,7 +180,7 @@ test('a poll budget lasts the configured seconds and is spent at its deadline', 
     expect($budget->isExhausted())->toBeTrue();
 });
 
-test('each queued sync starts its own poll budget', function () {
+test('each queued sync starts its own poll budget', function (): void {
     config()->set('trypost.inbox.poll_budget_seconds', 40);
     $first = app(InboxSyncBudget::class);
     $this->travel(41)->seconds();

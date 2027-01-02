@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->webhook = Webhook::factory()->create([
@@ -38,7 +38,7 @@ beforeEach(function () {
     ]);
 });
 
-test('webhook service dispatches job for matching event', function () {
+test('webhook service dispatches job for matching event', function (): void {
     Queue::fake();
 
     app(WebhookService::class)->dispatch(
@@ -53,7 +53,7 @@ test('webhook service dispatches job for matching event', function () {
     });
 });
 
-test('webhook service does not dispatch job for unsubscribed event', function () {
+test('webhook service does not dispatch job for unsubscribed event', function (): void {
     Queue::fake();
 
     app(WebhookService::class)->dispatch(
@@ -65,7 +65,7 @@ test('webhook service does not dispatch job for unsubscribed event', function ()
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('webhook service does not dispatch for wildcard subscriptions', function () {
+test('webhook service does not dispatch for wildcard subscriptions', function (): void {
     Queue::fake();
 
     $this->webhook->update(['events' => ['*']]);
@@ -79,7 +79,7 @@ test('webhook service does not dispatch for wildcard subscriptions', function ()
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('webhook service does not dispatch for disabled webhooks', function () {
+test('webhook service does not dispatch for disabled webhooks', function (): void {
     Queue::fake();
 
     $this->webhook->update(['status' => Status::Disabled]);
@@ -93,7 +93,7 @@ test('webhook service does not dispatch for disabled webhooks', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('webhook service does not dispatch for paused webhooks', function () {
+test('webhook service does not dispatch for paused webhooks', function (): void {
     Queue::fake();
 
     $this->webhook->update([
@@ -110,7 +110,7 @@ test('webhook service does not dispatch for paused webhooks', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('dispatch webhook job creates log and delivers successfully', function () {
+test('dispatch webhook job creates log and delivers successfully', function (): void {
     Http::fake([
         'example.com/webhook' => Http::response('OK', 200),
     ]);
@@ -139,7 +139,7 @@ test('dispatch webhook job creates log and delivers successfully', function () {
     expect($this->webhook->last_sent_at)->not->toBeNull();
 });
 
-test('dispatch webhook job sends correct signature header', function () {
+test('dispatch webhook job sends correct signature header', function (): void {
     Http::fake([
         'example.com/webhook' => Http::response('OK', 200),
     ]);
@@ -156,7 +156,7 @@ test('dispatch webhook job sends correct signature header', function () {
         && $request->hasHeader('Content-Type', 'application/json'));
 });
 
-test('dispatch webhook job sends correct payload structure', function () {
+test('dispatch webhook job sends correct payload structure', function (): void {
     Http::fake([
         'example.com/webhook' => Http::response('OK', 200),
     ]);
@@ -179,7 +179,7 @@ test('dispatch webhook job sends correct payload structure', function () {
     });
 });
 
-test('dispatch webhook job sends the published post payload as data', function () {
+test('dispatch webhook job sends the published post payload as data', function (): void {
     Http::fake([
         'example.com/webhook' => Http::response('OK', 200),
     ]);
@@ -246,7 +246,7 @@ test('dispatch webhook job sends the published post payload as data', function (
     });
 });
 
-test('webhook signature can be verified with signing secret', function () {
+test('webhook signature can be verified with signing secret', function (): void {
     $capturedBody = null;
     $capturedSignature = null;
 
@@ -272,7 +272,7 @@ test('webhook signature can be verified with signing secret', function () {
         ->and($capturedSignature)->toBe($expectedSignature);
 });
 
-test('unscheduling a post delivers the log id on the webhook envelope', function () {
+test('unscheduling a post delivers the log id on the webhook envelope', function (): void {
     Http::fake([
         'example.com/webhook' => Http::response('OK', 200),
     ]);
@@ -307,7 +307,7 @@ test('unscheduling a post delivers the log id on the webhook envelope', function
     });
 });
 
-test('dispatch webhook job marks log as failed on http error', function () {
+test('dispatch webhook job marks log as failed on http error', function (): void {
     Http::fake([
         'example.com/webhook' => Http::response('Server Error', 500),
     ]);
@@ -336,7 +336,7 @@ test('dispatch webhook job marks log as failed on http error', function () {
     expect($this->webhook->last_sent_at)->toBeNull();
 });
 
-test('failed delivery does not overwrite last_sent_at', function () {
+test('failed delivery does not overwrite last_sent_at', function (): void {
     $sentAt = now()->subHour()->startOfSecond();
     $this->webhook->update(['last_sent_at' => $sentAt]);
 
@@ -360,9 +360,9 @@ test('failed delivery does not overwrite last_sent_at', function () {
     expect($this->webhook->last_sent_at?->equalTo($sentAt))->toBeTrue();
 });
 
-test('dispatch webhook job marks log as failed on connection error', function () {
+test('dispatch webhook job marks log as failed on connection error', function (): void {
     Http::fake([
-        'example.com/webhook' => function () {
+        'example.com/webhook' => function (): void {
             throw new ConnectionException('Connection refused');
         },
     ]);
@@ -388,7 +388,7 @@ test('dispatch webhook job marks log as failed on connection error', function ()
     expect($this->webhook->last_sent_at)->toBeNull();
 });
 
-test('dispatch webhook job rejects private endpoints', function () {
+test('dispatch webhook job rejects private endpoints', function (): void {
     $this->webhook->update(['endpoint' => 'http://127.0.0.1/webhook']);
 
     $job = new DispatchWebhook(
@@ -413,7 +413,7 @@ test('dispatch webhook job rejects private endpoints', function () {
     expect($this->webhook->last_sent_at)->toBeNull();
 });
 
-test('dispatch webhook job skips delivery when the webhook is not enabled', function (Status $status) {
+test('dispatch webhook job skips delivery when the webhook is not enabled', function (Status $status): void {
     Http::fake([
         'example.com/webhook' => Http::response('OK', 200),
     ]);
@@ -443,7 +443,7 @@ test('dispatch webhook job skips delivery when the webhook is not enabled', func
     Status::Paused,
 ]);
 
-test('dispatch webhook job delivers a forced replay when the webhook is not enabled', function () {
+test('dispatch webhook job delivers a forced replay when the webhook is not enabled', function (): void {
     Http::fake([
         'example.com/webhook' => Http::response('OK', 200),
     ]);
@@ -464,7 +464,7 @@ test('dispatch webhook job delivers a forced replay when the webhook is not enab
         ->not->toBeNull();
 });
 
-test('successful delivery resets consecutive failures', function () {
+test('successful delivery resets consecutive failures', function (): void {
     Http::fake([
         'example.com/webhook' => Http::response('OK', 200),
     ]);
@@ -484,7 +484,7 @@ test('successful delivery resets consecutive failures', function () {
     expect($this->webhook->consecutive_failures)->toBe(0);
 });
 
-test('webhook service dispatches to multiple webhooks for same workspace', function () {
+test('webhook service dispatches to multiple webhooks for same workspace', function (): void {
     Queue::fake();
 
     $webhook2 = Webhook::factory()->create([
@@ -510,7 +510,7 @@ test('webhook service dispatches to multiple webhooks for same workspace', funct
     });
 });
 
-test('dispatch webhook job runs on the webhooks queue', function () {
+test('dispatch webhook job runs on the webhooks queue', function (): void {
     Queue::fake();
 
     DispatchWebhook::dispatch($this->webhook, WebhookEvent::PostPublished->value, ['id' => 'test-123']);
@@ -518,7 +518,7 @@ test('dispatch webhook job runs on the webhooks queue', function () {
     Queue::assertPushedOn('webhooks', DispatchWebhook::class);
 });
 
-test('dispatch webhook job keeps the same log after serialize retry', function () {
+test('dispatch webhook job keeps the same log after serialize retry', function (): void {
     $sentIds = [];
 
     Http::fake(function ($request) use (&$sentIds) {
@@ -556,7 +556,7 @@ test('dispatch webhook job keeps the same log after serialize retry', function (
         ->not->toBeNull();
 });
 
-test('dispatch webhook failed method does not increment when webhook is not enabled', function (Status $status) {
+test('dispatch webhook failed method does not increment when webhook is not enabled', function (Status $status): void {
     $this->webhook->update([
         'status' => $status,
         'consecutive_failures' => $status === Status::Paused ? 5 : 0,
@@ -579,7 +579,7 @@ test('dispatch webhook failed method does not increment when webhook is not enab
     Status::Paused,
 ]);
 
-test('dispatch webhook failed method increments consecutive failures', function () {
+test('dispatch webhook failed method increments consecutive failures', function (): void {
     $job = new DispatchWebhook(
         $this->webhook,
         WebhookEvent::PostPublished->value,
@@ -593,7 +593,7 @@ test('dispatch webhook failed method increments consecutive failures', function 
     expect($this->webhook->consecutive_failures)->toBe(1);
 });
 
-test('dispatch webhook failed method pauses webhook and sends email after 5 failures', function () {
+test('dispatch webhook failed method pauses webhook and sends email after 5 failures', function (): void {
     Mail::fake();
 
     $this->webhook->update(['consecutive_failures' => 4]);
@@ -617,7 +617,7 @@ test('dispatch webhook failed method pauses webhook and sends email after 5 fail
     });
 });
 
-test('dispatch webhook job broadcasts a slim log update', function (int $status) {
+test('dispatch webhook job broadcasts a slim log update', function (int $status): void {
     Event::fake([LogUpdated::class]);
 
     Http::fake([
@@ -655,7 +655,7 @@ test('dispatch webhook job broadcasts a slim log update', function (int $status)
     'rejected' => 500,
 ]);
 
-test('dispatch webhook job broadcasts a slim log update when the endpoint is blocked', function () {
+test('dispatch webhook job broadcasts a slim log update when the endpoint is blocked', function (): void {
     Event::fake([LogUpdated::class]);
 
     $this->webhook->update(['endpoint' => 'http://127.0.0.1/webhook']);
@@ -693,7 +693,7 @@ function webhookDns(array $answers): void
         });
 }
 
-test('dispatch webhook job posts to the vetted address only, even when the host rebinds', function () {
+test('dispatch webhook job posts to the vetted address only, even when the host rebinds', function (): void {
     webhookDns(['hooks.example.test' => [['93.184.216.34'], ['127.0.0.1']]]);
     $this->webhook->update(['endpoint' => 'https://hooks.example.test/webhook']);
     $pins = [];
@@ -709,7 +709,7 @@ test('dispatch webhook job posts to the vetted address only, even when the host 
         ->and(WebhookLog::query()->where('webhook_id', $this->webhook->id)->sole()->delivered_at)->not->toBeNull();
 });
 
-test('dispatch webhook job refuses a host that resolves to a private address and logs it', function () {
+test('dispatch webhook job refuses a host that resolves to a private address and logs it', function (): void {
     webhookDns(['hooks.example.test' => [['10.0.0.5']]]);
     $this->webhook->update(['endpoint' => 'https://hooks.example.test/webhook']);
     Http::fake();
@@ -724,7 +724,7 @@ test('dispatch webhook job refuses a host that resolves to a private address and
     Http::assertNothingSent();
 });
 
-test('dispatch webhook job streams the response and logs only its first 2000 bytes as text', function (bool $gzip) {
+test('dispatch webhook job streams the response and logs only its first 2000 bytes as text', function (bool $gzip): void {
     $raw = $gzip ? gzencode(str_repeat('a', 3 * 1024 * 1024)) : str_repeat('a', 3 * 1024 * 1024);
     $options = null;
     Http::fake(function ($request, array $requestOptions) use (&$options, $raw, $gzip) {
@@ -743,7 +743,7 @@ test('dispatch webhook job streams the response and logs only its first 2000 byt
         ->and($log->delivered_at)->not->toBeNull();
 })->with(['plain' => false, 'binary gzip bytes' => true]);
 
-test('dispatch webhook job never stores a multibyte character cut in half', function () {
+test('dispatch webhook job never stores a multibyte character cut in half', function (): void {
     Http::fake(fn () => Http::response('a'.str_repeat('é', 2000), 200));
 
     app()->call([new DispatchWebhook($this->webhook, WebhookEvent::PostPublished->value, ['id' => 'x']), 'handle']);

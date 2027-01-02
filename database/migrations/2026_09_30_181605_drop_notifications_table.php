@@ -19,7 +19,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create('notifications', function (Blueprint $table) {
+        Schema::create('notifications', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('user_id')->nullable();
             $table->uuid('workspace_id');

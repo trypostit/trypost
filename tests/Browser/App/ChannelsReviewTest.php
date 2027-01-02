@@ -17,11 +17,11 @@ use Stripe\ApiRequestor;
 use Stripe\Exception\CardException;
 use Stripe\HttpClient\ClientInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
@@ -38,7 +38,7 @@ function channelsReviewOwner(int $channels): User
     return $user->fresh();
 }
 
-test('an owner above the cap removes channels until the plan covers them and goes back to the app', function () {
+test('an owner above the cap removes channels until the plan covers them and goes back to the app', function (): void {
     $owner = channelsReviewOwner(32);
     $this->actingAs($owner);
 
@@ -72,7 +72,7 @@ test('an owner above the cap removes channels until the plan covers them and goe
     $page->assertNoJavaScriptErrors();
 });
 
-test('an owner one channel above the cap is asked to remove one channel, in the singular', function () {
+test('an owner one channel above the cap is asked to remove one channel, in the singular', function (): void {
     $owner = channelsReviewOwner(31);
     $this->actingAs($owner);
 
@@ -92,7 +92,7 @@ test('an owner one channel above the cap is asked to remove one channel, in the 
         ->assertNoJavaScriptErrors();
 });
 
-test('an owner above the cap moves to the plan billed per channel after seeing the price', function () {
+test('an owner above the cap moves to the plan billed per channel after seeing the price', function (): void {
     $owner = channelsReviewOwner(31);
     $this->actingAs($owner);
     $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$80.00', '$97.00', []));
@@ -118,7 +118,7 @@ test('an owner above the cap moves to the plan billed per channel after seeing t
     $page->assertNoJavaScriptErrors();
 });
 
-test('the channel list counts the picks and finds a channel by name', function () {
+test('the channel list counts the picks and finds a channel by name', function (): void {
     $owner = channelsReviewOwner(33);
     $channel = $owner->currentWorkspace->socialAccounts()->first();
     $channel->update(['display_name' => 'Bakery Lisbon']);
@@ -147,7 +147,7 @@ test('the channel list counts the picks and finds a channel by name', function (
     $page->assertNoJavaScriptErrors();
 });
 
-test('a declined card on the move keeps the review screen and says the plan did not change', function () {
+test('a declined card on the move keeps the review screen and says the plan did not change', function (): void {
     $owner = channelsReviewOwner(31);
     $this->actingAs($owner);
     $this->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(new ChannelCharge('$80.00', '$97.00', []));
@@ -167,7 +167,7 @@ test('a declined card on the move keeps the review screen and says the plan did 
         ->assertNoJavaScriptErrors();
 });
 
-test('a member above the cap is told the owner decides, without being asked to choose', function () {
+test('a member above the cap is told the owner decides, without being asked to choose', function (): void {
     $owner = channelsReviewOwner(31);
     $member = User::factory()->create(['account_id' => $owner->account_id]);
     $owner->currentWorkspace->members()->attach($member->id, membershipPivot('member'));
@@ -184,7 +184,7 @@ test('a member above the cap is told the owner decides, without being asked to c
         ->assertNoJavaScriptErrors();
 });
 
-test('an owner above the cap who chooses to cancel is sent to cancel the subscription in Stripe', function () {
+test('an owner above the cap who chooses to cancel is sent to cancel the subscription in Stripe', function (): void {
     config(['cashier.secret' => 'sk_test_fake', 'cashier.portal_cancel_now' => 'bpc_cancel_now']);
     $owner = channelsReviewOwner(31);
     $owner->account->forceFill(['stripe_id' => 'cus_review'])->save();

@@ -7,7 +7,7 @@ use App\Exceptions\TokenExpiredException;
 use App\Services\Social\Meta\GraphError;
 use Illuminate\Support\Facades\Http;
 
-test('rate-limit and transient codes are transient', function () {
+test('rate-limit and transient codes are transient', function (): void {
     foreach ([1, 2, 4, 17] as $code) {
         expect(GraphError::isTransient([
             'error' => ['message' => 'temporary problem', 'type' => 'OAuthException', 'code' => $code],
@@ -15,7 +15,7 @@ test('rate-limit and transient codes are transient', function () {
     }
 });
 
-test('Business Use Case (BUC) rate-limit codes are transient', function () {
+test('Business Use Case (BUC) rate-limit codes are transient', function (): void {
     // Page/system-user tokens (our Facebook and InstagramFacebook accounts)
     // and Instagram Platform are throttled by a separate rate-limit system
     // from Platform Rate Limits (codes 4/17), with its own codes.
@@ -29,7 +29,7 @@ test('Business Use Case (BUC) rate-limit codes are transient', function () {
     ]))->toBeTrue();
 });
 
-test('code 190 and other confirmed rejections are not transient', function () {
+test('code 190 and other confirmed rejections are not transient', function (): void {
     expect(GraphError::isTransient([
         'error' => ['message' => 'Access token has expired', 'type' => 'OAuthException', 'code' => 190],
     ]))->toBeFalse();
@@ -39,7 +39,7 @@ test('code 190 and other confirmed rejections are not transient', function () {
     ]))->toBeFalse();
 });
 
-test('a body with no error is not transient, but a null (unparseable) body is', function () {
+test('a body with no error is not transient, but a null (unparseable) body is', function (): void {
     // A body Meta didn't return as parseable JSON (WAF block page, truncated
     // response, gateway hiccup) carries no confirmed rejection — treat it as
     // transient rather than assuming the token is dead. A body that DID parse
@@ -53,7 +53,7 @@ test('a body with no error is not transient, but a null (unparseable) body is', 
     expect(GraphError::isTransient(['data' => ['id' => '123']]))->toBeFalse();
 });
 
-test('isTransientFailure treats 5xx and 429 as transient regardless of body', function () {
+test('isTransientFailure treats 5xx and 429 as transient regardless of body', function (): void {
     Http::fake(['example.com/*' => Http::response('upstream timeout', 503)]);
     expect(GraphError::isTransientFailure(Http::get('https://example.com/me')))->toBeTrue();
 
@@ -61,19 +61,19 @@ test('isTransientFailure treats 5xx and 429 as transient regardless of body', fu
     expect(GraphError::isTransientFailure(Http::get('https://example.com/me')))->toBeTrue();
 });
 
-test('isTransientFailure classifies a confirmed 4xx rejection as not transient', function () {
+test('isTransientFailure classifies a confirmed 4xx rejection as not transient', function (): void {
     Http::fake(['example.com/*' => Http::response(['error' => ['code' => 190]], 400)]);
     expect(GraphError::isTransientFailure(Http::get('https://example.com/me')))->toBeFalse();
 });
 
-test('classifyVerifyFailure returns PlatformUnavailableException for a transient failure', function () {
+test('classifyVerifyFailure returns PlatformUnavailableException for a transient failure', function (): void {
     Http::fake(['example.com/*' => Http::response('upstream timeout', 503)]);
 
     expect(GraphError::classifyVerifyFailure(Http::get('https://example.com/me'), 'Threads'))
         ->toBeInstanceOf(PlatformUnavailableException::class);
 });
 
-test('classifyVerifyFailure returns TokenExpiredException for a confirmed rejection', function () {
+test('classifyVerifyFailure returns TokenExpiredException for a confirmed rejection', function (): void {
     Http::fake([
         'example.com/*' => Http::response([
             'error' => ['message' => 'The requested resource does not exist', 'code' => 100],

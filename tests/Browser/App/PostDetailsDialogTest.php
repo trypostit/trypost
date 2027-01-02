@@ -80,7 +80,7 @@ function postDetailsDialogPost(SocialAccount $account, int $images = 0, array $m
     return $post;
 }
 
-test('clicking a sent card opens the post details, and so does the menu', function () {
+test('clicking a sent card opens the post details, and so does the menu', function (): void {
     [$user, $account] = postDetailsDialogSetup();
     $post = postDetailsDialogPost($account);
     $this->actingAs($user);
@@ -106,7 +106,7 @@ test('clicking a sent card opens the post details, and so does the menu', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('the post details deep link opens the dialog on the sent tab', function () {
+test('the post details deep link opens the dialog on the sent tab', function (): void {
     [$user, $account] = postDetailsDialogSetup();
     $post = postDetailsDialogPost($account);
     $this->actingAs($user);
@@ -120,7 +120,7 @@ test('the post details deep link opens the dialog on the sent tab', function () 
     expect($page->script('new URLSearchParams(location.search).get("post")'))->toBe($post->id);
 });
 
-test('the post details of a google business post in review say google is reviewing it', function () {
+test('the post details of a google business post in review say google is reviewing it', function (): void {
     [$user, $account] = postDetailsDialogSetup();
     $channel = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $account->workspace_id, 'timezone' => 'UTC']);
     $post = Post::factory()->forAccount($channel)->pendingReview()->create(['content' => 'Waiting for Google', 'scheduled_at' => now()->subMinute()]);
@@ -133,7 +133,7 @@ test('the post details of a google business post in review say google is reviewi
         ->assertNoJavaScriptErrors();
 });
 
-test('the details media sits below the text in a single scrollable row', function (int $images, bool $overflows) {
+test('the details media sits below the text in a single scrollable row', function (int $images, bool $overflows): void {
     [$user, $account] = postDetailsDialogSetup();
     $post = postDetailsDialogPost($account, $images);
     $this->actingAs($user);
@@ -170,7 +170,7 @@ test('the details media sits below the text in a single scrollable row', functio
     'eight images' => [8, true],
 ]);
 
-test('the details metrics band scrolls with arrows, shows when it refreshed and links to the channel insights', function () {
+test('the details metrics band scrolls with arrows, shows when it refreshed and links to the channel insights', function (): void {
     [$user, $account] = postDetailsDialogSetup();
     $post = postDetailsDialogPost($account, 0, [
         'views' => 900,
@@ -220,7 +220,7 @@ test('the details metrics band scrolls with arrows, shows when it refreshed and 
         ->assertNoJavaScriptErrors();
 });
 
-test('the details metrics follow the order of the post content type and network', function (Platform $platform, PublicationContentType $contentType, array $expected) {
+test('the details metrics follow the order of the post content type and network', function (Platform $platform, PublicationContentType $contentType, array $expected): void {
     [$user, $instagram] = postDetailsDialogSetup();
     $account = $platform === Platform::Instagram
         ? $instagram
@@ -256,7 +256,7 @@ function postDetailsDialogMetricsBandState(mixed $page, string $band): array
     JS);
 }
 
-test('the metrics band arrows follow the real overflow when the metrics change width after mounting', function (string $surface, int $width) {
+test('the metrics band arrows follow the real overflow when the metrics change width after mounting', function (string $surface, int $width): void {
     [$user, $account] = postDetailsDialogSetup();
     $post = postDetailsDialogPost($account, 2, [
         'reactions' => 1234,
@@ -301,7 +301,7 @@ test('the metrics band arrows follow the real overflow when the metrics change w
     'card' => ['card', 1920],
 ]);
 
-test('a publishing post shows a spinning status in its details', function () {
+test('a publishing post shows a spinning status in its details', function (): void {
     [$user, $account] = postDetailsDialogSetup();
     $post = postDetailsDialogPost($account);
     $post->update(['status' => PostStatus::Publishing]);
@@ -314,7 +314,7 @@ test('a publishing post shows a spinning status in its details', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the details of a sent thread show every post of the thread with its own media', function () {
+test('the details of a sent thread show every post of the thread with its own media', function (): void {
     [$user, $instagram] = postDetailsDialogSetup();
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $instagram->workspace_id, 'timezone' => 'UTC', 'meta' => ['x_verified_type' => 'blue']]);
     $post = Post::factory()->forAccount($account, ContentType::XPost)->published()->create([

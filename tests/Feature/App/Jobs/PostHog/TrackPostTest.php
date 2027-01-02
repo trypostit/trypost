@@ -15,7 +15,7 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     $this->account = Account::factory()->create();
@@ -27,13 +27,13 @@ beforeEach(function () {
     ]);
 });
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     $job = new TrackPost((string) Str::uuid());
 
     expect($job->queue)->toBe('posthog');
 });
 
-test('handle captures post.created with created_via and account group', function () {
+test('handle captures post.created with created_via and account group', function (): void {
     Queue::fake();
 
     $post = Post::factory()->create([
@@ -55,7 +55,7 @@ test('handle captures post.created with created_via and account group', function
     });
 });
 
-test('handle returns silently when post does not exist', function () {
+test('handle returns silently when post does not exist', function (): void {
     Queue::fake();
 
     (new TrackPost((string) Str::uuid()))->handle(app(PostHogService::class));
@@ -63,7 +63,7 @@ test('handle returns silently when post does not exist', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle does not push when PostHog is disabled', function () {
+test('handle does not push when PostHog is disabled', function (): void {
     config(['services.posthog.api_key' => null]);
     Queue::fake();
 
@@ -78,7 +78,7 @@ test('handle does not push when PostHog is disabled', function () {
     Queue::assertNotPushed(SendEvent::class);
 });
 
-test('handle tracks nothing for an imported network post or a post without an author', function (array $attributes) {
+test('handle tracks nothing for an imported network post or a post without an author', function (array $attributes): void {
     Queue::fake();
 
     $post = Post::factory()->imported()->create([

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Queue;
 use Laravel\Cashier\Events\WebhookHandled;
 use Laravel\Cashier\Events\WebhookReceived;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     $this->account = Account::factory()->create(['stripe_id' => 'cus_signal']);
@@ -40,7 +40,7 @@ beforeEach(function () {
     ];
 });
 
-test('expired subscription checkout dispatches TrackCheckoutExpired', function () {
+test('expired subscription checkout dispatches TrackCheckoutExpired', function (): void {
     Queue::fake();
 
     (new StripeBillingSignalListener)->handle(new WebhookReceived($this->expiredPayload));
@@ -52,7 +52,7 @@ test('expired subscription checkout dispatches TrackCheckoutExpired', function (
     );
 });
 
-test('same event id is handled once', function () {
+test('same event id is handled once', function (): void {
     Queue::fake();
     $listener = new StripeBillingSignalListener;
 
@@ -62,7 +62,7 @@ test('same event id is handled once', function () {
     Queue::assertPushedOnce(TrackCheckoutExpired::class);
 });
 
-test('payment mode sessions are ignored', function () {
+test('payment mode sessions are ignored', function (): void {
     Queue::fake();
     $this->expiredPayload['data']['object']['mode'] = 'payment';
 
@@ -71,7 +71,7 @@ test('payment mode sessions are ignored', function () {
     Queue::assertNotPushed(TrackCheckoutExpired::class);
 });
 
-test('expired checkout of an unknown customer is ignored', function () {
+test('expired checkout of an unknown customer is ignored', function (): void {
     Queue::fake();
     $this->expiredPayload['data']['object']['customer'] = 'cus_unknown';
 
@@ -80,7 +80,7 @@ test('expired checkout of an unknown customer is ignored', function () {
     Queue::assertNotPushed(TrackCheckoutExpired::class);
 });
 
-test('expired checkout is not dispatched when posthog is off', function () {
+test('expired checkout is not dispatched when posthog is off', function (): void {
     Queue::fake();
     config(['services.posthog.enabled' => false]);
 
@@ -89,7 +89,7 @@ test('expired checkout is not dispatched when posthog is off', function () {
     Queue::assertNotPushed(TrackCheckoutExpired::class);
 });
 
-test('subscription webhooks still reach StripeEventListener after WebhookReceived', function () {
+test('subscription webhooks still reach StripeEventListener after WebhookReceived', function (): void {
     Queue::fake();
 
     $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
@@ -112,7 +112,7 @@ test('subscription webhooks still reach StripeEventListener after WebhookReceive
     expect($this->account->fresh()->plan_id)->toBe($plan->id);
 });
 
-test('failed invoice payment dispatches TrackInvoicePaymentFailed', function () {
+test('failed invoice payment dispatches TrackInvoicePaymentFailed', function (): void {
     Queue::fake();
 
     (new StripeBillingSignalListener)->handle(new WebhookReceived([
@@ -128,7 +128,7 @@ test('failed invoice payment dispatches TrackInvoicePaymentFailed', function () 
     );
 });
 
-test('a refused automatic top-up is not tracked as a failed subscription payment', function () {
+test('a refused automatic top-up is not tracked as a failed subscription payment', function (): void {
     Queue::fake();
 
     (new StripeBillingSignalListener)->handle(new WebhookReceived([
@@ -140,7 +140,7 @@ test('a refused automatic top-up is not tracked as a failed subscription payment
     Queue::assertNotPushed(TrackInvoicePaymentFailed::class);
 });
 
-test('upcoming invoice dispatches TrackInvoiceUpcoming', function () {
+test('upcoming invoice dispatches TrackInvoiceUpcoming', function (): void {
     Queue::fake();
 
     (new StripeBillingSignalListener)->handle(new WebhookReceived([
@@ -155,7 +155,7 @@ test('upcoming invoice dispatches TrackInvoiceUpcoming', function () {
     );
 });
 
-test('a dispatched WebhookReceived reaches the billing signal listener once', function () {
+test('a dispatched WebhookReceived reaches the billing signal listener once', function (): void {
     Queue::fake();
     unset($this->expiredPayload['id']);
 
@@ -164,7 +164,7 @@ test('a dispatched WebhookReceived reaches the billing signal listener once', fu
     Queue::assertPushedOnce(TrackCheckoutExpired::class);
 });
 
-test('a dispatched WebhookHandled reaches the subscription listener once', function () {
+test('a dispatched WebhookHandled reaches the subscription listener once', function (): void {
     Queue::fake();
 
     $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
@@ -183,7 +183,7 @@ test('a dispatched WebhookHandled reaches the subscription listener once', funct
     Queue::assertPushedOnce(TrackBilling::class);
 });
 
-test('a failing dispatch is swallowed and Cashier still handles the webhook', function () {
+test('a failing dispatch is swallowed and Cashier still handles the webhook', function (): void {
     config(['cashier.webhook.secret' => null]);
     failDispatchOf(TrackInvoicePaymentFailed::class);
     Log::spy();

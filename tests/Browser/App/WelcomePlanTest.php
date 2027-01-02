@@ -163,7 +163,7 @@ function welcomeOwnerOnPlanStep(): User
     return $user->fresh();
 }
 
-test('the plan step shows the free trial offer, what is included and the G2 rating', function () {
+test('the plan step shows the free trial offer, what is included and the G2 rating', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = welcomeOwnerOnPlanStep();
@@ -214,7 +214,7 @@ test('the plan step shows the free trial offer, what is included and the G2 rati
         ->assertVisible('@plan-feature-info-channels-ideas');
 });
 
-test('the plan step shows the full price without an offer, even when a trial offer exists', function () {
+test('the plan step shows the full price without an offer, even when a trial offer exists', function (): void {
     config(['trypost.self_hosted' => false]);
     Offer::factory()->freeTrial()->create();
 
@@ -238,7 +238,7 @@ test('the plan step shows the full price without an offer, even when a trial off
         ->and(trim((string) $page->text('@welcome-plan-terms')))->toBe('Cancel anytime');
 });
 
-test('the plan step does not list the workspace limit, so team members close the list', function () {
+test('the plan step does not list the workspace limit, so team members close the list', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeOwnerOnPlanStep());
@@ -254,7 +254,7 @@ test('the plan step does not list the workspace limit, so team members close the
         ->assertNoJavaScriptErrors();
 });
 
-test('the review quotes rotate on their own', function () {
+test('the review quotes rotate on their own', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeOwnerOnPlanStep());
@@ -267,7 +267,7 @@ test('the review quotes rotate on their own', function () {
         ->and(waitForWelcomePlanReviewOtherThan($page, 'welcome-plan-review-paulo_dantas'))->toBe('welcome-plan-review-diego');
 });
 
-test('clicking a reviewer photo shows their quote', function () {
+test('clicking a reviewer photo shows their quote', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeOwnerOnPlanStep());
@@ -288,7 +288,7 @@ test('clicking a reviewer photo shows their quote', function () {
         ->and(waitForWelcomePlanReviewerOpacities($page))->toBe(['active' => [1], 'inactive' => [0.5]]);
 });
 
-test('the plan step fits a phone without scrolling and hides the quotes there', function () {
+test('the plan step fits a phone without scrolling and hides the quotes there', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeOwnerOnPlanStep());
@@ -303,7 +303,7 @@ test('the plan step fits a phone without scrolling and hides the quotes there', 
         ->assertNoJavaScriptErrors();
 });
 
-test('the feature info opens on a tap or click', function (int $width, int $height) {
+test('the feature info opens on a tap or click', function (int $width, int $height): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeOwnerOnPlanStep());
@@ -331,7 +331,7 @@ test('the feature info opens on a tap or click', function (int $width, int $heig
     'phone' => [390, 844],
 ]);
 
-test('the feature info opens from the keyboard and closes with Escape', function () {
+test('the feature info opens from the keyboard and closes with Escape', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeOwnerOnPlanStep());
@@ -354,7 +354,7 @@ test('the feature info opens from the keyboard and closes with Escape', function
     $page->assertNoJavaScriptErrors();
 });
 
-test('the activate button shows a spinner while checkout opens', function () {
+test('the activate button shows a spinner while checkout opens', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeOwnerOnPlanStep());
@@ -369,7 +369,7 @@ test('the activate button shows a spinner while checkout opens', function () {
     expect(waitForWelcomePlanButtonSpinner($page, 'welcome-plan-continue'))->toBe(['spinner' => true, 'disabled' => true]);
 });
 
-test('the plan step shows an offer\'s banner and price', function (string $offer, string $name, string $headline, string $price, ?string $unit, string $period) {
+test('the plan step shows an offer\'s banner and price', function (string $offer, string $name, string $headline, string $price, ?string $unit, string $period): void {
     config(['trypost.self_hosted' => false]);
 
     $user = welcomeOwnerOnPlanStep();
@@ -398,7 +398,7 @@ test('the plan step shows an offer\'s banner and price', function (string $offer
     'first month has no unit' => ['firstMonth', 'First month', 'Your first month for $1', '$1', null, 'for your first month'],
 ]);
 
-test('the plan step keeps an offer\'s price but hides its banner when the offer does not show one', function () {
+test('the plan step keeps an offer\'s price but hides its banner when the offer does not show one', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = welcomeOwnerOnPlanStep();
@@ -413,7 +413,7 @@ test('the plan step keeps an offer\'s price but hides its banner when the offer 
         ->assertNoJavaScriptErrors();
 });
 
-test('the plan step shows neither a banner nor an offer price for an offer without copy', function () {
+test('the plan step shows neither a banner nor an offer price for an offer without copy', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = welcomeOwnerOnPlanStep();
@@ -432,7 +432,7 @@ test('the plan step shows neither a banner nor an offer price for an offer witho
     expect(trim((string) $page->text('@plan-price-channels')))->toBe('$19');
 });
 
-test('a trial without a card says so under the button', function () {
+test('a trial without a card says so under the button', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = welcomeOwnerOnPlanStep();
@@ -450,7 +450,7 @@ test('a trial without a card says so under the button', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the plan step prices the extra channels in the language the owner reads', function () {
+test('the plan step prices the extra channels in the language the owner reads', function (): void {
     config(['trypost.self_hosted' => false]);
     $owner = welcomeOwnerOnPlanStep();
     $owner->update(['locale' => Locale::PortugueseBrazil]);

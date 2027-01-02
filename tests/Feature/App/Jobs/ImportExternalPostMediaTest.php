@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     Storage::fake();
     fakePublicDns();
@@ -80,7 +80,7 @@ function importedMediaNames(Post $post): array
     return collect($post->fresh()->media)->pluck('original_filename')->all();
 }
 
-test('the job runs on the media imports queue once per post', function () {
+test('the job runs on the media imports queue once per post', function (): void {
     $job = new ImportExternalPostMedia('post-1');
 
     expect($job)->toBeInstanceOf(ShouldBeUnique::class)
@@ -90,7 +90,7 @@ test('the job runs on the media imports queue once per post', function () {
         ->and($job->failOnTimeout)->toBeTrue();
 });
 
-test('carousel files are adopted in network order', function () {
+test('carousel files are adopted in network order', function (): void {
     Http::fake([
         'https://cdn.example.test/first.png' => Http::response($this->png),
         'https://cdn.example.test/second.png' => Http::response($this->png),
@@ -107,7 +107,7 @@ test('carousel files are adopted in network order', function () {
         ->and(Media::query()->where('post_id', $post->id)->count())->toBe(2);
 });
 
-test('a video file is adopted as a video', function () {
+test('a video file is adopted as a video', function (): void {
     Http::fake(['https://cdn.example.test/clip.mp4' => Http::response(file_get_contents(base_path('tests/fixtures/sample.mp4')))]);
     bindExternalFiles([RemoteFile::fromUrl('https://cdn.example.test/clip.mp4')]);
     $post = importedPostWithPublication($this->account, ['content_type' => PublicationContentType::Reel]);
@@ -117,7 +117,7 @@ test('a video file is adopted as a video', function () {
     expect(collect($post->fresh()->media)->pluck('type')->all())->toBe(['video']);
 });
 
-test('the cover is used when the network exposes no file', function () {
+test('the cover is used when the network exposes no file', function (): void {
     Http::fake(['https://cdn.example.test/cover.png' => Http::response($this->png)]);
     bindExternalFiles([]);
     $post = importedPostWithPublication($this->account);
@@ -127,7 +127,7 @@ test('the cover is used when the network exposes no file', function () {
     expect(importedMediaNames($post))->toBe(['cover.png']);
 });
 
-test('the cover is used when the file is over the size limit', function () {
+test('the cover is used when the file is over the size limit', function (): void {
     config()->set('trypost.media.max_size_mb.video', 0);
     Http::fake([
         'https://cdn.example.test/clip.mp4' => Http::response(file_get_contents(base_path('tests/fixtures/sample.mp4'))),
@@ -141,7 +141,7 @@ test('the cover is used when the file is over the size limit', function () {
     expect(importedMediaNames($post))->toBe(['cover.png']);
 });
 
-test('the cover is used when the file type is not allowed', function () {
+test('the cover is used when the file type is not allowed', function (): void {
     Http::fake([
         'https://cdn.example.test/file.pdf' => Http::response("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"),
         'https://cdn.example.test/cover.png' => Http::response($this->png),
@@ -154,7 +154,7 @@ test('the cover is used when the file type is not allowed', function () {
     expect(importedMediaNames($post))->toBe(['cover.png']);
 });
 
-test('an expired file url asks the network for a fresh list once', function () {
+test('an expired file url asks the network for a fresh list once', function (): void {
     Http::fake([
         'https://cdn.example.test/expired.png' => Http::response('', 403),
         'https://cdn.example.test/fresh.png' => Http::response($this->png),
@@ -171,7 +171,7 @@ test('an expired file url asks the network for a fresh list once', function () {
     $resolver->shouldHaveReceived('files')->twice();
 });
 
-test('a file that keeps failing falls back to the cover after one refresh', function () {
+test('a file that keeps failing falls back to the cover after one refresh', function (): void {
     Http::fake([
         'https://cdn.example.test/gone.png' => Http::response('', 403),
         'https://cdn.example.test/cover.png' => Http::response($this->png),
@@ -185,7 +185,7 @@ test('a file that keeps failing falls back to the cover after one refresh', func
     $resolver->shouldHaveReceived('files')->twice();
 });
 
-test('the cover still downloads after the network files used up their time', function () {
+test('the cover still downloads after the network files used up their time', function (): void {
     Http::fake([
         'https://cdn.example.test/slow.png' => function () {
             $this->travel(ImportRemoteMedia::timeoutSeconds())->seconds();
@@ -202,7 +202,7 @@ test('the cover still downloads after the network files used up their time', fun
     expect(importedMediaNames($post))->toBe(['cover.png']);
 });
 
-test('a refreshed list shorter than the first one stops at its end', function () {
+test('a refreshed list shorter than the first one stops at its end', function (): void {
     Http::fake([
         'https://cdn.example.test/expired.png' => Http::response('', 403),
         'https://cdn.example.test/second.png' => Http::response($this->png),
@@ -219,7 +219,7 @@ test('a refreshed list shorter than the first one stops at its end', function ()
     expect(importedMediaNames($post))->toBe(['fresh.png']);
 });
 
-test('a carousel keeps the files that downloaded', function () {
+test('a carousel keeps the files that downloaded', function (): void {
     Http::fake([
         'https://cdn.example.test/ok.png' => Http::response($this->png),
         'https://cdn.example.test/broken.png' => Http::response('', 500),
@@ -235,7 +235,7 @@ test('a carousel keeps the files that downloaded', function () {
     expect(importedMediaNames($post))->toBe(['ok.png']);
 });
 
-test('a private address is refused and the cover is used', function () {
+test('a private address is refused and the cover is used', function (): void {
     Http::fake(['https://cdn.example.test/cover.png' => Http::response($this->png)]);
     bindExternalFiles([RemoteFile::fromUrl('http://127.0.0.1/secret.png')]);
     $post = importedPostWithPublication($this->account);
@@ -246,7 +246,7 @@ test('a private address is refused and the cover is used', function () {
     Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('a post that already has media is left alone', function () {
+test('a post that already has media is left alone', function (): void {
     Http::fake();
     $resolver = bindExternalFiles([RemoteFile::fromUrl('https://cdn.example.test/first.png')]);
     $post = importedPostWithPublication($this->account);
@@ -258,7 +258,7 @@ test('a post that already has media is left alone', function () {
     Http::assertNothingSent();
 });
 
-test('text link and poll publications get no media at all', function (PublicationContentType $type) {
+test('text link and poll publications get no media at all', function (PublicationContentType $type): void {
     Http::fake();
     $resolver = bindExternalFiles([]);
     $post = importedPostWithPublication($this->account, ['content_type' => $type]);
@@ -270,7 +270,7 @@ test('text link and poll publications get no media at all', function (Publicatio
     Http::assertNothingSent();
 })->with([PublicationContentType::Text, PublicationContentType::Link, PublicationContentType::Poll]);
 
-test('a post whose account is gone uses the cover without asking the network', function () {
+test('a post whose account is gone uses the cover without asking the network', function (): void {
     Http::fake(['https://cdn.example.test/cover.png' => Http::response($this->png)]);
     $resolver = bindExternalFiles([]);
     $post = importedPostWithPublication($this->account);
@@ -282,7 +282,7 @@ test('a post whose account is gone uses the cover without asking the network', f
     $resolver->shouldNotHaveReceived('files');
 });
 
-test('a transient network error is retried and a permanent one falls back to the cover', function () {
+test('a transient network error is retried and a permanent one falls back to the cover', function (): void {
     Http::fake(['https://cdn.example.test/cover.png' => Http::response($this->png)]);
     $post = importedPostWithPublication($this->account);
 
@@ -302,7 +302,7 @@ test('a transient network error is retried and a permanent one falls back to the
     expect(importedMediaNames($post))->toBe(['cover.png']);
 });
 
-test('a job that exhausts its retries still attaches the cover', function () {
+test('a job that exhausts its retries still attaches the cover', function (): void {
     Http::fake(['https://cdn.example.test/cover.png' => Http::response($this->png)]);
     $post = importedPostWithPublication($this->account);
 
@@ -311,7 +311,7 @@ test('a job that exhausts its retries still attaches the cover', function () {
     expect(importedMediaNames($post))->toBe(['cover.png']);
 });
 
-test('jobs that ask the network for files use their own per network limiter', function (string $state, ?string $limiter) {
+test('jobs that ask the network for files use their own per network limiter', function (string $state, ?string $limiter): void {
     $post = importedPostWithPublication(SocialAccount::factory()->{$state}()->create());
 
     $limiters = collect((new ImportExternalPostMedia($post->id))->middleware())
@@ -326,7 +326,7 @@ test('jobs that ask the network for files use their own per network limiter', fu
     'tiktok is cover only' => ['tiktok', null],
 ]);
 
-test('the media limiter is keyed by network and sized by config', function () {
+test('the media limiter is keyed by network and sized by config', function (): void {
     config()->set('trypost.external_posts.media_requests_per_network_per_minute', 7);
     $post = importedPostWithPublication($this->account);
 
@@ -337,7 +337,7 @@ test('the media limiter is keyed by network and sized by config', function () {
         ->and($limit->key)->toBe($this->account->platform->network());
 });
 
-test('the limiter middleware and its key read the post platform once per attempt', function () {
+test('the limiter middleware and its key read the post platform once per attempt', function (): void {
     $post = importedPostWithPublication($this->account);
     $job = new ImportExternalPostMedia($post->id);
     $reads = 0;

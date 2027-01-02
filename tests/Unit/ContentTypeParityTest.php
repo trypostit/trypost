@@ -22,12 +22,12 @@ function composerContentTypes(): array
     return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 }
 
-test('the composer knows every content type the server has', function () {
+test('the composer knows every content type the server has', function (): void {
     expect(composerContentTypes()['values'])
         ->toEqualCanonicalizing(array_map(fn (ContentType $type): string => $type->value, ContentType::cases()));
 });
 
-test('the composer treats as polls the content types the server does', function () {
+test('the composer treats as polls the content types the server does', function (): void {
     $composer = composerContentTypes();
     $polls = collect(ContentType::cases())->filter(fn (ContentType $type): bool => $type->isPoll());
 
@@ -37,7 +37,7 @@ test('the composer treats as polls the content types the server does', function 
         ->toEqual($polls->mapWithKeys(fn (ContentType $type): array => [$type->value => ContentType::defaultFor($type->platform())->value])->all());
 });
 
-test('the composer takes no media on the content types the server takes none on', function () {
+test('the composer takes no media on the content types the server takes none on', function (): void {
     $medialess = collect(ContentType::cases())
         ->filter(fn (ContentType $type): bool => $type->maxMediaCount() === 0 && ! $type->isCaptionless())
         ->map(fn (ContentType $type): string => $type->value)

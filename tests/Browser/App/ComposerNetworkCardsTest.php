@@ -62,7 +62,7 @@ function networkCardsSavedContents(Workspace $workspace): array
         ->all();
 }
 
-test('a second network keeps the shared step until customizing copies the text into every card', function () {
+test('a second network keeps the shared step until customizing copies the text into every card', function (): void {
     [$user, $workspace] = networkCardsWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
@@ -107,7 +107,7 @@ test('a second network keeps the shared step until customizing copies the text i
         $linkedin->id => 'Only on LinkedIn',
     ]);
 });
-test('a network added while customizing starts from the shared text', function () {
+test('a network added while customizing starts from the shared text', function (): void {
     [$user, $workspace] = networkCardsWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
@@ -133,7 +133,7 @@ test('a network added while customizing starts from the shared text', function (
         ->assertSeeIn("@composer-expand-{$linkedin->id}", 'Edited on LinkedIn')
         ->assertNoJavaScriptErrors();
 });
-test('dropping back to one network keeps that network text as the post text', function () {
+test('dropping back to one network keeps that network text as the post text', function (): void {
     [$user, $workspace] = networkCardsWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
@@ -176,7 +176,7 @@ test('dropping back to one network keeps that network text as the post text', fu
 
     expect(networkCardsSavedContents($workspace))->toEqual([$x->id => 'X only']);
 });
-test('two pages of one network share one card and still save one post each', function () {
+test('two pages of one network share one card and still save one post each', function (): void {
     [$user, $workspace] = networkCardsWorkspace();
     [$first, $second] = SocialAccount::factory()->facebook()->count(2)->create(['workspace_id' => $workspace->id])->all();
     $page = openNetworkCardsComposer($this, $user);
@@ -203,7 +203,7 @@ test('two pages of one network share one card and still save one post each', fun
     ]);
 });
 
-test('cards and step one previews follow the channel list order and the preview follows the open card', function () {
+test('cards and step one previews follow the channel list order and the preview follows the open card', function (): void {
     [$user, $workspace] = networkCardsWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
@@ -241,7 +241,7 @@ test('cards and step one previews follow the channel list order and the preview 
         ->assertVisible('@composer-empty-preview')
         ->assertNoJavaScriptErrors();
 });
-test('two pinterest accounts in one card keep their own boards', function () {
+test('two pinterest accounts in one card keep their own boards', function (): void {
     Http::fake([
         config('trypost.platforms.pinterest.api').'/boards*' => Http::response(['items' => [
             ['id' => 'board_1', 'name' => 'Disney'],
@@ -276,7 +276,7 @@ test('two pinterest accounts in one card keep their own boards', function () {
         ->and($boards[$first->id])->not->toBe('board_2');
 });
 
-test('a story card hides its caption and keeps the text', function () {
+test('a story card hides its caption and keeps the text', function (): void {
     [$user, $workspace] = networkCardsWorkspace();
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     $page = openNetworkCardsComposer($this, $user);
@@ -296,7 +296,7 @@ test('a story card hides its caption and keeps the text', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('going back drops a thread started on a network card', function () {
+test('going back drops a thread started on a network card', function (): void {
     [$user, $workspace] = networkCardsWorkspace();
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $workspace->id]);
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);

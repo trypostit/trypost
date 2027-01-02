@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $this->account = SocialAccount::factory()->instagram()->create([
@@ -34,7 +34,7 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
-test('the Messages tab opens from the tab row and answers a direct message', function () {
+test('the Messages tab opens from the tab row and answers a direct message', function (): void {
     $page = visit(route('app.inbox.index'));
 
     waitForState($page, '@inbox-tab-messages', inViewport());
@@ -56,7 +56,7 @@ test('the Messages tab opens from the tab row and answers a direct message', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('the emoji button opens the picker', function () {
+test('the emoji button opens the picker', function (): void {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitForState($page, '@inbox-direct-message-emoji', inViewport());
@@ -65,7 +65,7 @@ test('the emoji button opens the picker', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a message past the byte limit cannot be sent', function () {
+test('a message past the byte limit cannot be sent', function (): void {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitFor($page, '@inbox-direct-message-input');
@@ -76,7 +76,7 @@ test('a message past the byte limit cannot be sent', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a closed window hides the composer', function () {
+test('a closed window hides the composer', function (): void {
     $this->conversation->forceFill(['last_inbound_at' => now()->subDay()->subMinute()])->save();
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -86,7 +86,7 @@ test('a closed window hides the composer', function () {
     $page->assertMissing('@inbox-direct-message-input')->assertNoJavaScriptErrors();
 });
 
-test('a window that runs out while the conversation is open hides the composer and the retry', function () {
+test('a window that runs out while the conversation is open hides the composer and the retry', function (): void {
     $this->conversation->forceFill(['last_inbound_at' => now()->subDay()->addSeconds(10)])->save();
     InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'social_account_id' => $this->account->id,
@@ -106,7 +106,7 @@ test('a window that runs out while the conversation is open hides the composer a
         ->assertNoJavaScriptErrors();
 });
 
-test('a conversation whose newest message was answered does not read as resolved by an older one', function () {
+test('a conversation whose newest message was answered does not read as resolved by an older one', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: now()->subMinutes(10)));
     InboxMessage::query()->where('platform_message_id', 'm1')->sole()->forceFill(['resolved_at' => now()->subMinutes(30)])->save();
     InboxMessage::query()->where('platform_message_id', 'm2')->sole()->forceFill(['answered_at' => now()->subMinutes(5)])->save();
@@ -119,7 +119,7 @@ test('a conversation whose newest message was answered does not read as resolved
     $page->assertNoJavaScriptErrors();
 });
 
-test('resolve and reopen follow the Messages tab count', function () {
+test('resolve and reopen follow the Messages tab count', function (): void {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitForState($page, '@inbox-messages-count', "element.textContent.trim() === '1'");
@@ -134,7 +134,7 @@ test('resolve and reopen follow the Messages tab count', function () {
     expect($this->conversation->fresh()->open_count)->toBe(1);
 });
 
-test('the bulk menu resolves every message', function () {
+test('the bulk menu resolves every message', function (): void {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitFor($page, '@inbox-bulk-resolve');
@@ -147,7 +147,7 @@ test('the bulk menu resolves every message', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('older messages load when the thread scrolls up', function () {
+test('older messages load when the thread scrolls up', function (): void {
     config()->set('app.pagination.default', 5);
     collect(range(2, 9))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("m{$minute}", at: now()->subMinutes(60 - $minute))));
 
@@ -160,7 +160,7 @@ test('older messages load when the thread scrolls up', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a scroll the reader did not make keeps the thread on the newest message while older ones load', function () {
+test('a scroll the reader did not make keeps the thread on the newest message while older ones load', function (): void {
     config()->set('app.pagination.default', 5);
     collect(range(2, 19))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("m{$minute}", at: now()->subMinutes(60 - $minute))));
     $olderPageMessage = InboxMessage::query()->where('platform_message_id', 'm10')->value('id');
@@ -175,7 +175,7 @@ test('a scroll the reader did not make keeps the thread on the newest message wh
     $page->assertNoJavaScriptErrors();
 });
 
-test('a channel that cannot read messages shows the reconnect banner', function () {
+test('a channel that cannot read messages shows the reconnect banner', function (): void {
     $this->account->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments']]);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -185,7 +185,7 @@ test('a channel that cannot read messages shows the reconnect banner', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('beside the conversations list the notice sits at the top of the open conversation', function () {
+test('beside the conversations list the notice sits at the top of the open conversation', function (): void {
     $this->account->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments']]);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1440, 900);
@@ -195,7 +195,7 @@ test('beside the conversations list the notice sits at the top of the open conve
     $page->assertCount('@inbox-notices', 1)->assertNoJavaScriptErrors();
 });
 
-test('on mobile the thread opens full screen and back returns to the list', function () {
+test('on mobile the thread opens full screen and back returns to the list', function (): void {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(390, 844);
 
     waitForState($page, "@inbox-direct-message-card-{$this->conversation->id}", inViewport());
@@ -213,7 +213,7 @@ test('on mobile the thread opens full screen and back returns to the list', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('on mobile the tab sheet offers Messages', function () {
+test('on mobile the tab sheet offers Messages', function (): void {
     $page = visit(route('app.inbox.index'))->resize(390, 844);
 
     waitFor($page, '@inbox-tab-menu');
@@ -224,7 +224,7 @@ test('on mobile the tab sheet offers Messages', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a participant picture that no longer loads falls back to the initial', function () {
+test('a participant picture that no longer loads falls back to the initial', function (): void {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitFor($page, "@inbox-direct-message-card-{$this->conversation->id}");
@@ -232,7 +232,7 @@ test('a participant picture that no longer loads falls back to the initial', fun
     $page->assertSeeIn("@inbox-direct-message-card-{$this->conversation->id}", 'AF')->assertNoJavaScriptErrors();
 });
 
-test('a conversation the person never wrote in shows the closed window', function () {
+test('a conversation the person never wrote in shows the closed window', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('echo-1', MessageDirection::Outbound, now()->subMinutes(5), participant: 'igsid-echo'));
     $echoOnly = InboxConversation::query()->where('platform_conversation_id', 'igsid-echo')->sole();
 
@@ -251,7 +251,7 @@ function createSecondDirectConversation(SocialAccount $account): InboxConversati
     return $conversation;
 }
 
-test('resolving the conversation the index opened keeps that person on screen', function () {
+test('resolving the conversation the index opened keeps that person on screen', function (): void {
     createSecondDirectConversation($this->account);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -266,7 +266,7 @@ test('resolving the conversation the index opened keeps that person on screen', 
         ->assertNoJavaScriptErrors();
 });
 
-test('on mobile the bulk menu offers to resolve a conversation only while it is open', function () {
+test('on mobile the bulk menu offers to resolve a conversation only while it is open', function (): void {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(390, 844);
 
     waitForState($page, '@inbox-bulk-resolve', inViewport());
@@ -283,7 +283,7 @@ test('on mobile the bulk menu offers to resolve a conversation only while it is 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a failed message without a stored reason says it could not be sent and tries again', function () {
+test('a failed message without a stored reason says it could not be sent and tries again', function (): void {
     $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'social_account_id' => $this->account->id,
         'delivery_status' => DeliveryStatus::Failed,
@@ -304,7 +304,7 @@ test('a failed message without a stored reason says it could not be sent and tri
     Queue::assertPushed(SendOutboundInboxMessage::class, fn (SendOutboundInboxMessage $job): bool => $job->messageId === $failed->id);
 });
 
-test('the conversation link opens it on the network', function () {
+test('the conversation link opens it on the network', function (): void {
     $this->conversation->forceFill(['subject_url' => 'https://trypost.test/inbox'])->save();
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -316,7 +316,7 @@ test('the conversation link opens it on the network', function () {
     $page->assertPathIs(route('app.inbox.index', absolute: false))->assertNoJavaScriptErrors();
 });
 
-test('the Messages tab listens before the first message arrives', function () {
+test('the Messages tab listens before the first message arrives', function (): void {
     InboxConversation::query()->delete();
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -328,7 +328,7 @@ test('the Messages tab listens before the first message arrives', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the Messages tab asks to reconnect instead of listening when no channel can read messages', function () {
+test('the Messages tab asks to reconnect instead of listening when no channel can read messages', function (): void {
     InboxConversation::query()->delete();
     $this->account->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments']]);
 
@@ -341,7 +341,7 @@ test('the Messages tab asks to reconnect instead of listening when no channel ca
         ->assertNoJavaScriptErrors();
 });
 
-test('a messages channel that must be reconnected says its messages cannot show', function () {
+test('a messages channel that must be reconnected says its messages cannot show', function (): void {
     $this->account->forceFill(['status' => Status::TokenExpired])->saveQuietly();
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -380,7 +380,7 @@ function serveInboxImageFromTestDisk(string $path): string
     return $path;
 }
 
-test('a shared reel with its preview opens the post, and the list names it', function () {
+test('a shared reel with its preview opens the post, and the list names it', function (): void {
     $share = storeDirectMessage($this->account, 'm-share', 5, null, attributes: [
         'content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/', 'title' => 'New drop is live', 'thumbnail_path' => serveInboxImageFromTestDisk('inbox/share.gif'), 'thumbnail_type' => 'image'],
         'reactions' => [['emoji' => '❤', 'user_id' => 'igsid-1']],
@@ -407,7 +407,7 @@ test('a shared reel with its preview opens the post, and the list names it', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('a share with only its link shows a link card that opens the post', function () {
+test('a share with only its link shows a link card that opens the post', function (): void {
     $share = storeDirectMessage($this->account, 'm-link-only', 10, null, attributes: ['content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/']]);
     $card = "[data-message-id=\"{$share->id}\"] [data-testid=\"inbox-direct-message-shared-post\"]";
 
@@ -421,7 +421,7 @@ test('a share with only its link shows a link card that opens the post', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('a share without a link and unsupported content read as unavailable on Instagram', function () {
+test('a share without a link and unsupported content read as unavailable on Instagram', function (): void {
     $share = storeDirectMessage($this->account, 'm-no-link', 10, null, attributes: ['content' => ['type' => 'shared_post']]);
     $outbound = storeDirectMessage($this->account, 'm-unsupported-out', 5, null, attributes: ['content' => ['type' => 'unsupported']], direction: MessageDirection::Outbound);
     $preview = "[data-testid=\"inbox-direct-message-card-{$this->conversation->id}\"] [data-testid=\"inbox-direct-message-card-preview\"]";
@@ -444,7 +444,7 @@ test('a share without a link and unsupported content read as unavailable on Inst
         ->assertNoJavaScriptErrors();
 });
 
-test('a story reply shows its label, an image shows in its bubble', function () {
+test('a story reply shows its label, an image shows in its bubble', function (): void {
     $image = storeDirectMessage($this->account, 'm-image', 10, null, media: [['type' => 'image', 'path' => serveInboxImageFromTestDisk('inbox/image.gif')]]);
     $story = storeDirectMessage($this->account, 'm-story', 5, null, attributes: ['content' => ['type' => 'story_reply', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1']]);
     $imageElement = "[data-message-id=\"{$image->id}\"] [data-testid=\"inbox-direct-message-media-image\"]";
@@ -465,7 +465,7 @@ test('a story reply shows its label, an image shows in its bubble', function () 
         ->assertNoJavaScriptErrors();
 });
 
-test('an image in a direct message opens in the media viewer', function () {
+test('an image in a direct message opens in the media viewer', function (): void {
     $image = storeDirectMessage($this->account, 'm-image-viewer', 10, null, media: [['type' => 'image', 'path' => serveInboxImageFromTestDisk('inbox/viewer.gif')]]);
     $thumbnail = "[data-message-id=\"{$image->id}\"] [data-testid=\"inbox-direct-message-media\"]";
 
@@ -482,7 +482,7 @@ test('an image in a direct message opens in the media viewer', function () {
     $page->assertMissing('@media-lightbox')->assertNoJavaScriptErrors();
 });
 
-test('a Messenger message Meta cannot show reads as expired', function () {
+test('a Messenger message Meta cannot show reads as expired', function (): void {
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['workspace_id' => $this->account->workspace_id, 'username' => 'brand-page', 'token_expires_at' => null]);
     $page->update(['scopes' => [...$page->scopes, 'pages_messaging']]);
     storeDirectMessage($page, 'm_fb', 0, null, attributes: ['content' => ['type' => 'unsupported']], participant: 'psid-1');
@@ -502,7 +502,7 @@ test('a Messenger message Meta cannot show reads as expired', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the open button names the network it opens the conversation on', function () {
+test('the open button names the network it opens the conversation on', function (): void {
     $this->conversation->forceFill(['subject_url' => 'https://ig.me/m/ana.fan'])->save();
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -513,7 +513,7 @@ test('the open button names the network it opens the conversation on', function 
         ->assertNoJavaScriptErrors();
 });
 
-test('on desktop the conversation is a card inset in the pane, its header and composer lines running from one side of the card to the other, and only the messages scrolling', function () {
+test('on desktop the conversation is a card inset in the pane, its header and composer lines running from one side of the card to the other, and only the messages scrolling', function (): void {
     collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("m{$minute}", direction: $minute % 3 === 0 ? MessageDirection::Outbound : MessageDirection::Inbound, at: now()->subMinutes(60 - $minute))));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -538,7 +538,7 @@ test('on desktop the conversation is a card inset in the pane, its header and co
     $page->assertNoJavaScriptErrors();
 });
 
-test('the newest message stays in view when the composer grows under it', function () {
+test('the newest message stays in view when the composer grows under it', function (): void {
     collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("m{$minute}", at: now()->subMinutes(60 - $minute))));
     $atBottom = 'element.scrollHeight > element.clientHeight && element.scrollHeight - element.scrollTop - element.clientHeight < 2';
 
@@ -553,7 +553,7 @@ test('the newest message stays in view when the composer grows under it', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('the conversation header names the person, the channel it came in on and labels its actions', function () {
+test('the conversation header names the person, the channel it came in on and labels its actions', function (): void {
     $this->conversation->forceFill(['subject_url' => 'https://ig.me/m/ana.fan'])->save();
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
@@ -568,7 +568,7 @@ test('the conversation header names the person, the channel it came in on and la
     $page->assertMissing('@inbox-direct-message-counter')->assertNoJavaScriptErrors();
 });
 
-test('a new conversation joins the top of the messages list on its own and the open one stays open', function () {
+test('a new conversation joins the top of the messages list on its own and the open one stays open', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m-second', at: now()->subHours(2), participant: 'igsid-2'));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -585,7 +585,7 @@ test('a new conversation joins the top of the messages list on its own and the o
         ->assertNoJavaScriptErrors();
 });
 
-test('a conversation resolved elsewhere leaves the messages list when the open one lands right after its row', function () {
+test('a conversation resolved elsewhere leaves the messages list when the open one lands right after its row', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m-second', at: now()->subHours(2), participant: 'igsid-2'));
     $second = InboxConversation::query()->where('platform_conversation_id', 'igsid-2')->sole();
 
@@ -603,7 +603,7 @@ test('a conversation resolved elsewhere leaves the messages list when the open o
         ->assertNoJavaScriptErrors();
 });
 
-test('a message that arrives in the open conversation shows in the thread on its own', function () {
+test('a message that arrives in the open conversation shows in the thread on its own', function (): void {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
     waitForState($page, "@inbox-direct-message-card-{$this->conversation->id}", "element.getAttribute('aria-current') === 'true'");
 
@@ -616,7 +616,7 @@ test('a message that arrives in the open conversation shows in the thread on its
     $page->assertNoJavaScriptErrors();
 });
 
-test('every message the person wrote shows their picture, never initials on some', function () {
+test('every message the person wrote shows their picture, never initials on some', function (): void {
     storeDirectMessage($this->account, 'm-2', 40, 'Second one');
     storeDirectMessage($this->account, 'm-3', 30, 'Third one');
     $this->conversation->refresh()->forceFill(['participant_avatar_path' => serveInboxImageFromTestDisk('inbox/ana.gif')])->save();
@@ -631,7 +631,7 @@ test('every message the person wrote shows their picture, never initials on some
     $page->assertNoJavaScriptErrors();
 });
 
-test('a message that is only a link reads as a shared link in the conversation list', function () {
+test('a message that is only a link reads as a shared link in the conversation list', function (): void {
     $preview = "[data-testid=\"inbox-direct-message-card-{$this->conversation->id}\"] [data-testid=\"inbox-direct-message-card-preview\"]";
     storeDirectMessage($this->account, 'm-link', 5, 'https://www.instagram.com/p/DeIGhGDSnmz/?stkn=abc');
 
@@ -647,7 +647,7 @@ test('a message that is only a link reads as a shared link in the conversation l
     $page->assertDontSeeIn($preview, 'https://')->assertNoJavaScriptErrors();
 });
 
-test('a photo still being copied shows as loading, never as an expired message', function () {
+test('a photo still being copied shows as loading, never as an expired message', function (): void {
     $photo = storeDirectMessage($this->account, 'm-photo-pending', 5, null,
         media: [['type' => 'image']],
         attributes: [InboxMediaSlots::STORAGE => [InboxMediaSlots::PENDING_KEY => ['media:0:path' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1']]]);
@@ -659,7 +659,7 @@ test('a photo still being copied shows as loading, never as an expired message',
     $page->assertMissing("{$bubble} [data-testid=\"inbox-direct-message-unavailable\"]")->assertNoJavaScriptErrors();
 });
 
-test('a shared post that came without its link opens its picture in the lightbox', function () {
+test('a shared post that came without its link opens its picture in the lightbox', function (): void {
     $share = storeDirectMessage($this->account, 'm-share-no-link', 5, null, attributes: [
         'content' => ['type' => 'shared_post', 'title' => 'We are ❤️', 'thumbnail_path' => serveInboxImageFromTestDisk('inbox/shared-no-link.gif'), 'thumbnail_type' => 'image'],
     ]);
@@ -673,7 +673,7 @@ test('a shared post that came without its link opens its picture in the lightbox
     $page->assertSeeIn($card, 'We are ❤️')->assertNoJavaScriptErrors();
 });
 
-test('resolving this conversation from the menu resolves only the open one', function () {
+test('resolving this conversation from the menu resolves only the open one', function (): void {
     $second = createSecondDirectConversation($this->account);
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1-again', at: now()->subMinutes(30)));
 
@@ -692,7 +692,7 @@ test('resolving this conversation from the menu resolves only the open one', fun
     expect($second->fresh()->open_count)->toBe(1);
 });
 
-test('a message the person deleted reads as deleted, never with what it said', function () {
+test('a message the person deleted reads as deleted, never with what it said', function (): void {
     InboxMessage::query()->where('platform_message_id', 'm1')->update(['body' => 'Secret text', 'removed_at' => now()]);
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
@@ -701,7 +701,7 @@ test('a message the person deleted reads as deleted, never with what it said', f
     $page->assertDontSeeIn('@inbox-direct-message-messages', 'Secret text')->assertNoJavaScriptErrors();
 });
 
-test('an attachment opens its link with its title, and one with an unsafe link is only named', function () {
+test('an attachment opens its link with its title, and one with an unsafe link is only named', function (): void {
     storeDirectMessage($this->account, 'm-file', 10, null, attributes: ['content' => ['type' => 'attachment', 'url' => 'https://cdn.example.test/menu.pdf', 'title' => 'menu.pdf']]);
     $unsafe = storeDirectMessage($this->account, 'm-unsafe', 5, null, attributes: ['content' => ['type' => 'attachment', 'url' => 'javascript:alert(1)']]);
 
@@ -717,7 +717,7 @@ test('an attachment opens its link with its title, and one with an unsafe link i
     $page->assertSeeIn($unsafeAttachment, __('inbox.direct_messages.content.open_attachment'))->assertNoJavaScriptErrors();
 });
 
-test('a conversation card counts its open messages and turns into a check once resolved', function () {
+test('a conversation card counts its open messages and turns into a check once resolved', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1-again', at: now()->subMinutes(30)));
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
@@ -732,7 +732,7 @@ test('a conversation card counts its open messages and turns into a check once r
     $page->assertMissing("[data-testid=\"inbox-direct-message-card-{$this->conversation->id}\"] [data-testid=\"inbox-direct-message-card-count\"]")->assertNoJavaScriptErrors();
 });
 
-test('a sent message becomes the preview of its conversation card', function () {
+test('a sent message becomes the preview of its conversation card', function (): void {
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
 
     waitForState($page, '@inbox-direct-message-input', inViewport());
@@ -744,7 +744,7 @@ test('a sent message becomes the preview of its conversation card', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a Mastodon private mention starts with the handle, sends nothing without more, and has no reply window', function () {
+test('a Mastodon private mention starts with the handle, sends nothing without more, and has no reply window', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->withDirectMessageScopes()->create(['workspace_id' => $this->account->workspace_id]);
     $private = InboxConversation::factory()->create([
         'social_account_id' => $mastodon->id,
@@ -772,7 +772,7 @@ test('a Mastodon private mention starts with the handle, sends nothing without m
     $page->assertNoJavaScriptErrors();
 });
 
-test('a message refused because the window closed says why and keeps the draft', function () {
+test('a message refused because the window closed says why and keeps the draft', function (): void {
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
 
     waitForState($page, '@inbox-direct-message-input', inViewport());
@@ -789,7 +789,7 @@ test('a message refused because the window closed says why and keeps the draft',
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->exists())->toBeFalse();
 });
 
-test('a member who needs approval reads messages without resolve, composer or bulk controls', function () {
+test('a member who needs approval reads messages without resolve, composer or bulk controls', function (): void {
     $member = workspaceMember($this->account->workspace, 'approval');
     connectAiTo($member);
     $this->actingAs($member->fresh());
@@ -804,7 +804,7 @@ test('a member who needs approval reads messages without resolve, composer or bu
         ->assertNoJavaScriptErrors();
 });
 
-test('a conversation on a channel that lost message access offers to reconnect instead of the composer', function () {
+test('a conversation on a channel that lost message access offers to reconnect instead of the composer', function (): void {
     $this->account->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments']]);
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
@@ -815,7 +815,7 @@ test('a conversation on a channel that lost message access offers to reconnect i
     $page->assertMissing('@inbox-direct-message-window')->assertMissing('@inbox-direct-message-input')->assertNoJavaScriptErrors();
 });
 
-test('opening Messages drops a picked channel without messages and says why each one cannot be picked', function () {
+test('opening Messages drops a picked channel without messages and says why each one cannot be picked', function (): void {
     $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->account->workspace_id]);
     $withoutMessages = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create(['workspace_id' => $this->account->workspace_id]);
 
@@ -841,7 +841,7 @@ test('opening Messages drops a picked channel without messages and says why each
     $page->assertNoJavaScriptErrors();
 });
 
-test('a channel picked in the address that cannot show messages can still be unpicked', function () {
+test('a channel picked in the address that cannot show messages can still be unpicked', function (): void {
     $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->account->workspace_id]);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages', 'channels' => [$this->account->id, $youtube->id]]));
@@ -854,7 +854,7 @@ test('a channel picked in the address that cannot show messages can still be unp
     $page->assertScript("location.search.includes('{$this->account->id}')", true)->assertNoJavaScriptErrors();
 });
 
-test('a message that arrives in the open conversation shows at once and keeps the draft', function () {
+test('a message that arrives in the open conversation shows at once and keeps the draft', function (): void {
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
 
     waitForState($page, '@inbox-direct-message-input', inViewport());
@@ -867,7 +867,7 @@ test('a message that arrives in the open conversation shows at once and keeps th
     $page->assertNoJavaScriptErrors();
 });
 
-test('each conversation keeps its own draft when the user switches between them', function () {
+test('each conversation keeps its own draft when the user switches between them', function (): void {
     $second = createSecondDirectConversation($this->account);
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
@@ -884,14 +884,14 @@ test('each conversation keeps its own draft when the user switches between them'
     $page->assertNoJavaScriptErrors();
 });
 
-test('filters that match no conversation say so on Messages', function () {
+test('filters that match no conversation say so on Messages', function (): void {
     $page = visit(route('app.inbox.index', ['tab' => 'messages', 'status' => 'resolved']));
 
     waitForText($page, '@inbox-empty-filtered', __('inbox.direct_messages.filtered_title'));
     $page->assertMissing('@inbox-direct-message-thread')->assertNoJavaScriptErrors();
 });
 
-test('a long link stays inside its bubble on a phone and opens in a new tab', function () {
+test('a long link stays inside its bubble on a phone and opens in a new tab', function (): void {
     $url = 'https://www.facebook.com/permalink.php?story_fbid=pfbid0'.str_repeat('Abc123', 30).'&id=61550000000000';
     InboxMessage::query()->where('platform_message_id', 'm1')->update(['body' => "Ana replied to a post. View post({$url})"]);
 
@@ -905,7 +905,7 @@ test('a long link stays inside its bubble on a phone and opens in a new tab', fu
         ->assertNoJavaScriptErrors();
 });
 
-test('messages group into runs with one picture and one time line each', function () {
+test('messages group into runs with one picture and one time line each', function (): void {
     $start = InboxMessage::query()->where('platform_message_id', 'm1')->value('platform_created_at');
     $teammate = User::factory()->create();
     $message = fn (int $minutes): InboxMessage => InboxMessage::factory()->for($this->conversation, 'conversation')->create([
@@ -939,7 +939,7 @@ test('messages group into runs with one picture and one time line each', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('the conversation list scrolls right up to its divider', function () {
+test('the conversation list scrolls right up to its divider', function (): void {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1440, 900);
 
     waitFor($page, '@inbox-direct-message-items-scroller');
@@ -947,7 +947,7 @@ test('the conversation list scrolls right up to its divider', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a shared post whose preview no longer loads falls back to its card with the title and the link', function () {
+test('a shared post whose preview no longer loads falls back to its card with the title and the link', function (): void {
     serveInboxImageFromTestDisk('inbox/served.gif');
     $share = storeDirectMessage($this->account, 'm-share-expired', 5, null, attributes: [
         'content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/p/abc/', 'title' => 'Old drop', 'thumbnail_path' => 'inbox/expired.gif', 'thumbnail_type' => 'image'],
@@ -964,7 +964,7 @@ test('a shared post whose preview no longer loads falls back to its card with th
         ->assertNoJavaScriptErrors();
 });
 
-test('on mobile the browser back button returns from the thread to the list', function () {
+test('on mobile the browser back button returns from the thread to the list', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: now()->subMinute(), participant: 'igsid-2'));
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(390, 844);
 
@@ -982,7 +982,7 @@ test('on mobile the browser back button returns from the thread to the list', fu
     $page->assertMissing('@inbox-resolve-conversation')->assertNoJavaScriptErrors();
 });
 
-test('a conversation read for the filters before they changed never joins the Messages list of the new filters', function () {
+test('a conversation read for the filters before they changed never joins the Messages list of the new filters', function (): void {
     $resolved = createSecondDirectConversation($this->account);
     InboxMessage::query()->where('inbox_conversation_id', $resolved->id)->update(['resolved_at' => now()]);
     RecountInboxConversation::execute($resolved);
@@ -1027,7 +1027,7 @@ function scrollDirectThreadToTop(mixed $page): void
     waitForState($page, '@inbox-direct-message-messages', 'element.scrollTop < 5');
 }
 
-test('a message that arrives while the reader is at the newest one keeps the thread on it', function () {
+test('a message that arrives while the reader is at the newest one keeps the thread on it', function (): void {
     fillDirectThread($this->account);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
@@ -1041,7 +1041,7 @@ test('a message that arrives while the reader is at the newest one keeps the thr
     $page->assertNoJavaScriptErrors();
 });
 
-test('a thread on its newest message stays there when the pane gets shorter before the browser reports the scroll', function () {
+test('a thread on its newest message stays there when the pane gets shorter before the browser reports the scroll', function (): void {
     fillDirectThread($this->account);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
@@ -1053,7 +1053,7 @@ test('a thread on its newest message stays there when the pane gets shorter befo
     $page->assertNoJavaScriptErrors();
 });
 
-test('a message that arrives while the reader scrolled up to older ones leaves them where they were', function () {
+test('a message that arrives while the reader scrolled up to older ones leaves them where they were', function (): void {
     fillDirectThread($this->account);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
@@ -1069,7 +1069,7 @@ test('a message that arrives while the reader scrolled up to older ones leaves t
     $page->assertNoJavaScriptErrors();
 });
 
-test('sending a message after scrolling up brings the thread back to the newest one', function () {
+test('sending a message after scrolling up brings the thread back to the newest one', function (): void {
     fillDirectThread($this->account);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
@@ -1085,7 +1085,7 @@ test('sending a message after scrolling up brings the thread back to the newest 
     $page->assertNoJavaScriptErrors();
 });
 
-test('on mobile changing the sort with a thread open shows the list again, and news alone keeps the thread open', function () {
+test('on mobile changing the sort with a thread open shows the list again, and news alone keeps the thread open', function (): void {
     createSecondDirectConversation($this->account);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(390, 844);
@@ -1110,7 +1110,7 @@ test('on mobile changing the sort with a thread open shows the list again, and n
     $page->assertNoJavaScriptErrors();
 });
 
-test('a story mention says so and links to the story, and an unsafe story link is left out', function () {
+test('a story mention says so and links to the story, and an unsafe story link is left out', function (): void {
     $unsafe = storeDirectMessage($this->account, 'm-story-unsafe', 10, null, attributes: ['content' => ['type' => 'story_reply', 'url' => 'javascript:alert(1)']]);
     $mention = storeDirectMessage($this->account, 'm-story-mention', 5, null, attributes: ['content' => ['type' => 'story_mention', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=2']]);
     $line = "[data-message-id=\"{$mention->id}\"] [data-testid=\"inbox-direct-message-story-mention\"]";
@@ -1129,7 +1129,7 @@ test('a story mention says so and links to the story, and an unsafe story link i
         ->assertNoJavaScriptErrors();
 });
 
-test('a message with several photos and a video shows each, opens the one clicked, and counts repeated reactions', function () {
+test('a message with several photos and a video shows each, opens the one clicked, and counts repeated reactions', function (): void {
     $message = storeDirectMessage($this->account, 'm-album', 5, null, media: [
         ['type' => 'image', 'path' => serveInboxImageFromTestDisk('inbox/a.gif')],
         ['type' => 'image', 'path' => serveInboxImageFromTestDisk('inbox/b.gif')],
@@ -1150,7 +1150,7 @@ test('a message with several photos and a video shows each, opens the one clicke
     $page->assertNoJavaScriptErrors();
 });
 
-test('a shared post whose picture failed shows it once the message comes back with a working one', function () {
+test('a shared post whose picture failed shows it once the message comes back with a working one', function (): void {
     serveInboxImageFromTestDisk('inbox/share.gif');
     $share = storeDirectMessage($this->account, 'm-share-expired', 5, null, attributes: [
         'content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/p/abc/', 'title' => 'New drop is live', 'thumbnail_path' => 'inbox/expired.gif', 'thumbnail_type' => 'image'],
@@ -1170,7 +1170,7 @@ test('a shared post whose picture failed shows it once the message comes back wi
     $page->assertNoJavaScriptErrors();
 });
 
-test('loading older messages keeps the reader on the message they were reading', function () {
+test('loading older messages keeps the reader on the message they were reading', function (): void {
     config()->set('app.pagination.default', 15);
     collect(range(1, 39))->each(fn (int $step) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("o{$step}", at: now()->subMinutes(60 + 6 * $step))));
     $reading = InboxMessage::query()->where('platform_message_id', 'o14')->value('id');

@@ -29,11 +29,11 @@ function withoutQuotingOrSpaces(string $sql): string
     return Str::lower(Str::remove([' ', '`', '"', 'posts.'], $sql));
 }
 
-test('posts has the attempted-at index led by the channel', function () {
+test('posts has the attempted-at index led by the channel', function (): void {
     expect(collect(Schema::getIndexes('posts'))->firstWhere('name', 'posts_social_account_id_attempted_at_index'))
         ->toMatchArray(['columns' => ['social_account_id']]);
 });
 
-test('the attempted-at index is built on the expression the daily count queries', function () {
+test('the attempted-at index is built on the expression the daily count queries', function (): void {
     expect(withoutQuotingOrSpaces(attemptedAtIndexDefinition()))->toContain(withoutQuotingOrSpaces(DailyPostingLimit::ATTEMPTED_AT));
 });

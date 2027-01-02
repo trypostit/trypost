@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\User\Locale;
 
-test('auth screens receive the configured legal links', function (string $route) {
+test('auth screens receive the configured legal links', function (string $route): void {
     config()->set('trypost.self_hosted', false);
     config()->set('trypost.legal.terms_url', 'https://example.test/terms');
     config()->set('trypost.legal.privacy_url', 'https://example.test/privacy');
@@ -17,7 +17,7 @@ test('auth screens receive the configured legal links', function (string $route)
         );
 })->with(['login', 'register']);
 
-test('a self-hosted install can point the legal links at its own documents', function () {
+test('a self-hosted install can point the legal links at its own documents', function (): void {
     config()->set('trypost.legal.terms_url', 'https://acme.test/legal/tos');
     config()->set('trypost.legal.privacy_url', 'https://acme.test/legal/privacy');
 
@@ -28,7 +28,7 @@ test('a self-hosted install can point the legal links at its own documents', fun
         );
 });
 
-test('the legal sentence carries a url placeholder rather than a hardcoded host', function (string $locale) {
+test('the legal sentence carries a url placeholder rather than a hardcoded host', function (string $locale): void {
     $sentence = require base_path("lang/{$locale}/auth.php");
 
     expect($sentence['legal'])

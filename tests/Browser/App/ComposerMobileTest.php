@@ -83,7 +83,7 @@ function composerMobileTooltipCount(mixed $page): int
     return (int) $page->script('document.querySelectorAll(\'[data-slot="tooltip-content"]\').length');
 }
 
-test('at 768px the header shows icon-only panel buttons, the editor keeps a usable width and network cards do not overflow', function () {
+test('at 768px the header shows icon-only panel buttons, the editor keeps a usable width and network cards do not overflow', function (): void {
     [$user, $workspace] = composerMobileWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $tiktok = SocialAccount::factory()->tiktok()->create(['workspace_id' => $workspace->id]);
@@ -155,7 +155,7 @@ test('at 768px the header shows icon-only panel buttons, the editor keeps a usab
     $page->assertNoJavaScriptErrors();
 });
 
-test('below lg the edit and preview control switches between the editor and the preview', function () {
+test('below lg the edit and preview control switches between the editor and the preview', function (): void {
     [$user, $workspace] = composerMobileWorkspace();
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
 
@@ -178,7 +178,7 @@ test('below lg the edit and preview control switches between the editor and the 
         ->assertNoJavaScriptErrors();
 });
 
-test('below lg templates and the assistant open as a bottom sheet and closing keeps the text', function (int $width, int $height) {
+test('below lg templates and the assistant open as a bottom sheet and closing keeps the text', function (int $width, int $height): void {
     [$user] = composerMobileWorkspace();
 
     $page = openComposerMobile($this, $user, $width, $height);
@@ -204,7 +204,7 @@ test('below lg templates and the assistant open as a bottom sheet and closing ke
     $page->assertNoJavaScriptErrors();
 })->with([[390, 844]]);
 
-test('at 390px the schedule menu, date picker and labels open as bottom sheets inside the viewport', function () {
+test('at 390px the schedule menu, date picker and labels open as bottom sheets inside the viewport', function (): void {
     [$user, $workspace] = composerMobileWorkspace();
     SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
@@ -259,7 +259,7 @@ test('at 390px the schedule menu, date picker and labels open as bottom sheets i
     $page->assertNoJavaScriptErrors();
 });
 
-test('touch devices get no tooltips in the composer', function () {
+test('touch devices get no tooltips in the composer', function (): void {
     [$user, $workspace] = composerMobileWorkspace();
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -283,7 +283,7 @@ test('touch devices get no tooltips in the composer', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the open network card keeps its header pinned while its card scrolls', function () {
+test('the open network card keeps its header pinned while its card scrolls', function (): void {
     [$user, $workspace] = composerMobileWorkspace();
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
@@ -321,7 +321,7 @@ test('the open network card keeps its header pinned while its card scrolls', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('at 390px the footer is compact and the channel strip hints at hidden chips', function () {
+test('at 390px the footer is compact and the channel strip hints at hidden chips', function (): void {
     [$user, $workspace] = composerMobileWorkspace();
     SocialAccount::factory()->count(8)->x()->create(['workspace_id' => $workspace->id]);
 

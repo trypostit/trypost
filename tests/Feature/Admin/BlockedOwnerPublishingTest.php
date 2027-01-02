@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
 
     $this->owner = workspaceOwner();
@@ -33,7 +33,7 @@ beforeEach(function () {
     $this->owner->forceFill(['blocked_at' => now(), 'blocked_reason' => 'Spam'])->save();
 });
 
-test('publishing now by another member waits while the account owner is blocked', function () {
+test('publishing now by another member waits while the account owner is blocked', function (): void {
     $this->actingAs($this->member)
         ->put(route('app.posts.schedule.update', $this->draft), ['action' => 'publish_now'])
         ->assertSessionHasNoErrors();
@@ -46,7 +46,7 @@ test('publishing now by another member waits while the account owner is blocked'
     Http::assertNothingSent();
 });
 
-test('publishing now through the API waits while the account owner is blocked', function () {
+test('publishing now through the API waits while the account owner is blocked', function (): void {
     $token = passportToken(workspaceMember($this->workspace, 'admin'), $this->workspace);
 
     $this->withHeaders(['Authorization' => "Bearer {$token}"])
@@ -57,7 +57,7 @@ test('publishing now through the API waits while the account owner is blocked', 
     Http::assertNothingSent();
 });
 
-test('a post left waiting for a blocked owner publishes through the scheduler once unblocked', function () {
+test('a post left waiting for a blocked owner publishes through the scheduler once unblocked', function (): void {
     Queue::fake();
     $this->draft->forceFill(['status' => PostStatus::Publishing, 'scheduled_at' => now()])->save();
 
@@ -71,7 +71,7 @@ test('a post left waiting for a blocked owner publishes through the scheduler on
     expect($this->draft->fresh()->status)->toBe(PostStatus::Publishing);
 });
 
-test('a limit retry waits while the account owner is blocked', function () {
+test('a limit retry waits while the account owner is blocked', function (): void {
     Queue::fake();
     $this->draft->forceFill(['status' => PostStatus::Publishing, 'scheduled_at' => now()->subHour()])->save();
     $this->draft->writePublication(['publish_status' => PublishStatus::Retrying, 'retry_at' => now()->subMinute()]);
@@ -87,7 +87,7 @@ test('a limit retry waits while the account owner is blocked', function () {
     expect(Post::query()->dueForLimitRetry()->whereKey($this->draft->id)->exists())->toBeTrue();
 });
 
-test('a limit retry held for a blocked owner never times out in the stuck-post recovery', function () {
+test('a limit retry held for a blocked owner never times out in the stuck-post recovery', function (): void {
     $this->travel(-2)->hours();
     $this->draft->forceFill(['status' => PostStatus::Publishing, 'scheduled_at' => now()])->save();
     $this->draft->writePublication(['publish_status' => PublishStatus::Retrying, 'retry_at' => now()]);
@@ -100,7 +100,7 @@ test('a limit retry held for a blocked owner never times out in the stuck-post r
         ->publish_status->toBe(PublishStatus::Retrying);
 });
 
-test('a publish attempt of a limit retry that is due waits again while the account owner is blocked', function () {
+test('a publish attempt of a limit retry that is due waits again while the account owner is blocked', function (): void {
     $this->freezeSecond();
     $this->draft->forceFill(['status' => PostStatus::Publishing, 'scheduled_at' => now()->subHour()])->save();
     $this->draft->writePublication(['publish_status' => PublishStatus::Retrying, 'retry_at' => now()->subMinute()]);
@@ -115,7 +115,7 @@ test('a publish attempt of a limit retry that is due waits again while the accou
     Http::assertNothingSent();
 });
 
-test('a publish attempt that waits for a blocked owner broadcasts the post\'s status to the open pages', function () {
+test('a publish attempt that waits for a blocked owner broadcasts the post\'s status to the open pages', function (): void {
     Event::fake([PostStatusUpdated::class]);
     $this->draft->forceFill(['status' => PostStatus::Publishing, 'scheduled_at' => now()])->save();
 

@@ -15,7 +15,7 @@ $oversizedDelivery = [
     'response_body' => str_repeat('y', 2_000),
 ];
 
-test('event broadcasts on the webhook logs channel', function () {
+test('event broadcasts on the webhook logs channel', function (): void {
     $log = WebhookLog::factory()->create();
 
     $channels = (new LogUpdated($log))->broadcastOn();
@@ -25,7 +25,7 @@ test('event broadcasts on the webhook logs channel', function () {
         ->and($channels[0]->name)->toBe("private-webhook.{$log->webhook_id}.logs");
 });
 
-test('event broadcasts as a stable name on the broadcasts queue', function () {
+test('event broadcasts as a stable name on the broadcasts queue', function (): void {
     $log = WebhookLog::factory()->create();
     $event = new LogUpdated($log);
 
@@ -33,7 +33,7 @@ test('event broadcasts as a stable name on the broadcasts queue', function () {
         ->and($event->broadcastQueue())->toBe('broadcasts');
 });
 
-test('event broadcasts log status without the delivery payload', function (WebhookLog $log) {
+test('event broadcasts log status without the delivery payload', function (WebhookLog $log): void {
     $broadcast = (new LogUpdated($log))->broadcastWith();
 
     expect($broadcast)->toBe([

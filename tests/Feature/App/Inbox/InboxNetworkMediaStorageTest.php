@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake(config('filesystems.default'), ['url' => 'https://cdn.trypost.test']);
     fakePublicDns();
     Event::fake([InboxUpdated::class]);
@@ -175,7 +175,7 @@ dataset('network inbox media', [
     ], 5],
 ]);
 
-test('every network file an inbox row links is stored on our disk, the row keeps its path and the client gets our URL', function (Closure $account, array $shape, int $files) {
+test('every network file an inbox row links is stored on our disk, the row keeps its path and the client gets our URL', function (Closure $account, array $shape, int $files): void {
     Queue::fake([StoreInboxMediaJob::class]);
     $account = $account();
 
@@ -203,7 +203,7 @@ test('every network file an inbox row links is stored on our disk, the row keeps
     $rows->each(fn (Media $media) => Storage::assertExists($media->path));
 })->with('network inbox media');
 
-test('a re-read with freshly signed links keeps every copy and downloads nothing again', function (Closure $account, array $shape, int $files) {
+test('a re-read with freshly signed links keeps every copy and downloads nothing again', function (Closure $account, array $shape, int $files): void {
     Queue::fake([StoreInboxMediaJob::class]);
     $account = $account();
     $message = UpsertInboxMessage::execute($account, incomingMessageWithNetworkFiles($shape));
@@ -222,7 +222,7 @@ test('a re-read with freshly signed links keeps every copy and downloads nothing
     expect(Http::recorded())->toHaveCount($requests);
 })->with('network inbox media');
 
-test('a shared post keeps its link to the post and stores only its preview', function () {
+test('a shared post keeps its link to the post and stores only its preview', function (): void {
     Queue::fake([StoreInboxMediaJob::class]);
     $account = SocialAccount::factory()->instagram()->create();
 
@@ -240,7 +240,7 @@ test('a shared post keeps its link to the post and stores only its preview', fun
     Http::assertNotSent(fn (ClientRequest $request): bool => str_contains($request->url(), 'instagram.com/reel'));
 });
 
-test('a file not stored yet is never sent to the client as a network link', function () {
+test('a file not stored yet is never sent to the client as a network link', function (): void {
     Queue::fake([StoreInboxMediaJob::class]);
     $account = SocialAccount::factory()->bluesky()->create();
 
@@ -254,7 +254,7 @@ test('a file not stored yet is never sent to the client as a network link', func
         ->and($message->fresh()->author_avatar_path)->toBeNull();
 });
 
-test('a message whose media is still being copied says so, and stops saying it once stored', function () {
+test('a message whose media is still being copied says so, and stops saying it once stored', function (): void {
     Queue::fake([StoreInboxMediaJob::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     $resource = fn (InboxMessage $message): array => InboxMessageResource::make($message->fresh())->toArray(Request::create('/'));
@@ -276,7 +276,7 @@ test('a message whose media is still being copied says so, and stops saying it o
     expect(data_get($resource($withMedia), 'has_pending_media'))->toBeFalse();
 });
 
-test('a message the channel wrote shows the channel\'s current picture and stores none', function () {
+test('a message the channel wrote shows the channel\'s current picture and stores none', function (): void {
     Queue::fake([StoreInboxMediaJob::class]);
     $account = SocialAccount::factory()->instagram()->create(['avatar_url' => 'avatars/channel.jpg']);
     $shape = ['kind' => ConversationKind::DirectMessage, 'avatar' => 'https://scontent.cdninstagram.com/v/me.jpg?oh={sig}'];

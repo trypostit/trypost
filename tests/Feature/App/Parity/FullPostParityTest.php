@@ -153,7 +153,7 @@ function fullPostBody(Request $request): mixed
     return mb_check_encoding($body, 'UTF-8') ? mb_substr($body, 0, 300) : 'binary';
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Sleep::fake();
     fullPostWire(reset: true);
@@ -1318,7 +1318,7 @@ dataset('complete posts', [
 
 dataset('surfaces', ['api', 'mcp']);
 
-test('a complete post published now through the api and through mcp reaches the network with every setting', function (string $name, string $surface) {
+test('a complete post published now through the api and through mcp reaches the network with every setting', function (string $name, string $surface): void {
     fullPostFake();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -1329,7 +1329,7 @@ test('a complete post published now through the api and through mcp reaches the 
         ->and(fullPostPublished())->toEqual(fullPostExpected($name));
 })->with('complete posts')->with('surfaces');
 
-test('a complete post scheduled through the api and through mcp reaches the network with every setting once due', function (string $name, string $surface) {
+test('a complete post scheduled through the api and through mcp reaches the network with every setting once due', function (string $name, string $surface): void {
     fullPostFake();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -1346,7 +1346,7 @@ test('a complete post scheduled through the api and through mcp reaches the netw
         ->and(fullPostPublished())->toEqual(fullPostExpected($name));
 })->with('complete posts')->with('surfaces');
 
-test('a draft completed and published through api and mcp updates reaches the network with every setting', function (string $name, string $surface) {
+test('a draft completed and published through api and mcp updates reaches the network with every setting', function (string $name, string $surface): void {
     fullPostFake();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $case = fullPostCase($name);
@@ -1365,7 +1365,7 @@ test('a draft completed and published through api and mcp updates reaches the ne
         ->and(fullPostPublished())->toEqual(fullPostExpected($name));
 })->with('complete posts')->with('surfaces');
 
-test('a complete post reads back every setting the same way through the api and through mcp', function (string $name, string $surface) {
+test('a complete post reads back every setting the same way through the api and through mcp', function (string $name, string $surface): void {
     fullPostFake();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $case = fullPostCase($name);
@@ -1394,7 +1394,7 @@ test('a complete post reads back every setting the same way through the api and 
         ], fn (mixed $value): bool => $value !== null))->all());
 })->with('complete posts')->with('surfaces');
 
-test('a batch with per-network caption, media and settings reaches each network as customized through the api and through mcp', function (string $surface) {
+test('a batch with per-network caption, media and settings reaches each network as customized through the api and through mcp', function (string $surface): void {
     fullPostFake();
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
@@ -1426,7 +1426,7 @@ test('a batch with per-network caption, media and settings reaches each network 
         ->and(collect(fullPostPublished())->pluck(1)->filter(fn (string $url): bool => str_ends_with($url, '/api/v1/media'))->all())->toBe([]);
 })->with('surfaces');
 
-test('every per-platform setting the rules accept is documented for mcp clients', function () {
+test('every per-platform setting the rules accept is documented for mcp clients', function (): void {
     $keys = collect(array_keys(PostPlatformMetaRules::rules()))
         ->filter(fn (string $key): bool => str_starts_with($key, 'meta.'))
         ->map(fn (string $key): string => explode('.', substr($key, strlen('meta.')))[0])
@@ -1440,7 +1440,7 @@ test('every per-platform setting the rules accept is documented for mcp clients'
     }
 });
 
-test('every mcp tool that takes per-platform settings describes all of them', function (string $tool, string $path) {
+test('every mcp tool that takes per-platform settings describes all of them', function (string $tool, string $path): void {
     expect(data_get((new $tool)->toArray(), "inputSchema.properties.{$path}.description"))
         ->toContain(PostPlatformMetaRules::documentation());
 })->with([

@@ -14,7 +14,7 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
     Queue::fake([SendEvent::class]);
 
@@ -23,7 +23,7 @@ beforeEach(function () {
     $this->source = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
 });
 
-test('job is queued on the posthog queue with retries and a timeout', function () {
+test('job is queued on the posthog queue with retries and a timeout', function (): void {
     $job = new TrackRepurposeActivated((string) Str::uuid());
 
     expect($job->queue)->toBe('posthog')
@@ -31,7 +31,7 @@ test('job is queued on the posthog queue with retries and a timeout', function (
         ->and($job->timeout)->toBe(30);
 });
 
-test('handle captures repurpose.activated for its creator with the source and destinations', function () {
+test('handle captures repurpose.activated for its creator with the source and destinations', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -50,7 +50,7 @@ test('handle captures repurpose.activated for its creator with the source and de
         && $job->payload['properties']['$groups']['account'] === (string) $this->user->account_id);
 });
 
-test('handle attributes the event to who activated it, else its creator, else the account owner', function () {
+test('handle attributes the event to who activated it, else its creator, else the account owner', function (): void {
     $this->user->account->update(['owner_id' => $this->user->id]);
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $repurpose = fn (?string $creatorId): Repurpose => Repurpose::factory()->create([
@@ -72,7 +72,7 @@ test('handle attributes the event to who activated it, else its creator, else th
     expect($distinctIds)->toBe([(string) $this->user->id, (string) $member->id, (string) $this->user->id]);
 });
 
-test('handle captures nothing for a repurpose that is gone', function () {
+test('handle captures nothing for a repurpose that is gone', function (): void {
     (new TrackRepurposeActivated((string) Str::uuid()))->handle(app(PostHogService::class));
 
     Queue::assertNotPushed(SendEvent::class, fn (SendEvent $job): bool => $job->method === 'capture');

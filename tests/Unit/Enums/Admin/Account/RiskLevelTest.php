@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Admin\Account\RiskLevel;
 
-test('a score reads as a risk level, none without a signal', function (int $score, ?RiskLevel $level) {
+test('a score reads as a risk level, none without a signal', function (int $score, ?RiskLevel $level): void {
     expect(RiskLevel::fromScore($score))->toBe($level);
 })->with([
     'no signal' => [0, null],

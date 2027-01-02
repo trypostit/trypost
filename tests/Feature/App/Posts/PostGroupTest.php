@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     Storage::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'UTC'));
@@ -60,7 +60,7 @@ function groupDestinations(iterable $channels): array
     ])->values()->all();
 }
 
-test('the composer gives every post of one creation the same group', function () {
+test('the composer gives every post of one creation the same group', function (): void {
     $this->actingAs($this->user)->post(route('app.posts.store'), [
         'status' => 'draft',
         'content' => 'Shared caption',
@@ -85,7 +85,7 @@ test('the composer gives every post of one creation the same group', function ()
         ->and($single->post_group_id)->not->toBe($shared->first());
 });
 
-test('the API batch gives its posts one group', function () {
+test('the API batch gives its posts one group', function (): void {
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
 
     $this->withHeaders(['Authorization' => "Bearer {$token}"])
@@ -104,7 +104,7 @@ test('the API batch gives its posts one group', function () {
         ->and($groups->first())->not->toBeNull();
 });
 
-test('the MCP batch tool gives its posts one group', function () {
+test('the MCP batch tool gives its posts one group', function (): void {
     TryPostServer::actingAs($this->user)->tool(CreatePostsTool::class, [
         'status' => 'draft',
         'content' => 'Base',
@@ -118,7 +118,7 @@ test('the MCP batch tool gives its posts one group', function () {
         ->and($groups->first())->not->toBeNull();
 });
 
-test('deleting a post of a group leaves its siblings', function () {
+test('deleting a post of a group leaves its siblings', function (): void {
     $groupId = '0190a3b2-0000-7000-8000-00000000000a';
     $original = groupedPost($this->channels[0], $this->user, $groupId);
     $sibling = groupedPost($this->channels[1], $this->user, $groupId);
@@ -131,7 +131,7 @@ test('deleting a post of a group leaves its siblings', function () {
         ->and($sibling->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('the group endpoint lists the posts created together, ordered by time then channel', function () {
+test('the group endpoint lists the posts created together, ordered by time then channel', function (): void {
     $groupId = '0190a3b2-0000-7000-8000-00000000000b';
     $later = groupedPost($this->channels[1], $this->user, $groupId, ['scheduled_at' => now()->addDays(3)]);
     $firstChannelLast = groupedPost($this->channels[0], $this->user, $groupId);
@@ -153,7 +153,7 @@ test('the group endpoint lists the posts created together, ordered by time then 
         ->toBe([$firstChannelFirst->id, $firstChannelLast->id, $later->id, $draft->id]);
 });
 
-test('an ungrouped post is its own group', function () {
+test('an ungrouped post is its own group', function (): void {
     $post = groupedPost($this->channels[0], $this->user, null);
     groupedPost($this->channels[1], $this->user, null);
 
@@ -164,7 +164,7 @@ test('an ungrouped post is its own group', function () {
         ->assertJsonPath('0.id', $post->id);
 });
 
-test('the group endpoint hides another member pending request from a member who needs approval', function () {
+test('the group endpoint hides another member pending request from a member who needs approval', function (): void {
     $groupId = '0190a3b2-0000-7000-8000-00000000000e';
     $requester = workspaceMember($this->workspace, 'approval');
     $viewer = workspaceMember($this->workspace, 'approval');
@@ -188,7 +188,7 @@ test('the group endpoint hides another member pending request from a member who 
         ->assertJsonCount(2);
 });
 
-test('the group endpoint is tenancy scoped', function () {
+test('the group endpoint is tenancy scoped', function (): void {
     $foreignChannel = SocialAccount::factory()->create(['workspace_id' => Workspace::factory()->create()->id]);
     $foreign = groupedPost($foreignChannel, User::factory()->create(), '0190a3b2-0000-7000-8000-00000000000d');
 
@@ -197,7 +197,7 @@ test('the group endpoint is tenancy scoped', function () {
         ->assertNotFound();
 });
 
-test('the group endpoint carries the latest metrics of its sent posts', function () {
+test('the group endpoint carries the latest metrics of its sent posts', function (): void {
     $groupId = '0190a3b2-0000-7000-8000-000000000010';
     $channel = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $sent = Post::factory()->forAccount($channel, ContentType::InstagramFeed)->published()->create([
@@ -231,7 +231,7 @@ test('the group endpoint carries the latest metrics of its sent posts', function
         ->and(data_get($posts, "{$scheduled->id}.metrics"))->toBeNull();
 });
 
-test('the group endpoint runs a fixed number of queries', function () {
+test('the group endpoint runs a fixed number of queries', function (): void {
     $groupId = '0190a3b2-0000-7000-8000-00000000000e';
     $post = groupedPost($this->channels[0], $this->user, $groupId);
     groupedPost($this->channels[1], $this->user, $groupId);
@@ -254,7 +254,7 @@ test('the group endpoint runs a fixed number of queries', function () {
     expect($count())->toBe($few);
 });
 
-test('the group endpoint runs a fixed number of queries with sent siblings', function () {
+test('the group endpoint runs a fixed number of queries with sent siblings', function (): void {
     $groupId = '0190a3b2-0000-7000-8000-00000000000f';
     $channel = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $sentSibling = function () use ($channel, $groupId): void {
@@ -294,7 +294,7 @@ test('the group endpoint runs a fixed number of queries with sent siblings', fun
     expect($count())->toBe($few);
 });
 
-test('publish page cards report the size of their group', function () {
+test('publish page cards report the size of their group', function (): void {
     $groupId = '0190a3b2-0000-7000-8000-00000000000f';
     $post = groupedPost($this->channels[0], $this->user, $groupId);
     groupedPost($this->channels[1], $this->user, $groupId);

@@ -7,14 +7,14 @@ use App\Models\SocialAccount;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $result = createApiTestToken();
     $this->user = $result['user'];
     $this->workspace = $result['workspace'];
     $this->plainToken = $result['plain_token'];
 });
 
-it('lists pinterest boards for a connected account', function () {
+it('lists pinterest boards for a connected account', function (): void {
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $this->workspace->id,
         'access_token' => 'pinterest-token',
@@ -43,7 +43,7 @@ it('lists pinterest boards for a connected account', function () {
     ]);
 });
 
-it('returns an empty boards list when pinterest has none', function () {
+it('returns an empty boards list when pinterest has none', function (): void {
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $this->workspace->id,
         'access_token' => 'pinterest-token',
@@ -62,7 +62,7 @@ it('returns an empty boards list when pinterest has none', function () {
         ->assertExactJson(['boards' => [], 'truncated' => false]);
 });
 
-it('returns unauthorized when the pinterest token is expired', function () {
+it('returns unauthorized when the pinterest token is expired', function (): void {
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $this->workspace->id,
         'access_token' => 'expired-token',
@@ -81,7 +81,7 @@ it('returns unauthorized when the pinterest token is expired', function () {
         ->assertJsonPath('message', 'Access token has expired or been revoked');
 });
 
-it('returns bad gateway when pinterest is unavailable', function () {
+it('returns bad gateway when pinterest is unavailable', function (): void {
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $this->workspace->id,
         'access_token' => 'pinterest-token',
@@ -100,7 +100,7 @@ it('returns bad gateway when pinterest is unavailable', function () {
         ->assertJsonPath('message', 'Pinterest server error. Please try again.');
 });
 
-it('rejects boards listing for non-pinterest accounts', function () {
+it('rejects boards listing for non-pinterest accounts', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -114,7 +114,7 @@ it('rejects boards listing for non-pinterest accounts', function () {
     $response->assertJsonPath('message', 'Boards are only available for Pinterest accounts.');
 });
 
-it('cannot list boards for an account from another workspace', function () {
+it('cannot list boards for an account from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $otherWorkspace->id,
@@ -127,7 +127,7 @@ it('cannot list boards for an account from another workspace', function () {
     $response->assertNotFound();
 });
 
-it('requires authentication to list boards', function () {
+it('requires authentication to list boards', function (): void {
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $this->workspace->id,
     ]);

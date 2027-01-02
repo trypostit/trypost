@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo(CarbonImmutable::parse('2026-10-05 10:00:00', 'UTC'));
 
@@ -39,7 +39,7 @@ function approvalsTabPost(SocialAccount $channel, User $author, array $attribute
     ], $attributes));
 }
 
-test('approvers count and list every pending post, timed first then unscheduled', function () {
+test('approvers count and list every pending post, timed first then unscheduled', function (): void {
     $later = approvalsTabPost($this->channel, $this->requester, ['scheduled_at' => now()->addDays(2)]);
     $sooner = approvalsTabPost($this->channel, $this->otherRequester, ['scheduled_at' => now()->addDay()]);
     $queued = approvalsTabPost($this->channel, $this->requester, [
@@ -64,7 +64,7 @@ test('approvers count and list every pending post, timed first then unscheduled'
                 ->where('posts.data.2.user.name', $this->requester->name)));
 });
 
-test('requesters only count and see their own pending posts', function () {
+test('requesters only count and see their own pending posts', function (): void {
     $own = approvalsTabPost($this->channel, $this->requester);
     approvalsTabPost($this->channel, $this->otherRequester);
 
@@ -77,7 +77,7 @@ test('requesters only count and see their own pending posts', function () {
                 ->where('posts.data.0.id', $own->id)));
 });
 
-test('the approvals count follows the channel scope', function () {
+test('the approvals count follows the channel scope', function (): void {
     $other = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     approvalsTabPost($this->channel, $this->requester);
     approvalsTabPost($other, $this->requester);
@@ -87,7 +87,7 @@ test('the approvals count follows the channel scope', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('counts.approvals', 1));
 });
 
-test('pending posts never show in the queue or drafts tabs', function () {
+test('pending posts never show in the queue or drafts tabs', function (): void {
     approvalsTabPost($this->channel, $this->requester);
 
     $this->actingAs($this->owner)
@@ -98,7 +98,7 @@ test('pending posts never show in the queue or drafts tabs', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('tab', 'queue')->where('hasData', false)->has('posts.data', 0));
 });
 
-test('a notes link to a pending post opens the approvals tab', function () {
+test('a notes link to a pending post opens the approvals tab', function (): void {
     $post = approvalsTabPost($this->channel, $this->requester);
 
     $this->actingAs($this->owner)
@@ -106,7 +106,7 @@ test('a notes link to a pending post opens the approvals tab', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('tab', 'approvals'));
 });
 
-test('a requester sees in approvals the scheduled post they sent back for approval', function () {
+test('a requester sees in approvals the scheduled post they sent back for approval', function (): void {
     $scheduled = Post::factory()->forAccount($this->channel, ContentType::LinkedInPost)->scheduled()->create(['user_id' => $this->owner->id]);
 
     UpdatePost::execute($this->workspace, $scheduled, ['status' => 'scheduled', 'content' => 'Typo fixed'], $this->requester);
@@ -127,7 +127,7 @@ test('a requester sees in approvals the scheduled post they sent back for approv
             ->has('posts.data', 0));
 });
 
-test('a requester does not see another member\'s request when it was edited by someone else', function () {
+test('a requester does not see another member\'s request when it was edited by someone else', function (): void {
     approvalsTabPost($this->channel, $this->requester, ['approval_requested_by' => $this->otherRequester->id]);
 
     $this->actingAs($this->requester)
@@ -138,7 +138,7 @@ test('a requester does not see another member\'s request when it was edited by s
             ->has('posts.data', 0));
 });
 
-test('a requester deep link to someone else\'s pending post reveals nothing', function (string $link) {
+test('a requester deep link to someone else\'s pending post reveals nothing', function (string $link): void {
     $foreign = approvalsTabPost($this->channel, $this->otherRequester);
 
     $this->actingAs($this->requester)

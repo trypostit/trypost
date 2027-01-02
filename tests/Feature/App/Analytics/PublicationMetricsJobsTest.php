@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -64,7 +64,7 @@ function discoveredFor(AnalyticsPublication $publication): DiscoveredPublication
     );
 }
 
-test('metric job writes a daily snapshot once and never calls providers for excluded networks', function () {
+test('metric job writes a daily snapshot once and never calls providers for excluded networks', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $included = metricJobPublication(Platform::Mastodon, $date->subDay());
@@ -81,7 +81,7 @@ test('metric job writes a daily snapshot once and never calls providers for excl
     Http::assertSentCount(1);
 });
 
-test('TikTok metric job reconciles a public video id before persisting metrics', function () {
+test('TikTok metric job reconciles a public video id before persisting metrics', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
@@ -115,7 +115,7 @@ test('TikTok metric job reconciles a public video id before persisting metrics',
     Http::assertSentCount(2);
 });
 
-test('TikTok metric job collects a publication without a post without assigning it the video id', function () {
+test('TikTok metric job collects a publication without a post without assigning it the video id', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
@@ -142,7 +142,7 @@ test('TikTok metric job collects a publication without a post without assigning 
         ->and($publication->dailySnapshots()->first()->views_count)->toBe(12);
 });
 
-test('TikTok metric job refuses a video id another TryPost post holds', function () {
+test('TikTok metric job refuses a video id another TryPost post holds', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
@@ -163,7 +163,7 @@ test('TikTok metric job refuses a video id another TryPost post holds', function
     expect($post->fresh()->platform_post_id)->toBe('v_pub_abc');
 });
 
-test('regular collection respects the X and non-X refresh windows', function (Platform $platform, int $age, bool $eligible) {
+test('regular collection respects the X and non-X refresh windows', function (Platform $platform, int $age, bool $eligible): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $publication = metricJobPublication($platform, $date->subDays($age));
@@ -182,7 +182,7 @@ test('regular collection respects the X and non-X refresh windows', function (Pl
     [Platform::Mastodon, 32, false],
 ]);
 
-test('an old imported publication receives one baseline measurement only', function () {
+test('an old imported publication receives one baseline measurement only', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $publication = metricJobPublication(Platform::Mastodon, $date->subDays(180));
@@ -196,7 +196,7 @@ test('an old imported publication receives one baseline measurement only', funct
     Http::assertSentCount(1);
 });
 
-test('story scheduler queues bounded in-lifetime checks', function () {
+test('story scheduler queues bounded in-lifetime checks', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $publication = metricJobPublication(Platform::Instagram, $date);
@@ -208,7 +208,7 @@ test('story scheduler queues bounded in-lifetime checks', function () {
     Bus::assertDispatched(CollectPublicationMetrics::class, 3);
 });
 
-test('transient metric failure preserves the last measured value and queues only the failed item', function () {
+test('transient metric failure preserves the last measured value and queues only the failed item', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $publication = metricJobPublication(Platform::Mastodon, $date->subDay());
@@ -227,7 +227,7 @@ test('transient metric failure preserves the last measured value and queues only
     Bus::assertDispatched(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publication->id && $job->retryNumber === 1);
 });
 
-test('a disconnected account is skipped even when its publication remains available', function () {
+test('a disconnected account is skipped even when its publication remains available', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $publication = metricJobPublication(Platform::Mastodon, $date->subDay());
@@ -240,7 +240,7 @@ test('a disconnected account is skipped even when its publication remains availa
     Http::assertNothingSent();
 });
 
-test('an old discovered post queues a baseline only until it has one snapshot', function () {
+test('an old discovered post queues a baseline only until it has one snapshot', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $publication = metricJobPublication(Platform::Mastodon, $date->subDays(180));
@@ -254,7 +254,7 @@ test('an old discovered post queues a baseline only until it has one snapshot', 
     Bus::assertDispatched(CollectPublicationMetrics::class, 1);
 });
 
-test('daily dispatcher includes old publications without a baseline and excludes v2 publications', function () {
+test('daily dispatcher includes old publications without a baseline and excludes v2 publications', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $first = metricJobPublication(Platform::TikTok, $date->subDay());
@@ -285,7 +285,7 @@ test('daily dispatcher includes old publications without a baseline and excludes
         ->pluck('publicationId')->unique())->toHaveCount(22);
 });
 
-test('an old publication with an unsuccessful baseline is retried by the next daily dispatch', function () {
+test('an old publication with an unsuccessful baseline is retried by the next daily dispatch', function (): void {
     CarbonImmutable::setTestNow('2026-09-23 12:00:00 UTC');
     $publication = metricJobPublication(Platform::Mastodon, CarbonImmutable::now('UTC')->subDays(180));
     Http::fake(['*' => Http::response(['error' => 'unavailable'], 503)]);
@@ -303,7 +303,7 @@ test('an old publication with an unsuccessful baseline is retried by the next da
         && $job->baseline);
 });
 
-test('analytics jobs are rate limited per account with a shared guard only where the network limits per app', function (Platform $platform, ?string $sharedKey) {
+test('analytics jobs are rate limited per account with a shared guard only where the network limits per app', function (Platform $platform, ?string $sharedKey): void {
     $publication = metricJobPublication($platform, CarbonImmutable::now('UTC')->subDay());
     $job = new CollectPublicationMetrics($publication->id, CarbonImmutable::now('UTC')->toDateString());
 
@@ -320,7 +320,7 @@ test('analytics jobs are rate limited per account with a shared guard only where
     'tiktok shares the app limit' => [Platform::TikTok, 'tiktok:app'],
 ]);
 
-test('bluesky analytics share the documented per-ip limit of the account pds host', function (?string $service, string $sharedKey) {
+test('bluesky analytics share the documented per-ip limit of the account pds host', function (?string $service, string $sharedKey): void {
     $publication = metricJobPublication(Platform::Bluesky, CarbonImmutable::now('UTC')->subDay());
     config()->set('trypost.platforms.bluesky.default_service', 'https://bsky.social');
     $publication->socialAccount->update(['meta' => $service === null ? [] : ['service' => $service]]);
@@ -336,7 +336,7 @@ test('bluesky analytics share the documented per-ip limit of the account pds hos
     'the default service' => [null, 'bluesky:pds:bsky.social'],
 ]);
 
-test('metric and follower jobs back off and stop after a few unexpected exceptions', function () {
+test('metric and follower jobs back off and stop after a few unexpected exceptions', function (): void {
     $metrics = new CollectPublicationMetrics(fake()->uuid(), '2026-09-23');
     $followers = new CollectAccountDailySnapshot(fake()->uuid(), '2026-09-23');
 
@@ -346,7 +346,7 @@ test('metric and follower jobs back off and stop after a few unexpected exceptio
         ->and($followers->backoff())->toBe([300, 1800, 3600]);
 });
 
-test('an unexpected collector exception is thrown so the worker counts it against max exceptions', function () {
+test('an unexpected collector exception is thrown so the worker counts it against max exceptions', function (): void {
     $date = CarbonImmutable::parse('2026-09-23 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($date);
     $publication = metricJobPublication(Platform::Mastodon, $date->subDay());
@@ -359,7 +359,7 @@ test('an unexpected collector exception is thrown so the worker counts it agains
         ->toThrow(RuntimeException::class, 'Unexpected payload');
 });
 
-test('a metric job that outlives its observation day hands off to the current day', function () {
+test('a metric job that outlives its observation day hands off to the current day', function (): void {
     Bus::fake([CollectPublicationMetrics::class]);
     $now = CarbonImmutable::parse('2026-09-24 00:30:00', 'UTC');
     CarbonImmutable::setTestNow($now);
@@ -375,7 +375,7 @@ test('a metric job that outlives its observation day hands off to the current da
         && $next->baseline);
 });
 
-test('a follower job that outlives its observation day hands off to the current day', function () {
+test('a follower job that outlives its observation day hands off to the current day', function (): void {
     Bus::fake([CollectAccountDailySnapshot::class]);
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-09-24 00:30:00', 'UTC'));
     $account = SocialAccount::factory()->create(['platform' => Platform::Mastodon]);
@@ -388,7 +388,7 @@ test('a follower job that outlives its observation day hands off to the current 
         && $next->observationDate === '2026-09-24');
 });
 
-test('a publication the network reports as gone is marked deleted and no longer dispatched', function () {
+test('a publication the network reports as gone is marked deleted and no longer dispatched', function (): void {
     CarbonImmutable::setTestNow('2026-09-23 12:00:00 UTC');
     $publication = metricJobPublication(Platform::Mastodon, CarbonImmutable::now('UTC')->subDays(180));
     Http::fake(['*' => Http::response(['error' => 'Record not found'], 404)]);
@@ -404,7 +404,7 @@ test('a publication the network reports as gone is marked deleted and no longer 
     Bus::assertNotDispatched(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publication->id);
 });
 
-test('a baseline that keeps failing is marked unavailable after the failure cap', function () {
+test('a baseline that keeps failing is marked unavailable after the failure cap', function (): void {
     CarbonImmutable::setTestNow('2026-09-23 12:00:00 UTC');
     $publication = metricJobPublication(Platform::Mastodon, CarbonImmutable::now('UTC')->subDays(180));
     Http::fake(['*' => Http::response(['unexpected' => true])]);
@@ -424,7 +424,7 @@ test('a baseline that keeps failing is marked unavailable after the failure cap'
         ->and($publication->fresh()->metric_failures)->toBe(CollectPublicationMetrics::MAX_METRIC_FAILURES);
 });
 
-test('a malformed reading of a recent publication is not counted against it', function () {
+test('a malformed reading of a recent publication is not counted against it', function (): void {
     CarbonImmutable::setTestNow('2026-09-23 12:00:00 UTC');
     $publication = metricJobPublication(Platform::Mastodon, CarbonImmutable::now('UTC')->subDay());
     Http::fake(['*' => Http::response(['unexpected' => true])]);
@@ -435,7 +435,7 @@ test('a malformed reading of a recent publication is not counted against it', fu
         ->and($publication->fresh()->availability)->toBe(PublicationAvailability::Available);
 });
 
-test('the daily run reads x posts only on the scheduled ages', function () {
+test('the daily run reads x posts only on the scheduled ages', function (): void {
     $now = CarbonImmutable::parse('2026-10-10 03:00:00', 'UTC');
     CarbonImmutable::setTestNow($now);
     $read = [];
@@ -459,7 +459,7 @@ test('the daily run reads x posts only on the scheduled ages', function () {
         ->toBe(collect($read)->sort()->values()->all());
 });
 
-test('other networks keep the daily thirty day window', function () {
+test('other networks keep the daily thirty day window', function (): void {
     $now = CarbonImmutable::parse('2026-10-10 03:00:00', 'UTC');
     CarbonImmutable::setTestNow($now);
 
@@ -477,7 +477,7 @@ test('other networks keep the daily thirty day window', function () {
     Bus::assertDispatchedTimes(CollectPublicationMetrics::class, 4);
 });
 
-test('the daily run reads a mastodon post one day longer, after its longest poll ends', function () {
+test('the daily run reads a mastodon post one day longer, after its longest poll ends', function (): void {
     $now = now('UTC')->startOfDay()->addHours(3);
     $this->travelTo($now);
     $published = $now->subDays(31)->setTime(23, 0);
@@ -500,7 +500,7 @@ test('the daily run reads a mastodon post one day longer, after its longest poll
     expect(Bus::dispatched(CollectPublicationMetrics::class)->pluck('publicationId')->all())->toBe([$mastodon->id]);
 });
 
-test('a published post is first read an hour after publishing on every network', function (Platform $platform) {
+test('a published post is first read an hour after publishing on every network', function (Platform $platform): void {
     $now = CarbonImmutable::parse('2026-10-10 12:00:00', 'UTC');
     CarbonImmutable::setTestNow($now);
     $publication = metricJobPublication($platform, $now);
@@ -513,7 +513,7 @@ test('a published post is first read an hour after publishing on every network',
         && CarbonImmutable::parse($job->delay)->equalTo($now->addHour()));
 })->with([Platform::X, Platform::Instagram, Platform::Mastodon]);
 
-test('a late post is first read under the next utc date', function () {
+test('a late post is first read under the next utc date', function (): void {
     $now = CarbonImmutable::parse('2026-10-10 23:30:00', 'UTC');
     CarbonImmutable::setTestNow($now);
     $publication = metricJobPublication(Platform::X, $now);
@@ -524,7 +524,7 @@ test('a late post is first read under the next utc date', function () {
     Bus::assertDispatched(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->observationDate === '2026-10-11');
 });
 
-test('a post found more than an hour after publishing is read right away', function () {
+test('a post found more than an hour after publishing is read right away', function (): void {
     CarbonImmutable::setTestNow('2026-10-10 12:00:00 UTC');
     $publication = metricJobPublication(Platform::Instagram, CarbonImmutable::now('UTC')->subHours(3));
     Bus::fake([CollectPublicationMetrics::class]);
@@ -534,7 +534,7 @@ test('a post found more than an hour after publishing is read right away', funct
     Bus::assertDispatched(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => CarbonImmutable::parse($job->delay)->equalTo(CarbonImmutable::now('UTC')));
 });
 
-test('discovery reads only posts that were never measured', function (Platform $platform) {
+test('discovery reads only posts that were never measured', function (Platform $platform): void {
     CarbonImmutable::setTestNow('2026-10-10 00:00:00 UTC');
     $measured = metricJobPublication($platform, CarbonImmutable::now('UTC')->subHours(5));
     AnalyticsPublicationDailySnapshot::factory()->create(['publication_id' => $measured->id, 'date' => '2026-10-09']);
@@ -558,7 +558,7 @@ test('discovery reads only posts that were never measured', function (Platform $
     Bus::assertDispatched(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $native->id);
 })->with([Platform::X, Platform::Instagram]);
 
-test('the daily run leaves a fresh post to its first read an hour after publishing', function (Platform $platform) {
+test('the daily run leaves a fresh post to its first read an hour after publishing', function (Platform $platform): void {
     $now = CarbonImmutable::parse('2026-10-10 03:00:00', 'UTC');
     CarbonImmutable::setTestNow($now);
     $fresh = metricJobPublication($platform, $now->subMinutes(30));
@@ -571,7 +571,7 @@ test('the daily run leaves a fresh post to its first read an hour after publishi
     Bus::assertDispatched(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $settled->id);
 })->with([Platform::X, Platform::Instagram]);
 
-test('a post deleted on Instagram is marked deleted and can then be deleted in TryPost', function () {
+test('a post deleted on Instagram is marked deleted and can then be deleted in TryPost', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::InstagramFacebook, 'platform_user_id' => '17841400000000001']);
     $post = Post::factory()->forAccount($account)->published()->create(['platform_post_id' => '17897891718416700']);
     $publication = AnalyticsPublication::factory()->create([
@@ -600,7 +600,7 @@ test('a post deleted on Instagram is marked deleted and can then be deleted in T
         ->and(PostStatusRules::blocksDeletion($post->fresh()))->toBeFalse();
 });
 
-test('a post marked deleted that the network lists again is published again', function () {
+test('a post marked deleted that the network lists again is published again', function (): void {
     Queue::fake();
     $publication = metricJobPublication(Platform::Instagram, now('UTC')->subDay());
     $post = Post::factory()->forAccount($publication->socialAccount)->deletedOnNetwork()->create();
@@ -615,7 +615,7 @@ test('a post marked deleted that the network lists again is published again', fu
     Queue::assertPushed(CollectPublicationMetrics::class, fn (CollectPublicationMetrics $job): bool => $job->publicationId === $publication->id);
 });
 
-test('a post a stale discovery lists again after its metrics window is read again and stays deleted', function () {
+test('a post a stale discovery lists again after its metrics window is read again and stays deleted', function (): void {
     Queue::fake();
     $publication = metricJobPublication(Platform::Instagram, SyncCadence::metricsWindowStart(Platform::Instagram, now('UTC'))->subDays(3));
     $post = Post::factory()->forAccount($publication->socialAccount)->deletedOnNetwork()->create(['platform_post_id' => $publication->remote_id]);
@@ -638,7 +638,7 @@ test('a post a stale discovery lists again after its metrics window is read agai
     expect($post->refresh()->publish_status)->toBe(PublishStatus::Deleted);
 });
 
-test('a discovery of a live publication never reads its post', function () {
+test('a discovery of a live publication never reads its post', function (): void {
     Queue::fake();
     $publication = metricJobPublication(Platform::Instagram, now('UTC')->subDay());
     $post = Post::factory()->forAccount($publication->socialAccount)->published()->create();
@@ -654,7 +654,7 @@ test('a discovery of a live publication never reads its post', function () {
         ->and($post->fresh()->publish_status)->toBe(PublishStatus::Published);
 });
 
-test('a discovery during the deletion check keeps the post published, even in the same second', function () {
+test('a discovery during the deletion check keeps the post published, even in the same second', function (): void {
     $this->travelTo(now()->startOfSecond());
     $publication = metricJobPublication(Platform::InstagramFacebook, now('UTC')->subHours(2));
     $publication->forceFill(['last_seen_at' => now()->subHour()])->save();
@@ -676,7 +676,7 @@ test('a discovery during the deletion check keeps the post published, even in th
         ->and($post->fresh()->publish_status)->toBe(PublishStatus::Published);
 });
 
-test('a confirmed deletion moves the post, while a bare 404 only marks its publication', function (Platform $platform, array $response, PublishStatus $expected) {
+test('a confirmed deletion moves the post, while a bare 404 only marks its publication', function (Platform $platform, array $response, PublishStatus $expected): void {
     $publication = metricJobPublication($platform, now('UTC')->subHours(2));
     $post = Post::factory()->forAccount($publication->socialAccount)->published()->create(['platform_post_id' => $publication->remote_id]);
     $publication->forceFill(['post_id' => $post->id])->save();
@@ -691,7 +691,7 @@ test('a confirmed deletion moves the post, while a bare 404 only marks its publi
     'x answers 404' => [Platform::X, [[], 404], PublishStatus::Published],
 ]);
 
-test('a deletion X, Bluesky, Mastodon or Pinterest confirms moves the post', function (Platform $platform, array $scopes, Closure $fakes) {
+test('a deletion X, Bluesky, Mastodon or Pinterest confirms moves the post', function (Platform $platform, array $scopes, Closure $fakes): void {
     $publication = metricJobPublication($platform, now('UTC')->subHours(2));
     $account = $publication->socialAccount;
     $account->update(['scopes' => $scopes]);
@@ -728,7 +728,7 @@ test('a deletion X, Bluesky, Mastodon or Pinterest confirms moves the post', fun
     }],
 ]);
 
-test('a publication removed while its deletion is being checked is left alone', function () {
+test('a publication removed while its deletion is being checked is left alone', function (): void {
     $publication = metricJobPublication(Platform::Mastodon, now('UTC')->subHours(2));
     $account = $publication->socialAccount;
     $account->update(['scopes' => ['read']]);
@@ -748,7 +748,7 @@ test('a publication removed while its deletion is being checked is left alone', 
     expect($post->fresh()->publish_status)->toBe(PublishStatus::Published);
 });
 
-test('only a published post is marked deleted, and only a deleted one is restored', function () {
+test('only a published post is marked deleted, and only a deleted one is restored', function (): void {
     $inReview = Post::factory()->published()->create(['publish_status' => PublishStatus::PendingReview]);
     $failed = Post::factory()->published()->create(['publish_status' => PublishStatus::Failed]);
 
@@ -759,7 +759,7 @@ test('only a published post is marked deleted, and only a deleted one is restore
         ->and($failed->fresh()->publish_status)->toBe(PublishStatus::Failed);
 });
 
-test('collecting x metrics stores the poll on the publication', function () {
+test('collecting x metrics stores the poll on the publication', function (): void {
     $date = CarbonImmutable::now('UTC');
     $publication = metricJobPublication(Platform::X, $date->subDay());
     $response = fn (int $votes): array => [
@@ -796,7 +796,7 @@ test('collecting x metrics stores the poll on the publication', function () {
     expect(data_get($publication->refresh()->provider_metadata, 'poll.options.0.votes'))->toBe(5);
 });
 
-test('storing an x poll result leaves the publication updated_at alone', function () {
+test('storing an x poll result leaves the publication updated_at alone', function (): void {
     $date = CarbonImmutable::now('UTC');
     $publication = metricJobPublication(Platform::X, $date->subDay());
     $updatedAt = $publication->refresh()->updated_at;
@@ -817,7 +817,7 @@ test('storing an x poll result leaves the publication updated_at alone', functio
         ->and($publication->updated_at->equalTo($updatedAt))->toBeTrue();
 });
 
-test('an x poll published by TryPost keeps its result from the metrics read through a rediscovery', function () {
+test('an x poll published by TryPost keeps its result from the metrics read through a rediscovery', function (): void {
     $date = CarbonImmutable::now('UTC');
     $publication = metricJobPublication(Platform::X, $date->subDay());
     $publication->forceFill(['origin' => PublicationOrigin::TryPost, 'provider_metadata' => null])->save();
@@ -851,7 +851,7 @@ test('an x poll published by TryPost keeps its result from the metrics read thro
     expect($publication->refresh()->provider_metadata)->toEqual(['poll' => $poll(4)]);
 });
 
-test('a rediscovery keeps the poll results of the thread replies, which only the metrics read sees, and drops what it no longer reports', function () {
+test('a rediscovery keeps the poll results of the thread replies, which only the metrics read sees, and drops what it no longer reports', function (): void {
     $date = CarbonImmutable::now('UTC');
     $publication = metricJobPublication(Platform::X, $date->subDay());
     $poll = fn (int $votes): array => [
@@ -873,7 +873,7 @@ test('a rediscovery keeps the poll results of the thread replies, which only the
     expect($publication->refresh()->provider_metadata)->toEqual(['poll' => $poll(4), 'thread_polls' => $threadPolls]);
 });
 
-test('a mastodon poll whose totals were hidden is replaced by the result read once mastodon shows them', function () {
+test('a mastodon poll whose totals were hidden is replaced by the result read once mastodon shows them', function (): void {
     $date = CarbonImmutable::now('UTC');
     $publication = metricJobPublication(Platform::Mastodon, $date->subDay());
     $endsAt = $date->subHour()->toIso8601ZuluString();

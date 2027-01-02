@@ -53,7 +53,7 @@ function channelInsightsBrowserPublication(SocialAccount $account, CarbonImmutab
     return $publication;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->user = channelInsightsBrowserUser();
@@ -93,7 +93,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-test('a range preset reloads the page with that range and keeps the table state', function () {
+test('a range preset reloads the page with that range and keeps the table state', function (): void {
     $page = visit(route('app.channels.insights', ['account' => $this->instagram, 'sort' => 'views', 'period' => 'previous']));
     waitFor($page, '@insights-range-7d');
 
@@ -106,7 +106,7 @@ test('a range preset reloads the page with that range and keeps the table state'
         ->assertNoJavaScriptErrors();
 });
 
-test('finishing the import refreshes the available metrics and the publication table', function () {
+test('finishing the import refreshes the available metrics and the publication table', function (): void {
     $fresh = SocialAccount::factory()->create([
         'workspace_id' => $this->user->current_workspace_id,
         'platform' => Platform::Instagram,
@@ -136,7 +136,7 @@ test('finishing the import refreshes the available metrics and the publication t
         ->assertNoJavaScriptErrors();
 });
 
-test('the channel header exports this channel and rows open the post details or the network post', function () {
+test('the channel header exports this channel and rows open the post details or the network post', function (): void {
     $post = Post::factory()->forAccount($this->instagram)->published()->create(['user_id' => $this->user->id]);
     $this->mostReactions->update(['post_id' => $post->id]);
     $this->mostViews->update(['permalink' => 'https://www.instagram.com/p/most-views/']);
@@ -160,7 +160,7 @@ test('the channel header exports this channel and rows open the post details or 
         ->assertNoJavaScriptErrors();
 });
 
-test('a publication with a TryPost post opens the post details on the insights page', function () {
+test('a publication with a TryPost post opens the post details on the insights page', function (): void {
     $post = Post::factory()->forAccount($this->instagram)->published()->create([
         'user_id' => $this->user->id,
         'content' => 'Published through TryPost',
@@ -181,7 +181,7 @@ test('a publication with a TryPost post opens the post details on the insights p
         ->assertNoJavaScriptErrors();
 });
 
-test('the post details opened from insights copy the link of the sent post', function () {
+test('the post details opened from insights copy the link of the sent post', function (): void {
     $post = Post::factory()->forAccount($this->instagram)->published()->create([
         'user_id' => $this->user->id,
         'content' => 'Published through TryPost',
@@ -205,7 +205,7 @@ test('the post details opened from insights copy the link of the sent post', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('the post details opened from insights share the link of the sent post in a new post', function () {
+test('the post details opened from insights share the link of the sent post in a new post', function (): void {
     $post = Post::factory()->forAccount($this->instagram)->published()->create([
         'user_id' => $this->user->id,
         'content' => 'Published through TryPost',
@@ -227,7 +227,7 @@ test('the post details opened from insights share the link of the sent post in a
         ->assertNoJavaScriptErrors();
 });
 
-test('the post details of a sent post without a link offer no share or copy link', function () {
+test('the post details of a sent post without a link offer no share or copy link', function (): void {
     $post = Post::factory()->forAccount($this->instagram)->published()->create([
         'user_id' => $this->user->id,
         'content' => 'Published through TryPost',
@@ -248,7 +248,7 @@ test('the post details of a sent post without a link offer no share or copy link
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the channel insights range presets collapse into a dropdown', function () {
+test('on a phone the channel insights range presets collapse into a dropdown', function (): void {
     $page = visit(route('app.channels.insights', ['account' => $this->instagram]))->resize(390, 844);
     waitFor($page, '@insights-range-mobile-trigger');
 
@@ -267,7 +267,7 @@ test('on a phone the channel insights range presets collapse into a dropdown', f
         ->assertNoJavaScriptErrors();
 });
 
-test('the channel insights header sticks under the channel header with a divider like the workspace insights', function () {
+test('the channel insights header sticks under the channel header with a divider like the workspace insights', function (): void {
     $today = CarbonImmutable::today('UTC');
 
     foreach (range(1, 11) as $index) {
@@ -282,7 +282,7 @@ test('the channel insights header sticks under the channel header with a divider
         ->assertNoJavaScriptErrors();
 });
 
-test('the per post table shows ten posts per page with numbered pages kept in the url', function () {
+test('the per post table shows ten posts per page with numbered pages kept in the url', function (): void {
     $today = CarbonImmutable::today('UTC');
 
     foreach (range(1, 11) as $index) {
@@ -322,7 +322,7 @@ test('the per post table shows ten posts per page with numbered pages kept in th
         ->assertNoJavaScriptErrors();
 });
 
-test('reels, stories and videos show the content type badge with its icon, other types show none', function () {
+test('reels, stories and videos show the content type badge with its icon, other types show none', function (): void {
     $this->mostReactions->update(['content_type' => PublicationContentType::Reel]);
     $this->mostViews->update(['content_type' => PublicationContentType::Story]);
     $this->previous->update(['content_type' => PublicationContentType::Short, 'provider_published_at' => CarbonImmutable::today('UTC')->subDays(4)->setTime(10, 0)]);
@@ -347,7 +347,7 @@ test('reels, stories and videos show the content type badge with its icon, other
         ->assertNoJavaScriptErrors();
 });
 
-test('the per post table shows the post media from our bucket, a video by its cover frame', function () {
+test('the per post table shows the post media from our bucket, a video by its cover frame', function (): void {
     $video = Post::factory()->forAccount($this->instagram)->published()->create(['media' => [
         ['id' => 'video', 'path' => 'medias/reel.mp4', 'url' => 'https://cdn.trypost.test/medias/reel.mp4', 'type' => 'video', 'mime_type' => 'video/mp4', 'meta' => ['cover_offset_ms' => 1500]],
     ]]);
@@ -366,7 +366,7 @@ test('the per post table shows the post media from our bucket, a video by its co
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel without the insights permission is told above its report how to grant it', function () {
+test('a channel without the insights permission is told above its report how to grant it', function (): void {
     $this->instagram->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish']]);
 
     $page = visit(route('app.channels.insights', ['account' => $this->instagram]));
@@ -377,14 +377,14 @@ test('a channel without the insights permission is told above its report how to 
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel with every permission shows no permission notice', function () {
+test('a channel with every permission shows no permission notice', function (): void {
     $page = visit(route('app.channels.insights', ['account' => $this->instagram]));
     waitFor($page, '@insights-range-7d');
 
     $page->assertMissing('@channel-permission-notice')->assertNoJavaScriptErrors();
 });
 
-test('a member is told an admin needs to grant the insights permission, with no link', function () {
+test('a member is told an admin needs to grant the insights permission, with no link', function (): void {
     $this->instagram->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish']]);
     $this->actingAs(workspaceMember($this->instagram->workspace));
 
@@ -396,7 +396,7 @@ test('a member is told an admin needs to grant the insights permission, with no 
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel missing only the publish scope shows no insights notice', function () {
+test('a channel missing only the publish scope shows no insights notice', function (): void {
     $this->instagram->update(['scopes' => ['instagram_business_basic', 'instagram_business_manage_insights']]);
 
     $page = visit(route('app.channels.insights', ['account' => $this->instagram]));

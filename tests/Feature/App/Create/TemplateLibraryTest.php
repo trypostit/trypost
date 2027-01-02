@@ -26,7 +26,7 @@ function templateLibraryKeys(array $templates): array
     return array_map(fn (LibraryTemplate $template): string => $template->key, $templates);
 }
 
-test('the library has the decided shape', function () {
+test('the library has the decided shape', function (): void {
     $templates = TemplateLibrary::all();
     $keys = TemplateLibrary::keys();
 
@@ -49,7 +49,7 @@ test('the library has the decided shape', function () {
     expect(templateLibraryKeys(TemplateLibrary::featured()))->toBe(['quick_win', 'before_after', 'origin_story']);
 });
 
-test('every template has copy in every locale', function (Locale $locale) {
+test('every template has copy in every locale', function (Locale $locale): void {
     app()->setLocale($locale->value);
 
     foreach (TemplateLibrary::all() as $template) {
@@ -63,13 +63,13 @@ test('every template has copy in every locale', function (Locale $locale) {
     }
 })->with(Locale::cases());
 
-test('english titles resolve', function () {
+test('english titles resolve', function (): void {
     expect(TemplateLibrary::find('quick_win')->title())->toBe('The five-minute fix')
         ->and(TemplateLibrary::find('first_customer')->title())->toBe('Our first customer')
         ->and(TemplateLibrary::find('missing'))->toBeNull();
 });
 
-test('filters are AND across facets and OR within a facet', function () {
+test('filters are AND across facets and OR within a facet', function (): void {
     $tipsAndStories = TemplateLibrary::filter(['types' => [Type::Tip, Type::Story]]);
 
     expect($tipsAndStories)->toHaveCount(29)
@@ -82,7 +82,7 @@ test('filters are AND across facets and OR within a facet', function () {
         ]);
 });
 
-test('search is case insensitive and follows the locale', function () {
+test('search is case insensitive and follows the locale', function (): void {
     expect(templateLibraryKeys(TemplateLibrary::filter(['search' => 'CHECKLIST'])))->toContain('checklist');
 
     app()->setLocale(Locale::PortugueseBrazil->value);

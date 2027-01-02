@@ -111,7 +111,7 @@ use App\Support\TemplateLibrary;
 use Illuminate\Support\Facades\Route;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth'])->group(function (): void {
 
     Route::get('/', function () {
         return redirect()->route('app.calendar');
@@ -145,12 +145,12 @@ Route::middleware(['auth'])->group(function () {
     Route::post('workspaces', [WorkspaceController::class, 'store'])->name('app.workspaces.store');
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth'])->group(function (): void {
     // Starting a connection reads the user's current workspace, so these require
     // one — during onboarding they redirect to workspace creation. Disconnecting
     // lives here too (and not behind EnsureAccountReady) so it works before a
     // subscription exists; the controller still authorizes workspace ownership.
-    Route::middleware(EnsureHasWorkspace::class)->group(function () {
+    Route::middleware(EnsureHasWorkspace::class)->group(function (): void {
         Route::get('connect/linkedin', [LinkedInController::class, 'connect'])->name('app.social.linkedin.connect');
         Route::post('channels/{account}/posting-schedule/generate', [ChannelPostingScheduleController::class, 'generate'])->name('app.channels.posting-schedule.generate');
         Route::get('connect/x', [XController::class, 'connect'])->name('app.social.x.connect');
@@ -204,7 +204,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('accounts/google-business/callback', [GoogleBusinessController::class, 'callback'])->name('app.social.google-business.callback');
 });
 
-Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class, EnsureChannelsReviewed::class])->group(function () {
+Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class, EnsureChannelsReviewed::class])->group(function (): void {
     Route::get('favicon/{domain}', FaviconController::class)->where('domain', '.*')->name('app.favicon');
 
     // Discord — live lookups for the composer (channel picker + mention autocomplete).
@@ -482,7 +482,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class,
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
     Route::get('settings/account/billing/channels/preview', [ChannelChargeController::class, 'show'])->middleware('throttle:30,1')->name('app.billing.channels.preview');
     Route::post('settings/account/billing/channels/move', [ChannelPlanController::class, 'store'])->name('app.billing.channels.move.store');
-    Route::middleware(EnsureReviewingChannels::class)->group(function () {
+    Route::middleware(EnsureReviewingChannels::class)->group(function (): void {
         Route::get('settings/account/billing/channels/review', [ChannelReviewController::class, 'show'])->name('app.billing.channels.review');
         Route::post('settings/account/billing/channels/review/move', [ChannelReviewController::class, 'move'])->name('app.billing.channels.review.move');
         Route::delete('settings/account/billing/channels/review', [ChannelReviewController::class, 'destroy'])->name('app.billing.channels.review.destroy');
@@ -495,7 +495,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class,
 
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth'])->group(function (): void {
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('app.profile.edit');
     Route::put('settings/profile', [ProfileController::class, 'update'])->name('app.profile.update');
     Route::post('settings/profile/photo', [ProfileController::class, 'uploadPhoto'])->name('app.profile.upload-photo');
@@ -505,7 +505,7 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/preferences', [PreferencesController::class, 'update'])->name('app.settings.preferences.update');
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth'])->group(function (): void {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('app.profile.destroy');
 
     Route::put('settings/profile/password', [PasswordController::class, 'update'])

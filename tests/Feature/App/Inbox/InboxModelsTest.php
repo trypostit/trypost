@@ -9,7 +9,7 @@ use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 
-test('a conversation has nested messages', function () {
+test('a conversation has nested messages', function (): void {
     $conversation = InboxConversation::factory()->create();
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->create();
     $reply = InboxMessage::factory()->for($conversation, 'conversation')->outbound()->create([
@@ -24,7 +24,7 @@ test('a conversation has nested messages', function () {
         ->and($reply->direction)->toBe(MessageDirection::Outbound);
 });
 
-test('open means inbound, not answered, not resolved and not removed', function () {
+test('open means inbound, not answered, not resolved and not removed', function (): void {
     $conversation = InboxConversation::factory()->create();
     $open = InboxMessage::factory()->for($conversation, 'conversation')->create();
     InboxMessage::factory()->for($conversation, 'conversation')->create(['answered_at' => now()]);
@@ -35,7 +35,7 @@ test('open means inbound, not answered, not resolved and not removed', function 
     expect(InboxMessage::query()->open()->pluck('id')->all())->toBe([$open->id]);
 });
 
-test('deleting the channel deletes its inbox rows', function () {
+test('deleting the channel deletes its inbox rows', function (): void {
     $conversation = InboxConversation::factory()->create();
     InboxMessage::factory()->for($conversation, 'conversation')->create();
 
@@ -45,11 +45,11 @@ test('deleting the channel deletes its inbox rows', function () {
         ->and(InboxMessage::query()->count())->toBe(0);
 });
 
-test('a bluesky channel always has inbox access', function () {
+test('a bluesky channel always has inbox access', function (): void {
     expect(SocialAccount::factory()->bluesky()->create()->hasInboxCommentAccess())->toBeTrue();
 });
 
-test('a channel knows a comment conversation only with its post and any other only with its subject', function () {
+test('a channel knows a comment conversation only with its post and any other only with its subject', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $post = Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'post-1']);
     $conversation = fn (ConversationKind $kind, string $id, array $attributes) => InboxConversation::factory()->create([

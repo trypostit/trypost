@@ -13,11 +13,11 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Bus::fake();
 });
 
-test('included platforms collect follower totals from their canonical read paths', function () {
+test('included platforms collect follower totals from their canonical read paths', function (): void {
     Http::fake(function (Request $request) {
         $url = $request->url();
 
@@ -82,7 +82,7 @@ test('included platforms collect follower totals from their canonical read paths
         && $request['fields'] === 'follower_count');
 });
 
-test('Meta follower failures use Graph error codes even when HTTP status is 400', function (int $code, string $category) {
+test('Meta follower failures use Graph error codes even when HTTP status is 400', function (int $code, string $category): void {
     Http::fake(['*' => Http::response(['error' => ['code' => $code]], 400)]);
     $account = SocialAccount::factory()->instagram()->create();
 
@@ -96,7 +96,7 @@ test('Meta follower failures use Graph error codes even when HTTP status is 400'
     [80002, 'rate_limited'],
 ]);
 
-test('YouTube follower quota failures are rate limited rather than permission failures', function (string $reason) {
+test('YouTube follower quota failures are rate limited rather than permission failures', function (string $reason): void {
     Http::fake(['*' => Http::response(['error' => ['errors' => [['reason' => $reason]]]], 403)]);
     $account = SocialAccount::factory()->youtube()->create();
 
@@ -105,7 +105,7 @@ test('YouTube follower quota failures are rate limited rather than permission fa
         ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::RateLimited);
 })->with(['quotaExceeded', 'rateLimitExceeded', 'userRateLimitExceeded']);
 
-test('missing follower fields are unavailable rather than measured zero', function () {
+test('missing follower fields are unavailable rather than measured zero', function (): void {
     Http::fake(['*' => Http::response(['data' => ['public_metrics' => []]])]);
     $account = SocialAccount::factory()->x()->create();
 
@@ -115,7 +115,7 @@ test('missing follower fields are unavailable rather than measured zero', functi
         ->toThrow(AnalyticsCollectionException::class, 'missing follower metric');
 });
 
-test('a hidden youtube subscriber total is persisted as unavailable null', function () {
+test('a hidden youtube subscriber total is persisted as unavailable null', function (): void {
     Http::fake(['*' => Http::response(['items' => [[
         'statistics' => ['hiddenSubscriberCount' => true],
     ]]])]);
@@ -129,7 +129,7 @@ test('a hidden youtube subscriber total is persisted as unavailable null', funct
         ->and($observation->precision)->toBe(MetricPrecision::Approximate);
 });
 
-test('excluded platforms have no collector and make no provider request', function (Platform $platform) {
+test('excluded platforms have no collector and make no provider request', function (Platform $platform): void {
     expect(fn () => app(FollowerCollectorFactory::class)->for($platform))
         ->toThrow(AnalyticsCollectionException::class);
 
@@ -142,7 +142,7 @@ test('excluded platforms have no collector and make no provider request', functi
     Platform::GoogleBusiness,
 ]);
 
-test('an expired youtube token is refreshed before the subscriber count is requested', function () {
+test('an expired youtube token is refreshed before the subscriber count is requested', function (): void {
     Http::fake([
         config('trypost.platforms.youtube.oauth_api').'/token' => Http::response(['access_token' => 'fresh-token', 'expires_in' => 3599]),
         config('trypost.platforms.youtube.data_api').'/channels*' => Http::response(['items' => [[

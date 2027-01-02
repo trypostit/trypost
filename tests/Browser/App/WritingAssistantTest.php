@@ -57,7 +57,7 @@ function openWritingAssistant(User $user, array $accounts, string $content = '')
     return $page;
 }
 
-test('the assistant shows its disclaimer and disables rewrites without text', function () {
+test('the assistant shows its disclaimer and disables rewrites without text', function (): void {
     [$user, $accounts] = writingAssistantSetup([Platform::LinkedIn]);
 
     openWritingAssistant($user, $accounts)
@@ -67,7 +67,7 @@ test('the assistant shows its disclaimer and disables rewrites without text', fu
         ->assertNoJavaScriptErrors();
 });
 
-test('generate needs four words, regenerates and inserts after the existing text', function () {
+test('generate needs four words, regenerates and inserts after the existing text', function (): void {
     [$user, $accounts] = writingAssistantSetup([Platform::LinkedIn]);
     PostWritingAssistant::fake(['First idea', 'Second idea']);
 
@@ -93,7 +93,7 @@ test('generate needs four words, regenerates and inserts after the existing text
         ->assertNoJavaScriptErrors();
 });
 
-test('a rewrite replaces the text and offers no regenerate', function () {
+test('a rewrite replaces the text and offers no regenerate', function (): void {
     [$user, $accounts] = writingAssistantSetup([Platform::LinkedIn]);
     PostWritingAssistant::fake(['Hi everyone']);
 
@@ -107,7 +107,7 @@ test('a rewrite replaces the text and offers no regenerate', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a single X channel shows its limit and the shared step shows none', function () {
+test('a single X channel shows its limit and the shared step shows none', function (): void {
     [$user, $accounts] = writingAssistantSetup([Platform::X]);
 
     openWritingAssistant($user, $accounts)
@@ -121,7 +121,7 @@ test('a single X channel shows its limit and the shared step shows none', functi
         ->assertNoJavaScriptErrors();
 });
 
-test('a premium X channel gets suggestions written for its own limit', function () {
+test('a premium X channel gets suggestions written for its own limit', function (): void {
     [$user, $accounts] = writingAssistantSetup([Platform::X]);
     $accounts[0]->update(['meta' => ['x_subscription_type' => 'Premium']]);
     $long = trim(str_repeat('Great news for everyone. ', 16));
@@ -139,7 +139,7 @@ test('a premium X channel gets suggestions written for its own limit', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('switching channel after a suggestion resets the panel and never writes to the other channel', function () {
+test('switching channel after a suggestion resets the panel and never writes to the other channel', function (): void {
     [$user, [$linkedIn, $x]] = writingAssistantSetup([Platform::LinkedIn, Platform::X]);
     PostWritingAssistant::fake(['Shortened for LinkedIn']);
 

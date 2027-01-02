@@ -27,13 +27,13 @@ function createTestInvite(string $email): Invite
     ]);
 }
 
-test('registration screen can be rendered', function () {
+test('registration screen can be rendered', function (): void {
     $response = $this->get(route('register'));
 
     $response->assertOk();
 });
 
-test('new users can register', function () {
+test('new users can register', function (): void {
     $response = $this->post(route('register.store'), [
         'name' => 'Test User',
         'email' => 'test@example.com',
@@ -46,7 +46,7 @@ test('new users can register', function () {
     $response->assertRedirect(route('app.welcome', absolute: false));
 });
 
-test('new users get a default workspace on registration', function () {
+test('new users get a default workspace on registration', function (): void {
     $this->post(route('register.store'), [
         'name' => 'Test User',
         'email' => 'test@example.com',
@@ -63,7 +63,7 @@ test('new users get a default workspace on registration', function () {
     expect($user->current_workspace_id)->toBe($user->workspaces()->first()->id);
 });
 
-test('new users do not have verified email by default', function () {
+test('new users do not have verified email by default', function (): void {
     $this->post(route('register.store'), [
         'name' => 'Test User',
         'email' => 'test@example.com',
@@ -76,7 +76,7 @@ test('new users do not have verified email by default', function () {
     expect($user->email_verified_at)->toBeNull();
 });
 
-test('new users registering via invite have verified email automatically', function () {
+test('new users registering via invite have verified email automatically', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $owner->id]);
@@ -104,7 +104,7 @@ test('new users registering via invite have verified email automatically', funct
     expect($user->email_verified_at)->not->toBeNull();
 });
 
-test('register page returns 404 when self_hosted and no pending invite in session', function () {
+test('register page returns 404 when self_hosted and no pending invite in session', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $response = $this->get(route('register'));
@@ -112,7 +112,7 @@ test('register page returns 404 when self_hosted and no pending invite in sessio
     $response->assertNotFound();
 });
 
-test('register POST returns 404 when self_hosted and no pending invite in session', function () {
+test('register POST returns 404 when self_hosted and no pending invite in session', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $response = $this->post(route('register.store'), [
@@ -126,7 +126,7 @@ test('register POST returns 404 when self_hosted and no pending invite in sessio
     expect(User::where('email', 'test@example.com')->exists())->toBeFalse();
 });
 
-test('register page renders when self_hosted but session has pending invite', function () {
+test('register page renders when self_hosted but session has pending invite', function (): void {
     config()->set('trypost.self_hosted', true);
     $invite = createTestInvite('invitee@example.com');
 
@@ -137,7 +137,7 @@ test('register page renders when self_hosted but session has pending invite', fu
     $response->assertOk();
 });
 
-test('register page renders when self_hosted with invite query param and persists it to session', function () {
+test('register page renders when self_hosted with invite query param and persists it to session', function (): void {
     config()->set('trypost.self_hosted', true);
     $invite = createTestInvite('invitee@example.com');
 
@@ -147,7 +147,7 @@ test('register page renders when self_hosted with invite query param and persist
     $response->assertSessionHas('pending_invite_id', $invite->id);
 });
 
-test('signup clears pending_invite_id from session', function () {
+test('signup clears pending_invite_id from session', function (): void {
     config()->set('trypost.self_hosted', true);
     $invite = createTestInvite('invitee@example.com');
 
@@ -163,7 +163,7 @@ test('signup clears pending_invite_id from session', function () {
     expect(User::where('email', 'invitee@example.com')->exists())->toBeTrue();
 });
 
-test('register POST passes when self_hosted with invite query param even without prior session', function () {
+test('register POST passes when self_hosted with invite query param even without prior session', function (): void {
     config()->set('trypost.self_hosted', true);
     $invite = createTestInvite('invitee@example.com');
 
@@ -178,7 +178,7 @@ test('register POST passes when self_hosted with invite query param even without
     expect(User::where('email', 'invitee@example.com')->exists())->toBeTrue();
 });
 
-test('register works normally when not self_hosted even with pending invite in session', function () {
+test('register works normally when not self_hosted even with pending invite in session', function (): void {
     config()->set('trypost.self_hosted', false);
 
     $response = $this

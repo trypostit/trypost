@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     Storage::fake();
 
@@ -40,7 +40,7 @@ function appendPostMediaItem(Workspace $workspace, bool $video = false): array
     return MediaItem::fromMedia($media)->toArray();
 }
 
-test('media is not appended to a post that is publishing or settled', function (PostStatus $status) {
+test('media is not appended to a post that is publishing or settled', function (PostStatus $status): void {
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $post = CreatePosts::execute($this->workspace, $this->user, [
         'status' => 'draft',
@@ -56,7 +56,7 @@ test('media is not appended to a post that is publishing or settled', function (
         ->and($post->fresh()->status)->toBe($status);
 })->with([PostStatus::Publishing, PostStatus::Published, PostStatus::Failed]);
 
-test('appending media derives the pinterest and tiktok type again', function (string $factory, bool $video, ContentType $expected) {
+test('appending media derives the pinterest and tiktok type again', function (string $factory, bool $video, ContentType $expected): void {
     $channel = SocialAccount::factory()->{$factory}()->create(['workspace_id' => $this->workspace->id]);
     $post = CreatePosts::execute($this->workspace, $this->user, [
         'status' => 'draft',

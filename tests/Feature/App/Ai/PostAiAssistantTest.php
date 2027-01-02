@@ -26,14 +26,14 @@ use Illuminate\Support\Str;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('legacy creation and progress endpoints are retired', function () {
+test('legacy creation and progress endpoints are retired', function (): void {
     expect(Route::has('app.posts.ai.create'))->toBeFalse();
     expect(Route::has('app.posts.ai.loading'))->toBeFalse();
     expect(Route::has('api.posts.ai.assist'))->toBeFalse();
@@ -43,7 +43,7 @@ test('legacy creation and progress endpoints are retired', function () {
     expect(Route::has('app.posts.ai.regenerate-media'))->toBeFalse();
 });
 
-test('legacy AI creation link opens the assistant in the composer', function () {
+test('legacy AI creation link opens the assistant in the composer', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.create', ['ai' => 1, 'templates' => 1]))
         ->assertRedirect(route('app.posts.index'))
@@ -55,21 +55,21 @@ test('legacy AI creation link opens the assistant in the composer', function () 
         ->assertSessionHas('flash.openPostComposer.assistant', true);
 });
 
-test('assistant requires authentication', function () {
+test('assistant requires authentication', function (): void {
     $this->postJson(route('app.posts.ai.assist'), [
         'mode' => 'generate',
         'prompt' => 'A post about our new product',
     ])->assertStatus(Response::HTTP_UNAUTHORIZED);
 });
 
-test('assistant rejects the retired write_more mode', function () {
+test('assistant rejects the retired write_more mode', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.posts.ai.assist'), ['mode' => 'write_more', 'prompt' => 'A post about our new product'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['mode']);
 });
 
-test('assistant validates the prompt, content and platform', function (array $payload, string $field) {
+test('assistant validates the prompt, content and platform', function (array $payload, string $field): void {
     $this->actingAs($this->user)
         ->postJson(route('app.posts.ai.assist'), $payload)
         ->assertUnprocessable()
@@ -83,14 +83,14 @@ test('assistant validates the prompt, content and platform', function (array $pa
     'prompt over the length limit' => [['mode' => 'generate', 'prompt' => str_repeat('word ', 2000).'x'], 'prompt'],
 ]);
 
-test('a short prompt is told how many words it needs', function () {
+test('a short prompt is told how many words it needs', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.posts.ai.assist'), ['mode' => 'generate', 'prompt' => 'make it pop'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['prompt' => __('posts.composer.assistant_prompt_min_words', ['count' => AiPromptRules::PROMPT_MIN_WORDS])]);
 });
 
-test('assistant accepts prompts that meet the word and length rules', function (string $prompt) {
+test('assistant accepts prompts that meet the word and length rules', function (string $prompt): void {
     PostWritingAssistant::fake(['ok']);
 
     $this->actingAs($this->user)
@@ -101,7 +101,7 @@ test('assistant accepts prompts that meet the word and length rules', function (
     'prompt at the length limit' => [str_repeat('word ', 1999).'words'],
 ]);
 
-test('web assistant suggests a caption without creating a post', function () {
+test('web assistant suggests a caption without creating a post', function (): void {
     PostWritingAssistant::fake(['A fresh caption']);
 
     $this->actingAs($this->user)
@@ -116,7 +116,7 @@ test('web assistant suggests a caption without creating a post', function () {
     $this->assertDatabaseCount('posts', 0);
 });
 
-test('assistant instructions name the locale language and carry no brand context', function () {
+test('assistant instructions name the locale language and carry no brand context', function (): void {
     $instructions = (new PostWritingAssistant(PostAssistantMode::Rephrase, 'Hello world', Locale::German))->instructions();
 
     expect($instructions)
@@ -124,7 +124,7 @@ test('assistant instructions name the locale language and carry no brand context
         ->not->toContain('Brand');
 });
 
-test('assistant writes in the requesting user locale', function () {
+test('assistant writes in the requesting user locale', function (): void {
     PostWritingAssistant::fake(['Olá mundo']);
     $this->user->update(['locale' => Locale::PortugueseBrazil]);
 
@@ -139,7 +139,7 @@ test('assistant writes in the requesting user locale', function () {
         && ! str_contains(strtolower($prompt->agent->instructions()), 'brand'));
 });
 
-test('a suggestion for X is shortened to fit what X counts', function () {
+test('a suggestion for X is shortened to fit what X counts', function (): void {
     config()->set('trypost.self_hosted', true);
     PostWritingAssistant::fake([str_repeat('Great news for everyone. ', 16)]);
     PostContentShortener::fake(['Great news, short and sweet.']);
@@ -159,7 +159,7 @@ test('a suggestion for X is shortened to fit what X counts', function () {
     PostContentShortener::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Great news for everyone.'));
 });
 
-test('the assistant writes for the account limit of the card it serves', function (array $meta, int $limit, bool $shortened) {
+test('the assistant writes for the account limit of the card it serves', function (array $meta, int $limit, bool $shortened): void {
     config()->set('trypost.self_hosted', true);
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'meta' => $meta]);
     $long = trim(str_repeat('Great news for everyone. ', 16));
@@ -182,7 +182,7 @@ test('the assistant writes for the account limit of the card it serves', functio
     'free account' => [[], 280, true],
 ]);
 
-test('the assistant keeps the long post limit for a regular post on an account with long posts', function () {
+test('the assistant keeps the long post limit for a regular post on an account with long posts', function (): void {
     config()->set('trypost.self_hosted', true);
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'meta' => ['x_subscription_type' => 'Premium']]);
     PostWritingAssistant::fake(['Big news.']);
@@ -200,7 +200,7 @@ test('the assistant keeps the long post limit for a regular post on an account w
     PostWritingAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => Str::contains($prompt->agent->instructions(), 'Hard limit: '.SocialAccount::X_LONG_POST_LENGTH.' characters'));
 });
 
-test('the assistant writes a poll question within 280 characters even on an account with long posts', function () {
+test('the assistant writes a poll question within 280 characters even on an account with long posts', function (): void {
     config()->set('trypost.self_hosted', true);
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'meta' => ['x_subscription_type' => 'Premium']]);
     PostWritingAssistant::fake(['Tabs or spaces?']);
@@ -218,7 +218,7 @@ test('the assistant writes a poll question within 280 characters even on an acco
     PostWritingAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => Str::contains($prompt->agent->instructions(), 'Hard limit: '.XPoll::QUESTION_MAX_LENGTH.' characters'));
 });
 
-test('the assistant writes a mastodon or threads poll question within the account limit, not 280', function (string $platform, ContentType $type) {
+test('the assistant writes a mastodon or threads poll question within the account limit, not 280', function (string $platform, ContentType $type): void {
     config()->set('trypost.self_hosted', true);
     $account = SocialAccount::factory()->{$platform}()->create(['workspace_id' => $this->workspace->id]);
     PostWritingAssistant::fake(['Tabs or spaces?']);
@@ -240,7 +240,7 @@ test('the assistant writes a mastodon or threads poll question within the accoun
     'threads' => ['threads', ContentType::ThreadsPoll],
 ]);
 
-test('the assistant ignores a post type of another network when picking the limit', function () {
+test('the assistant ignores a post type of another network when picking the limit', function (): void {
     PostWritingAssistant::fake(['Big news.']);
 
     $this->actingAs($this->user)
@@ -255,7 +255,7 @@ test('the assistant ignores a post type of another network when picking the limi
     PostWritingAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => Str::contains($prompt->agent->instructions(), 'Hard limit: '.Platform::LinkedIn->maxContentLength().' characters'));
 });
 
-test('the assistant rewrites a post as long as the longest post', function () {
+test('the assistant rewrites a post as long as the longest post', function (): void {
     PostWritingAssistant::fake(['Shorter']);
 
     $this->actingAs($this->user)
@@ -267,7 +267,7 @@ test('the assistant rewrites a post as long as the longest post', function () {
         ->assertOk();
 });
 
-test('the assistant only accepts an account of the current workspace', function () {
+test('the assistant only accepts an account of the current workspace', function (): void {
     $foreign = SocialAccount::factory()->x()->create();
 
     $this->actingAs($this->user)
@@ -280,7 +280,7 @@ test('the assistant only accepts an account of the current workspace', function 
         ->assertJsonValidationErrors(['social_account_id']);
 });
 
-test('a suggestion without a platform is returned unchanged', function () {
+test('a suggestion without a platform is returned unchanged', function (): void {
     config()->set('trypost.self_hosted', true);
     $long = trim(str_repeat('Great news for everyone. ', 16));
     PostWritingAssistant::fake([$long]);
@@ -297,7 +297,7 @@ test('a suggestion without a platform is returned unchanged', function () {
     PostContentShortener::assertNeverPrompted();
 });
 
-test('assistant denied by the AI gate never calls the model', function () {
+test('assistant denied by the AI gate never calls the model', function (): void {
     PostWritingAssistant::fake(['unused']);
     Gate::before(fn (User $user, string $ability): ?AuthResponse => $ability === 'useAi'
         ? AuthResponse::deny(__('billing.flash.subscription_required'))
@@ -314,7 +314,7 @@ test('assistant denied by the AI gate never calls the model', function () {
     PostWritingAssistant::assertNeverPrompted();
 });
 
-test('an unsubscribed account is stopped before the model is called', function () {
+test('an unsubscribed account is stopped before the model is called', function (): void {
     config()->set('trypost.self_hosted', false);
     PostWritingAssistant::fake(['unused']);
 
@@ -328,7 +328,7 @@ test('an unsubscribed account is stopped before the model is called', function (
     PostWritingAssistant::assertNeverPrompted();
 });
 
-test('an empty model response is a validation error on the prompt', function () {
+test('an empty model response is a validation error on the prompt', function (): void {
     PostWritingAssistant::fake(['   ']);
 
     $this->actingAs($this->user)
@@ -340,7 +340,7 @@ test('an empty model response is a validation error on the prompt', function () 
         ->assertJsonValidationErrors(['prompt']);
 });
 
-test('regenerate sends the previous suggestion to the agent', function () {
+test('regenerate sends the previous suggestion to the agent', function (): void {
     PostWritingAssistant::fake(['A different take']);
 
     $this->actingAs($this->user)
@@ -356,12 +356,12 @@ test('regenerate sends the previous suggestion to the agent', function () {
         && str_contains($prompt->agent->instructions(), 'Old version'));
 });
 
-test('assistant route keeps its rate limit', function () {
+test('assistant route keeps its rate limit', function (): void {
     expect(collect(Route::getRoutes()->getByName('app.posts.ai.assist')->gatherMiddleware()))
         ->toContain('throttle:10,1');
 });
 
-test('a failing provider is reported and returns a translated bad gateway', function () {
+test('a failing provider is reported and returns a translated bad gateway', function (): void {
     Exceptions::fake();
     PostWritingAssistant::fake([fn () => throw new ConnectionException('timeout')]);
 
@@ -373,7 +373,7 @@ test('a failing provider is reported and returns a translated bad gateway', func
     Exceptions::assertReported(ConnectionException::class);
 });
 
-test('ai assist tracks the mode', function () {
+test('ai assist tracks the mode', function (): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
     PostWritingAssistant::fake(['A fresh caption']);
@@ -394,7 +394,7 @@ test('ai assist tracks the mode', function () {
         ]);
 });
 
-test('a failed ai assist is not tracked', function () {
+test('a failed ai assist is not tracked', function (): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
     PostWritingAssistant::fake([fn () => throw new ConnectionException('timeout')]);
@@ -409,7 +409,7 @@ test('a failed ai assist is not tracked', function () {
     Queue::assertNotPushed(CaptureAccountEvent::class);
 });
 
-test('ai assist still returns the content when tracking it fails', function () {
+test('ai assist still returns the content when tracking it fails', function (): void {
     enablePostHog();
     PostWritingAssistant::fake(['A fresh caption']);
     failDispatchOf(CaptureAccountEvent::class);

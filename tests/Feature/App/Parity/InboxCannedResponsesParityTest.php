@@ -11,12 +11,12 @@ use App\Mcp\Tools\Inbox\UpdateInboxCannedResponseTool;
 use App\Models\InboxCannedResponse;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
 
-test('a canned response created on the web, the api and mcp is stored the same way', function () {
+test('a canned response created on the web, the api and mcp is stored the same way', function (): void {
     $payload = ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'];
 
     $this->actingAs($this->user)->postJson(route('app.inbox.canned-responses.store'), $payload)->assertCreated();
@@ -27,7 +27,7 @@ test('a canned response created on the web, the api and mcp is stored the same w
     expect(InboxCannedResponse::query()->get()->map->only(['name', 'content'])->all())->toBe([$payload, $payload, $payload]);
 });
 
-test('the web, api and mcp refuse the same payloads with the same message', function (array $payload, string $field) {
+test('the web, api and mcp refuse the same payloads with the same message', function (array $payload, string $field): void {
     $web = $this->actingAs($this->user)->postJson(route('app.inbox.canned-responses.store'), $payload)->assertUnprocessable()->json("errors.{$field}.0");
     auth()->forgetGuards();
     $api = $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.canned-responses.store'), $payload)->assertUnprocessable()->json("errors.{$field}.0");
@@ -41,7 +41,7 @@ test('the web, api and mcp refuse the same payloads with the same message', func
     'content over 1000' => [['name' => 'Ok', 'content' => str_repeat('a', 1001)], 'content'],
 ]);
 
-test('updating and deleting through the web, api and mcp give the same result', function () {
+test('updating and deleting through the web, api and mcp give the same result', function (): void {
     [$web, $api, $mcp] = InboxCannedResponse::factory()->count(3)->create(['workspace_id' => $this->workspace->id])->all();
     $payload = ['name' => 'Renamed', 'content' => 'New text'];
 
@@ -60,7 +60,7 @@ test('updating and deleting through the web, api and mcp give the same result', 
     expect(InboxCannedResponse::query()->count())->toBe(0);
 });
 
-test('the web, api and mcp lists share one query, order, search and page size', function () {
+test('the web, api and mcp lists share one query, order, search and page size', function (): void {
     config()->set('app.pagination.default', 2);
     InboxCannedResponse::factory()->count(3)->create(['workspace_id' => $this->workspace->id, 'name' => 'Shipping', 'created_at' => now()->startOfSecond()]);
     InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Other', 'content' => 'Nothing']);
@@ -77,7 +77,7 @@ test('the web, api and mcp lists share one query, order, search and page size', 
         ->and(array_keys($api->json('data.0')))->toBe(['id', 'name', 'content', 'created_at', 'updated_at']);
 });
 
-test('a search longer than 255 characters is refused on the web, api and mcp', function () {
+test('a search longer than 255 characters is refused on the web, api and mcp', function (): void {
     $search = str_repeat('a', 256);
 
     $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index', ['search' => $search]))->assertSessionHasErrors('search');
@@ -87,7 +87,7 @@ test('a search longer than 255 characters is refused on the web, api and mcp', f
     TryPostServer::actingAs($this->user)->tool(ListInboxCannedResponsesTool::class, ['search' => $search])->assertHasErrors();
 });
 
-test('a canned response of another workspace is not found on the web, api and mcp', function () {
+test('a canned response of another workspace is not found on the web, api and mcp', function (): void {
     $foreign = InboxCannedResponse::factory()->create();
 
     $this->actingAs($this->user)->putJson(route('app.inbox.canned-responses.update', $foreign), ['name' => 'X', 'content' => 'Y'])->assertNotFound();

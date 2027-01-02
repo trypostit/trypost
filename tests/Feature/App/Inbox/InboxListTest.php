@@ -19,14 +19,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create();
     $this->user = $this->conversation->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->conversation->workspace_id]);
 });
 
-test('list_around reloads the list on the page holding that message thread', function () {
+test('list_around reloads the list on the page holding that message thread', function (): void {
     config()->set('app.pagination.default', 2);
     $comments = collect(range(1, 5))->map(fn (int $hoursAgo): InboxMessage => InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subHours($hoursAgo)]));
     $oldest = $comments->last();
@@ -40,7 +40,7 @@ test('list_around reloads the list on the page holding that message thread', fun
             ->where('messages.data.0.id', $oldest->id));
 });
 
-test('list_around must be a message of the workspace', function () {
+test('list_around must be a message of the workspace', function (): void {
     $foreign = InboxMessage::factory()->create();
 
     $this->actingAs($this->user)
@@ -48,7 +48,7 @@ test('list_around must be a message of the workspace', function () {
         ->assertSessionHasErrors('list_around');
 });
 
-test('a direct message conversation says whether every message the person wrote is resolved', function () {
+test('a direct message conversation says whether every message the person wrote is resolved', function (): void {
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
     UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
@@ -72,7 +72,7 @@ test('a direct message conversation says whether every message the person wrote 
         ->and(InboxConversationResource::make($this->conversation)->resolve())->not->toHaveKey('is_resolved');
 });
 
-test('the inbox page counts follow the date range while the sidebar badge counts everything open', function () {
+test('the inbox page counts follow the date range while the sidebar badge counts everything open', function (): void {
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subDays(2)]);
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subDays(20)]);
     $this->conversation->update(['open_count' => 2]);
@@ -89,7 +89,7 @@ test('the inbox page counts follow the date range while the sidebar badge counts
             ->where('inboxChannels.0.open_count', 1));
 });
 
-test('a direct message conversation the person never wrote in is not resolved', function () {
+test('a direct message conversation the person never wrote in is not resolved', function (): void {
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
     UpsertInboxMessage::execute($account, incomingDirectMessage('m1', direction: MessageDirection::Outbound, at: now()->subHour()));
@@ -99,7 +99,7 @@ test('a direct message conversation the person never wrote in is not resolved', 
         ->and(InboxConversationResource::make(ShowInboxConversation::execute($conversation->fresh()))->resolve()['is_resolved'])->toBeFalse();
 });
 
-test('a direct message conversation is not shown once its network turns messages off', function () {
+test('a direct message conversation is not shown once its network turns messages off', function (): void {
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
     UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
@@ -114,7 +114,7 @@ test('a direct message conversation is not shown once its network turns messages
     $this->actingAs($owner)->get(route('app.inbox.conversations.show', $conversation))->assertNotFound();
 });
 
-test('live_conversation reads the row of a conversation the list keeps', function () {
+test('live_conversation reads the row of a conversation the list keeps', function (): void {
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()]);
     RecountInboxConversation::execute($this->conversation);
 
@@ -127,7 +127,7 @@ test('live_conversation reads the row of a conversation the list keeps', functio
                 ->where('liveConversation.open_count', 1)));
 });
 
-test('live_conversation reads nothing for a conversation the filters no longer keep', function () {
+test('live_conversation reads nothing for a conversation the filters no longer keep', function (): void {
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now(), 'resolved_at' => now()]);
     RecountInboxConversation::execute($this->conversation);
 
@@ -137,7 +137,7 @@ test('live_conversation reads nothing for a conversation the filters no longer k
             ->reloadOnly('liveConversation', fn (AssertableInertia $reload) => $reload->where('liveConversation', null)));
 });
 
-test('live_conversation reads the List view cards of the conversation only', function () {
+test('live_conversation reads the List view cards of the conversation only', function (): void {
     $comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()]);
     $other = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'workspace_id' => $this->conversation->workspace_id]);
     InboxMessage::factory()->for($other, 'conversation')->create(['platform_created_at' => now()]);
@@ -151,7 +151,7 @@ test('live_conversation reads the List view cards of the conversation only', fun
                 ->where('liveMessages.0.id', $comment->id)));
 });
 
-test('the list view on the messages tab refuses a user outside the workspace like the by post view', function () {
+test('the list view on the messages tab refuses a user outside the workspace like the by post view', function (): void {
     Queue::fake();
     $outsider = SocialAccount::factory()->create()->workspace->owner;
     $outsider->update(['current_workspace_id' => $this->conversation->workspace_id]);

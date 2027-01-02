@@ -47,7 +47,7 @@ function copyOverBudget(string $locale, string $fixture): array
     return $tooLong;
 }
 
-test('copy stays within the length of its slot in every locale', function (string $fixture, string $locale) {
+test('copy stays within the length of its slot in every locale', function (string $fixture, string $locale): void {
     $tooLong = copyOverBudget($locale, $fixture);
 
     expect($tooLong)->toBe([], "{$locale} copy in {$fixture} no longer fits its slot; shorten it: ".implode('; ', $tooLong));

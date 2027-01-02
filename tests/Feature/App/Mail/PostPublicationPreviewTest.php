@@ -12,7 +12,7 @@ use App\Models\SocialAccount;
 use App\Support\Mail\PostPreview;
 use Symfony\Component\DomCrawler\Crawler;
 
-test('the email channel component resolves the platform name and its network logo', function (Platform $platform) {
+test('the email channel component resolves the platform name and its network logo', function (Platform $platform): void {
     $html = view('mail.post-published', [
         'title' => 'Published',
         'workspaceName' => 'Launch Team',
@@ -31,7 +31,7 @@ test('the email channel component resolves the platform name and its network log
         ->and(is_file(public_path($icon)))->toBeTrue();
 })->with(Platform::cases());
 
-test('publication emails show the channel and escaped post content separately', function (Status $status, Locale $locale) {
+test('publication emails show the channel and escaped post content separately', function (Status $status, Locale $locale): void {
     app()->setLocale($locale->value);
     $account = SocialAccount::factory()->instagram()->create([
         'display_name' => 'Paulo Castellano',
@@ -75,7 +75,7 @@ test('publication emails show the channel and escaped post content separately', 
     }
 })->with([Status::Published, Status::Failed])->with([Locale::English, Locale::PortugueseBrazil, Locale::Arabic]);
 
-test('published email keeps the channel snapshot and falls back to the app when no public link exists', function () {
+test('published email keeps the channel snapshot and falls back to the app when no public link exists', function (): void {
     $post = Post::factory()->instagram()->published()->create([
         'content' => null,
         'social_account_id' => null,
@@ -94,7 +94,7 @@ test('published email keeps the channel snapshot and falls back to the app when 
     $mail->assertDontSeeInHtml(__('mail.post_published.button'));
 });
 
-test('the email preview uses the first image and preserves its proportions', function () {
+test('the email preview uses the first image and preserves its proportions', function (): void {
     $post = Post::factory()->make([
         'content' => null,
         'media' => [[
@@ -112,7 +112,7 @@ test('the email preview uses the first image and preserves its proportions', fun
     ]);
 });
 
-test('the email preview does not render a video as an image', function () {
+test('the email preview does not render a video as an image', function (): void {
     $post = Post::factory()->make([
         'content' => null,
         'media' => [[
@@ -134,7 +134,7 @@ test('the email preview does not render a video as an image', function () {
     ]);
 });
 
-test('the image preview renders without a caption and escapes its alternative text', function () {
+test('the image preview renders without a caption and escapes its alternative text', function (): void {
     $post = Post::factory()->instagram()->published()->create([
         'content' => null,
         'media' => [[

@@ -63,7 +63,7 @@ function pollAiCardRightAfter(string $saveRoute): ArrayObject
     return $polls;
 }
 
-test('a refused new post stays open with its text and the reason when the AI card polls before the page loads', function () {
+test('a refused new post stays open with its text and the reason when the AI card polls before the page loads', function (): void {
     [$channel, $user] = composerPollChannel();
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $channel->workspace_id]);
     $this->actingAs($user);
@@ -88,7 +88,7 @@ test('a refused new post stays open with its text and the reason when the AI car
         ->and(Post::count())->toBe(0);
 });
 
-test('a refused edit stays open with its text and the reason when the AI card polls before the page loads', function () {
+test('a refused edit stays open with its text and the reason when the AI card polls before the page loads', function (): void {
     [$channel, $user] = composerPollChannel();
     $post = Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $user->id, 'content' => 'Before the edit']);
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $channel->workspace_id]);
@@ -114,7 +114,7 @@ test('a refused edit stays open with its text and the reason when the AI card po
         ->and($post->refresh()->content)->toBe('Before the edit');
 });
 
-test('a post added to the queue still closes the composer and confirms it when the AI card polls before the page loads', function () {
+test('a post added to the queue still closes the composer and confirms it when the AI card polls before the page loads', function (): void {
     [$channel, $user] = composerPollChannel();
     $this->actingAs($user);
 

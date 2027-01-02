@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     Storage::fake();
 
@@ -66,7 +66,7 @@ function anotherPostPayload(array $destinations, array $media = []): array
     ];
 }
 
-test('a post saved with another post\'s media copies every file to each new post', function () {
+test('a post saved with another post\'s media copies every file to each new post', function (): void {
     $original = anotherPostOriginal($this, $this->linkedin, ContentType::LinkedInPost, [MediaItem::fromMedia(anotherPostUpload($this->workspace))->toArray()]);
     $originalRow = $original->ownedMedia()->sole();
 
@@ -89,7 +89,7 @@ test('a post saved with another post\'s media copies every file to each new post
     expect(Media::query()->whereKey($copyRowIds->all())->count())->toBe(2);
 });
 
-test('thread reply media of another post is copied, not shared, to each network that takes it', function () {
+test('thread reply media of another post is copied, not shared, to each network that takes it', function (): void {
     $replyImage = anotherPostUpload($this->workspace);
     $original = anotherPostOriginal($this, $this->x, ContentType::XPost, meta: [
         'thread_replies' => [['text' => 'Second', 'media' => [MediaItem::fromMedia($replyImage)->toArray()]]],
@@ -111,7 +111,7 @@ test('thread reply media of another post is copied, not shared, to each network 
         ->and(Media::query()->find($replyImage->id)->post_id)->toBe($original->id);
 });
 
-test('a new post never stores system meta keys sent with it', function () {
+test('a new post never stores system meta keys sent with it', function (): void {
     $telegram = SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->post(route('app.posts.store'), anotherPostPayload([[
@@ -123,7 +123,7 @@ test('a new post never stores system meta keys sent with it', function () {
     expect(Post::query()->sole()->meta)->not->toHaveKey('reactions');
 });
 
-test('a media item without a row is refused and nothing is created', function () {
+test('a media item without a row is refused and nothing is created', function (): void {
     $this->actingAs($this->user)->post(route('app.posts.store'), anotherPostPayload(
         [['social_account_id' => $this->linkedin->id, 'content_type' => ContentType::LinkedInPost->value]],
         [['id' => (string) Str::uuid(), 'path' => 'medias/gone.jpg', 'url' => 'https://cdn.test/gone.jpg', 'type' => 'image']],

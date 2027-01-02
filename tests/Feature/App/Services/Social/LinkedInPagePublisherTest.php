@@ -19,7 +19,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -45,7 +45,7 @@ beforeEach(function () {
     $this->publisher = new LinkedInPagePublisher;
 });
 
-test('linkedin page publisher can publish text-only post', function () {
+test('linkedin page publisher can publish text-only post', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response(null, 201, [
             'x-restli-id' => 'urn:li:share:1234567890',
@@ -67,7 +67,7 @@ test('linkedin page publisher can publish text-only post', function () {
     });
 });
 
-test('linkedin page publisher uses organization urn', function () {
+test('linkedin page publisher uses organization urn', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response(null, 201, [
             'x-restli-id' => 'urn:li:share:1234567890',
@@ -81,7 +81,7 @@ test('linkedin page publisher uses organization urn', function () {
     });
 });
 
-test('linkedin page publisher throws exception when organization id missing', function () {
+test('linkedin page publisher throws exception when organization id missing', function (): void {
     Http::fake();
     $this->socialAccount->update(['meta' => []]);
 
@@ -92,7 +92,7 @@ test('linkedin page publisher throws exception when organization id missing', fu
     Http::assertNothingSent();
 });
 
-test('linkedin page publisher uses correct headers', function () {
+test('linkedin page publisher uses correct headers', function (): void {
     config(['trypost.platforms.linkedin-page.api_version' => '202612']);
 
     Http::fake([
@@ -110,7 +110,7 @@ test('linkedin page publisher uses correct headers', function () {
         ->and($request->header('Authorization')[0])->toStartWith('Bearer ');
 });
 
-test('linkedin page publisher throws exception on api error', function () {
+test('linkedin page publisher throws exception on api error', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response([
             'message' => 'Invalid request',
@@ -122,7 +122,7 @@ test('linkedin page publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('linkedin page publisher throws token expired exception on auth error after retry', function () {
+test('linkedin page publisher throws token expired exception on auth error after retry', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response([
             'code' => 'EXPIRED_ACCESS_TOKEN',
@@ -138,7 +138,7 @@ test('linkedin page publisher throws token expired exception on auth error after
         ->toThrow(TokenExpiredException::class);
 });
 
-test('linkedin page publisher refreshes token when expired', function () {
+test('linkedin page publisher refreshes token when expired', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     Http::fake([
@@ -162,7 +162,7 @@ test('linkedin page publisher refreshes token when expired', function () {
     expect($this->socialAccount->access_token)->toBe('new-access-token');
 });
 
-test('linkedin page publisher throws exception when no refresh token available', function () {
+test('linkedin page publisher throws exception when no refresh token available', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => null,
@@ -172,7 +172,7 @@ test('linkedin page publisher throws exception when no refresh token available',
         ->toThrow(TokenExpiredException::class, 'No refresh token available for LinkedIn Page account');
 });
 
-test('linkedin page publisher throws TokenExpiredException when refresh_token is rejected', function () {
+test('linkedin page publisher throws TokenExpiredException when refresh_token is rejected', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     Http::fake([
@@ -186,7 +186,7 @@ test('linkedin page publisher throws TokenExpiredException when refresh_token is
         ->toThrow(TokenExpiredException::class, 'The refresh token is invalid');
 });
 
-test('linkedin page publisher handles empty content', function () {
+test('linkedin page publisher handles empty content', function (): void {
     $this->post->update(['content' => '']);
 
     Http::fake([
@@ -204,7 +204,7 @@ test('linkedin page publisher handles empty content', function () {
     });
 });
 
-test('linkedin page publisher builds feed url from the post id regardless of username', function (?string $username) {
+test('linkedin page publisher builds feed url from the post id regardless of username', function (?string $username): void {
     $this->socialAccount->update(['username' => $username]);
 
     Http::fake([
@@ -221,7 +221,7 @@ test('linkedin page publisher builds feed url from the post id regardless of use
     'username missing' => [null],
 ]);
 
-test('linkedin page publisher returns a null url when the response has no post id', function () {
+test('linkedin page publisher returns a null url when the response has no post id', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response(null, 201),
     ]);
@@ -231,7 +231,7 @@ test('linkedin page publisher returns a null url when the response has no post i
     expect($result['url'])->toBeNull();
 });
 
-test('linkedin page publisher can publish post with image using organization urn', function () {
+test('linkedin page publisher can publish post with image using organization urn', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -284,7 +284,7 @@ test('linkedin page publisher can publish post with image using organization urn
     );
 });
 
-test('linkedin page publisher publishes a multi-image carousel with image ids under the organization', function () {
+test('linkedin page publisher publishes a multi-image carousel with image ids under the organization', function (): void {
     $this->post->update([
         'media' => [
             ['id' => 'm1', 'path' => 'media/c1.jpg', 'url' => 'https://example.com/c1.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'c1.jpg'],
@@ -340,7 +340,7 @@ test('linkedin page publisher publishes a multi-image carousel with image ids un
     });
 });
 
-test('linkedin page publisher can publish a document (pdf carousel) using organization urn', function () {
+test('linkedin page publisher can publish a document (pdf carousel) using organization urn', function (): void {
     $this->post->update([
         'content_type' => ContentType::LinkedInPagePost,
         'meta' => ['document_title' => 'Company Deck'],
@@ -403,7 +403,7 @@ test('linkedin page publisher can publish a document (pdf carousel) using organi
     });
 });
 
-test('linkedin page publisher throws and does not post when document processing fails', function () {
+test('linkedin page publisher throws and does not post when document processing fails', function (): void {
     $this->post->update(['content_type' => ContentType::LinkedInPagePost]);
     $this->post->update([
         'media' => [[
@@ -439,7 +439,7 @@ test('linkedin page publisher throws and does not post when document processing 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/rest/posts'));
 });
 
-test('linkedin page publisher keeps links intact', function () {
+test('linkedin page publisher keeps links intact', function (): void {
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 
@@ -457,7 +457,7 @@ test('linkedin page publisher keeps links intact', function () {
         && $request['commentary'] === 'New post: https://acme.com/blog');
 });
 
-test('linkedin page publisher sends the article card under the organization', function () {
+test('linkedin page publisher sends the article card under the organization', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -484,7 +484,7 @@ test('linkedin page publisher sends the article card under the organization', fu
         && $request['content']['article']['title'] === 'The Article');
 });
 
-test('a linkedin page thread posts its reply as a comment from the organization', function () {
+test('a linkedin page thread posts its reply as a comment from the organization', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin-page.api').'/rest/posts' => Http::response(null, 201, ['x-restli-id' => 'urn:li:share:123']),
         config('trypost.platforms.linkedin-page.api').'/v2/socialActions/*' => Http::response([], 201, ['x-restli-id' => '999']),
@@ -521,7 +521,7 @@ function linkedInLatestPosts(int $createdSecondsAgo = 0, string $lifecycleState 
     ]];
 }
 
-test('a page post LinkedIn refuses after creating it is published', function (array $notReadyYet, int $createdSecondsAgo) {
+test('a page post LinkedIn refuses after creating it is published', function (array $notReadyYet, int $createdSecondsAgo): void {
     Sleep::fake();
     $this->freezeTime();
     $latestPosts = Http::sequence([...$notReadyYet, Http::response(linkedInLatestPosts($createdSecondsAgo))]);
@@ -543,7 +543,7 @@ test('a page post LinkedIn refuses after creating it is published', function (ar
     'created while the LinkedIn clock is ahead' => [[], -1],
 ]);
 
-test('a page post LinkedIn refuses stays unconfirmed unless a post created with it is found', function (Closure $latestPosts, int $lookups) {
+test('a page post LinkedIn refuses stays unconfirmed unless a post created with it is found', function (Closure $latestPosts, int $lookups): void {
     Sleep::fake();
     $this->freezeTime();
     fakeLinkedInPageRefusal($latestPosts);
@@ -561,7 +561,7 @@ test('a page post LinkedIn refuses stays unconfirmed unless a post created with 
     'no answer' => [fn () => Http::failedConnection(), 3],
 ]);
 
-test('a page post is not published with the link of another post of the same page', function (array $other) {
+test('a page post is not published with the link of another post of the same page', function (array $other): void {
     Sleep::fake();
     $this->freezeTime();
     $samePage = SocialAccount::factory()->linkedinPage()->create(['platform_user_id' => $this->socialAccount->platform_user_id]);
@@ -577,7 +577,7 @@ test('a page post is not published with the link of another post of the same pag
     'failed without confirmation' => [['publish_status' => PublishStatus::Failed, 'error_context' => [PublishCheckpoint::LINKEDIN_POST_PENDING => true]]],
 ]);
 
-test('an unrelated post does not hold back a page post LinkedIn refused after creating it', function (string $page, int $minutesAgo, array $other) {
+test('an unrelated post does not hold back a page post LinkedIn refused after creating it', function (string $page, int $minutesAgo, array $other): void {
     $this->travel(-$minutesAgo)->minutes();
     $account = SocialAccount::factory()->linkedinPage()->create(['platform_user_id' => $page]);
     Post::factory()->forAccount($account)->create()->writePublication($other);
@@ -593,7 +593,7 @@ test('an unrelated post does not hold back a page post LinkedIn refused after cr
     'just published without its comment' => ['123456', 0, ['publish_status' => PublishStatus::Failed, 'error_context' => [ThreadProgress::KEY => [['hash' => 'root', 'id' => 'urn:li:share:555']]]]],
 ]);
 
-test('a page post LinkedIn refused after creating it is found behind another one published with it', function () {
+test('a page post LinkedIn refused after creating it is found behind another one published with it', function (): void {
     $this->freezeTime();
     Post::factory()->forAccount($this->socialAccount)->create()
         ->writePublication(['publish_status' => PublishStatus::Published, 'platform_post_id' => 'urn:li:share:888']);
@@ -605,7 +605,7 @@ test('a page post LinkedIn refused after creating it is found behind another one
     expect($this->publisher->publish($this->post)['id'])->toBe('urn:li:share:777');
 });
 
-test('a page post LinkedIn takes long to refuse is found from when it was sent', function () {
+test('a page post LinkedIn takes long to refuse is found from when it was sent', function (): void {
     $this->freezeTime();
     $posts = config('trypost.platforms.linkedin-page.api').'/rest/posts';
     Http::fake([

@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 });
 
@@ -46,7 +46,7 @@ function deleteOwnedMediaStored(Factory $factory): Media
     return $media;
 }
 
-test('forPosts deletes the post rows and their files after commit, and leaves other posts alone', function () {
+test('forPosts deletes the post rows and their files after commit, and leaves other posts alone', function (): void {
     $post = Post::factory()->create();
     $other = Post::factory()->create(['workspace_id' => $post->workspace_id]);
     $owned = deleteOwnedMediaStored(Media::factory()->ownedByPost($post));
@@ -65,7 +65,7 @@ test('forPosts deletes the post rows and their files after commit, and leaves ot
     Storage::assertExists($kept->path);
 });
 
-test('DeletePost removes the post, its rows and their files and still broadcasts', function () {
+test('DeletePost removes the post, its rows and their files and still broadcasts', function (): void {
     Event::fake([PostDeleted::class]);
     $post = Post::factory()->create();
     $first = deleteOwnedMediaStored(Media::factory()->ownedByPost($post));
@@ -80,7 +80,7 @@ test('DeletePost removes the post, its rows and their files and still broadcasts
     Event::assertDispatched(PostDeleted::class, fn (PostDeleted $event): bool => $event->postId === $post->id);
 });
 
-test('a rolled back delete keeps the rows and never runs the file deletion', function () {
+test('a rolled back delete keeps the rows and never runs the file deletion', function (): void {
     $ran = [];
     Queue::before(function (JobProcessing $event) use (&$ran): void {
         $ran[] = $event->job->resolveName();
@@ -104,7 +104,7 @@ test('a rolled back delete keeps the rows and never runs the file deletion', fun
     Storage::assertMissing($media->path);
 });
 
-test('the file job keeps a path another row still references', function () {
+test('the file job keeps a path another row still references', function (): void {
     $post = Post::factory()->create();
     $other = Post::factory()->create(['workspace_id' => $post->workspace_id]);
     $media = deleteOwnedMediaStored(Media::factory()->ownedByPost($post));
@@ -116,7 +116,7 @@ test('the file job keeps a path another row still references', function () {
     Storage::assertExists($media->path);
 });
 
-test('orphan file cleanup checks paths in one query per chunk and keeps referenced ones', function () {
+test('orphan file cleanup checks paths in one query per chunk and keeps referenced ones', function (): void {
     $post = Post::factory()->create();
     $referenced = deleteOwnedMediaStored(Media::factory()->ownedByPost($post));
     $orphans = collect(range(1, 3))->map(function (int $index): string {
@@ -136,21 +136,21 @@ test('orphan file cleanup checks paths in one query per chunk and keeps referenc
     $orphans->each(fn (string $path) => Storage::assertMissing($path));
 });
 
-test('medias.path is indexed', function () {
+test('medias.path is indexed', function (): void {
     $indexed = collect(Schema::getIndexes('medias'))
         ->contains(fn (array $index): bool => $index['columns'] === ['path']);
 
     expect($indexed)->toBeTrue();
 });
 
-test('the file job is retried with backoff', function () {
+test('the file job is retried with backoff', function (): void {
     $job = new DeleteMediaFiles(['medias/a.jpg']);
 
     expect($job->tries)->toBe(5)
         ->and($job->backoff())->toBe([10, 60, 300, 900]);
 });
 
-test('empty id lists do nothing', function () {
+test('empty id lists do nothing', function (): void {
     Queue::fake();
     DB::enableQueryLog();
 
@@ -163,7 +163,7 @@ test('empty id lists do nothing', function () {
     Queue::assertNothingPushed();
 });
 
-test('forRows deletes exactly the given rows', function () {
+test('forRows deletes exactly the given rows', function (): void {
     $post = Post::factory()->create();
     $gone = deleteOwnedMediaStored(Media::factory()->ownedByPost($post));
     $kept = deleteOwnedMediaStored(Media::factory()->ownedByPost($post)->state(['order' => 1]));
@@ -175,7 +175,7 @@ test('forRows deletes exactly the given rows', function () {
     Storage::assertExists($kept->path);
 });
 
-test('DeleteIdeas removes the ideas rows and files, scoped to the workspace', function () {
+test('DeleteIdeas removes the ideas rows and files, scoped to the workspace', function (): void {
     $idea = Idea::factory()->create();
     $foreign = Idea::factory()->create();
     $media = deleteOwnedMediaStored(Media::factory()->ownedByIdea($idea));
@@ -189,7 +189,7 @@ test('DeleteIdeas removes the ideas rows and files, scoped to the workspace', fu
     Storage::assertExists($foreignMedia->path);
 });
 
-test('DeleteRssFeed removes every item image row and file', function () {
+test('DeleteRssFeed removes every item image row and file', function (): void {
     $feed = RssFeed::factory()->create();
     $images = RssFeedItem::factory()->count(2)->for($feed, 'feed')->create()
         ->map(fn (RssFeedItem $item): Media => deleteOwnedMediaStored(Media::factory()->ownedByFeedItem($item)));
@@ -202,7 +202,7 @@ test('DeleteRssFeed removes every item image row and file', function () {
     $images->each(fn (Media $image) => Storage::assertMissing($image->path));
 });
 
-test('the feed sync prune removes the image of an item that drops out', function () {
+test('the feed sync prune removes the image of an item that drops out', function (): void {
     config()->set('trypost.rss_feeds.max_items_per_feed', 1);
     $feed = RssFeed::factory()->create();
     $old = RssFeedItem::factory()->for($feed, 'feed')->create([
@@ -220,7 +220,7 @@ test('the feed sync prune removes the image of an item that drops out', function
     Storage::assertMissing($image->path);
 });
 
-test('large owner sets are deleted in chunks, one file job per chunk', function () {
+test('large owner sets are deleted in chunks, one file job per chunk', function (): void {
     Queue::fake();
     $post = Post::factory()->create();
     DB::table('medias')->insert(collect(range(1, DeleteOwnedMedia::CHUNK + 1))
@@ -263,7 +263,7 @@ function deleteOwnedMediaWorkspaceWithOwners(User $owner): array
     ])];
 }
 
-test('DeleteWorkspace removes post, idea and feed owned rows and their files', function () {
+test('DeleteWorkspace removes post, idea and feed owned rows and their files', function (): void {
     config(['trypost.self_hosted' => true]);
     $owner = User::factory()->create();
     ['workspace' => $workspace, 'media' => $media] = deleteOwnedMediaWorkspaceWithOwners($owner);
@@ -275,7 +275,7 @@ test('DeleteWorkspace removes post, idea and feed owned rows and their files', f
     $media->each(fn (Media $row) => Storage::assertMissing($row->path));
 });
 
-test('deleting the owner account removes post, idea and feed owned rows and their files', function () {
+test('deleting the owner account removes post, idea and feed owned rows and their files', function (): void {
     $owner = User::factory()->create();
     ['media' => $media] = deleteOwnedMediaWorkspaceWithOwners($owner);
 
@@ -288,7 +288,7 @@ test('deleting the owner account removes post, idea and feed owned rows and thei
     $media->each(fn (Media $row) => Storage::assertMissing($row->path));
 });
 
-test('PurgeWorkspace removes every row the workspace owns and their files', function () {
+test('PurgeWorkspace removes every row the workspace owns and their files', function (): void {
     $workspace = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $workspace->id]);
     $idea = Idea::factory()->create(['workspace_id' => $workspace->id]);
@@ -311,7 +311,7 @@ test('PurgeWorkspace removes every row the workspace owns and their files', func
     Storage::assertExists($survivor->path);
 });
 
-test('deleting a workspace that still owns media outside PurgeWorkspace fails on the foreign key', function () {
+test('deleting a workspace that still owns media outside PurgeWorkspace fails on the foreign key', function (): void {
     $workspace = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $workspace->id]);
     Media::factory()->ownedByPost($post)->create();

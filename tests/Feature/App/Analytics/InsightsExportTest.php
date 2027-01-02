@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Pennant\Feature;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo('2026-09-30 12:00 UTC');
 
@@ -104,7 +104,7 @@ function insightsCsvRows(string $content): array
     return array_map(fn (string $line): array => str_getcsv($line, escape: ''), $lines);
 }
 
-test('the CSV export streams the summary, performance, followers and posts the page shows', function () {
+test('the CSV export streams the summary, performance, followers and posts the page shows', function (): void {
     $response = $this->actingAs($this->user)->get(insightsExportRoute('csv'));
 
     $response->assertOk()
@@ -138,7 +138,7 @@ test('the CSV export streams the summary, performance, followers and posts the p
         ->and(data_get($posts, '1.9'))->toBe('4');
 });
 
-test('the Markdown export renders each section as a table', function () {
+test('the Markdown export renders each section as a table', function (): void {
     $response = $this->actingAs($this->user)->get(insightsExportRoute('md'));
 
     $response->assertOk()
@@ -156,7 +156,7 @@ test('the Markdown export renders each section as a table', function () {
         ->toContain('| 2026-09-16 09:30 | bravo | Facebook Page |');
 });
 
-test('the export applies the channel filter of the page', function () {
+test('the export applies the channel filter of the page', function (): void {
     $channelOnly = $this->actingAs($this->user)
         ->get(insightsExportRoute('md', ['channels' => [$this->facebook->id]]))
         ->assertOk()
@@ -175,7 +175,7 @@ test('the export applies the channel filter of the page', function () {
         ->toContain('bravo-post');
 });
 
-test('the export never leaks another workspace and ignores foreign channel ids', function () {
+test('the export never leaks another workspace and ignores foreign channel ids', function (): void {
     $foreignWorkspace = Workspace::factory()->create();
     $foreign = SocialAccount::factory()->create(['workspace_id' => $foreignWorkspace->id, 'platform' => Platform::Instagram, 'username' => 'outsider']);
     ($this->publish)($foreign, 99, 'foreign-secret');
@@ -191,7 +191,7 @@ test('the export never leaks another workspace and ignores foreign channel ids',
         ->toContain('bravo-post');
 });
 
-test('the export validates the range like the page and only serves known formats', function () {
+test('the export validates the range like the page and only serves known formats', function (): void {
     $this->get(insightsExportRoute('csv'))->assertRedirect(route('login'));
 
     $this->actingAs($this->user)
@@ -201,7 +201,7 @@ test('the export validates the range like the page and only serves known formats
     $this->actingAs($this->user)->get('/insights/download/xlsx')->assertNotFound();
 });
 
-test('the export translates headers into the user language', function () {
+test('the export translates headers into the user language', function (): void {
     $this->user->update(['locale' => Locale::PortugueseBrazil]);
 
     $rows = insightsCsvRows($this->actingAs($this->user)->get(insightsExportRoute('csv'))->assertOk()->streamedContent());
@@ -210,7 +210,7 @@ test('the export translates headers into the user language', function () {
         ->and($rows)->toContain(['Publicado em', 'Canal', 'Rede', 'Tipo', 'Texto', 'Link', 'Reações', 'Comentários', 'Engajamento', 'Repostagens', 'Impressões', 'Cliques', 'Visualizações', 'Compartilhamentos', 'Salvamentos', 'Alcance']);
 });
 
-test('spreadsheet formulas in post text are neutralized in the CSV', function () {
+test('spreadsheet formulas in post text are neutralized in the CSV', function (): void {
     ($this->publish)($this->instagram, 1, '=HYPERLINK("https://evil.test")');
 
     $content = $this->actingAs($this->user)->get(insightsExportRoute('csv'))->assertOk()->streamedContent();
@@ -219,7 +219,7 @@ test('spreadsheet formulas in post text are neutralized in the CSV', function ()
         ->not->toContain(',=HYPERLINK');
 });
 
-test('the export reads posts without one query per post', function () {
+test('the export reads posts without one query per post', function (): void {
     $count = function (): int {
         $this->actingAs($this->user->fresh());
         Feature::flushCache();
@@ -242,7 +242,7 @@ test('the export reads posts without one query per post', function () {
     expect($count())->toBe($before);
 });
 
-test('the insights page shares the sync cadence and the extended performance metrics', function () {
+test('the insights page shares the sync cadence and the extended performance metrics', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.insights', ['range' => 'custom', 'start' => '2026-09-01', 'end' => '2026-09-30']))
         ->assertOk()
@@ -258,12 +258,12 @@ test('the insights page shares the sync cadence and the extended performance met
             ->etc());
 });
 
-test('the sync cadence shares the metrics window and x closes it on its last read', function () {
+test('the sync cadence shares the metrics window and x closes it on its last read', function (): void {
     expect(SyncCadence::toArray())->toBe(['metrics_days' => 30])
         ->and(SyncCadence::metricsWindowDays(Platform::X))->toBe(max(SyncCadence::X_METRICS_DAYS));
 });
 
-test('the export of a workspace without connected channels has no past analytics', function () {
+test('the export of a workspace without connected channels has no past analytics', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -285,7 +285,7 @@ test('the export of a workspace without connected channels has no past analytics
     expect($response->streamedContent())->not->toContain('4242');
 });
 
-test('the export lists posts by the viewer local day', function () {
+test('the export lists posts by the viewer local day', function (): void {
     $this->user->update(['timezone' => 'America/Sao_Paulo']);
     ($this->publish)($this->instagram, 5, 'evening-post', null, '2026-09-18 01:00:00');
     ($this->publish)($this->instagram, 5, 'early-post', null, '2026-09-17 02:00:00');
@@ -300,7 +300,7 @@ test('the export lists posts by the viewer local day', function () {
         ->not->toContain('alpha-reel');
 });
 
-test('the export keeps a post the network deleted without its link', function () {
+test('the export keeps a post the network deleted without its link', function (): void {
     AnalyticsPublication::query()->where('excerpt', 'alpha-reel')->update(['availability' => PublicationAvailability::Deleted]);
 
     $rows = collect(insightsCsvRows($this->actingAs($this->user)->get(insightsExportRoute('csv'))->streamedContent()))
@@ -310,7 +310,7 @@ test('the export keeps a post the network deleted without its link', function ()
         ->and(data_get($rows->get('bravo-post'), 5))->toBe('https://example.com/bravo-post');
 });
 
-test('insights filtered to youtube channels only cannot be exported', function () {
+test('insights filtered to youtube channels only cannot be exported', function (): void {
     $first = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
     $second = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
 
@@ -319,7 +319,7 @@ test('insights filtered to youtube channels only cannot be exported', function (
         ->assertForbidden();
 });
 
-test('insights with youtube and another network can still be exported', function () {
+test('insights with youtube and another network can still be exported', function (): void {
     $youtube = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
 
     $this->actingAs($this->user)
@@ -327,7 +327,7 @@ test('insights with youtube and another network can still be exported', function
         ->assertOk();
 });
 
-test('an export with youtube and another network leaves every youtube number out', function (?array $channels) {
+test('an export with youtube and another network leaves every youtube number out', function (?array $channels): void {
     $youtube = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube, 'username' => 'youtube-channel']);
     ($this->publish)($youtube, 999, 'youtube-video');
     AnalyticsAccountDailySnapshot::factory()->create([
@@ -355,7 +355,7 @@ test('an export with youtube and another network leaves every youtube number out
     'no channel picked' => [null],
 ]);
 
-test('an export with a youtube channel in the workspace keeps the history of channels disconnected since', function (bool $withYouTube) {
+test('an export with a youtube channel in the workspace keeps the history of channels disconnected since', function (bool $withYouTube): void {
     if ($withYouTube) {
         SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
     }
@@ -384,7 +384,7 @@ test('an export with a youtube channel in the workspace keeps the history of cha
     'without one' => [false],
 ]);
 
-test('a workspace whose only channels are youtube cannot export without picking channels', function () {
+test('a workspace whose only channels are youtube cannot export without picking channels', function (): void {
     $this->instagram->delete();
     $this->facebook->delete();
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
@@ -394,7 +394,7 @@ test('a workspace whose only channels are youtube cannot export without picking 
     $this->actingAs($this->user)->get(insightsExportRoute('csv'))->assertForbidden();
 });
 
-test('an export with a youtube channel in the workspace leaves out the history of a youtube channel disconnected since', function () {
+test('an export with a youtube channel in the workspace leaves out the history of a youtube channel disconnected since', function (): void {
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
     $identity = [
         'workspace_id' => $this->workspace->id,
@@ -416,7 +416,7 @@ test('an export with a youtube channel in the workspace leaves out the history o
         ->toContain('bravo-post');
 });
 
-test('a workspace whose only connected channels are youtube still exports the history of other networks', function () {
+test('a workspace whose only connected channels are youtube still exports the history of other networks', function (): void {
     $this->instagram->delete();
     $this->facebook->delete();
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);

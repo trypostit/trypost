@@ -11,7 +11,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('social_accounts', function (Blueprint $table) {
+        Schema::table('social_accounts', function (Blueprint $table): void {
             $table->unsignedInteger('position')->default(0)->after('workspace_id');
             $table->index(['workspace_id', 'position']);
         });
@@ -46,7 +46,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('social_accounts', function (Blueprint $table) {
+        Schema::table('social_accounts', function (Blueprint $table): void {
             $table->dropIndex(['workspace_id', 'position']);
             $table->dropColumn('position');
         });

@@ -33,11 +33,11 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
 });
 
-test('external discovery followed by TryPost sync converges on one TryPost publication', function () {
+test('external discovery followed by TryPost sync converges on one TryPost publication', function (): void {
     [$account, $post] = publicationFixture('remote-1');
     $upsert = app(UpsertAnalyticsPublication::class);
 
@@ -50,7 +50,7 @@ test('external discovery followed by TryPost sync converges on one TryPost publi
         ->and($publication->provider_published_at?->toISOString())->toBe('2026-09-20T12:00:00.000000Z');
 });
 
-test('TryPost sync followed by external discovery preserves TryPost ownership', function () {
+test('TryPost sync followed by external discovery preserves TryPost ownership', function (): void {
     [$account, $post] = publicationFixture('remote-1');
 
     app(SyncTryPostPublication::class)->handle($post);
@@ -65,7 +65,7 @@ test('TryPost sync followed by external discovery preserves TryPost ownership', 
         ->and($publication->excerpt)->toBe('Provider copy');
 });
 
-test('duplicate provider pages are idempotent', function () {
+test('duplicate provider pages are idempotent', function (): void {
     [$account] = publicationFixture();
     $upsert = app(UpsertAnalyticsPublication::class);
 
@@ -75,7 +75,7 @@ test('duplicate provider pages are idempotent', function () {
     expect(AnalyticsPublication::count())->toBe(1);
 });
 
-test('TikTok public video id merges a provisional TryPost post with earlier discovery and snapshots', function () {
+test('TikTok public video id merges a provisional TryPost post with earlier discovery and snapshots', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
     $post = Post::factory()->forAccount($account, ContentType::TikTokVideo)->published()->create([
         'platform_post_id' => 'v_pub_provisional',
@@ -120,7 +120,7 @@ test('TikTok public video id merges a provisional TryPost post with earlier disc
     expect(AnalyticsPublication::query()->count())->toBe(1);
 });
 
-test('TikTok public video id replaces a post imported from that video with the TryPost post', function () {
+test('TikTok public video id replaces a post imported from that video with the TryPost post', function (): void {
     Event::fake([PostDeleted::class]);
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
     $post = Post::factory()->forAccount($account, ContentType::TikTokVideo)->published()->create([
@@ -158,7 +158,7 @@ test('TikTok public video id replaces a post imported from that video with the T
         ->and(Post::query()->count())->toBe(1);
 });
 
-test('reconciling a remote id keeps the reply poll results the metrics read stored, next to the discovered poll', function () {
+test('reconciling a remote id keeps the reply poll results the metrics read stored, next to the discovered poll', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     $post = Post::factory()->forAccount($account, ContentType::XPoll)->published()->create(['platform_post_id' => 'provisional']);
     $provisional = app(SyncTryPostPublication::class)->handle($post);
@@ -178,7 +178,7 @@ test('reconciling a remote id keeps the reply poll results the metrics read stor
         ->and($provisional->fresh()->provider_metadata)->toEqual(['poll' => $poll, 'thread_polls' => $threadPolls]);
 });
 
-test('TikTok public id owned by another TryPost post is still refused', function () {
+test('TikTok public id owned by another TryPost post is still refused', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
     $targets = collect(['v_pub_provisional', '123456789'])->map(fn (string $remoteId): Post => Post::factory()->forAccount($account, ContentType::TikTokVideo)->published()->create([
         'platform_post_id' => $remoteId,
@@ -190,7 +190,7 @@ test('TikTok public id owned by another TryPost post is still refused', function
         ->toThrow(LogicException::class);
 });
 
-test('an excerpt longer than the text column is cut on a character boundary and imported', function () {
+test('an excerpt longer than the text column is cut on a character boundary and imported', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $excerpt = str_repeat('नम', 11100);
 
@@ -210,7 +210,7 @@ test('an excerpt longer than the text column is cut on a character boundary and 
         ->and(Post::query()->imported()->sole()->content)->toBe($stored);
 });
 
-test('database failures other than identity collisions are not swallowed', function () {
+test('database failures other than identity collisions are not swallowed', function (): void {
     [$account] = publicationFixture();
 
     expect(fn () => app(UpsertAnalyticsPublication::class)->external(
@@ -219,7 +219,7 @@ test('database failures other than identity collisions are not swallowed', funct
     ))->toThrow(QueryException::class);
 });
 
-test('the same provider post id remains separate by account and workspace', function () {
+test('the same provider post id remains separate by account and workspace', function (): void {
     $workspace = Workspace::factory()->create();
     $firstAccount = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $secondAccount = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
@@ -234,7 +234,7 @@ test('the same provider post id remains separate by account and workspace', func
         ->and(AnalyticsPublication::query()->where('workspace_id', $workspace->id)->count())->toBe(2);
 });
 
-test('queued TryPost sync survives social account deletion after dispatch', function () {
+test('queued TryPost sync survives social account deletion after dispatch', function (): void {
     [$account, $post] = publicationFixture();
     $post->forceFill(['publish_status' => Status::Pending])->save();
     $queuedJob = null;
@@ -291,14 +291,14 @@ function discoveredPublication(
     );
 }
 
-test('a less-than sign typed in a TryPost post stays in its analytics excerpt', function () {
+test('a less-than sign typed in a TryPost post stays in its analytics excerpt', function (): void {
     [, $post] = publicationFixture('remote-lt');
     $post->update(['content' => 'I <3 TryPost and price < 10']);
 
     expect(app(SyncTryPostPublication::class)->handle($post->fresh())->excerpt)->toBe('I <3 TryPost and price < 10');
 });
 
-test('a network that does not report the type keeps the type TryPost published', function (Platform $platform, ContentType $contentType, PublicationContentType $expected) {
+test('a network that does not report the type keeps the type TryPost published', function (Platform $platform, ContentType $contentType, PublicationContentType $expected): void {
     $account = SocialAccount::factory()->create(['platform' => $platform]);
     $post = Post::factory()->forAccount($account, $contentType)->published()->create(['platform_post_id' => 'remote-1']);
     app(SyncTryPostPublication::class)->handle($post);
@@ -319,7 +319,7 @@ test('a network that does not report the type keeps the type TryPost published',
     'Threads poll' => [Platform::Threads, ContentType::ThreadsPoll, PublicationContentType::Poll],
 ]);
 
-test('a network that does not report the type stores its default on a new publication', function () {
+test('a network that does not report the type stores its default on a new publication', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
 
     app(UpsertAnalyticsPublication::class)->external($account, new DiscoveredPublication(
@@ -332,7 +332,7 @@ test('a network that does not report the type stores its default on a new public
     expect(AnalyticsPublication::sole()->content_type)->toBe(PublicationContentType::Video);
 });
 
-test('a network that reports the type still corrects the type TryPost published', function () {
+test('a network that reports the type still corrects the type TryPost published', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
     $post = Post::factory()->forAccount($account, ContentType::InstagramFeed)->published()->create([
         'platform_post_id' => 'remote-1',
@@ -398,7 +398,7 @@ function facebookVideoReadTwiceOnOneDay(array $trackedCounts, array $discoveredC
     return [$tracked, $post];
 }
 
-test('merging two reads of the same day follows the same-day rule of every read', function (array $tracked, array $discovered, int $discoveredHoursLater, array $expected) {
+test('merging two reads of the same day follows the same-day rule of every read', function (array $tracked, array $discovered, int $discoveredHoursLater, array $expected): void {
     [$publication, $post] = facebookVideoReadTwiceOnOneDay($tracked, $discovered, $discoveredHoursLater);
 
     expect(app(UpsertAnalyticsPublication::class)->mergeDiscovery($publication, 'page_post-1'))->toBeTrue();
@@ -427,7 +427,7 @@ test('merging two reads of the same day follows the same-day rule of every read'
     ],
 ]);
 
-test('a stored metric that is not a measured value never replaces one, and is kept where nothing else is', function () {
+test('a stored metric that is not a measured value never replaces one, and is kept where nothing else is', function (): void {
     [$publication] = facebookVideoReadTwiceOnOneDay(['views' => 52], ['views' => 50], 1);
     $legacy = ['value' => 7, 'unit' => 'count', 'time_basis' => 'lifetime', 'precision' => 'exact', 'availability' => 'available'];
     $discoveredSnapshot = AnalyticsPublicationDailySnapshot::query()->whereNot('publication_id', $publication->id)->sole();
@@ -441,7 +441,7 @@ test('a stored metric that is not a measured value never replaces one, and is ke
         ->and(data_get($metrics, 'views.value'))->toBe(52);
 });
 
-test('a merge read from a publication that has moved since does nothing', function () {
+test('a merge read from a publication that has moved since does nothing', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $post = Post::factory()->forAccount($account, ContentType::FacebookReel)->published()->create(['platform_post_id' => 'video-9']);
     $stale = app(SyncTryPostPublication::class)->handle($post);
@@ -460,7 +460,7 @@ test('a merge read from a publication that has moved since does nothing', functi
         ->and($second->fresh())->not->toBeNull();
 });
 
-test('a snapshot stored without metrics brings nothing to the merge', function (bool $newerHasMetrics) {
+test('a snapshot stored without metrics brings nothing to the merge', function (bool $newerHasMetrics): void {
     [$publication] = facebookVideoReadTwiceOnOneDay(['views' => 52, 'comments' => 3], ['views' => 50], 1);
     $withoutMetrics = $newerHasMetrics ? $publication->id : null;
     AnalyticsPublicationDailySnapshot::query()
@@ -475,7 +475,7 @@ test('a snapshot stored without metrics brings nothing to the merge', function (
         ->and(data_get($snapshot->metrics, 'comments.value'))->toBe($newerHasMetrics ? null : 3);
 })->with(['the older one has none' => true, 'the newer one has none' => false]);
 
-test('a merge of two snapshots stored without metrics keeps the newer one', function () {
+test('a merge of two snapshots stored without metrics keeps the newer one', function (): void {
     [$publication] = facebookVideoReadTwiceOnOneDay(['views' => 52], ['views' => 50], 1);
     AnalyticsPublicationDailySnapshot::query()->update(['metrics' => null]);
     $newer = AnalyticsPublicationDailySnapshot::query()->whereNot('publication_id', $publication->id)->sole()->collected_at;
@@ -485,7 +485,7 @@ test('a merge of two snapshots stored without metrics keeps the newer one', func
     expect($publication->dailySnapshots()->sole()->collected_at->toIso8601String())->toBe($newer->toIso8601String());
 });
 
-test('carrying facebook media matches only the ids given', function () {
+test('carrying facebook media matches only the ids given', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $carrying = AnalyticsPublication::factory()->create(['social_account_id' => $account->id, 'platform' => Platform::Facebook, 'provider_metadata' => ['video_id' => 'video-9']]);
     AnalyticsPublication::factory()->create(['social_account_id' => $account->id, 'platform' => Platform::Facebook, 'provider_metadata' => ['photo_id' => 'photo-3']]);
@@ -494,7 +494,7 @@ test('carrying facebook media matches only the ids given', function () {
         ->and(AnalyticsPublication::query()->carryingFacebookMedia([])->exists())->toBeFalse();
 });
 
-test('a merged publication keeps the latest time discovery saw the post', function () {
+test('a merged publication keeps the latest time discovery saw the post', function (): void {
     [$publication] = facebookVideoReadTwiceOnOneDay(['views' => 52], ['views' => 50], 1);
     $seenAt = now()->subMinutes(5)->startOfSecond();
     $publication->forceFill(['last_seen_at' => now()->subDays(3)])->save();
@@ -505,7 +505,7 @@ test('a merged publication keeps the latest time discovery saw the post', functi
     expect($publication->fresh()->last_seen_at->toIso8601String())->toBe($seenAt->toIso8601String());
 });
 
-test('a merge into a publication marked deleted since it was read does nothing', function () {
+test('a merge into a publication marked deleted since it was read does nothing', function (): void {
     [$publication] = facebookVideoReadTwiceOnOneDay(['views' => 52], ['views' => 50], 1);
     AnalyticsPublication::query()->whereKey($publication->id)->update(['availability' => PublicationAvailability::Deleted]);
 
@@ -514,7 +514,7 @@ test('a merge into a publication marked deleted since it was read does nothing',
         ->and(AnalyticsPublication::query()->where('remote_id', 'page_post-1')->exists())->toBeTrue();
 });
 
-test('a discovery under another analytics key is not merged and the publication keeps its id', function () {
+test('a discovery under another analytics key is not merged and the publication keeps its id', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $post = Post::factory()->forAccount($account, ContentType::FacebookReel)->published()->create(['platform_post_id' => 'video-9']);
     $tracked = app(SyncTryPostPublication::class)->handle($post);

@@ -9,7 +9,7 @@ use App\Support\Social\Poll;
 use App\Support\Social\ThreadsPoll;
 use App\Support\Social\XPoll;
 
-test('a mastodon poll found without a publish time takes the default length', function () {
+test('a mastodon poll found without a publish time takes the default length', function (): void {
     $publication = (new AnalyticsPublication)->forceFill([
         'provider_published_at' => null,
         'provider_metadata' => ['poll' => [
@@ -26,7 +26,7 @@ test('a mastodon poll found without a publish time takes the default length', fu
     ]);
 });
 
-test('a mastodon poll found ending further out than mastodon allows keeps the longest length', function () {
+test('a mastodon poll found ending further out than mastodon allows keeps the longest length', function (): void {
     $publishedAt = now('UTC')->subHour();
 
     $publication = (new AnalyticsPublication)->forceFill([
@@ -43,7 +43,7 @@ test('a mastodon poll found ending further out than mastodon allows keeps the lo
     ]);
 });
 
-test('a mastodon multiple choice poll keeps its voters and marks hidden totals', function () {
+test('a mastodon multiple choice poll keeps its voters and marks hidden totals', function (): void {
     $endsAt = now('UTC')->addDay()->toIso8601ZuluString();
 
     expect(MastodonPoll::result([
@@ -63,7 +63,7 @@ test('a mastodon multiple choice poll keeps its voters and marks hidden totals',
     ]);
 });
 
-test('a mastodon single choice poll with visible totals has no voters count', function () {
+test('a mastodon single choice poll with visible totals has no voters count', function (): void {
     $result = MastodonPoll::result([
         'expired' => true,
         'multiple' => false,
@@ -80,7 +80,7 @@ test('a mastodon single choice poll with visible totals has no voters count', fu
     ]);
 });
 
-test('a threads poll with four choices is sent as option a to d', function () {
+test('a threads poll with four choices is sent as option a to d', function (): void {
     expect(ThreadsPoll::payload(['poll' => ['options' => ['Red', ' Green ', 'Blue', 'Gold']]]))->toBe([
         'option_a' => 'Red',
         'option_b' => 'Green',
@@ -89,7 +89,7 @@ test('a threads poll with four choices is sent as option a to d', function () {
     ]);
 });
 
-test('a threads poll result with four choices works the votes out of each share', function () {
+test('a threads poll result with four choices works the votes out of each share', function (): void {
     $endsAt = now('UTC')->addDay()->startOfSecond();
 
     expect(ThreadsPoll::result([
@@ -116,7 +116,7 @@ test('a threads poll result with four choices works the votes out of each share'
     ]);
 });
 
-test('a threads poll result without a vote total reads no votes', function () {
+test('a threads poll result without a vote total reads no votes', function (): void {
     $result = ThreadsPoll::result([
         'option_a' => 'Red',
         'option_b' => 'Green',
@@ -129,7 +129,7 @@ test('a threads poll result without a vote total reads no votes', function () {
         ->and(data_get($result, 'voting_status'))->toBe(PollVotingStatus::Closed->value);
 });
 
-test('normalizing a poll keeps blank choices at their position while the network keeps only filled ones', function () {
+test('normalizing a poll keeps blank choices at their position while the network keeps only filled ones', function (): void {
     $poll = ['options' => ['Tea', '  ', null, ' Coffee '], 'duration_minutes' => '60', 'multiple' => 'true', 'hide_totals' => '0'];
 
     expect(Poll::normalize($poll))->toBe([
@@ -148,7 +148,7 @@ test('normalizing a poll keeps blank choices at their position while the network
         ->and(ThreadsPoll::forNetwork($poll))->toBe(['options' => ['Tea', 'Coffee']]);
 });
 
-test('a poll the network returned reads as its result, and anything else as none', function (mixed $poll) {
+test('a poll the network returned reads as its result, and anything else as none', function (mixed $poll): void {
     expect(MastodonPoll::resultOf($poll))->toBeNull()
         ->and(MastodonPoll::metadataFrom($poll))->toBe([]);
 })->with([
@@ -157,7 +157,7 @@ test('a poll the network returned reads as its result, and anything else as none
     'a number' => [3],
 ]);
 
-test('a poll the network returned reads as the same result its metadata keeps', function () {
+test('a poll the network returned reads as the same result its metadata keeps', function (): void {
     $poll = [
         'expired' => false,
         'expires_at' => now('UTC')->addDay()->toIso8601ZuluString(),
@@ -169,7 +169,7 @@ test('a poll the network returned reads as the same result its metadata keeps', 
         ->and(MastodonPoll::metadataFrom($poll))->toBe(['poll' => MastodonPoll::result($poll)]);
 });
 
-test('a mastodon poll result without an expired flag has no voting status', function () {
+test('a mastodon poll result without an expired flag has no voting status', function (): void {
     $result = MastodonPoll::result([
         'expires_at' => now('UTC')->addDay()->toIso8601ZuluString(),
         'options' => [['title' => 'Tea', 'votes_count' => 1], ['title' => 'Coffee', 'votes_count' => 0]],
@@ -178,7 +178,7 @@ test('a mastodon poll result without an expired flag has no voting status', func
     expect(data_get($result, 'voting_status'))->toBeNull();
 });
 
-test('a threads poll result without an end has no voting status and no end', function () {
+test('a threads poll result without an end has no voting status and no end', function (): void {
     $result = ThreadsPoll::result([
         'option_a' => 'Red',
         'option_b' => 'Green',
@@ -192,7 +192,7 @@ test('a threads poll result without an end has no voting status and no end', fun
         ->and(data_get($result, 'options'))->toBe([['label' => 'Red', 'votes' => 2], ['label' => 'Green', 'votes' => 2]]);
 });
 
-test('a mastodon poll found ending sooner than mastodon allows keeps the shortest length', function () {
+test('a mastodon poll found ending sooner than mastodon allows keeps the shortest length', function (): void {
     $publishedAt = now('UTC')->subHour();
 
     $publication = (new AnalyticsPublication)->forceFill([

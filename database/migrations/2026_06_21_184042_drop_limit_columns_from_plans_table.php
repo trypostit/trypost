@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('plans', function (Blueprint $table) {
+        Schema::table('plans', function (Blueprint $table): void {
             $table->dropColumn(['social_account_limit', 'member_limit', 'workspace_limit']);
         });
     }
@@ -23,7 +23,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('plans', function (Blueprint $table) {
+        Schema::table('plans', function (Blueprint $table): void {
             $table->integer('social_account_limit')->default(0);
             $table->integer('member_limit')->default(0);
             $table->integer('workspace_limit')->default(0);

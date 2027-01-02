@@ -14,12 +14,12 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
     Queue::fake([SendEvent::class]);
 });
 
-test('job is queued on the posthog queue with retries and a timeout', function () {
+test('job is queued on the posthog queue with retries and a timeout', function (): void {
     $job = new TrackSocialAccountConnectionLost((string) Str::uuid(), Status::TokenExpired);
 
     expect($job->queue)->toBe('posthog')
@@ -27,7 +27,7 @@ test('job is queued on the posthog queue with retries and a timeout', function (
         ->and($job->timeout)->toBe(30);
 });
 
-test('handle captures social_account.disconnected for the account owner with the status as reason and error type', function () {
+test('handle captures social_account.disconnected for the account owner with the status as reason and error type', function (): void {
     $owner = User::factory()->create();
     $owner->account->update(['owner_id' => $owner->id]);
     $workspace = Workspace::factory()->create(['account_id' => $owner->account_id, 'user_id' => $owner->id]);
@@ -47,7 +47,7 @@ test('handle captures social_account.disconnected for the account owner with the
         && $job->payload['properties']['$groups']['account'] === (string) $owner->account_id);
 });
 
-test('handle captures nothing for a channel that is gone', function () {
+test('handle captures nothing for a channel that is gone', function (): void {
     (new TrackSocialAccountConnectionLost((string) Str::uuid(), Status::Disconnected))->handle(app(PostHogService::class));
 
     Queue::assertNotPushed(SendEvent::class, fn (SendEvent $job): bool => $job->method === 'capture');

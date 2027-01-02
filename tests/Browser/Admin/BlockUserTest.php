@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 
-test('an admin blocks and unblocks a user while staying on the activity tab', function () {
+test('an admin blocks and unblocks a user while staying on the activity tab', function (): void {
     $admin = admin();
     $user = User::factory()->create(['name' => 'Spammer']);
 
@@ -36,7 +36,7 @@ test('an admin blocks and unblocks a user while staying on the activity tab', fu
     expect($user->fresh()->isBlocked())->toBeFalse();
 });
 
-test('the users tabs follow the selected status', function () {
+test('the users tabs follow the selected status', function (): void {
     $admin = admin();
     $blocked = User::factory()->blocked()->create();
     $this->actingAs($admin);
@@ -57,7 +57,7 @@ test('the users tabs follow the selected status', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a blocked user offers Unblock but never View as', function () {
+test('a blocked user offers Unblock but never View as', function (): void {
     $admin = admin();
     $blocked = workspaceOwner(['blocked_at' => now(), 'blocked_reason' => 'Spam']);
     $this->actingAs($admin);
@@ -70,7 +70,7 @@ test('a blocked user offers Unblock but never View as', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('another admin\'s page offers no action', function () {
+test('another admin\'s page offers no action', function (): void {
     $admin = admin();
     $otherAdmin = User::factory()->create();
     config()->set('admin.emails', [$admin->email, $otherAdmin->email]);

@@ -14,7 +14,7 @@ use App\Jobs\Wallet\SettleWalletCharge;
 use App\Jobs\Wallet\TopUpWalletAutomatically;
 use App\Models\WalletTransaction;
 
-test('no horizon supervisor works the ai queue', function () {
+test('no horizon supervisor works the ai queue', function (): void {
     $queues = collect(config('horizon.defaults'))
         ->flatMap(fn (array $supervisor): array => (array) data_get($supervisor, 'queue', []))
         ->all();
@@ -23,7 +23,7 @@ test('no horizon supervisor works the ai queue', function () {
         ->and(config('horizon.defaults'))->not->toHaveKey('ai-assistant');
 });
 
-test('rss feeds are worked only by their own supervisor', function () {
+test('rss feeds are worked only by their own supervisor', function (): void {
     $others = collect(config('horizon.defaults'))
         ->except('rss-feeds')
         ->flatMap(fn (array $supervisor): array => (array) data_get($supervisor, 'queue', []))
@@ -35,14 +35,14 @@ test('rss feeds are worked only by their own supervisor', function () {
         ->and(config('horizon.environments.local.rss-feeds'))->toBeArray();
 });
 
-test('the rss-feeds supervisor outlives the jobs it runs', function () {
+test('the rss-feeds supervisor outlives the jobs it runs', function (): void {
     $timeout = config('horizon.defaults.rss-feeds.timeout');
 
     expect($timeout)->toBeGreaterThan((new ReflectionClass(FetchRssFeed::class))->getProperty('timeout')->getDefaultValue())
         ->and($timeout)->toBeGreaterThan((new ReflectionClass(FetchRssFeedItemImage::class))->getProperty('timeout')->getDefaultValue());
 });
 
-test('media imports are worked only by their own supervisor', function () {
+test('media imports are worked only by their own supervisor', function (): void {
     $others = collect(config('horizon.defaults'))
         ->except('media-imports')
         ->flatMap(fn (array $supervisor): array => (array) data_get($supervisor, 'queue', []))
@@ -54,7 +54,7 @@ test('media imports are worked only by their own supervisor', function () {
         ->and(config('horizon.environments.local.media-imports'))->toBeArray();
 });
 
-test('the media-imports supervisor outlives the import and redis never reserves it twice', function () {
+test('the media-imports supervisor outlives the import and redis never reserves it twice', function (): void {
     config()->set('queue.default', 'redis');
     $job = new ImportRemoteMedia('import', 'workspace', 'user', new RemoteFile('https://example.com/a.png', 'a.png'), MediaType::cases());
 
@@ -64,7 +64,7 @@ test('the media-imports supervisor outlives the import and redis never reserves 
         ->and(config('horizon.defaults.media-imports.timeout'))->toBeLessThan(config('queue.connections.redis.retry_after'));
 });
 
-test('the import timeout stays below a short retry_after so the database queue never reserves it twice', function () {
+test('the import timeout stays below a short retry_after so the database queue never reserves it twice', function (): void {
     config()->set(['queue.default' => 'database', 'queue.connections.database.retry_after' => 90]);
 
     $job = new ImportRemoteMedia('import', 'workspace', 'user', new RemoteFile('https://example.com/a.png', 'a.png'), MediaType::cases());
@@ -73,7 +73,7 @@ test('the import timeout stays below a short retry_after so the database queue n
         ->and($job->timeout)->toBeLessThan(config('queue.connections.database.retry_after'));
 });
 
-test('the library adoption is worked only by its own supervisor, which outlives the job', function () {
+test('the library adoption is worked only by its own supervisor, which outlives the job', function (): void {
     $others = collect(config('horizon.defaults'))
         ->except('media-adoption')
         ->flatMap(fn (array $supervisor): array => (array) data_get($supervisor, 'queue', []))
@@ -86,7 +86,7 @@ test('the library adoption is worked only by its own supervisor, which outlives 
         ->and(config('horizon.environments.local.media-adoption'))->toBeArray();
 });
 
-test('a supervisor works the wallet queue in production and local', function () {
+test('a supervisor works the wallet queue in production and local', function (): void {
     $supervisors = collect(config('horizon.defaults'))
         ->filter(fn (array $supervisor): bool => collect(data_get($supervisor, 'queue', []))->contains('wallet'))
         ->keys();
@@ -96,24 +96,24 @@ test('a supervisor works the wallet queue in production and local', function () 
         ->and(config('horizon.environments.local.wallet'))->toBeArray();
 });
 
-test('the wallet supervisor outlives the wallet jobs it runs', function () {
+test('the wallet supervisor outlives the wallet jobs it runs', function (): void {
     $timeout = config('horizon.defaults.wallet.timeout');
 
     expect($timeout)->toBeGreaterThan((new ReflectionClass(TopUpWalletAutomatically::class))->getProperty('timeout')->getDefaultValue());
 });
 
-test('the wallet supervisor tries each job once and leaves retries to the jobs that declare them', function () {
+test('the wallet supervisor tries each job once and leaves retries to the jobs that declare them', function (): void {
     expect(config('horizon.defaults.wallet.tries'))->toBe(1);
 });
 
-test('the stripe event job runs on the wallet queue', function () {
+test('the stripe event job runs on the wallet queue', function (): void {
     $job = new ProcessWalletStripeEvent('charge.refunded', []);
 
     expect($job->queue)->toBe('wallet')
         ->and(config('horizon.defaults.wallet.timeout'))->toBeGreaterThan($job->timeout);
 });
 
-test('the settle job runs on the wallet queue and retries on its own', function () {
+test('the settle job runs on the wallet queue and retries on its own', function (): void {
     $job = new SettleWalletCharge(WalletTransaction::factory()->make(), ChargeOutcome::Succeeded);
 
     expect($job->queue)->toBe('wallet')

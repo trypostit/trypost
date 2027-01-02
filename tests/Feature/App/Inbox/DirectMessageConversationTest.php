@@ -14,13 +14,13 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Support\Inbox\InboxMediaSlots;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->driver = fakeDirectMessageDriver();
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
 });
 
-test('a direct message conversation stores its participant and flat messages', function () {
+test('a direct message conversation stores its participant and flat messages', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1'));
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: inboxTime('10:05')));
 
@@ -38,7 +38,7 @@ test('a direct message conversation stores its participant and flat messages', f
         ->and(InboxMessage::query()->whereNotNull('parent_id')->orWhereNotNull('root_id')->exists())->toBeFalse();
 });
 
-test('an outbound direct message answers every earlier inbound message of the conversation', function () {
+test('an outbound direct message answers every earlier inbound message of the conversation', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: inboxTime('10:00')));
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: inboxTime('10:01')));
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m3', MessageDirection::Outbound, inboxTime('10:02')));
@@ -50,7 +50,7 @@ test('an outbound direct message answers every earlier inbound message of the co
         ->and(InboxConversation::query()->sole()->open_count)->toBe(1);
 });
 
-test('an outbound direct message that arrives before an earlier inbound one still answers it', function () {
+test('an outbound direct message that arrives before an earlier inbound one still answers it', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m3', MessageDirection::Outbound, inboxTime('10:02')));
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: inboxTime('10:00')));
 
@@ -58,7 +58,7 @@ test('an outbound direct message that arrives before an earlier inbound one stil
         ->and(InboxConversation::query()->sole()->open_count)->toBe(0);
 });
 
-test('a direct message still being sent answers nothing yet', function () {
+test('a direct message still being sent answers nothing yet', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: inboxTime('10:00')));
     $conversation = InboxConversation::query()->sole();
     InboxMessage::factory()->for($conversation, 'conversation')->create([
@@ -74,7 +74,7 @@ test('a direct message still being sent answers nothing yet', function () {
     expect(InboxMessage::query()->where('direction', MessageDirection::Inbound->value)->whereNotNull('answered_at')->exists())->toBeFalse();
 });
 
-test('the reply window follows the last inbound message', function () {
+test('the reply window follows the last inbound message', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: inboxTime('10:00')));
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', MessageDirection::Outbound, inboxTime('12:00')));
 
@@ -85,7 +85,7 @@ test('the reply window follows the last inbound message', function () {
     expect(InboxConversation::query()->sole()->reply_window_ends_at->toIso8601String())->toBe(inboxTime('15:00', 1)->toIso8601String());
 });
 
-test('a network without a reply window stores no window end', function () {
+test('a network without a reply window stores no window end', function (): void {
     fakeDirectMessageDriver(windowHours: null);
 
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1'));
@@ -93,13 +93,13 @@ test('a network without a reply window stores no window end', function () {
     expect(InboxConversation::query()->sole()->reply_window_ends_at)->toBeNull();
 });
 
-test('a comment conversation never gets a reply window', function () {
+test('a comment conversation never gets a reply window', function (): void {
     UpsertInboxMessage::execute($this->account, incomingComment('c1'));
 
     expect(InboxConversation::query()->sole()->reply_window_ends_at)->toBeNull();
 });
 
-test('a deleted direct message no longer counts as open', function () {
+test('a deleted direct message no longer counts as open', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1'));
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', removed: true));
 
@@ -107,7 +107,7 @@ test('a deleted direct message no longer counts as open', function () {
         ->and(InboxMessage::query()->sole()->removed_at)->not->toBeNull();
 });
 
-test('a message limit measures characters or bytes', function () {
+test('a message limit measures characters or bytes', function (): void {
     $emoji = str_repeat('😀', 300);
 
     expect((new MessageLimit(1000, ReplyLengthUnit::Characters))->fits($emoji))->toBeTrue()
@@ -115,7 +115,7 @@ test('a message limit measures characters or bytes', function () {
         ->and((new MessageLimit(1000, ReplyLengthUnit::Bytes))->measure($emoji))->toBe(1200);
 });
 
-test('each conversation\'s latest message is its newest one', function () {
+test('each conversation\'s latest message is its newest one', function (): void {
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('a1', at: inboxTime('10:00')));
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('a2', at: inboxTime('11:00')));
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('b1', at: inboxTime('09:00'), participant: 'igsid-2'));

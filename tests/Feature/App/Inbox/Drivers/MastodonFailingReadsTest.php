@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([SyncInboxAccount::class]);
     Sleep::fake();
     Exceptions::fake();
@@ -40,7 +40,7 @@ function pollMastodonFiveTimes(MastodonInboxDriver $driver, SocialAccount $accou
     return $cursors;
 }
 
-test('a thread that keeps failing is dropped from the comment backlog after five polls and reported once', function () {
+test('a thread that keeps failing is dropped from the comment backlog after five polls and reported once', function (): void {
     Http::fake([
         "{$this->instance}/api/v1/notifications*" => Http::response([]),
         "{$this->instance}/api/v1/accounts/100/statuses*" => Http::response([]),
@@ -55,7 +55,7 @@ test('a thread that keeps failing is dropped from the comment backlog after five
     expect(collect(Exceptions::reported())->whereInstanceOf(MastodonPublishException::class))->toHaveCount(1);
 });
 
-test('a mention that keeps failing is dropped from the mention backlog after five polls', function () {
+test('a mention that keeps failing is dropped from the mention backlog after five polls', function (): void {
     Http::fake([
         "{$this->instance}/api/v1/notifications*" => Http::response([]),
         "{$this->instance}/api/v1/accounts/100/statuses*" => Http::response([]),
@@ -69,7 +69,7 @@ test('a mention that keeps failing is dropped from the mention backlog after fiv
     expect(collect(Exceptions::reported())->whereInstanceOf(MastodonPublishException::class))->toHaveCount(1);
 });
 
-test('a direct conversation that keeps failing is skipped and the watermark moves past it after five polls', function () {
+test('a direct conversation that keeps failing is skipped and the watermark moves past it after five polls', function (): void {
     Http::fake([
         "{$this->instance}/api/v1/conversations*" => Http::response([
             ['id' => 'c-1', 'accounts' => [['id' => '200', 'acct' => 'ana']], 'last_status' => ['id' => 's-1', 'created_at' => inboxTime('11:00')->toIso8601ZuluString('millisecond'), 'visibility' => 'direct']],
@@ -84,7 +84,7 @@ test('a direct conversation that keeps failing is skipped and the watermark move
     expect(collect(Exceptions::reported())->whereInstanceOf(MastodonPublishException::class))->toHaveCount(1);
 });
 
-test('a lost connection keeps the read for five minutes and counts it, in every poll', function (ConversationKind $kind, Closure $fake, ?string $cursor, string $id) {
+test('a lost connection keeps the read for five minutes and counts it, in every poll', function (ConversationKind $kind, Closure $fake, ?string $cursor, string $id): void {
     $this->freezeSecond();
     $fake($this->instance);
 

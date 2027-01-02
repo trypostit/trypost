@@ -26,7 +26,7 @@ function chargeWallet(Wallet $wallet, Operation $operation = Operation::XPostCre
     return app(ChargeWallet::class)->execute($wallet->account, $operation, $quantity, idempotencyKey: $idempotencyKey, reusesUnrefundedCharge: $reusesUnrefundedCharge);
 }
 
-test('a charge takes the price from the balance and records the post', function () {
+test('a charge takes the price from the balance and records the post', function (): void {
     $post = Post::factory()->create();
     $wallet = fundWalletThroughLedger($post->workspace->account->wallet, 10_000_000);
 
@@ -59,7 +59,7 @@ test('a charge takes the price from the balance and records the post', function 
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a charge the balance cannot cover throws without writing and checks the balance', function () {
+test('a charge the balance cannot cover throws without writing and checks the balance', function (): void {
     Bus::fake([CheckWalletBalance::class]);
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 150_000);
 
@@ -74,7 +74,7 @@ test('a charge the balance cannot cover throws without writing and checks the ba
     Bus::assertDispatched(CheckWalletBalance::class, fn (CheckWalletBalance $job) => $job->wallet->is($wallet));
 });
 
-test('a charge may take the whole balance', function () {
+test('a charge may take the whole balance', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 200_000);
 
     chargeWallet($wallet);
@@ -83,7 +83,7 @@ test('a charge may take the whole balance', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a successful charge checks the balance once it commits', function () {
+test('a successful charge checks the balance once it commits', function (): void {
     Bus::fake([CheckWalletBalance::class]);
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
 
@@ -92,7 +92,7 @@ test('a successful charge checks the balance once it commits', function () {
     Bus::assertDispatched(CheckWalletBalance::class, fn (CheckWalletBalance $job) => $job->wallet->is($wallet) && $job->afterCommit === true);
 });
 
-test('a key that may be reused charges once while the charge is unrefunded', function () {
+test('a key that may be reused charges once while the charge is unrefunded', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
 
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
@@ -104,7 +104,7 @@ test('a key that may be reused charges once while the charge is unrefunded', fun
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a settled charge reused for its idempotency key is not stamped resent', function () {
+test('a settled charge reused for its idempotency key is not stamped resent', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     SettleWalletCharge::dispatchSync($first, ChargeOutcome::Succeeded, 0, '1900');
@@ -116,7 +116,7 @@ test('a settled charge reused for its idempotency key is not stamped resent', fu
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('the same idempotency key charges again once the charge was fully refunded', function () {
+test('the same idempotency key charges again once the charge was fully refunded', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     refundWalletCharge($first, 200_000, ChargeOutcome::Failed);
@@ -135,7 +135,7 @@ test('the same idempotency key charges again once the charge was fully refunded'
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a repeated key is charged again by default', function () {
+test('a repeated key is charged again by default', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
 
     $first = app(ChargeWallet::class)->execute($wallet->account, Operation::XPostCreateWithLink, 1, idempotencyKey: 'x-post:1:0:abc');
@@ -149,7 +149,7 @@ test('a repeated key is charged again by default', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a partly refunded charge is still returned for its idempotency key', function () {
+test('a partly refunded charge is still returned for its idempotency key', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $first = chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     refundWalletCharge($first, 100_000, ChargeOutcome::Partial);
@@ -158,7 +158,7 @@ test('a partly refunded charge is still returned for its idempotency key', funct
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('with the wallet off nothing is charged', function () {
+test('with the wallet off nothing is charged', function (): void {
     config()->set('trypost.wallet.enabled', false);
     $account = Account::factory()->create();
 
@@ -168,7 +168,7 @@ test('with the wallet off nothing is charged', function () {
         ->and($account->wallet->transactions()->exists())->toBeFalse();
 });
 
-test('a charge of nothing writes nothing', function () {
+test('a charge of nothing writes nothing', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
 
     expect(chargeWallet($wallet, quantity: 0))->toBeNull()
@@ -176,7 +176,7 @@ test('a charge of nothing writes nothing', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a balance check that refuses names the shortfall and asks the wallet to top up', function () {
+test('a balance check that refuses names the shortfall and asks the wallet to top up', function (): void {
     Queue::fake([CheckWalletBalance::class]);
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 100_000);
     $chargeWallet = app(ChargeWallet::class);
@@ -189,17 +189,17 @@ test('a balance check that refuses names the shortfall and asks the wallet to to
     Queue::assertPushed(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($wallet));
 });
 
-test('a balance check refuses an account whose wallet holds nothing', function () {
+test('a balance check refuses an account whose wallet holds nothing', function (): void {
     expect(fn () => app(ChargeWallet::class)->assertCovers(Account::factory()->create(), 1, Operation::XPostCreate))->toThrow(InsufficientBalanceException::class);
 });
 
-test('a balance check with the wallet off lets any cost through', function () {
+test('a balance check with the wallet off lets any cost through', function (): void {
     config()->set('trypost.wallet.enabled', false);
 
     app(ChargeWallet::class)->assertCovers(Wallet::factory()->create()->account, 100_001, Operation::XPostCreate);
 })->throwsNoExceptions();
 
-test('a burst of balance checks on one wallet queues one', function () {
+test('a burst of balance checks on one wallet queues one', function (): void {
     Queue::fake([CheckWalletBalance::class]);
     $wallet = Wallet::factory()->create();
 
@@ -210,11 +210,11 @@ test('a burst of balance checks on one wallet queues one', function () {
     Queue::assertPushedTimes(CheckWalletBalance::class, 2);
 });
 
-test('a balance check is unique only until it starts running', function () {
+test('a balance check is unique only until it starts running', function (): void {
     expect(new CheckWalletBalance(Wallet::factory()->create()))->toBeInstanceOf(ShouldBeUniqueUntilProcessing::class);
 });
 
-test('an idempotency key is stored once per attempt', function () {
+test('an idempotency key is stored once per attempt', function (): void {
     $wallet = Wallet::factory()->create();
     $record = fn (int $attempt): WalletTransaction => WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'idempotency_key' => 'x-post:1:0:abc', 'attempt' => $attempt]);
 
@@ -224,7 +224,7 @@ test('an idempotency key is stored once per attempt', function () {
     expect(fn () => $record(2))->toThrow(UniqueConstraintViolationException::class);
 });
 
-test('a settlement refunds only what is left of the charge', function () {
+test('a settlement refunds only what is left of the charge', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $post = Post::factory()->create();
     $charge = app(ChargeWallet::class)->execute($wallet->account, Operation::XPostCreate, 1, $post, $post->workspace);
@@ -247,7 +247,7 @@ test('a settlement refunds only what is left of the charge', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a settlement of a charge already refunded in full refunds nothing more', function () {
+test('a settlement of a charge already refunded in full refunds nothing more', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $charge = chargeWallet($wallet, Operation::XPostCreate);
     refundWalletCharge($charge, 15_000, ChargeOutcome::Partial);
@@ -260,7 +260,7 @@ test('a settlement of a charge already refunded in full refunds nothing more', f
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('what is left of a charge is read from the ledger instead of the refund sum it was loaded with', function () {
+test('what is left of a charge is read from the ledger instead of the refund sum it was loaded with', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $charge = chargeWallet($wallet, Operation::XPostCreate);
     $stale = WalletTransaction::query()->withSum('refunds as refunded_micros', 'amount_micros')->findOrFail($charge->id);
@@ -273,7 +273,7 @@ test('what is left of a charge is read from the ledger instead of the refund sum
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('charges lock the wallet so the second of two cannot overdraw it', function () {
+test('charges lock the wallet so the second of two cannot overdraw it', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 200_000);
     $lockingSelects = lockingSelectsOn('wallets');
 
@@ -287,7 +287,7 @@ test('charges lock the wallet so the second of two cannot overdraw it', function
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('settling a successful charge only stamps it', function () {
+test('settling a successful charge only stamps it', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $charge = chargeWallet($wallet, Operation::XUserRead);
 
@@ -301,7 +301,7 @@ test('settling a successful charge only stamps it', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('settling a failed charge refunds it in full once', function () {
+test('settling a failed charge refunds it in full once', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $charge = chargeWallet($wallet);
 
@@ -315,7 +315,7 @@ test('settling a failed charge refunds it in full once', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('settling a partial read refunds what was not returned', function () {
+test('settling a partial read refunds what was not returned', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $charge = chargeWallet($wallet, Operation::XPostRead, 100);
 
@@ -328,7 +328,7 @@ test('settling a partial read refunds what was not returned', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a partial read that returned everything settles without a refund', function () {
+test('a partial read that returned everything settles without a refund', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $charge = chargeWallet($wallet, Operation::XPostRead, 10);
 
@@ -339,7 +339,7 @@ test('a partial read that returned everything settles without a refund', functio
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a write without a response stays charged and unsettled', function () {
+test('a write without a response stays charged and unsettled', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $charge = chargeWallet($wallet, Operation::XPostCreate);
 
@@ -352,7 +352,7 @@ test('a write without a response stays charged and unsettled', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a read without a response is refunded and settled', function () {
+test('a read without a response is refunded and settled', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $charge = chargeWallet($wallet, Operation::XUserRead, 3);
 
@@ -365,7 +365,7 @@ test('a read without a response is refunded and settled', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a write charge left unconfirmed is settled by a later success', function () {
+test('a write charge left unconfirmed is settled by a later success', function (): void {
     Queue::fake([SettleWalletCharge::class]);
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     $charge = chargeWallet($wallet, Operation::XPostCreate);
@@ -383,7 +383,7 @@ test('a write charge left unconfirmed is settled by a later success', function (
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('an idempotent charge finds its earlier charges by their exact keys', function () {
+test('an idempotent charge finds its earlier charges by their exact keys', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
     chargeWallet($wallet, idempotencyKey: 'x-post:1:0:abc');
     $selects = collect();
@@ -394,7 +394,7 @@ test('an idempotent charge finds its earlier charges by their exact keys', funct
     expect($selects->filter(fn (string $sql): bool => Str::contains($sql, 'wallet_transactions') && Str::contains($sql, ' like ')))->toBeEmpty();
 });
 
-test('a key charged again many times keeps counting its attempts', function () {
+test('a key charged again many times keeps counting its attempts', function (): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 10_000_000);
 
     $charges = collect(range(1, 12))->map(function () use ($wallet): WalletTransaction {
@@ -413,7 +413,7 @@ test('a key charged again many times keeps counting its attempts', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('an idempotency key is only matched within its own wallet', function () {
+test('an idempotency key is only matched within its own wallet', function (): void {
     $otherCharge = chargeWallet(fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000), idempotencyKey: 'x-post:1:0:abc');
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), 1_000_000);
 
@@ -426,7 +426,7 @@ test('an idempotency key is only matched within its own wallet', function () {
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('the affordable quantity is what the balance covers, never more than wanted', function (int $balanceMicros, int $wanted, int $expected) {
+test('the affordable quantity is what the balance covers, never more than wanted', function (int $balanceMicros, int $wanted, int $expected): void {
     $wallet = fundWalletThroughLedger(Wallet::factory()->create(), $balanceMicros);
 
     expect(app(ChargeWallet::class)->affordableQuantity($wallet->account, Operation::XPostRead, $wanted))->toBe($expected);
@@ -436,7 +436,7 @@ test('the affordable quantity is what the balance covers, never more than wanted
     'a balance above what is wanted' => [1_000_000, 3, 3],
 ]);
 
-test('with the wallet off every unit wanted is affordable', function () {
+test('with the wallet off every unit wanted is affordable', function (): void {
     config()->set('trypost.wallet.enabled', false);
 
     expect(app(ChargeWallet::class)->affordableQuantity(Wallet::factory()->create()->account, Operation::XPostRead, 10))->toBe(10);

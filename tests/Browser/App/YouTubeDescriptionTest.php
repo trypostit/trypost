@@ -12,7 +12,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Storage;
 
-afterEach(function () {
+afterEach(function (): void {
     Storage::delete(Media::query()->pluck('path')->all());
 });
 
@@ -46,7 +46,7 @@ function seedYouTubeDescriptionEditor(): array
     return [$posts[0], $posts];
 }
 
-test('youtube description editor counts UTF-8 bytes and saves only its independent post', function (int $width, int $height) {
+test('youtube description editor counts UTF-8 bytes and saves only its independent post', function (int $width, int $height): void {
     [$post, $posts] = seedYouTubeDescriptionEditor();
     $page = visit(route('app.posts.edit', $post))->resize($width, $height);
     waitFor($page, '@youtube-description-0');
@@ -77,7 +77,7 @@ test('youtube description editor counts UTF-8 bytes and saves only its independe
         ->and($post->fresh()->content)->toBe('Short title');
 })->with([[375, 812]]);
 
-test('youtube description clearing restores content fallback without changing another post', function (string $description) {
+test('youtube description clearing restores content fallback without changing another post', function (string $description): void {
     [$post, $posts] = seedYouTubeDescriptionEditor();
     $page = visit(route('app.posts.edit', $post))->resize(375, 812);
     waitFor($page, '@youtube-description-0');
@@ -97,7 +97,7 @@ test('youtube description clearing restores content fallback without changing an
     'empty description' => [''],
 ]);
 
-test('youtube description long preview stays inside the preview card', function (int $width, int $height) {
+test('youtube description long preview stays inside the preview card', function (int $width, int $height): void {
     [$post, $posts] = seedYouTubeDescriptionEditor();
     $description = "Full description\n".str_repeat('https://example.com/'.str_repeat('a', 100)."\n", 35);
     $posts[0]->update(['meta' => ['description' => $description]]);

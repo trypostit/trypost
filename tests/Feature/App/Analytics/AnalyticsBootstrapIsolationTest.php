@@ -8,7 +8,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-test('connecting an account in a test queues the analytics bootstrap instead of importing remote posts', function () {
+test('connecting an account in a test queues the analytics bootstrap instead of importing remote posts', function (): void {
     Http::fake();
 
     $account = SocialAccount::factory()->mastodon()->create([

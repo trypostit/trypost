@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('a message body links each http(s) address on its own, without the punctuation that ends the sentence', function () {
+test('a message body links each http(s) address on its own, without the punctuation that ends the sentence', function (): void {
     $parts = callTypeScript('lib/app/inbox/links', 'textParts', [
         ['see https://a.test/x.'],
         ['(https://a.test)'],

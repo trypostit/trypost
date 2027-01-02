@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cache::flush();
 });
 
@@ -74,7 +74,7 @@ function postChunkedAsset(string $fileName, string $content, int $rangeStart = 0
 
 // ─── Strategy selection (all disks × file types) ─────────────────
 
-test('shouldUseMultipart is only true for object-storage disks with video or pdf', function (string $disk, string $driver, string $fileName, bool $expected) {
+test('shouldUseMultipart is only true for object-storage disks with video or pdf', function (string $disk, string $driver, string $fileName, bool $expected): void {
     config([
         "filesystems.disks.{$disk}.driver" => $driver,
         'filesystems.default' => $disk,
@@ -104,7 +104,7 @@ test('shouldUseMultipart is only true for object-storage disks with video or pdf
 
 // ─── Multipart mechanics (object storage) ────────────────────────
 
-test('chunked cloud uploader uploads parts and completes multipart', function () {
+test('chunked cloud uploader uploads parts and completes multipart', function (): void {
     $client = Mockery::mock(S3Client::class);
 
     $client->shouldReceive('createMultipartUpload')
@@ -149,7 +149,7 @@ test('chunked cloud uploader uploads parts and completes multipart', function ()
     expect(Cache::get('chunked-cloud-upload:id-1'))->toBeNull();
 });
 
-test('chunked cloud uploader reads a byte range from the stored object', function () {
+test('chunked cloud uploader reads a byte range from the stored object', function (): void {
     $client = Mockery::mock(S3Client::class);
     $client->shouldReceive('getObject')
         ->once()
@@ -161,7 +161,7 @@ test('chunked cloud uploader reads a byte range from the stored object', functio
     expect($uploader->readRange('medias/clip.mp4', 40, 16))->toBe('sixteen bytes!!!');
 });
 
-test('chunked cloud uploader rejects undersized non-final parts', function () {
+test('chunked cloud uploader rejects undersized non-final parts', function (): void {
     $uploader = new ChunkedCloudUploader(
         Cache::store(),
         Mockery::mock(S3Client::class),
@@ -179,7 +179,7 @@ test('chunked cloud uploader rejects undersized non-final parts', function () {
     ))->toThrow(InvalidArgumentException::class);
 });
 
-test('chunked cloud uploader rejects unexpected offsets', function () {
+test('chunked cloud uploader rejects unexpected offsets', function (): void {
     $client = Mockery::mock(S3Client::class);
     $client->shouldReceive('createMultipartUpload')
         ->once()
@@ -204,7 +204,7 @@ test('chunked cloud uploader rejects unexpected offsets', function () {
     ))->toThrow(InvalidArgumentException::class);
 });
 
-test('chunked cloud uploader is idempotent when a chunk is retried', function () {
+test('chunked cloud uploader is idempotent when a chunk is retried', function (): void {
     $client = Mockery::mock(S3Client::class);
     $client->shouldReceive('createMultipartUpload')
         ->once()
@@ -226,7 +226,7 @@ test('chunked cloud uploader is idempotent when a chunk is retried', function ()
 
 // ─── Per-attempt identifier (concurrent duplicate uploads) ───────
 
-test('receive derives a distinct identifier per upload attempt', function () {
+test('receive derives a distinct identifier per upload attempt', function (): void {
     seedChunkedUploadWorkspace();
 
     $seen = [];
@@ -250,7 +250,7 @@ test('receive derives a distinct identifier per upload attempt', function () {
 
 // ─── HTTP: local / public assemble path ──────────────────────────
 
-test('chunked upload stores video on the local disk via assemble path', function () {
+test('chunked upload stores video on the local disk via assemble path', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
@@ -267,7 +267,7 @@ test('chunked upload stores video on the local disk via assemble path', function
     Storage::disk('local')->assertExists($media->path);
 });
 
-test('chunked upload stores video on the public disk via assemble path', function () {
+test('chunked upload stores video on the public disk via assemble path', function (): void {
     config(['filesystems.default' => 'public']);
     Storage::fake('public');
     seedChunkedUploadWorkspace();
@@ -283,7 +283,7 @@ test('chunked upload stores video on the public disk via assemble path', functio
     Storage::disk('public')->assertExists($media->path);
 });
 
-test('chunked upload on local disk reports progress across multiple chunks', function () {
+test('chunked upload on local disk reports progress across multiple chunks', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
@@ -304,7 +304,7 @@ test('chunked upload on local disk reports progress across multiple chunks', fun
     expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->count())->toBe(1);
 });
 
-test('chunked upload stores image on local disk', function () {
+test('chunked upload stores image on local disk', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
@@ -317,7 +317,7 @@ test('chunked upload stores image on local disk', function () {
     Storage::disk('local')->assertExists(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->path);
 });
 
-test('chunked upload reads the duration and size from the assembled file and ignores the browser duration', function () {
+test('chunked upload reads the duration and size from the assembled file and ignores the browser duration', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
@@ -330,7 +330,7 @@ test('chunked upload reads the duration and size from the assembled file and ign
     expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta)->toEqual(['duration' => 1.0, 'width' => 64, 'height' => 64]);
 });
 
-test('chunked upload falls back to the browser duration when the file carries none', function () {
+test('chunked upload falls back to the browser duration when the file carries none', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
@@ -340,7 +340,7 @@ test('chunked upload falls back to the browser duration when the file carries no
     expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta)->toEqual(['duration' => 61.44]);
 });
 
-test('chunked upload probes the duration and size from object storage on the multipart path', function () {
+test('chunked upload probes the duration and size from object storage on the multipart path', function (): void {
     config(['filesystems.default' => 's3', 'filesystems.disks.s3.driver' => 's3']);
     Storage::fake('s3');
     seedChunkedUploadWorkspace();
@@ -362,7 +362,7 @@ test('chunked upload probes the duration and size from object storage on the mul
     expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta)->toEqual(['duration' => 1.0, 'width' => 64, 'height' => 64]);
 });
 
-test('chunked upload never probes object storage for a non-video on the multipart path', function () {
+test('chunked upload never probes object storage for a non-video on the multipart path', function (): void {
     config(['filesystems.default' => 's3', 'filesystems.disks.s3.driver' => 's3']);
     Storage::fake('s3');
     seedChunkedUploadWorkspace();
@@ -380,7 +380,7 @@ test('chunked upload never probes object storage for a non-video on the multipar
     expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta ?? [])->not->toHaveKey('duration');
 });
 
-test('chunked upload stores no duration when the browser reports zero and the file carries none', function () {
+test('chunked upload stores no duration when the browser reports zero and the file carries none', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
@@ -390,7 +390,7 @@ test('chunked upload stores no duration when the browser reports zero and the fi
     expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta ?? [])->not->toHaveKey('duration');
 });
 
-test('chunked upload keeps the browser duration when object storage cannot be probed', function () {
+test('chunked upload keeps the browser duration when object storage cannot be probed', function (): void {
     config(['filesystems.default' => 's3', 'filesystems.disks.s3.driver' => 's3']);
     Storage::fake('s3');
     seedChunkedUploadWorkspace();
@@ -408,7 +408,7 @@ test('chunked upload keeps the browser duration when object storage cannot be pr
     expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->meta)->toEqual(['duration' => 600.0]);
 });
 
-test('chunked upload ignores the duration header on images and without it stores no duration', function () {
+test('chunked upload ignores the duration header on images and without it stores no duration', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
@@ -421,7 +421,7 @@ test('chunked upload ignores the duration header on images and without it stores
     expect($byName['clip.mp4']->meta ?? [])->not->toHaveKey('duration');
 });
 
-test('chunked upload rejects a non-numeric, negative or absurd duration header', function () {
+test('chunked upload rejects a non-numeric, negative or absurd duration header', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
@@ -435,7 +435,7 @@ test('chunked upload rejects a non-numeric, negative or absurd duration header',
 
 // ─── HTTP: object storage ────────────────────────────────────────
 
-test('chunked upload uses multipart for videos on s3 disks', function (string $disk) {
+test('chunked upload uses multipart for videos on s3 disks', function (string $disk): void {
     config([
         'filesystems.default' => $disk,
         "filesystems.disks.{$disk}.driver" => 's3',
@@ -467,7 +467,7 @@ test('chunked upload uses multipart for videos on s3 disks', function (string $d
     expect(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->path)->toBe("medias/{$disk}-clip.mp4");
 })->with(['s3', 'r2', 'spaces']);
 
-test('chunked upload on s3 still assembles images without multipart', function () {
+test('chunked upload on s3 still assembles images without multipart', function (): void {
     config([
         'filesystems.default' => 's3',
         'filesystems.disks.s3.driver' => 's3',
@@ -488,7 +488,7 @@ test('chunked upload on s3 still assembles images without multipart', function (
     Storage::disk('s3')->assertExists(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->path);
 });
 
-test('chunked upload on local never calls multipart receiveChunk for videos', function () {
+test('chunked upload on local never calls multipart receiveChunk for videos', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
@@ -505,7 +505,7 @@ test('chunked upload on local never calls multipart receiveChunk for videos', fu
     Storage::disk('local')->assertExists(test()->workspace->getMedia(Media::COLLECTION_UPLOADS)->first()->path);
 });
 
-test('chunked upload rejects a request with no X-Upload-Id header', function () {
+test('chunked upload rejects a request with no X-Upload-Id header', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();
@@ -523,7 +523,7 @@ test('chunked upload rejects a request with no X-Upload-Id header', function () 
 // same file is uploaded again. Pre-fix these two attempts shared a single
 // server-side identifier and stepped on each other's state.
 
-test('a second attempt completing does not corrupt or crash an in-flight sibling attempt on the multipart cloud path', function () {
+test('a second attempt completing does not corrupt or crash an in-flight sibling attempt on the multipart cloud path', function (): void {
     config(['filesystems.default' => 'r2', 'filesystems.disks.r2.driver' => 's3']);
     Storage::fake('r2');
     seedChunkedUploadWorkspace();
@@ -590,7 +590,7 @@ test('a second attempt completing does not corrupt or crash an in-flight sibling
     expect($doneA->json('path'))->not->toBe($doneB->json('path'));
 });
 
-test('two concurrent attempts of the same file do not corrupt each other on the local assemble path', function () {
+test('two concurrent attempts of the same file do not corrupt each other on the local assemble path', function (): void {
     config(['filesystems.default' => 'local']);
     Storage::fake('local');
     seedChunkedUploadWorkspace();

@@ -20,7 +20,7 @@ use Intervention\Image\ImageManager;
 
 const FACEBOOK_COVER_URL = 'https://cdn.test/medias/cover.png';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
 
     $this->account = SocialAccount::factory()->facebook()->create([
@@ -94,8 +94,8 @@ function thumbnailsWereAsked(): bool
     return Http::recorded(fn (Request $request): bool => $request->url() === facebookThumbnailsUrl())->isNotEmpty();
 }
 
-describe('waiting for the reel', function () {
-    test('a reel facebook has processed hands its cover to the job that sends it', function () {
+describe('waiting for the reel', function (): void {
+    test('a reel facebook has processed hands its cover to the job that sends it', function (): void {
         Http::fake([facebookReelStatusUrl() => Http::response(facebookReelStatus('ready'))]);
 
         runSetFacebookReelCover($this->post)->assertNotReleased();
@@ -104,7 +104,7 @@ describe('waiting for the reel', function () {
         expect(thumbnailsWereAsked())->toBeFalse();
     });
 
-    test('a reel facebook is still processing is checked again a minute later', function (string $videoStatus) {
+    test('a reel facebook is still processing is checked again a minute later', function (string $videoStatus): void {
         Http::fake([facebookReelStatusUrl() => Http::response(facebookReelStatus($videoStatus))]);
 
         runSetFacebookReelCover($this->post)->assertReleased(SetFacebookReelCover::CHECK_EVERY_SECONDS);
@@ -113,7 +113,7 @@ describe('waiting for the reel', function () {
         expect(FacebookCover::hasWarning($this->post->fresh()->error_context))->toBeFalse();
     })->with(['processing', 'upload_complete']);
 
-    test('a status read that fails for now is checked again a minute later', function (array $fakes) {
+    test('a status read that fails for now is checked again a minute later', function (array $fakes): void {
         Http::fake($fakes);
 
         runSetFacebookReelCover($this->post)->assertReleased(SetFacebookReelCover::CHECK_EVERY_SECONDS);
@@ -125,7 +125,7 @@ describe('waiting for the reel', function () {
         'facebook unreachable' => fn (): array => [facebookReelStatusUrl() => Http::failedConnection()],
     ]);
 
-    test('a status read that keeps failing for now leaves, after the last check, a warning that says what kept failing', function () {
+    test('a status read that keeps failing for now leaves, after the last check, a warning that says what kept failing', function (): void {
         Http::fake([facebookReelStatusUrl() => Http::response('<html>Bad gateway</html>', 502)]);
 
         runSetFacebookReelCover($this->post)->assertReleased(SetFacebookReelCover::CHECK_EVERY_SECONDS);
@@ -140,7 +140,7 @@ describe('waiting for the reel', function () {
             ->and(facebookCoverFailure($this->post))->toMatchArray(['reason' => CoverFailure::StillProcessing->value, 'http_status' => 502]);
     });
 
-    test('a reel ready after a status read failed for now keeps no failure', function () {
+    test('a reel ready after a status read failed for now keeps no failure', function (): void {
         Http::fake([facebookReelStatusUrl() => Http::sequence()
             ->push('<html>Bad gateway</html>', 502)
             ->push(facebookReelStatus('ready'))]);
@@ -152,7 +152,7 @@ describe('waiting for the reel', function () {
         expect(facebookCoverFailure($this->post))->toBeNull();
     });
 
-    test('a reel facebook could not process leaves a warning', function (string $videoStatus) {
+    test('a reel facebook could not process leaves a warning', function (string $videoStatus): void {
         Http::fake([facebookReelStatusUrl() => Http::response(facebookReelStatus($videoStatus))]);
 
         runSetFacebookReelCover($this->post)->assertNotReleased();
@@ -162,7 +162,7 @@ describe('waiting for the reel', function () {
             ->and(facebookCoverFailure($this->post)['reason'])->toBe(CoverFailure::ProcessingFailed->value);
     })->with(['error', 'expired']);
 
-    test('a reel facebook cannot load leaves a warning, since it may be a lost permission and not a deletion', function () {
+    test('a reel facebook cannot load leaves a warning, since it may be a lost permission and not a deletion', function (): void {
         Http::fake([
             facebookReelStatusUrl() => Http::response(['error' => ['message' => 'Unsupported get request. Object with ID video_123 does not exist, cannot be loaded due to missing permissions', 'type' => 'GraphMethodException', 'code' => 100, 'error_subcode' => 33]], 400),
         ]);
@@ -175,7 +175,7 @@ describe('waiting for the reel', function () {
             ->and(facebookCoverFailure($this->post)['raw_response'])->toContain('cannot be loaded due to missing permissions');
     });
 
-    test('a page token that expired leaves a warning at once instead of checking again', function () {
+    test('a page token that expired leaves a warning at once instead of checking again', function (): void {
         Http::fake([
             facebookReelStatusUrl() => Http::response(['error' => ['message' => 'Error validating access token', 'type' => 'OAuthException', 'code' => 190]], 400),
         ]);
@@ -186,7 +186,7 @@ describe('waiting for the reel', function () {
             ->and(facebookCoverFailure($this->post))->toBe(['reason' => CoverFailure::TokenExpired->value]);
     });
 
-    test('a channel without the reel cover scopes leaves a warning without asking facebook', function () {
+    test('a channel without the reel cover scopes leaves a warning without asking facebook', function (): void {
         Http::fake();
         $this->account->update(['scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
 
@@ -197,7 +197,7 @@ describe('waiting for the reel', function () {
             ->and(facebookCoverFailure($this->post))->toBe(['reason' => CoverFailure::NoPermission->value]);
     });
 
-    test('a channel whose granted scopes are unknown still gets its reel cover', function (?array $scopes) {
+    test('a channel whose granted scopes are unknown still gets its reel cover', function (?array $scopes): void {
         Http::fake([facebookReelStatusUrl() => Http::response(facebookReelStatus('ready'))]);
         $this->account->update(['scopes' => $scopes]);
 
@@ -206,7 +206,7 @@ describe('waiting for the reel', function () {
         Queue::assertPushed(ApplyFacebookReelCover::class);
     })->with(['null' => [null], 'empty' => [[]]]);
 
-    test('a channel that is no longer connected leaves a warning without asking facebook', function () {
+    test('a channel that is no longer connected leaves a warning without asking facebook', function (): void {
         Http::fake();
         $this->account->update(['status' => AccountStatus::TokenExpired]);
 
@@ -217,7 +217,7 @@ describe('waiting for the reel', function () {
             ->and(facebookCoverFailure($this->post))->toBe(['reason' => CoverFailure::NotConnected->value]);
     });
 
-    test('a reel without a cover asks facebook nothing', function () {
+    test('a reel without a cover asks facebook nothing', function (): void {
         Http::fake();
         $this->post->update(['media' => [[...$this->post->media[0], 'meta' => []]]]);
 
@@ -227,14 +227,14 @@ describe('waiting for the reel', function () {
         Queue::assertNotPushed(ApplyFacebookReelCover::class);
     });
 
-    test('a reel still processing after thirty minutes of checks keeps a warning', function () {
+    test('a reel still processing after thirty minutes of checks keeps a warning', function (): void {
         (new SetFacebookReelCover($this->post))->failed(null);
 
         expect(FacebookCover::hasWarning($this->post->fresh()->error_context))->toBeTrue()
             ->and(facebookCoverFailure($this->post))->toBe(['reason' => CoverFailure::StillProcessing->value]);
     });
 
-    test('a post deleted while its reel was checked lets the job fail quietly', function () {
+    test('a post deleted while its reel was checked lets the job fail quietly', function (): void {
         Post::query()->whereKey($this->post->id)->delete();
 
         (new SetFacebookReelCover($this->post))->failed(null);
@@ -242,7 +242,7 @@ describe('waiting for the reel', function () {
         expect(Post::find($this->post->id))->toBeNull();
     });
 
-    test('a check outlasts a status read the http client tries three times and stays under the queue retry window', function () {
+    test('a check outlasts a status read the http client tries three times and stays under the queue retry window', function (): void {
         $timeout = (new SetFacebookReelCover($this->post))->timeout;
 
         expect($timeout)->toBeGreaterThan(3 * 120)
@@ -250,7 +250,7 @@ describe('waiting for the reel', function () {
     });
 });
 
-test('with the reel cover turned off, a reel published with a saved cover gets no cover job and no warning', function () {
+test('with the reel cover turned off, a reel published with a saved cover gets no cover job and no warning', function (): void {
     config(['trypost.platforms.facebook.scopes' => ['public_profile', 'pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'read_insights', 'business_management']]);
     Http::fake();
 
@@ -264,8 +264,8 @@ test('with the reel cover turned off, a reel published with a saved cover gets n
     expect(FacebookCover::hasWarning($this->post->fresh()->error_context))->toBeFalse();
 });
 
-describe('sending the cover', function () {
-    test('the cover goes to facebook as the preferred thumbnail of the reel', function () {
+describe('sending the cover', function (): void {
+    test('the cover goes to facebook as the preferred thumbnail of the reel', function (): void {
         Http::fake([
             FACEBOOK_COVER_URL => Http::response(facebookCoverPng(), 200, ['Content-Type' => 'image/png']),
             facebookThumbnailsUrl() => Http::response(['success' => true]),
@@ -288,7 +288,7 @@ describe('sending the cover', function () {
         expect(FacebookCover::hasWarning($this->post->fresh()->error_context))->toBeFalse();
     });
 
-    test('a cover facebook refuses leaves a warning and the reel published', function () {
+    test('a cover facebook refuses leaves a warning and the reel published', function (): void {
         Http::fake([
             FACEBOOK_COVER_URL => Http::response(facebookCoverPng(), 200, ['Content-Type' => 'image/png']),
             facebookThumbnailsUrl() => Http::response(['error' => ['message' => 'Invalid parameter', 'type' => 'OAuthException', 'code' => 100]], 400),
@@ -304,7 +304,7 @@ describe('sending the cover', function () {
             ->and(PostCardResource::make($post)->resolve()['facebook_cover_warning'])->toBeTrue();
     });
 
-    test('a failure facebook may get over is tried again a minute later without a warning', function (array $fakes, bool $asksFacebook) {
+    test('a failure facebook may get over is tried again a minute later without a warning', function (array $fakes, bool $asksFacebook): void {
         Http::fake([
             FACEBOOK_COVER_URL => Http::response(facebookCoverPng(), 200, ['Content-Type' => 'image/png']),
             ...$fakes,
@@ -324,7 +324,7 @@ describe('sending the cover', function () {
         'the cover not downloading' => fn (): array => [[FACEBOOK_COVER_URL => Http::response('', 404)], false],
     ]);
 
-    test('each try that fails for now waits longer before the next one', function (int $attempt, int $delaySeconds) {
+    test('each try that fails for now waits longer before the next one', function (int $attempt, int $delaySeconds): void {
         Http::fake([
             FACEBOOK_COVER_URL => Http::response(facebookCoverPng(), 200, ['Content-Type' => 'image/png']),
             facebookThumbnailsUrl() => Http::response('<html>Bad gateway</html>', 502),
@@ -338,7 +338,7 @@ describe('sending the cover', function () {
         'after the fourth, ten minutes' => [4, 600],
     ]);
 
-    test('a page rate limit waits until facebook says the page regains access', function () {
+    test('a page rate limit waits until facebook says the page regains access', function (): void {
         $this->freezeTime();
         Http::fake([
             FACEBOOK_COVER_URL => Http::response(facebookCoverPng(), 200, ['Content-Type' => 'image/png']),
@@ -352,7 +352,7 @@ describe('sending the cover', function () {
         runApplyFacebookReelCover($this->post)->assertReleased(30 * 60);
     });
 
-    test('a rate limit facebook does not count as transient waits for its reset before trying again', function (int $code) {
+    test('a rate limit facebook does not count as transient waits for its reset before trying again', function (int $code): void {
         $this->freezeTime();
         Http::fake([
             FACEBOOK_COVER_URL => Http::response(facebookCoverPng(), 200, ['Content-Type' => 'image/png']),
@@ -369,7 +369,7 @@ describe('sending the cover', function () {
             ->and(facebookCoverFailure($this->post))->toMatchArray(['category' => 'rate_limit', 'platform_error_code' => (string) $code]);
     })->with(['341' => 341, '613' => 613, '1349125' => 1349125]);
 
-    test('the last try failing for now leaves a warning that says what kept failing', function () {
+    test('the last try failing for now leaves a warning that says what kept failing', function (): void {
         expect((new ApplyFacebookReelCover($this->post))->tries)->toBe(count(CoverRetry::BACKOFF_SECONDS) + 1);
         Http::fake([
             FACEBOOK_COVER_URL => Http::response(facebookCoverPng(), 200, ['Content-Type' => 'image/png']),
@@ -383,7 +383,7 @@ describe('sending the cover', function () {
             ->and(facebookCoverFailure($this->post)['detail'])->toContain('Bad gateway');
     });
 
-    test('a cover that goes on after a failed try keeps no failure', function () {
+    test('a cover that goes on after a failed try keeps no failure', function (): void {
         Http::fake([
             FACEBOOK_COVER_URL => fn () => Http::response(facebookCoverPng(), 200, ['Content-Type' => 'image/png']),
             facebookThumbnailsUrl() => Http::sequence()
@@ -400,7 +400,7 @@ describe('sending the cover', function () {
             ->and(FacebookCover::hasWarning($this->post->fresh()->error_context))->toBeFalse();
     });
 
-    test('a cover that cannot be made a jpeg leaves a warning at once instead of trying again', function () {
+    test('a cover that cannot be made a jpeg leaves a warning at once instead of trying again', function (): void {
         Http::fake([
             FACEBOOK_COVER_URL => Http::response('not an image', 200, ['Content-Type' => 'image/png']),
             facebookThumbnailsUrl() => Http::response(['success' => true]),
@@ -413,7 +413,7 @@ describe('sending the cover', function () {
             ->and(facebookCoverFailure($this->post))->toMatchArray(['reason' => CoverFailure::InvalidImage->value, 'category' => 'media_format']);
     });
 
-    test('a page token that expired leaves a warning at once instead of trying again', function () {
+    test('a page token that expired leaves a warning at once instead of trying again', function (): void {
         Http::fake([
             FACEBOOK_COVER_URL => Http::response(facebookCoverPng(), 200, ['Content-Type' => 'image/png']),
             facebookThumbnailsUrl() => Http::response(['error' => ['message' => 'Error validating access token', 'type' => 'OAuthException', 'code' => 190]], 400),
@@ -424,7 +424,7 @@ describe('sending the cover', function () {
         expect(FacebookCover::hasWarning($this->post->fresh()->error_context))->toBeTrue();
     });
 
-    test('a channel that lost the reel cover scopes since the reel was ready leaves a warning without asking facebook', function () {
+    test('a channel that lost the reel cover scopes since the reel was ready leaves a warning without asking facebook', function (): void {
         Http::fake();
         $this->account->update(['scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
 
@@ -434,7 +434,7 @@ describe('sending the cover', function () {
         expect(FacebookCover::hasWarning($this->post->fresh()->error_context))->toBeTrue();
     });
 
-    test('a post deleted while its cover was tried again lets the job fail quietly', function () {
+    test('a post deleted while its cover was tried again lets the job fail quietly', function (): void {
         Post::query()->whereKey($this->post->id)->delete();
 
         (new ApplyFacebookReelCover($this->post))->failed(null);
@@ -442,7 +442,7 @@ describe('sending the cover', function () {
         expect(Post::find($this->post->id))->toBeNull();
     });
 
-    test('a try outlasts its download and an upload the http client tries three times and stays under the queue retry window', function () {
+    test('a try outlasts its download and an upload the http client tries three times and stays under the queue retry window', function (): void {
         $timeout = (new ApplyFacebookReelCover($this->post))->timeout;
 
         expect($timeout)->toBeGreaterThan(4 * 120)

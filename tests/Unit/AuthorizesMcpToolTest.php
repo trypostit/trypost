@@ -47,7 +47,7 @@ function authorizesMcpToolWorkspace(string $access): array
     return [$access === 'owner' ? $owner->fresh() : workspaceMember($workspace, $access), $workspace];
 }
 
-it('denies with the web authorization message when the mcp request has no authenticated user', function () {
+it('denies with the web authorization message when the mcp request has no authenticated user', function (): void {
     $denied = authorizesMcpToolProbe()->can(authorizesMcpToolRequest(null), 'view', Workspace::factory()->create());
 
     expect($denied)->toBeInstanceOf(Response::class)
@@ -55,7 +55,7 @@ it('denies with the web authorization message when the mcp request has no authen
         ->and((string) $denied->content())->toBe('This action is unauthorized.');
 });
 
-it('denies when the policy argument is null', function () {
+it('denies when the policy argument is null', function (): void {
     [$owner] = authorizesMcpToolWorkspace('owner');
 
     $denied = authorizesMcpToolProbe()->can(authorizesMcpToolRequest($owner), 'createPost', null);
@@ -64,7 +64,7 @@ it('denies when the policy argument is null', function () {
         ->and((string) $denied->content())->toBe('This action is unauthorized.');
 });
 
-it('denies with the web authorization message when the user lacks the ability', function () {
+it('denies with the web authorization message when the user lacks the ability', function (): void {
     [$requester, $workspace] = authorizesMcpToolWorkspace('approval');
 
     $denied = authorizesMcpToolProbe()->can(authorizesMcpToolRequest($requester), 'publishDirectly', $workspace);
@@ -74,7 +74,7 @@ it('denies with the web authorization message when the user lacks the ability', 
         ->and((string) $denied->content())->toBe('This action is unauthorized.');
 });
 
-it('answers not found when the policy denies as not found', function () {
+it('answers not found when the policy denies as not found', function (): void {
     [$owner] = authorizesMcpToolWorkspace('owner');
     $foreign = Post::factory()->create(['workspace_id' => Workspace::factory()->create()->id]);
 
@@ -83,13 +83,13 @@ it('answers not found when the policy denies as not found', function () {
     expect((string) $denied->content())->toBe('Post not found.');
 });
 
-it('allows when the user has the ability', function () {
+it('allows when the user has the ability', function (): void {
     [$owner, $workspace] = authorizesMcpToolWorkspace('owner');
 
     expect(authorizesMcpToolProbe()->can(authorizesMcpToolRequest($owner), 'createPost', $workspace))->toBeNull();
 });
 
-it('authorizeCurrentWorkspace fails closed without a user', function () {
+it('authorizeCurrentWorkspace fails closed without a user', function (): void {
     $denied = authorizesMcpToolProbe()->workspace(authorizesMcpToolRequest(null), 'createPost');
 
     expect($denied)->toBeInstanceOf(Response::class)
@@ -97,7 +97,7 @@ it('authorizeCurrentWorkspace fails closed without a user', function () {
         ->and((string) $denied->content())->toBe('This action is unauthorized.');
 });
 
-it('authorizeCurrentWorkspace denies when the user has no current workspace', function () {
+it('authorizeCurrentWorkspace denies when the user has no current workspace', function (): void {
     $user = User::factory()->create(['current_workspace_id' => null]);
 
     $denied = authorizesMcpToolProbe()->workspace(authorizesMcpToolRequest($user->fresh()), 'createPost');
@@ -106,7 +106,7 @@ it('authorizeCurrentWorkspace denies when the user has no current workspace', fu
         ->and((string) $denied->content())->toBe('This action is unauthorized.');
 });
 
-it('authorizeCurrentWorkspace denies when the user lacks the ability', function () {
+it('authorizeCurrentWorkspace denies when the user lacks the ability', function (): void {
     [$requester] = authorizesMcpToolWorkspace('approval');
 
     $denied = authorizesMcpToolProbe()->workspace(authorizesMcpToolRequest($requester), 'publishDirectly');
@@ -115,7 +115,7 @@ it('authorizeCurrentWorkspace denies when the user lacks the ability', function 
         ->and((string) $denied->content())->toBe('This action is unauthorized.');
 });
 
-it('authorizeCurrentWorkspace checks a class-level ability when given one', function () {
+it('authorizeCurrentWorkspace checks a class-level ability when given one', function (): void {
     [$admin, $workspace] = authorizesMcpToolWorkspace('admin');
     $member = workspaceMember($workspace, 'member');
 
@@ -123,7 +123,7 @@ it('authorizeCurrentWorkspace checks a class-level ability when given one', func
         ->and(authorizesMcpToolProbe()->workspace(authorizesMcpToolRequest($admin), 'viewAny', Webhook::class)->is($workspace))->toBeTrue();
 });
 
-it('authorizeCurrentWorkspace returns the current workspace when allowed', function () {
+it('authorizeCurrentWorkspace returns the current workspace when allowed', function (): void {
     [$owner, $workspace] = authorizesMcpToolWorkspace('owner');
 
     $result = authorizesMcpToolProbe()->workspace(authorizesMcpToolRequest($owner), 'createPost');

@@ -29,7 +29,7 @@ function runMatchesPlatformRule(string $contentType, ?string $accountId, array $
     return $errors;
 }
 
-test('passes when content_type matches the social account platform', function () {
+test('passes when content_type matches the social account platform', function (): void {
     $workspace = Workspace::factory()->create();
     $linkedin = SocialAccount::factory()->create([
         'workspace_id' => $workspace->id,
@@ -39,7 +39,7 @@ test('passes when content_type matches the social account platform', function ()
     expect(runMatchesPlatformRule(ContentType::LinkedInPost->value, $linkedin->id))->toBe([]);
 });
 
-test('fails when content_type belongs to a different platform', function () {
+test('fails when content_type belongs to a different platform', function (): void {
     $workspace = Workspace::factory()->create();
     $linkedin = SocialAccount::factory()->create([
         'workspace_id' => $workspace->id,
@@ -52,7 +52,7 @@ test('fails when content_type belongs to a different platform', function () {
     expect($errors[0])->toContain('not compatible');
 });
 
-test('passes when an instagram content_type is paired with an instagram-facebook account', function () {
+test('passes when an instagram content_type is paired with an instagram-facebook account', function (): void {
     $workspace = Workspace::factory()->create();
     $igFacebook = SocialAccount::factory()->create([
         'workspace_id' => $workspace->id,
@@ -65,11 +65,11 @@ test('passes when an instagram content_type is paired with an instagram-facebook
     expect(runMatchesPlatformRule(ContentType::InstagramReel->value, $igFacebook->id))->toBe([]);
 });
 
-test('skips validation when social_account_id is missing', function () {
+test('skips validation when social_account_id is missing', function (): void {
     expect(runMatchesPlatformRule(ContentType::XPost->value, null))->toBe([]);
 });
 
-test('skips validation without querying the database when social_account_id is not a uuid', function () {
+test('skips validation without querying the database when social_account_id is not a uuid', function (): void {
     // Regression: a non-uuid social_account_id (e.g. an MCP client sending a
     // placeholder string) must not reach SocialAccount::find(), which throws
     // a QueryException on Postgres for invalid uuid input instead of
@@ -77,7 +77,7 @@ test('skips validation without querying the database when social_account_id is n
     expect(runMatchesPlatformRule(ContentType::XPost->value, 'threads-account'))->toBe([]);
 });
 
-test('skips validation when content_type is not a known enum value', function () {
+test('skips validation when content_type is not a known enum value', function (): void {
     $workspace = Workspace::factory()->create();
     $linkedin = SocialAccount::factory()->create([
         'workspace_id' => $workspace->id,
@@ -89,7 +89,7 @@ test('skips validation when content_type is not a known enum value', function ()
     expect(runMatchesPlatformRule('completely_made_up', $linkedin->id))->toBe([]);
 });
 
-test('reads the top-level account next to a top-level content type', function () {
+test('reads the top-level account next to a top-level content type', function (): void {
     $linkedin = SocialAccount::factory()->create(['platform' => Platform::LinkedIn]);
     $errors = [];
 
@@ -103,7 +103,7 @@ test('reads the top-level account next to a top-level content type', function ()
         ->and($errors[0])->toContain('not compatible');
 });
 
-test('says nothing about an account from another workspace', function () {
+test('says nothing about an account from another workspace', function (): void {
     $linkedin = SocialAccount::factory()->create(['platform' => Platform::LinkedIn]);
     $errors = [];
 

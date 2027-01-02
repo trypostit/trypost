@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\GoogleBusiness\LocalPostState;
 
-test('local post state mirrors the official v4 values', function () {
+test('local post state mirrors the official v4 values', function (): void {
     expect(LocalPostState::cases())->toHaveCount(6)
         ->and(LocalPostState::Unspecified->value)->toBe('LOCAL_POST_STATE_UNSPECIFIED')
         ->and(LocalPostState::Rejected->value)->toBe('REJECTED')
@@ -14,7 +14,7 @@ test('local post state mirrors the official v4 values', function () {
         ->and(LocalPostState::Recurring->value)->toBe('RECURRING');
 });
 
-test('fromApi treats a missing or unknown state as still processing', function (mixed $value, LocalPostState $expected) {
+test('fromApi treats a missing or unknown state as still processing', function (mixed $value, LocalPostState $expected): void {
     expect(LocalPostState::fromApi($value))->toBe($expected);
 })->with([
     [null, LocalPostState::Processing],
@@ -28,7 +28,7 @@ test('fromApi treats a missing or unknown state as still processing', function (
     ['UNKNOWN', LocalPostState::Processing],
 ]);
 
-test('pending review states keep the jpeg until google finishes fetching', function (LocalPostState $state, bool $pending) {
+test('pending review states keep the jpeg until google finishes fetching', function (LocalPostState $state, bool $pending): void {
     expect($state->isPendingReview())->toBe($pending);
 })->with([
     [LocalPostState::Processing, true],
@@ -39,7 +39,7 @@ test('pending review states keep the jpeg until google finishes fetching', funct
     [LocalPostState::Unspecified, true],
 ]);
 
-test('live states are visible in search', function (LocalPostState $state, bool $live) {
+test('live states are visible in search', function (LocalPostState $state, bool $live): void {
     expect($state->isLive())->toBe($live);
 })->with([
     [LocalPostState::Live, true],
@@ -50,7 +50,7 @@ test('live states are visible in search', function (LocalPostState $state, bool 
     [LocalPostState::Unspecified, false],
 ]);
 
-test('only rejected is a policy refusal', function () {
+test('only rejected is a policy refusal', function (): void {
     expect(LocalPostState::Rejected->isRejected())->toBeTrue()
         ->and(LocalPostState::Live->isRejected())->toBeFalse()
         ->and(LocalPostState::Processing->isRejected())->toBeFalse();

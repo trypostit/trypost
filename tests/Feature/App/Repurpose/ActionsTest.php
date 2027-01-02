@@ -27,7 +27,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -57,7 +57,7 @@ function enableRepurposeTracking(): void
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class, TrackRepurposeActivated::class]);
 }
 
-test('a repurpose is created as a draft with its source account', function () {
+test('a repurpose is created as a draft with its source account', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = CreateRepurpose::execute($workspace, $user, ['source_social_account_id' => $account->id]);
@@ -68,7 +68,7 @@ test('a repurpose is created as a draft with its source account', function () {
         ->and($repurpose->activated_at)->toBeNull();
 });
 
-test('a second repurpose for the same source account and format is rejected', function () {
+test('a second repurpose for the same source account and format is rejected', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     CreateRepurpose::execute($workspace, $user, ['source_social_account_id' => $account->id]);
@@ -77,7 +77,7 @@ test('a second repurpose for the same source account and format is rejected', fu
         ->toThrow(ValidationException::class);
 });
 
-test('one account can feed one repurpose per watched format', function () {
+test('one account can feed one repurpose per watched format', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     foreach ([SourceFormat::Reel, SourceFormat::Video, SourceFormat::Story] as $format) {
@@ -90,7 +90,7 @@ test('one account can feed one repurpose per watched format', function () {
     expect(Repurpose::where('source_social_account_id', $account->id)->count())->toBe(3);
 });
 
-test('changing the watched format resets the watermark', function () {
+test('changing the watched format resets the watermark', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -107,7 +107,7 @@ test('changing the watched format resets the watermark', function () {
         ->and($updated->activated_at->isToday())->toBeTrue();
 });
 
-test('two accounts on the same network each get their own repurpose', function () {
+test('two accounts on the same network each get their own repurpose', function (): void {
 
     [$workspace, $user, $first] = repurposeWorkspace();
     $second = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Instagram]);
@@ -118,7 +118,7 @@ test('two accounts on the same network each get their own repurpose', function (
     expect(Repurpose::where('workspace_id', $workspace->id)->count())->toBe(2);
 });
 
-test('destination meta survives create and update', function () {
+test('destination meta survives create and update', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
     $destination = tiktokDestination($workspace);
 
@@ -134,7 +134,7 @@ test('destination meta survives create and update', function () {
     expect($updated->destinations)->toEqual([$destination]);
 });
 
-test('a destination that cannot publish without meta blocks activation', function () {
+test('a destination that cannot publish without meta blocks activation', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     foreach ([
@@ -164,7 +164,7 @@ test('a destination that cannot publish without meta blocks activation', functio
     }
 });
 
-test('a destination carrying its required meta activates', function () {
+test('a destination carrying its required meta activates', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->create([
@@ -176,7 +176,7 @@ test('a destination carrying its required meta activates', function () {
     expect(ActivateRepurpose::execute($repurpose)->status)->toBe(Status::Active);
 });
 
-test('a destination that needs no meta activates', function () {
+test('a destination that needs no meta activates', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $telegram = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Telegram]);
@@ -194,13 +194,13 @@ test('a destination that needs no meta activates', function () {
     expect(ActivateRepurpose::execute($repurpose)->status)->toBe(Status::Active);
 });
 
-test('activation requires at least one destination', function () {
+test('activation requires at least one destination', function (): void {
     $repurpose = Repurpose::factory()->create();
 
     expect(fn () => ActivateRepurpose::execute($repurpose))->toThrow(ValidationException::class);
 });
 
-test('activation stamps the watermark', function () {
+test('activation stamps the watermark', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->create([
@@ -215,7 +215,7 @@ test('activation stamps the watermark', function () {
         ->and($activated->activated_at)->not->toBeNull();
 });
 
-test('pausing keeps the watermark and resuming does not move it', function () {
+test('pausing keeps the watermark and resuming does not move it', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -236,7 +236,7 @@ test('pausing keeps the watermark and resuming does not move it', function () {
         ->and($resumed->activated_at->equalTo($watermark))->toBeTrue();
 });
 
-test('disabling clears the watermark so re-activation starts fresh', function () {
+test('disabling clears the watermark so re-activation starts fresh', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -255,7 +255,7 @@ test('disabling clears the watermark so re-activation starts fresh', function ()
     expect($reactivated->activated_at->isToday())->toBeTrue();
 });
 
-test('changing the source account resets the watermark', function () {
+test('changing the source account resets the watermark', function (): void {
 
     [$workspace, $user, $account] = repurposeWorkspace();
 
@@ -273,7 +273,7 @@ test('changing the source account resets the watermark', function () {
         ->and($updated->activated_at->isToday())->toBeTrue();
 });
 
-test('deleting a repurpose removes its items but keeps the posts it created', function () {
+test('deleting a repurpose removes its items but keeps the posts it created', function (): void {
     $repurpose = Repurpose::factory()->create();
     $item = RepurposeItem::factory()->for($repurpose)->create();
     $post = Post::factory()->create(['workspace_id' => $repurpose->workspace_id, 'repurpose_item_id' => $item->id]);
@@ -285,7 +285,7 @@ test('deleting a repurpose removes its items but keeps the posts it created', fu
         ->and($post->fresh()->repurpose_item_id)->toBeNull();
 });
 
-test('an active repurpose cannot be updated into a state it could not be activated in', function () {
+test('an active repurpose cannot be updated into a state it could not be activated in', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -308,7 +308,7 @@ test('an active repurpose cannot be updated into a state it could not be activat
     ]]]))->toThrow(ValidationException::class);
 });
 
-test('an active repurpose cannot switch to a source that is not connected', function () {
+test('an active repurpose cannot switch to a source that is not connected', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -325,7 +325,7 @@ test('an active repurpose cannot switch to a source that is not connected', func
     expect($repurpose->fresh()->source_social_account_id)->toBe($account->id);
 });
 
-test('an active repurpose cannot drop the meta a destination needs to publish', function () {
+test('an active repurpose cannot drop the meta a destination needs to publish', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $destination = tiktokDestination($workspace);
@@ -342,13 +342,13 @@ test('an active repurpose cannot drop the meta a destination needs to publish', 
     expect($repurpose->fresh()->destinations)->toEqual([$destination]);
 });
 
-test('a repurpose can only be resumed from paused', function () {
+test('a repurpose can only be resumed from paused', function (): void {
     $repurpose = Repurpose::factory()->disabled()->create();
 
     expect(fn () => ResumeRepurpose::execute($repurpose))->toThrow(ValidationException::class);
 });
 
-test('a draft cannot be paused, so resuming can never start from a blank watermark', function () {
+test('a draft cannot be paused, so resuming can never start from a blank watermark', function (): void {
     $repurpose = Repurpose::factory()->create(['status' => Status::Draft]);
 
     expect(fn () => PauseRepurpose::execute($repurpose))->toThrow(ValidationException::class);
@@ -356,7 +356,7 @@ test('a draft cannot be paused, so resuming can never start from a blank waterma
     expect($repurpose->fresh()->status)->toBe(Status::Draft);
 });
 
-test('resuming stamps a watermark when the repurpose somehow lacks one', function () {
+test('resuming stamps a watermark when the repurpose somehow lacks one', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->create([
@@ -373,7 +373,7 @@ test('resuming stamps a watermark when the repurpose somehow lacks one', functio
         ->and($resumed->activated_at)->not->toBeNull();
 });
 
-test('an already active repurpose cannot be activated again over its watermark', function () {
+test('an already active repurpose cannot be activated again over its watermark', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -388,7 +388,7 @@ test('an already active repurpose cannot be activated again over its watermark',
     expect($repurpose->fresh()->activated_at->isSameDay(now()->subDays(5)))->toBeTrue();
 });
 
-test('a draft cannot be turned off', function () {
+test('a draft cannot be turned off', function (): void {
     $repurpose = Repurpose::factory()->create(['status' => Status::Draft]);
 
     expect(fn () => DisableRepurpose::execute($repurpose))->toThrow(ValidationException::class);
@@ -396,7 +396,7 @@ test('a draft cannot be turned off', function () {
     expect($repurpose->fresh()->status)->toBe(Status::Draft);
 });
 
-test('an update the activation rules reject leaves the stored destinations untouched', function () {
+test('an update the activation rules reject leaves the stored destinations untouched', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $destination = tiktokDestination($workspace);
@@ -420,7 +420,7 @@ test('an update the activation rules reject leaves the stored destinations untou
     expect($repurpose->fresh()->destinations)->toEqual([$destination]);
 });
 
-test('a transition reads the stored status, not the copy the caller is holding', function () {
+test('a transition reads the stored status, not the copy the caller is holding', function (): void {
     $repurpose = Repurpose::factory()->active()->create();
 
     Repurpose::query()->whereKey($repurpose->id)->update(['status' => Status::Paused]);
@@ -431,7 +431,7 @@ test('a transition reads the stored status, not the copy the caller is holding',
     expect($repurpose->fresh()->status)->toBe(Status::Paused);
 });
 
-test('an update that repeats the current source and format leaves the watermark alone', function () {
+test('an update that repeats the current source and format leaves the watermark alone', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -456,7 +456,7 @@ test('an update that repeats the current source and format leaves the watermark 
         ->and($fresh->publish_mode)->toBe(PublishMode::Draft);
 });
 
-test('activating a repurpose tracks it', function () {
+test('activating a repurpose tracks it', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->create([
@@ -476,7 +476,7 @@ test('activating a repurpose tracks it', function () {
         && $job->userId === (string) $user->id);
 });
 
-test('a rejected activation is not tracked', function () {
+test('a rejected activation is not tracked', function (): void {
     $repurpose = Repurpose::factory()->create();
 
     enableRepurposeTracking();
@@ -486,7 +486,7 @@ test('a rejected activation is not tracked', function () {
     Queue::assertNotPushed(TrackRepurposeActivated::class);
 });
 
-test('a repurpose still activates when tracking it fails', function () {
+test('a repurpose still activates when tracking it fails', function (): void {
     [$workspace, $user, $account] = repurposeWorkspace();
 
     $repurpose = Repurpose::factory()->create([

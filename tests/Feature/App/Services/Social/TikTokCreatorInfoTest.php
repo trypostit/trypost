@@ -11,7 +11,7 @@ use App\Services\Social\TikTokCreatorInfo;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->account = SocialAccount::factory()->tiktok()->create([
@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->api = config('trypost.platforms.tiktok.api');
 });
 
-test('it returns full creator payload from api response', function () {
+test('it returns full creator payload from api response', function (): void {
     Http::fake([
         $this->api.'/post/publish/creator_info/query/' => Http::response([
             'data' => [
@@ -60,7 +60,7 @@ test('it returns full creator payload from api response', function () {
         ->and($info['max_video_post_duration_sec'])->toBe(600);
 });
 
-test('it sends an empty json object as the request body', function () {
+test('it sends an empty json object as the request body', function (): void {
     Http::fake([
         $this->api.'/post/publish/creator_info/query/' => Http::response(['data' => []], 200),
     ]);
@@ -72,7 +72,7 @@ test('it sends an empty json object as the request body', function () {
     });
 });
 
-test('it returns an empty payload when the api fails', function () {
+test('it returns an empty payload when the api fails', function (): void {
     Http::fake([
         $this->api.'/post/publish/creator_info/query/' => Http::response(['error' => 'unauthorized'], 401),
     ]);
@@ -87,7 +87,7 @@ test('it returns an empty payload when the api fails', function () {
         ->and($info['max_video_post_duration_sec'])->toBeNull();
 });
 
-test('it refreshes the token before calling when expired', function () {
+test('it refreshes the token before calling when expired', function (): void {
     $this->account->update(['token_expires_at' => now()->subMinute()]);
 
     Http::fake([
@@ -109,7 +109,7 @@ test('it refreshes the token before calling when expired', function () {
     expect($this->account->fresh()->access_token)->toBe('new-token');
 });
 
-test('it drops unknown privacy options returned by creator info', function () {
+test('it drops unknown privacy options returned by creator info', function (): void {
     Http::fake([
         $this->api.'/post/publish/creator_info/query/' => Http::response([
             'data' => [
@@ -130,7 +130,7 @@ test('it drops unknown privacy options returned by creator info', function () {
     ]);
 });
 
-test('a refusal tiktok reports with http 200 is read from error.code', function (string $code) {
+test('a refusal tiktok reports with http 200 is read from error.code', function (string $code): void {
     Http::fake([
         $this->api.'/post/publish/creator_info/query/' => Http::response([
             'data' => [],
@@ -142,7 +142,7 @@ test('a refusal tiktok reports with http 200 is read from error.code', function 
         ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->httpStatus)->toBe(Response::HTTP_TOO_MANY_REQUESTS));
 })->with(['spam_risk_too_many_posts', 'reached_active_user_cap']);
 
-test('a creator banned from posting with http 200 cannot post', function () {
+test('a creator banned from posting with http 200 cannot post', function (): void {
     Http::fake([
         $this->api.'/post/publish/creator_info/query/' => Http::response([
             'data' => [],
@@ -153,7 +153,7 @@ test('a creator banned from posting with http 200 cannot post', function () {
     expect($this->service->fetchOrFail($this->account)['privacy_level_options'])->toBe([]);
 });
 
-test('an ok error code with data is a successful answer', function () {
+test('an ok error code with data is a successful answer', function (): void {
     Http::fake([
         $this->api.'/post/publish/creator_info/query/' => Http::response([
             'data' => ['privacy_level_options' => [PrivacyLevel::SelfOnly->value]],

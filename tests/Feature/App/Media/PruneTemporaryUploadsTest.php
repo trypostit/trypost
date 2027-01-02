@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->account = Account::factory()->create();
@@ -47,7 +47,7 @@ function pruneUploadsCropFile(string $path, int $daysOld): void
     touch(Storage::path($path), now()->subDays($daysOld)->getTimestamp());
 }
 
-test('an upload past the retention is deleted with its file, a younger one and an adopted one are kept', function () {
+test('an upload past the retention is deleted with its file, a younger one and an adopted one are kept', function (): void {
     $expired = pruneUploadsStoredUpload($this->workspace, 25);
     $fresh = pruneUploadsStoredUpload($this->workspace, 23);
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -65,7 +65,7 @@ test('an upload past the retention is deleted with its file, a younger one and a
     Storage::assertExists([$fresh->path, $adopted->path, $asset->path]);
 });
 
-test('a pruned upload token is rejected by the save that follows with media_expired', function () {
+test('a pruned upload token is rejected by the save that follows with media_expired', function (): void {
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $upload = Media::factory()->temporaryUpload($this->workspace)->create(['created_at' => now()->subHours(25)]);
     $tile = [...MediaItem::fromMedia($upload)->toArray(), 'upload_token' => $upload->upload_token];
@@ -85,7 +85,7 @@ test('a pruned upload token is rejected by the save that follows with media_expi
     expect(Post::query()->count())->toBe(0);
 });
 
-test('crops older than seven days are deleted, younger crops and google business derivatives are kept', function () {
+test('crops older than seven days are deleted, younger crops and google business derivatives are kept', function (): void {
     $directory = InstagramPublisher::CROP_DIRECTORY;
     $old = "{$directory}/".Str::uuid().'.jpg';
     $young = "{$directory}/".Str::uuid().'.jpg';
@@ -100,7 +100,7 @@ test('crops older than seven days are deleted, younger crops and google business
     Storage::assertExists([$young, $derivative]);
 });
 
-test('a dry run counts without deleting anything', function () {
+test('a dry run counts without deleting anything', function (): void {
     $expired = pruneUploadsStoredUpload($this->workspace, 25);
     $crop = InstagramPublisher::CROP_DIRECTORY.'/old.jpg';
     pruneUploadsCropFile($crop, 8);
@@ -111,7 +111,7 @@ test('a dry run counts without deleting anything', function () {
     Storage::assertExists([$expired->path, $crop]);
 });
 
-test('the command deletes through the queue after commit and prints the counts', function () {
+test('the command deletes through the queue after commit and prints the counts', function (): void {
     $expired = pruneUploadsStoredUpload($this->workspace, 30);
 
     $this->artisan('media:prune-uploads')->expectsOutput('1 temporary upload(s), 0 crop(s) and 0 abandoned chunk file(s) deleted.')->assertExitCode(0);
@@ -120,7 +120,7 @@ test('the command deletes through the queue after commit and prints the counts',
     Storage::assertMissing($expired->path);
 });
 
-test('the command refuses a retention below one hour', function () {
+test('the command refuses a retention below one hour', function (): void {
     config(['trypost.media.upload_retention_hours' => 0]);
     $upload = pruneUploadsStoredUpload($this->workspace, 1);
 
@@ -129,7 +129,7 @@ test('the command refuses a retention below one hour', function () {
     expect(Media::query()->find($upload->id))->not->toBeNull();
 });
 
-test('the prune is scheduled hourly without overlapping on one server', function () {
+test('the prune is scheduled hourly without overlapping on one server', function (): void {
     $event = scheduledEvent('media:prune-uploads');
 
     expect($event)->not->toBeNull()
@@ -138,7 +138,7 @@ test('the prune is scheduled hourly without overlapping on one server', function
         ->and($event->onOneServer)->toBeTrue();
 });
 
-test('a row adopted between the read and the locked delete is not deleted', function () {
+test('a row adopted between the read and the locked delete is not deleted', function (): void {
     $racing = pruneUploadsStoredUpload($this->workspace, 25);
     $expired = pruneUploadsStoredUpload($this->workspace, 26);
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -157,7 +157,7 @@ test('a row adopted between the read and the locked delete is not deleted', func
     Storage::assertMissing($expired->path);
 });
 
-test('crop ages come from one directory listing, not a request per file', function () {
+test('crop ages come from one directory listing, not a request per file', function (): void {
     $directory = InstagramPublisher::CROP_DIRECTORY;
     collect(range(1, 3))->each(fn (int $index) => pruneUploadsCropFile("{$directory}/old-{$index}.jpg", 8));
     $disk = Storage::disk();
@@ -170,7 +170,7 @@ test('crop ages come from one directory listing, not a request per file', functi
     Storage::assertDirectoryEmpty($directory);
 });
 
-test('an inbox copy still marked as an upload is kept past the retention', function (string $owner) {
+test('an inbox copy still marked as an upload is kept past the retention', function (string $owner): void {
     $message = InboxMessage::factory()->create();
     $factory = Media::factory()->ownedByInboxMessage($message);
 

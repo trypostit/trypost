@@ -13,12 +13,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 });
 
-test('process scheduled posts dispatches publish job for due posts', function () {
+test('process scheduled posts dispatches publish job for due posts', function (): void {
     Queue::fake();
 
     $socialAccount = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -36,7 +36,7 @@ test('process scheduled posts dispatches publish job for due posts', function ()
     });
 });
 
-test('process scheduled posts does not dispatch for future posts', function () {
+test('process scheduled posts does not dispatch for future posts', function (): void {
     Queue::fake();
 
     $socialAccount = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -52,7 +52,7 @@ test('process scheduled posts does not dispatch for future posts', function () {
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('process scheduled posts does not dispatch for draft posts', function () {
+test('process scheduled posts does not dispatch for draft posts', function (): void {
     Queue::fake();
 
     $socialAccount = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -66,7 +66,7 @@ test('process scheduled posts does not dispatch for draft posts', function () {
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('process scheduled posts handles multiple due posts', function () {
+test('process scheduled posts handles multiple due posts', function (): void {
     Queue::fake();
 
     $socialAccount = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -82,7 +82,7 @@ test('process scheduled posts handles multiple due posts', function () {
     Queue::assertPushed(PublishPost::class, 3);
 });
 
-test('a failure claiming one due post does not stop the rest of the tick', function () {
+test('a failure claiming one due post does not stop the rest of the tick', function (): void {
     Queue::fake();
     Exceptions::fake();
 
@@ -98,7 +98,7 @@ test('a failure claiming one due post does not stop the rest of the tick', funct
     });
 
     $failed = false;
-    DB::beforeExecuting(function (string $query) use (&$failed) {
+    DB::beforeExecuting(function (string $query) use (&$failed): void {
         if (! $failed && str_starts_with($query, 'update') && str_contains($query, 'posts')) {
             $failed = true;
 

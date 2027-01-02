@@ -28,11 +28,11 @@ class RefreshExpiringTokens extends Command
             ->where('status', Status::Connected)
             ->with('workspace.account.subscriptions')
             ->whereNotNull('token_expires_at')
-            ->where(function (Builder $query) {
-                $query->where(function (Builder $extension) {
+            ->where(function (Builder $query): void {
+                $query->where(function (Builder $extension): void {
                     $extension->whereIn('platform', Platform::accessTokenExtendingPlatformValues())
                         ->where('token_expires_at', '<=', now()->addDay());
-                })->orWhere(function (Builder $rotating) {
+                })->orWhere(function (Builder $rotating): void {
                     $rotating->whereNotIn('platform', Platform::accessTokenExtendingPlatformValues())
                         ->where('token_expires_at', '<=', now()->addMinutes(30));
                 });

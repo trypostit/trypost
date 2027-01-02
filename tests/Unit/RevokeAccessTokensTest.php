@@ -9,7 +9,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-test('revokes access tokens and their refresh tokens', function () {
+test('revokes access tokens and their refresh tokens', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -33,7 +33,7 @@ test('revokes access tokens and their refresh tokens', function () {
     expect((bool) DB::table('oauth_refresh_tokens')->where('id', $refreshId)->value('revoked'))->toBeTrue();
 });
 
-test('ignores already revoked tokens without error', function () {
+test('ignores already revoked tokens without error', function (): void {
     $user = User::factory()->create();
     $token = mcpAccessToken($user, mcpOauthClient());
     $token->forceFill(['revoked' => true])->saveQuietly();

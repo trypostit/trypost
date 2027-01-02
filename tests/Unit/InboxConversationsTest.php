@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('the open post or conversation lends its numbers to its own card only, keeping what the open one did not send', function () {
+test('the open post or conversation lends its numbers to its own card only, keeping what the open one did not send', function (): void {
     $then = now('UTC')->subDay()->toIso8601String();
     $now = now('UTC')->toIso8601String();
     $counts = fn (int $open, int $inbound, ?int $answered = null): array => [

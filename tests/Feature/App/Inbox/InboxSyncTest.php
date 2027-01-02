@@ -30,11 +30,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
 });
 
-test('connecting an enabled channel queues its backfill', function () {
+test('connecting an enabled channel queues its backfill', function (): void {
     Queue::fake([SyncInboxAccount::class]);
 
     $account = SocialAccount::factory()->bluesky()->create();
@@ -42,7 +42,7 @@ test('connecting an enabled channel queues its backfill', function () {
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->socialAccountId === $account->id && $job->backfill);
 });
 
-test('the inbox off queues nothing', function () {
+test('the inbox off queues nothing', function (): void {
     setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
 
@@ -51,7 +51,7 @@ test('the inbox off queues nothing', function () {
     Queue::assertNotPushed(SyncInboxAccount::class);
 });
 
-test('a backfill that fails is reported and never stops the channel from being saved', function () {
+test('a backfill that fails is reported and never stops the channel from being saved', function (): void {
     Exceptions::fake();
     Queue::fake([SyncInboxAccount::class]);
     $this->partialMock(InboxDrivers::class)->shouldReceive('enabledKinds')->andThrow(new RuntimeException('Drivers failed.'));
@@ -63,7 +63,7 @@ test('a backfill that fails is reported and never stops the channel from being s
     Queue::assertNotPushed(SyncInboxAccount::class);
 });
 
-test('a channel that is not connected queues no backfill', function (Status $status) {
+test('a channel that is not connected queues no backfill', function (Status $status): void {
     Queue::fake([SyncInboxAccount::class]);
 
     SocialAccount::factory()->bluesky()->create(['status' => $status]);
@@ -71,7 +71,7 @@ test('a channel that is not connected queues no backfill', function (Status $sta
     Queue::assertNotPushed(SyncInboxAccount::class);
 })->with([Status::TokenExpired, Status::Disconnected]);
 
-test('a sync stores the messages and the cursor', function () {
+test('a sync stores the messages and the cursor', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
@@ -89,7 +89,7 @@ test('a sync stores the messages and the cursor', function () {
         ->and($state->next_sync_at->isFuture())->toBeTrue();
 });
 
-test('a backfill of a network that does not bill its reads reads the backfill window again instead of its stored cursor', function (bool $backfill, ?string $cursor) {
+test('a backfill of a network that does not bill its reads reads the backfill window again instead of its stored cursor', function (bool $backfill, ?string $cursor): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => 'c-old', 'backfilled_at' => now()->subDay()]);
@@ -105,7 +105,7 @@ test('a backfill of a network that does not bill its reads reads the backfill wi
     'a poll' => [false, 'c-old'],
 ]);
 
-test('a sync that stopped at the network limit keeps what it read and comes back when the limit lifts', function () {
+test('a sync that stopped at the network limit keeps what it read and comes back when the limit lifts', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
@@ -122,7 +122,7 @@ test('a sync that stopped at the network limit keeps what it read and comes back
         ->and($state->next_sync_at->getTimestamp())->toBe($retryAt->getTimestamp());
 });
 
-test('an expired token marks the channel and stops', function () {
+test('an expired token marks the channel and stops', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
@@ -133,7 +133,7 @@ test('an expired token marks the channel and stops', function () {
     expect($account->fresh()->status)->toBe(Status::TokenExpired);
 });
 
-test('an unavailable platform backs the channel off', function () {
+test('an unavailable platform backs the channel off', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
@@ -147,7 +147,7 @@ test('an unavailable platform backs the channel off', function () {
         ->and($state->next_sync_at->isFuture())->toBeTrue();
 });
 
-test('the dispatcher queues only due enabled channels', function () {
+test('the dispatcher queues only due enabled channels', function (): void {
     setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $due = SocialAccount::factory()->bluesky()->create();
@@ -164,7 +164,7 @@ test('the dispatcher queues only due enabled channels', function () {
     expect(InboxSyncState::query()->where('social_account_id', $due->id)->where('kind', ConversationKind::Comment)->sole()->next_sync_at->isFuture())->toBeTrue();
 });
 
-test('the dispatcher backfills a channel that never finished its backfill', function () {
+test('the dispatcher backfills a channel that never finished its backfill', function (): void {
     setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $pending = SocialAccount::factory()->bluesky()->create();
@@ -179,7 +179,7 @@ test('the dispatcher backfills a channel that never finished its backfill', func
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => ! $job->backfill && $job->socialAccountId === $done->id);
 });
 
-test('reconnecting a channel queues exactly one backfill per kind', function () {
+test('reconnecting a channel queues exactly one backfill per kind', function (): void {
     setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create(['status' => Status::TokenExpired]);
@@ -192,7 +192,7 @@ test('reconnecting a channel queues exactly one backfill per kind', function () 
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->backfill && $job->socialAccountId === $account->id && $job->kind === ConversationKind::Mention);
 });
 
-test('disconnecting a channel deletes its conversations', function () {
+test('disconnecting a channel deletes its conversations', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $conversation = InboxConversation::factory()->create();
     $user = $conversation->workspace->owner;
@@ -203,7 +203,7 @@ test('disconnecting a channel deletes its conversations', function () {
     expect(InboxConversation::query()->count())->toBe(0);
 });
 
-test('pruning removes messages past the retention', function () {
+test('pruning removes messages past the retention', function (): void {
     $old = InboxMessage::factory()->create(['platform_created_at' => now()->subMonths(13)]);
     $kept = InboxMessage::factory()->create(['platform_created_at' => now()->subMonth()]);
 
@@ -213,7 +213,7 @@ test('pruning removes messages past the retention', function () {
         ->and(InboxConversation::query()->whereKey($old->inbox_conversation_id)->exists())->toBeFalse();
 });
 
-test('pruning keeps a thread whose newest reply is still within the retention', function () {
+test('pruning keeps a thread whose newest reply is still within the retention', function (): void {
     $root = InboxMessage::factory()->create(['platform_created_at' => now()->subMonths(14)]);
     $child = InboxMessage::factory()->for($root->conversation, 'conversation')->create(['parent_id' => $root->id, 'root_id' => $root->id, 'platform_created_at' => now()->subMonths(13)]);
     $recent = InboxMessage::factory()->for($root->conversation, 'conversation')->create(['parent_id' => $child->id, 'root_id' => $root->id, 'platform_created_at' => now()->subMonth()]);
@@ -224,7 +224,7 @@ test('pruning keeps a thread whose newest reply is still within the retention', 
         ->and($recent->fresh()->root_id)->toBe($root->id);
 });
 
-test('pruning deletes a whole old thread, grandchildren included', function () {
+test('pruning deletes a whole old thread, grandchildren included', function (): void {
     $root = InboxMessage::factory()->create(['platform_created_at' => now()->subMonths(15)]);
     $child = InboxMessage::factory()->for($root->conversation, 'conversation')->create(['parent_id' => $root->id, 'root_id' => $root->id, 'platform_created_at' => now()->subMonths(14)]);
     InboxMessage::factory()->for($root->conversation, 'conversation')->create(['parent_id' => $child->id, 'root_id' => $root->id, 'platform_created_at' => now()->subMonths(13)]);
@@ -234,7 +234,7 @@ test('pruning deletes a whole old thread, grandchildren included', function () {
     expect(InboxMessage::query()->count())->toBe(0);
 });
 
-test('pruning part of a conversation recounts what is left', function () {
+test('pruning part of a conversation recounts what is left', function (): void {
     $old = InboxMessage::factory()->create(['platform_created_at' => now()->subMonths(13)]);
     $conversation = $old->conversation;
     $recent = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_created_at' => now()->subDay()]);
@@ -251,7 +251,7 @@ test('pruning part of a conversation recounts what is left', function () {
         ->and($conversation->last_message_at->equalTo($recent->platform_created_at))->toBeTrue();
 });
 
-test('pruning goes through every batch of old threads', function () {
+test('pruning goes through every batch of old threads', function (): void {
     $conversation = InboxConversation::factory()->create();
     InboxMessage::factory()->count(501)->for($conversation, 'conversation')->create(['platform_created_at' => now()->subMonths(13)]);
 
@@ -261,7 +261,7 @@ test('pruning goes through every batch of old threads', function () {
         ->and(InboxConversation::query()->count())->toBe(0);
 });
 
-test('the inbox sync runs every minute and the prune daily, each on one server', function (string $command, Closure $frequency, string $timezone) {
+test('the inbox sync runs every minute and the prune daily, each on one server', function (string $command, Closure $frequency, string $timezone): void {
     $event = scheduledEvent($command);
 
     expect($event)->not->toBeNull()
@@ -274,7 +274,7 @@ test('the inbox sync runs every minute and the prune daily, each on one server',
     'prune' => ['inbox:prune', fn (ScheduledEvent $event): ScheduledEvent => $event->dailyAt('03:30'), 'UTC'],
 ]);
 
-test('a sync broadcasts once per touched conversation after the batch', function () {
+test('a sync broadcasts once per touched conversation after the batch', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     Event::fake([InboxUpdated::class]);
     $account = SocialAccount::factory()->bluesky()->create();
@@ -294,7 +294,7 @@ test('a sync broadcasts once per touched conversation after the batch', function
     Event::assertDispatchedTimes(InboxUpdated::class, 1);
 });
 
-test('a sync polls the kind it was queued for', function () {
+test('a sync polls the kind it was queued for', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
@@ -306,7 +306,7 @@ test('a sync polls the kind it was queued for', function () {
     expect(InboxSyncState::query()->sole()->kind)->toBe(ConversationKind::Comment);
 });
 
-test('a kind the driver does not read is skipped', function () {
+test('a kind the driver does not read is skipped', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
@@ -317,7 +317,7 @@ test('a kind the driver does not read is skipped', function () {
     expect(InboxSyncState::query()->count())->toBe(0);
 });
 
-test('one channel queues one sync per kind with its own state', function () {
+test('one channel queues one sync per kind with its own state', function (): void {
     setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
@@ -334,7 +334,7 @@ test('one channel queues one sync per kind with its own state', function () {
         ->not->toBe((new SyncInboxAccount($account->id, ConversationKind::Mention))->uniqueId());
 });
 
-test('the dispatcher skips workspaces without app access', function () {
+test('the dispatcher skips workspaces without app access', function (): void {
     setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
@@ -348,7 +348,7 @@ test('the dispatcher skips workspaces without app access', function () {
     Queue::assertNotPushed(SyncInboxAccount::class);
 });
 
-test('a cursor longer than 512 characters is stored and read back', function () {
+test('a cursor longer than 512 characters is stored and read back', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     $cursor = json_encode(['notifications' => '1', 'statuses' => '2', 'backlog' => array_map(fn (int $i): string => (string) (113000000000000000 + $i), range(1, 400))]);
@@ -362,7 +362,7 @@ test('a cursor longer than 512 characters is stored and read back', function () 
         ->and(InboxSyncState::query()->sole()->last_error)->toBeNull();
 });
 
-test('an inbox sync spends the same per-host counter as the analytics jobs', function () {
+test('an inbox sync spends the same per-host counter as the analytics jobs', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
@@ -373,7 +373,7 @@ test('an inbox sync spends the same per-host counter as the analytics jobs', fun
     expect(RateLimiter::attempts(AnalyticsRateLimits::sharedHostGuard($account)['key']))->toBe(1);
 });
 
-test('an inbox sync spends the per-host counter once for each request it sends to that host', function () {
+test('an inbox sync spends the per-host counter once for each request it sends to that host', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->mastodon()->withInboxCommentScopes()->create();
     $instance = $account->mastodon_instance;
@@ -393,7 +393,7 @@ test('an inbox sync spends the per-host counter once for each request it sends t
     expect(RateLimiter::attempts(AnalyticsRateLimits::sharedHostGuard($account)['key']))->toBe(3);
 });
 
-test('an inbox sync waits while the host is at its shared limit', function () {
+test('an inbox sync waits while the host is at its shared limit', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     $guard = AnalyticsRateLimits::sharedHostGuard($account);
@@ -408,7 +408,7 @@ test('an inbox sync waits while the host is at its shared limit', function () {
     expect(InboxSyncState::query()->sole()->next_sync_at->isFuture())->toBeTrue();
 });
 
-test('the dispatcher puts off a channel without inbox access instead of reloading it every minute', function () {
+test('the dispatcher puts off a channel without inbox access instead of reloading it every minute', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->mastodon()->create(['scopes' => ['write:statuses']]);
 
@@ -419,7 +419,7 @@ test('the dispatcher puts off a channel without inbox access instead of reloadin
         ->each(fn ($state) => $state->next_sync_at->isAfter(now()->addHours(23))->toBeTrue());
 });
 
-test('the dispatcher puts off a workspace without app access for an hour', function () {
+test('the dispatcher puts off a workspace without app access for an hour', function (): void {
     setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
@@ -433,7 +433,7 @@ test('the dispatcher puts off a workspace without app access for an hour', funct
         ->and($state->next_sync_at->isBefore(now()->addHours(2)))->toBeTrue();
 });
 
-test('a due state of a kind its driver does not read is not loaded and its wait clears on reconnect', function () {
+test('a due state of a kind its driver does not read is not loaded and its wait clears on reconnect', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     Queue::fake([SyncInboxAccount::class]);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment]);
@@ -451,7 +451,7 @@ test('a due state of a kind its driver does not read is not loaded and its wait 
     expect($mention->refresh()->next_sync_at)->toBeNull();
 });
 
-test('a poll refused at the network limit waits until the limit lifts and is not reported', function () {
+test('a poll refused at the network limit waits until the limit lifts and is not reported', function (): void {
     $this->freezeSecond();
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
@@ -469,7 +469,7 @@ test('a poll refused at the network limit waits until the limit lifts and is not
     Exceptions::assertNothingReported();
 });
 
-test('the wait after failures in a row stops growing at an hour', function () {
+test('the wait after failures in a row stops growing at an hour', function (): void {
     $this->freezeSecond();
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
@@ -484,7 +484,7 @@ test('the wait after failures in a row stops growing at an hour', function () {
         ->and($state->next_sync_at->equalTo(now()->addHour()))->toBeTrue();
 });
 
-test('a sync queued for a channel the inbox no longer reads polls nothing', function (Closure $change) {
+test('a sync queued for a channel the inbox no longer reads polls nothing', function (Closure $change): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])->shouldNotReceive('poll');
@@ -501,7 +501,7 @@ test('a sync queued for a channel the inbox no longer reads polls nothing', func
     'no app access' => [fn (SocialAccount $account) => removeAppAccess($account->workspace->account)],
 ]);
 
-test('a sync that dies before it has a state records nothing', function () {
+test('a sync that dies before it has a state records nothing', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     InboxSyncState::query()->delete();
 
@@ -517,7 +517,7 @@ test('a sync that dies before it has a state records nothing', function () {
         ->and($state->fresh()->last_error)->toBeNull();
 });
 
-test('a backfill that failed after reading some pages keeps them, counts the failure and stays unfinished', function () {
+test('a backfill that failed after reading some pages keeps them, counts the failure and stays unfinished', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
@@ -538,7 +538,7 @@ test('a backfill that failed after reading some pages keeps them, counts the fai
         ->and($state->backfilled_at)->toBeNull();
 });
 
-test('an analytics job spends the same host guard counter the inbox sync reads', function (string $platform) {
+test('an analytics job spends the same host guard counter the inbox sync reads', function (string $platform): void {
     $account = SocialAccount::factory()->{$platform}()->create();
     $job = new class($account)
     {

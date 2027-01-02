@@ -16,7 +16,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake();
     $this->travelTo(inboxTime('12:00'));
@@ -30,7 +30,7 @@ beforeEach(function () {
     $this->conversation = InboxConversation::query()->sole();
 });
 
-test('the tool sends a direct message', function () {
+test('the tool sends a direct message', function (): void {
     TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, [
         'conversation_id' => $this->conversation->id,
         'text' => 'Thanks!',
@@ -41,7 +41,7 @@ test('the tool sends a direct message', function () {
         ->etc());
 });
 
-test('the tool refuses after the window, outside the workspace and for members who need approval', function () {
+test('the tool refuses after the window, outside the workspace and for members who need approval', function (): void {
     $this->travelTo(inboxTime('10:00:01', 1));
     TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->conversation->id, 'text' => 'Late'])->assertHasErrors();
 
@@ -57,7 +57,7 @@ test('the tool refuses after the window, outside the workspace and for members w
     expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
 });
 
-test('the list tool reads the Messages tab', function () {
+test('the list tool reads the Messages tab', function (): void {
     TryPostServer::actingAs($this->user)->tool(ListInboxConversationsTool::class, ['tab' => 'messages'])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json) => $json
@@ -69,7 +69,7 @@ test('the list tool reads the Messages tab', function () {
             ->etc());
 });
 
-test('the conversation tool returns a direct message with its resolved state, whether a message can be sent and its messages', function () {
+test('the conversation tool returns a direct message with its resolved state, whether a message can be sent and its messages', function (): void {
     TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->conversation->id])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json) => $json
@@ -85,7 +85,7 @@ test('the conversation tool returns a direct message with its resolved state, wh
     TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->conversation->id])
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('is_resolved', true)->etc());
 });
-test('the tool refuses an x direct message while the channel inbox is off or the wallet cannot pay for it', function (bool $isInboxEnabled, int $balanceMicros, string $error) {
+test('the tool refuses an x direct message while the channel inbox is off or the wallet cannot pay for it', function (bool $isInboxEnabled, int $balanceMicros, string $error): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     $channel = SocialAccount::factory()->x()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id, 'x_inbox_enabled_at' => now()->subHour()]);
     UpsertInboxMessage::execute($channel, incomingDirectMessage('x1', at: inboxTime('10:00')));

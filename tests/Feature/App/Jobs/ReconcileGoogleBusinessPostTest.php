@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -34,7 +34,7 @@ beforeEach(function () {
     ]);
 });
 
-test('a connection failure during review is deferred until the ceiling', function () {
+test('a connection failure during review is deferred until the ceiling', function (): void {
     Http::fake(fn () => throw new ConnectionException('timed out'));
 
     (new ReconcileGoogleBusinessPost($this->post))->handle();
@@ -44,7 +44,7 @@ test('a connection failure during review is deferred until the ceiling', functio
         ->and($this->post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('settling a live review prunes the JPEG derivative', function () {
+test('settling a live review prunes the JPEG derivative', function (): void {
     Queue::fake([SendNotification::class]);
     Storage::fake();
     $path = GoogleBusinessDerivativeCleaner::pathFor($this->post);
@@ -62,7 +62,7 @@ test('settling a live review prunes the JPEG derivative', function () {
     Storage::assertMissing($path);
 });
 
-test('a live review on a publishing parent settles the post as published', function () {
+test('a live review on a publishing parent settles the post as published', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     Queue::fake([SendNotification::class, SyncAccountPublishingActivity::class]);
     $this->post->update(['status' => PostStatus::Publishing]);
@@ -86,7 +86,7 @@ test('a live review on a publishing parent settles the post as published', funct
     );
 });
 
-test('a post that went live is published with the search URL Google returned', function () {
+test('a post that went live is published with the search URL Google returned', function (): void {
     Queue::fake([SendNotification::class]);
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
@@ -104,7 +104,7 @@ test('a post that went live is published with the search URL Google returned', f
         ->and($this->post->fresh()->status)->toBe(PostStatus::Published);
 });
 
-test('a post Google refused in review is rejected and fails the post', function () {
+test('a post Google refused in review is rejected and fails the post', function (): void {
     Queue::fake([SendNotification::class]);
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
@@ -120,7 +120,7 @@ test('a post Google refused in review is rejected and fails the post', function 
         ->and($this->post->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('a scheduled post is left in review and marked as checked', function () {
+test('a scheduled post is left in review and marked as checked', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
             'name' => 'accounts/123456789/locations/987654321/localPosts/999',
@@ -135,7 +135,7 @@ test('a scheduled post is left in review and marked as checked', function () {
         ->and($this->post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('an unspecified post is left in review and marked as checked', function () {
+test('an unspecified post is left in review and marked as checked', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
             'name' => 'accounts/123456789/locations/987654321/localPosts/999',
@@ -150,7 +150,7 @@ test('an unspecified post is left in review and marked as checked', function () 
         ->and($this->post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('a post still processing is left in review and marked as checked', function () {
+test('a post still processing is left in review and marked as checked', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
             'name' => 'accounts/123456789/locations/987654321/localPosts/999',
@@ -165,7 +165,7 @@ test('a post still processing is left in review and marked as checked', function
         ->and($this->post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('a post that never settles is given up on once the review ceiling passes', function () {
+test('a post that never settles is given up on once the review ceiling passes', function (): void {
     Queue::fake([SendNotification::class]);
     $this->post->update(['submitted_at' => now()->subHours(ReconcileGoogleBusinessPost::REVIEW_CEILING_HOURS + 1)]);
     Http::fake([
@@ -182,7 +182,7 @@ test('a post that never settles is given up on once the review ceiling passes', 
         ->and($this->post->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('a recurring post is treated as live', function () {
+test('a recurring post is treated as live', function (): void {
     Queue::fake([SendNotification::class]);
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
@@ -198,7 +198,7 @@ test('a recurring post is treated as live', function () {
         ->and($this->post->fresh()->status)->toBe(PostStatus::Published);
 });
 
-test('a dead token during review is refreshed before the post is deferred', function () {
+test('a dead token during review is refreshed before the post is deferred', function (): void {
     Queue::fake([SendNotification::class]);
     $posts = 0;
     $info = 0;
@@ -240,7 +240,7 @@ test('a dead token during review is refreshed before the post is deferred', func
         ->and($this->post->fresh()->status)->toBe(PostStatus::Published);
 });
 
-test('a local posts 401 after a successful verify defers without expiring the account', function () {
+test('a local posts 401 after a successful verify defers without expiring the account', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
             'error' => ['status' => 'UNAUTHENTICATED', 'message' => 'local posts only'],
@@ -258,7 +258,7 @@ test('a local posts 401 after a successful verify defers without expiring the ac
         ->and($this->post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('a dead token during review is deferred and expires the account when refresh also fails', function () {
+test('a dead token during review is deferred and expires the account when refresh also fails', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
             'error' => ['status' => 'UNAUTHENTICATED', 'message' => 'bad token'],
@@ -279,7 +279,7 @@ test('a dead token during review is deferred and expires the account when refres
         ->and($this->post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('a rate limit during review is deferred until the ceiling', function () {
+test('a rate limit during review is deferred until the ceiling', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
             'error' => ['status' => 'RESOURCE_EXHAUSTED'],
@@ -293,7 +293,7 @@ test('a rate limit during review is deferred until the ceiling', function () {
         ->and($this->post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('an unknown remote state during review is left in review', function () {
+test('an unknown remote state during review is left in review', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
             'name' => 'accounts/123456789/locations/987654321/localPosts/999',
@@ -309,7 +309,7 @@ test('an unknown remote state during review is left in review', function () {
         ->and($this->post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('reconcile does not call google when the post is no longer in review', function () {
+test('reconcile does not call google when the post is no longer in review', function (): void {
     Http::fake();
     $this->post->forceFill(['publish_status' => PlatformStatus::Published])->save();
 
@@ -318,7 +318,7 @@ test('reconcile does not call google when the post is no longer in review', func
     Http::assertNothingSent();
 });
 
-test('reconcile does not call google when the remote post id is missing', function () {
+test('reconcile does not call google when the remote post id is missing', function (): void {
     Http::fake();
     $this->post->forceFill(['platform_post_id' => null])->save();
 
@@ -328,7 +328,7 @@ test('reconcile does not call google when the remote post id is missing', functi
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::PendingReview);
 });
 
-test('a google 5xx during review is deferred until the ceiling', function () {
+test('a google 5xx during review is deferred until the ceiling', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
             'error' => ['status' => 'INTERNAL'],
@@ -341,7 +341,7 @@ test('a google 5xx during review is deferred until the ceiling', function () {
         ->and($this->post->fresh()->last_reconciled_at)->not->toBeNull();
 });
 
-test('a missing remote post during review fails immediately', function () {
+test('a missing remote post during review fails immediately', function (): void {
     Queue::fake([SendNotification::class]);
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
@@ -357,7 +357,7 @@ test('a missing remote post during review fails immediately', function () {
         ->and($this->post->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('an invalid argument during review fails immediately', function () {
+test('an invalid argument during review fails immediately', function (): void {
     Queue::fake([SendNotification::class]);
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
@@ -373,7 +373,7 @@ test('an invalid argument during review fails immediately', function () {
         ->and($this->post->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('permission denied during review fails immediately', function () {
+test('permission denied during review fails immediately', function (): void {
     Queue::fake([SendNotification::class]);
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
@@ -389,7 +389,7 @@ test('permission denied during review fails immediately', function () {
         ->and($this->post->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('a disconnected account during review is given up on immediately', function () {
+test('a disconnected account during review is given up on immediately', function (): void {
     Queue::fake([SendNotification::class]);
     Storage::fake();
     $path = GoogleBusinessDerivativeCleaner::pathFor($this->post);
@@ -406,7 +406,7 @@ test('a disconnected account during review is given up on immediately', function
     Queue::assertPushed(SendNotification::class, 1);
 });
 
-test('an exhausted reconcile job defers until the review ceiling', function () {
+test('an exhausted reconcile job defers until the review ceiling', function (): void {
     (new ReconcileGoogleBusinessPost($this->post))->failed(new RuntimeException('worker died'));
 
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::PendingReview)
@@ -414,7 +414,7 @@ test('an exhausted reconcile job defers until the review ceiling', function () {
         ->and($this->post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('an exhausted reconcile job gives up once the review ceiling passes', function () {
+test('an exhausted reconcile job gives up once the review ceiling passes', function (): void {
     Queue::fake([SendNotification::class]);
     $this->post->update(['submitted_at' => now()->subHours(ReconcileGoogleBusinessPost::REVIEW_CEILING_HOURS + 1)]);
 
@@ -426,7 +426,7 @@ test('an exhausted reconcile job gives up once the review ceiling passes', funct
         ->and($this->post->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('a dead token after the review ceiling gives up', function () {
+test('a dead token after the review ceiling gives up', function (): void {
     Queue::fake([SendNotification::class]);
     $this->post->update(['submitted_at' => now()->subHours(ReconcileGoogleBusinessPost::REVIEW_CEILING_HOURS + 1)]);
     Http::fake([

@@ -21,7 +21,7 @@ use App\Support\Media\MediaCopyBatch;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Queue::fake();
 
@@ -75,7 +75,7 @@ function videoCoverImageApiHeaders(Workspace $workspace): array
     return ['Authorization' => 'Bearer '.createApiTestToken(['workspace' => $workspace])['plain_token']];
 }
 
-test('the web composer adopts an uploaded image as the video cover', function () {
+test('the web composer adopts an uploaded image as the video cover', function (): void {
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
 
     updateVideoCoverImageOnWeb($this, [videoCoverImageItem($this->video, MediaItem::fromMedia($upload)->toArray())])
@@ -90,7 +90,7 @@ test('the web composer adopts an uploaded image as the video cover', function ()
         ->and($upload->fresh()->upload_token)->toBeNull();
 });
 
-test('removing the cover deletes its row and keeps the video', function () {
+test('removing the cover deletes its row and keeps the video', function (): void {
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     updateVideoCoverImageOnWeb($this, [videoCoverImageItem($this->video, MediaItem::fromMedia($upload)->toArray())]);
 
@@ -101,7 +101,7 @@ test('removing the cover deletes its row and keeps the video', function () {
         ->and(Media::query()->whereKey($this->video->id)->exists())->toBeTrue();
 });
 
-test('the web composer keeps a stored cover when the video item is sent again', function () {
+test('the web composer keeps a stored cover when the video item is sent again', function (): void {
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     updateVideoCoverImageOnWeb($this, [videoCoverImageItem($this->video, MediaItem::fromMedia($upload)->toArray())]);
     $stored = $this->post->fresh()->media;
@@ -112,7 +112,7 @@ test('the web composer keeps a stored cover when the video item is sent again', 
         ->and(Media::query()->whereKey($upload->id)->exists())->toBeTrue();
 });
 
-test('a cover that is not a still image is refused', function (Closure $makeCover) {
+test('a cover that is not a still image is refused', function (Closure $makeCover): void {
     $cover = $makeCover($this->workspace);
 
     updateVideoCoverImageOnWeb($this, [videoCoverImageItem($this->video, MediaItem::fromMedia($cover)->toArray())])
@@ -125,7 +125,7 @@ test('a cover that is not a still image is refused', function (Closure $makeCove
     'a gif' => [fn (Workspace $workspace): Media => Media::factory()->stored()->temporaryUpload($workspace)->create(['mime_type' => 'image/gif', 'path' => 'media/cover.gif'])],
 ]);
 
-test('a cover without a file reference is refused', function (mixed $cover) {
+test('a cover without a file reference is refused', function (mixed $cover): void {
     $this->withHeaders(videoCoverImageApiHeaders($this->workspace))->putJson(route('api.posts.update', $this->post), [
         'status' => 'draft',
         'media' => [['id' => $this->video->id, 'meta' => ['cover' => $cover]]],
@@ -135,7 +135,7 @@ test('a cover without a file reference is refused', function (mixed $cover) {
     'an empty object' => [['alt_text' => 'cover']],
 ]);
 
-test('the rest api takes the cover as an upload token', function () {
+test('the rest api takes the cover as an upload token', function (): void {
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
 
     $this->withHeaders(videoCoverImageApiHeaders($this->workspace))->putJson(route('api.posts.update', $this->post), [
@@ -147,7 +147,7 @@ test('the rest api takes the cover as an upload token', function () {
         ->and($upload->fresh()->post_id)->toBe($this->post->id);
 });
 
-test('mcp takes the cover as a media id of the workspace and copies it', function () {
+test('mcp takes the cover as a media id of the workspace and copies it', function (): void {
     $otherPost = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $otherPostImage = Media::factory()->stored()->ownedByPost($otherPost)->create();
 
@@ -163,7 +163,7 @@ test('mcp takes the cover as a media id of the workspace and copies it', functio
         ->and($otherPostImage->fresh()->post_id)->toBe($otherPost->id);
 });
 
-test('a post created from another post copies its cover and deleting the original deletes only its own', function () {
+test('a post created from another post copies its cover and deleting the original deletes only its own', function (): void {
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     updateVideoCoverImageOnWeb($this, [videoCoverImageItem($this->video, MediaItem::fromMedia($upload)->toArray())]);
 
@@ -187,14 +187,14 @@ test('a post created from another post copies its cover and deleting the origina
         ->and(Media::query()->whereKey($copiedId)->exists())->toBeTrue();
 });
 
-test('the media audit counts a cover as referenced by its post', function () {
+test('the media audit counts a cover as referenced by its post', function (): void {
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     updateVideoCoverImageOnWeb($this, [videoCoverImageItem($this->video, MediaItem::fromMedia($upload)->toArray())]);
 
     expect(collect(AuditMedia::execute(checkMissingFiles: false)['json_drift'])->pluck('media_id'))->not->toContain($upload->id);
 });
 
-test('the media item reads its cover image', function () {
+test('the media item reads its cover image', function (): void {
     $cover = MediaItem::fromArray(['meta' => ['cover' => ['id' => 'c', 'path' => 'media/c.jpg', 'url' => 'https://cdn.test/c.jpg', 'mime_type' => 'image/jpeg']]])->cover();
 
     expect($cover?->url)->toBe('https://cdn.test/c.jpg')
@@ -202,7 +202,7 @@ test('the media item reads its cover image', function () {
         ->and(MediaItem::fromArray(['meta' => []])->cover())->toBeNull();
 });
 
-test('a post on a network that only takes a frame keeps the frame and drops the cover image', function () {
+test('a post on a network that only takes a frame keeps the frame and drops the cover image', function (): void {
     $tiktok = SocialAccount::factory()->tiktok()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($tiktok, ContentType::TikTokVideo)->create([
         'user_id' => $this->user->id,
@@ -223,7 +223,7 @@ test('a post on a network that only takes a frame keeps the frame and drops the 
         ->and($upload->fresh()->post_id)->toBeNull();
 });
 
-test('the cover source is stored with the cover and must be a frame or an image', function () {
+test('the cover source is stored with the cover and must be a frame or an image', function (): void {
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
 
     $this->withHeaders(videoCoverImageApiHeaders($this->workspace))->putJson(route('api.posts.update', $this->post), [
@@ -239,7 +239,7 @@ test('the cover source is stored with the cover and must be a frame or an image'
     expect(data_get($this->post->fresh()->media, '0.meta.cover_source'))->toBe('image');
 });
 
-test('a video saved without its media row drops its image source once the cover goes', function () {
+test('a video saved without its media row drops its image source once the cover goes', function (): void {
     $item = [
         'id' => 'legacy-video',
         'path' => 'medias/legacy.mp4',
@@ -256,7 +256,7 @@ test('a video saved without its media row drops its image source once the cover 
         ->and(data_get($this->post->fresh()->media, '0.meta.cover_offset_ms'))->toBe(2000);
 });
 
-test('a thread reply video drops a cover image sent with it', function () {
+test('a thread reply video drops a cover image sent with it', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $replyVideo = Media::factory()->video()->stored()->temporaryUpload($this->workspace)->create();
@@ -279,7 +279,7 @@ test('a thread reply video drops a cover image sent with it', function () {
         ->and($replyVideo->fresh()->post_id)->toBe($post->id);
 });
 
-test('an idea keeps the cover image for the post it becomes', function () {
+test('an idea keeps the cover image for the post it becomes', function (): void {
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $video = Media::factory()->video()->stored()->temporaryUpload($this->workspace)->create();
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
@@ -290,7 +290,7 @@ test('an idea keeps the cover image for the post it becomes', function () {
         ->and($upload->fresh()->idea_id)->toBe($idea->id);
 });
 
-test('turning a reel into a feed post drops its cover image and deletes the row', function () {
+test('turning a reel into a feed post drops its cover image and deletes the row', function (): void {
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     updateVideoCoverImageOnWeb($this, [videoCoverImageItem($this->video, MediaItem::fromMedia($upload)->toArray())]);
     $stored = $this->post->fresh()->media;
@@ -307,7 +307,7 @@ test('turning a reel into a feed post drops its cover image and deletes the row'
         ->and(Media::query()->whereKey($upload->id)->exists())->toBeFalse();
 });
 
-test('a cover takes its video\'s place in the order instead of one of its own', function () {
+test('a cover takes its video\'s place in the order instead of one of its own', function (): void {
     $second = Media::factory()->video()->ownedByPost($this->post)->stored()->create(['meta' => ['duration' => 10]]);
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
 

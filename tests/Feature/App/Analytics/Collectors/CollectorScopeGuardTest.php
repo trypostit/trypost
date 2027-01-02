@@ -19,7 +19,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Bus::fake();
     CarbonImmutable::setTestNow('2026-10-06 12:00:00 UTC');
 });
@@ -127,7 +127,7 @@ dataset('collector grant breadth', [
     'full grant' => [true],
 ]);
 
-test('a publication history read the grant does not cover makes no request and ends provider limited', function (Platform $platform) {
+test('a publication history read the grant does not cover makes no request and ends provider limited', function (Platform $platform): void {
     Http::fake();
     $account = scopeGuardAccount($platform, null);
 
@@ -140,7 +140,7 @@ test('a publication history read the grant does not cover makes no request and e
     Http::assertNothingSent();
 })->with('collector scope guard platforms');
 
-test('a publication metrics read the grant does not cover makes no request and is refused as permission', function (Platform $platform) {
+test('a publication metrics read the grant does not cover makes no request and is refused as permission', function (Platform $platform): void {
     Http::fake();
     $publication = scopeGuardPublication(scopeGuardAccount($platform, null));
 
@@ -150,7 +150,7 @@ test('a publication metrics read the grant does not cover makes no request and i
     Http::assertNothingSent();
 })->with('collector scope guard platforms');
 
-test('a follower read the grant does not cover makes no request and is refused as permission', function (Platform $platform) {
+test('a follower read the grant does not cover makes no request and is refused as permission', function (Platform $platform): void {
     Http::fake();
     $account = scopeGuardAccount($platform, null);
 
@@ -159,7 +159,7 @@ test('a follower read the grant does not cover makes no request and is refused a
     Http::assertNothingSent();
 })->with('collector scope guard platforms');
 
-test('an account stored before grants were recorded is not known to lack a scope and still collects', function () {
+test('an account stored before grants were recorded is not known to lack a scope and still collects', function (): void {
     Http::fake(['*' => Http::response(['data' => ['public_metrics' => ['followers_count' => 12]]])]);
     $account = scopeGuardAccount(Platform::X, []);
 
@@ -168,7 +168,7 @@ test('an account stored before grants were recorded is not known to lack a scope
     expect($observation->followers)->toBe(12);
 });
 
-test('youtube keeps the data api counts and skips the analytics report without the analytics scope', function () {
+test('youtube keeps the data api counts and skips the analytics report without the analytics scope', function (): void {
     Http::fake(['*' => Http::response(['items' => [['id' => 'remote-1', 'statistics' => ['viewCount' => '40']]]])]);
     $grant = array_values(array_diff(scopeGuardGrant(Platform::YouTube), ['https://www.googleapis.com/auth/yt-analytics.readonly']));
     $publication = scopeGuardPublication(scopeGuardAccount(Platform::YouTube, $grant));
@@ -179,7 +179,7 @@ test('youtube keeps the data api counts and skips the analytics report without t
         ->and(scopeGuardRequested('/reports'))->toBeFalse();
 });
 
-test('facebook keeps the post counts and skips page insights without read_insights', function () {
+test('facebook keeps the post counts and skips page insights without read_insights', function (): void {
     Http::fake(['*' => Http::response(['reactions' => ['summary' => ['total_count' => 5]], 'shares' => ['count' => 2]])]);
     $grant = array_values(array_diff(scopeGuardGrant(Platform::Facebook), ['read_insights']));
     $publication = scopeGuardPublication(scopeGuardAccount(Platform::Facebook, $grant));
@@ -215,7 +215,7 @@ function assertScopeGuardReads(array $urls, string $method = 'GET'): void
     ));
 }
 
-test('publication history returns network publications with a valid grant', function (Platform $platform, array $scopes, bool $fullGrant) {
+test('publication history returns network publications with a valid grant', function (Platform $platform, array $scopes, bool $fullGrant): void {
     $account = scopeGuardAccount($platform, $fullGrant ? scopeGuardGrant($platform) : $scopes);
     $api = scopeGuardApi($platform);
     $accountId = $account->platform_user_id;
@@ -265,7 +265,7 @@ test('publication history returns network publications with a valid grant', func
     assertScopeGuardReads(array_keys($responses), $platform === Platform::TikTok ? 'POST' : 'GET');
 })->with('publication history grants', 'collector grant breadth');
 
-test('publication metrics return measured values with a valid grant', function (Platform $platform, array $scopes, MetricKey $metric, bool $fullGrant) {
+test('publication metrics return measured values with a valid grant', function (Platform $platform, array $scopes, MetricKey $metric, bool $fullGrant): void {
     $publication = scopeGuardPublication(scopeGuardAccount($platform, $fullGrant ? scopeGuardGrant($platform) : $scopes));
     $api = scopeGuardApi($platform);
     $postId = $publication->remote_id;
@@ -311,7 +311,7 @@ test('publication metrics return measured values with a valid grant', function (
     assertScopeGuardReads($urls, $platform === Platform::TikTok ? 'POST' : 'GET');
 })->with('publication metric grants', 'collector grant breadth');
 
-test('follower collection returns the network count with a valid grant', function (Platform $platform, array $scopes, bool $fullGrant) {
+test('follower collection returns the network count with a valid grant', function (Platform $platform, array $scopes, bool $fullGrant): void {
     $account = scopeGuardAccount($platform, $fullGrant ? scopeGuardGrant($platform) : $scopes);
     $api = scopeGuardApi($platform);
     $accountId = $account->platform_user_id;
@@ -339,7 +339,7 @@ dataset('networks whose history scopes are a subset of their insights scopes', [
     'threads' => [Platform::Threads, ['threads_basic']],
 ]);
 
-test('a publication metrics read is refused on the post history scopes alone', function (Platform $platform, array $scopes) {
+test('a publication metrics read is refused on the post history scopes alone', function (Platform $platform, array $scopes): void {
     Http::fake();
     $publication = scopeGuardPublication(scopeGuardAccount($platform, $scopes));
 
@@ -348,7 +348,7 @@ test('a publication metrics read is refused on the post history scopes alone', f
     Http::assertNothingSent();
 })->with('networks whose history scopes are a subset of their insights scopes');
 
-test('a follower read is refused on the post history scopes alone', function (Platform $platform, array $scopes) {
+test('a follower read is refused on the post history scopes alone', function (Platform $platform, array $scopes): void {
     Http::fake();
     $account = scopeGuardAccount($platform, $scopes);
 
@@ -360,7 +360,7 @@ test('a follower read is refused on the post history scopes alone', function (Pl
     'threads' => [Platform::Threads, ['threads_basic']],
 ]);
 
-test('an insights read is skipped without a request when the connect does not ask for its scopes', function () {
+test('an insights read is skipped without a request when the connect does not ask for its scopes', function (): void {
     Http::fake();
     config(['trypost.platforms.threads.scopes' => ['threads_basic', 'threads_content_publish']]);
     $publication = scopeGuardPublication(scopeGuardAccount(Platform::Threads, scopeGuardGrant(Platform::Threads)));
@@ -370,7 +370,7 @@ test('an insights read is skipped without a request when the connect does not as
     Http::assertNothingSent();
 });
 
-test('a publication history read sends nothing when the connect does not ask for its scopes, even with a full grant', function (Platform $platform, array $requested) {
+test('a publication history read sends nothing when the connect does not ask for its scopes, even with a full grant', function (Platform $platform, array $requested): void {
     Http::fake(['*' => Http::response([])]);
     config(["trypost.platforms.{$platform->value}.scopes" => $requested]);
     $account = scopeGuardAccount($platform, scopeGuardGrant($platform));
@@ -385,7 +385,7 @@ test('a publication history read sends nothing when the connect does not ask for
     'pinterest' => [Platform::Pinterest, ['boards:read', 'boards:write', 'pins:write', 'user_accounts:read']],
 ]);
 
-test('an optional insights read sends nothing when the connect does not ask for its scope, while the rest of the read goes on', function (Platform $platform, string $path, array $requested, MetricKey $metric) {
+test('an optional insights read sends nothing when the connect does not ask for its scope, while the rest of the read goes on', function (Platform $platform, string $path, array $requested, MetricKey $metric): void {
     Http::fake([
         '*/videos*' => Http::response(['items' => [['id' => 'remote-1', 'statistics' => ['viewCount' => '10']]]]),
         '*' => Http::response(['reactions' => ['summary' => ['total_count' => 10]]]),

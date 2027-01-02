@@ -14,7 +14,7 @@ function postMediaAltTextOwnedItem(Post $post, array $meta, array $rowMeta = [])
     return ['id' => $row->id, 'path' => $row->path, 'url' => $row->url, 'type' => 'image', 'meta' => $meta];
 }
 
-test('post update keeps media alt_text in meta', function () {
+test('post update keeps media alt_text in meta', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
@@ -35,7 +35,7 @@ test('post update keeps media alt_text in meta', function () {
     expect($post->fresh()->media[0]['meta']['alt_text'])->toBe('a golden retriever on a beach');
 });
 
-test('post update keeps the measured media meta and adds the alt_text edit', function () {
+test('post update keeps the measured media meta and adds the alt_text edit', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
@@ -66,7 +66,7 @@ test('post update keeps the measured media meta and adds the alt_text edit', fun
     ]);
 });
 
-test('media alt_text over 2000 chars is rejected', function () {
+test('media alt_text over 2000 chars is rejected', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
@@ -89,7 +89,7 @@ test('media alt_text over 2000 chars is rejected', function () {
     $response->assertSessionHasErrors('media.0.meta');
 });
 
-test('media alt_text at exactly 2000 chars is accepted', function () {
+test('media alt_text at exactly 2000 chars is accepted', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
@@ -112,7 +112,7 @@ test('media alt_text at exactly 2000 chars is accepted', function () {
     expect($post->fresh()->media[0]['meta']['alt_text'])->toBe($altText);
 });
 
-test('non-string media alt_text is rejected', function () {
+test('non-string media alt_text is rejected', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
@@ -135,7 +135,7 @@ test('non-string media alt_text is rejected', function () {
     $response->assertSessionHasErrors('media.0.meta');
 });
 
-test('post update keeps Instagram user tags in media meta', function () {
+test('post update keeps Instagram user tags in media meta', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
@@ -152,7 +152,7 @@ test('post update keeps Instagram user tags in media meta', function () {
     expect($post->fresh()->media[0]['meta']['user_tags'])->toEqual($tags);
 });
 
-test('invalid Instagram user tags are rejected', function (array $tags, string $error) {
+test('invalid Instagram user tags are rejected', function (array $tags, string $error): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));

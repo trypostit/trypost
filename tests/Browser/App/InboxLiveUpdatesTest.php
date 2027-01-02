@@ -11,7 +11,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post', 'last_message_at' => now()]);
@@ -51,7 +51,7 @@ function outboundBodies(): array
     return InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->pluck('body')->all();
 }
 
-test('a reply sent right before picking another post is stored once and its draft is cleared', function () {
+test('a reply sent right before picking another post is stored once and its draft is cleared', function (): void {
     $second = createSecondInboxConversation($this->conversation);
     $second->update(['last_message_at' => now()->subHour()]);
 
@@ -78,7 +78,7 @@ test('a reply sent right before picking another post is stored once and its draf
     $page->assertValue('@inbox-reply-input', '@fan.bsky.social ')->assertNoJavaScriptErrors();
 });
 
-test('a reply sent right before resolving the comment is stored and the comment is resolved', function () {
+test('a reply sent right before resolving the comment is stored and the comment is resolved', function (): void {
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
 
     waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social '");
@@ -97,7 +97,7 @@ test('a reply sent right before resolving the comment is stored and the comment 
     $page->assertNoJavaScriptErrors();
 });
 
-test('resolving a card in the List view keeps every page loaded and updates the card in place', function () {
+test('resolving a card in the List view keeps every page loaded and updates the card in place', function (): void {
     config()->set('app.pagination.default', 2);
     createSecondInboxConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour()]);
     createSecondInboxConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2)]);
@@ -119,7 +119,7 @@ test('resolving a card in the List view keeps every page loaded and updates the 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull();
 });
 
-test('a conversation that was not loaded joins the top of the List view without starting it over', function () {
+test('a conversation that was not loaded joins the top of the List view without starting it over', function (): void {
     config()->set('app.pagination.default', 2);
     createSecondInboxConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour()]);
     createSecondInboxConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2)]);
@@ -141,7 +141,7 @@ test('a conversation that was not loaded joins the top of the List view without 
     expect(watchedMatches($page, 'cards')['fewest'])->toBe(3);
 });
 
-test('sending a message keeps every loaded conversation in the Messages list', function () {
+test('sending a message keeps every loaded conversation in the Messages list', function (): void {
     config()->set('app.pagination.default', 2);
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->conversation->workspace_id,
@@ -170,7 +170,7 @@ test('sending a message keeps every loaded conversation in the Messages list', f
     expect(watchedMatches($page, 'conversations')['fewest'])->toBe(3);
 });
 
-test('an unsent direct message never shows its text in the conversation list', function () {
+test('an unsent direct message never shows its text in the conversation list', function (): void {
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->conversation->workspace_id,
         'username' => 'brand',
@@ -189,7 +189,7 @@ test('an unsent direct message never shows its text in the conversation list', f
         ->assertNoJavaScriptErrors();
 });
 
-test('a link a network sent that is not http(s) is never rendered', function () {
+test('a link a network sent that is not http(s) is never rendered', function (): void {
     $this->comment->update(['platform_url' => 'javascript:alert(1)']);
     $this->conversation->update(['subject_url' => 'javascript:alert(2)']);
 
@@ -203,7 +203,7 @@ test('a link a network sent that is not http(s) is never rendered', function () 
     expect(elementsMap($page, '[href]', "element.getAttribute('href')"))->each->not->toStartWith('javascript:');
 });
 
-test('an instagram-only filter keeps full post cards that show their text', function () {
+test('an instagram-only filter keeps full post cards that show their text', function (): void {
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->conversation->workspace_id,
         'username' => 'brand',
@@ -224,7 +224,7 @@ test('an instagram-only filter keeps full post cards that show their text', func
     $page->assertSeeIn("@inbox-post-card-{$post->id}", 'Sunset reel')->assertNoJavaScriptErrors();
 });
 
-test('news from another tab only refreshes the counts and leaves the list as it is', function () {
+test('news from another tab only refreshes the counts and leaves the list as it is', function (): void {
     $page = visit(route('app.inbox.list.index'));
 
     waitForCount($page, '@inbox-comment-card', 1);
@@ -239,7 +239,7 @@ test('news from another tab only refreshes the counts and leaves the list as it 
     $page->assertCount('@inbox-comment-card', 2)->assertNoJavaScriptErrors();
 });
 
-test('news from a channel outside the filter only refreshes the counts', function () {
+test('news from a channel outside the filter only refreshes the counts', function (): void {
     $channel = $this->conversation->socialAccount;
     $otherChannel = SocialAccount::factory()->create([
         'workspace_id' => $channel->workspace_id,
@@ -271,7 +271,7 @@ test('news from a channel outside the filter only refreshes the counts', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('the first comment on an open post that had none shows in place', function () {
+test('the first comment on an open post that had none shows in place', function (): void {
     $quiet = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => '<p>Quiet launch</p>']);
 
     $page = visit(route('app.inbox.index', ['posts' => 'all', 'post' => $quiet->id]));
@@ -287,7 +287,7 @@ test('the first comment on an open post that had none shows in place', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('news without a conversation reloads the lists and counts and keeps the open post', function () {
+test('news without a conversation reloads the lists and counts and keeps the open post', function (): void {
     createSecondInboxConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->addMinute()]);
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
@@ -303,7 +303,7 @@ test('news without a conversation reloads the lists and counts and keeps the ope
     $page->assertSeeIn('@inbox-subject-card', 'My launch post')->assertNoJavaScriptErrors();
 });
 
-test('news about a card already loaded in the List view updates that card in place', function () {
+test('news about a card already loaded in the List view updates that card in place', function (): void {
     $page = visit(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest']));
 
     waitForCount($page, '@inbox-comment-card', 1);
@@ -322,7 +322,7 @@ test('news about a card already loaded in the List view updates that card in pla
     expect(watchedMatches($page, 'cards')['fewest'])->toBe(1);
 });
 
-test('under unanswered first a post with new comments goes to the top and a post answered elsewhere stays where it is', function () {
+test('under unanswered first a post with new comments goes to the top and a post answered elsewhere stays where it is', function (): void {
     $second = createSecondInboxConversation($this->conversation);
     InboxMessage::query()->where('inbox_conversation_id', $second->id)->update(['platform_created_at' => now()->subHour()]);
     RecountInboxConversation::execute($second);
@@ -350,7 +350,7 @@ test('under unanswered first a post with new comments goes to the top and a post
     $page->assertCount('@inbox-post-item', 2)->assertNoJavaScriptErrors();
 });
 
-test('under the unanswered filter a post resolved elsewhere leaves the list', function () {
+test('under the unanswered filter a post resolved elsewhere leaves the list', function (): void {
     $second = createSecondInboxConversation($this->conversation);
 
     $page = visit(route('app.inbox.index', ['status' => 'unanswered']));
@@ -364,7 +364,7 @@ test('under the unanswered filter a post resolved elsewhere leaves the list', fu
         ->assertNoJavaScriptErrors();
 });
 
-test('a post resolved elsewhere leaves the list when the open post lands right after its row', function () {
+test('a post resolved elsewhere leaves the list when the open post lands right after its row', function (): void {
     $second = createSecondInboxConversation($this->conversation);
 
     $page = visit(route('app.inbox.index', ['status' => 'unanswered']));
@@ -380,7 +380,7 @@ test('a post resolved elsewhere leaves the list when the open post lands right a
         ->assertNoJavaScriptErrors();
 });
 
-test('two posts resolved elsewhere at once both leave the list', function () {
+test('two posts resolved elsewhere at once both leave the list', function (): void {
     $second = createSecondInboxConversation($this->conversation);
     $third = createSecondInboxConversation($this->conversation, 'Third post');
 
@@ -396,7 +396,7 @@ test('two posts resolved elsewhere at once both leave the list', function () {
     $page->assertPresent("@inbox-post-card-{$third->id}")->assertNoJavaScriptErrors();
 });
 
-test('a new post joins the top of the list when the counts land right after its row', function () {
+test('a new post joins the top of the list when the counts land right after its row', function (): void {
     $page = visit(route('app.inbox.index', ['status' => 'all', 'sort' => 'newest']));
 
     waitForCount($page, '@inbox-post-item', 1);
@@ -411,7 +411,7 @@ test('a new post joins the top of the list when the counts land right after its 
     $page->assertCount('@inbox-post-item', 2)->assertNoJavaScriptErrors();
 });
 
-test('a comment resolved elsewhere leaves the List view when the counts land right after its card', function () {
+test('a comment resolved elsewhere leaves the List view when the counts land right after its card', function (): void {
     $second = createSecondInboxConversation($this->conversation);
     $secondComment = InboxMessage::query()->where('inbox_conversation_id', $second->id)->sole();
 
@@ -428,7 +428,7 @@ test('a comment resolved elsewhere leaves the List view when the counts land rig
         ->assertNoJavaScriptErrors();
 });
 
-test('a new comment joins the top of the List view when the counts land right after its card', function () {
+test('a new comment joins the top of the List view when the counts land right after its card', function (): void {
     $page = visit(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest']));
 
     waitForCount($page, '@inbox-comment-card', 1);
@@ -442,7 +442,7 @@ test('a new comment joins the top of the List view when the counts land right af
     $page->assertCount('@inbox-comment-card', 2)->assertNoJavaScriptErrors();
 });
 
-test('a comment resolved here leaves the List view when news of another card lands right after it', function () {
+test('a comment resolved here leaves the List view when news of another card lands right after it', function (): void {
     $second = createSecondInboxConversation($this->conversation);
     $secondComment = InboxMessage::query()->where('inbox_conversation_id', $second->id)->sole();
     $resolve = "[data-testid=\"inbox-comment-card-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]";
@@ -462,7 +462,7 @@ test('a comment resolved here leaves the List view when news of another card lan
         ->assertNoJavaScriptErrors();
 });
 
-test('under the unanswered filter a comment resolved elsewhere leaves the List view', function () {
+test('under the unanswered filter a comment resolved elsewhere leaves the List view', function (): void {
     $second = createSecondInboxConversation($this->conversation);
     $secondComment = InboxMessage::query()->where('inbox_conversation_id', $second->id)->sole();
 
@@ -477,7 +477,7 @@ test('under the unanswered filter a comment resolved elsewhere leaves the List v
         ->assertNoJavaScriptErrors();
 });
 
-test('under oldest first a new post joins the end once every page is loaded', function () {
+test('under oldest first a new post joins the end once every page is loaded', function (): void {
     createSecondInboxConversation($this->conversation)->update(['last_message_at' => now()->subHour()]);
     InboxMessage::query()->where('inbox_conversation_id', '!=', $this->conversation->id)->update(['platform_created_at' => now()->subHour()]);
 
@@ -493,7 +493,7 @@ test('under oldest first a new post joins the end once every page is loaded', fu
     $page->assertCount('@inbox-post-item', 3)->assertNoJavaScriptErrors();
 });
 
-test('under oldest first a new post waits for the pages still to load', function () {
+test('under oldest first a new post waits for the pages still to load', function (): void {
     config()->set('app.pagination.default', 2);
     foreach (range(1, 24) as $hoursAgo) {
         $older = createSecondInboxConversation($this->conversation, "Older post {$hoursAgo}");
@@ -519,7 +519,7 @@ test('under oldest first a new post waits for the pages still to load', function
         ->assertNoJavaScriptErrors();
 });
 
-test('news from another channel on a channel inbox only refreshes the counts', function () {
+test('news from another channel on a channel inbox only refreshes the counts', function (): void {
     $channel = $this->conversation->socialAccount;
     $otherChannel = SocialAccount::factory()->create([
         'workspace_id' => $channel->workspace_id,
@@ -551,7 +551,7 @@ test('news from another channel on a channel inbox only refreshes the counts', f
         ->assertNoJavaScriptErrors();
 });
 
-test('a steady stream of news still reloads the changed card before the stream stops', function () {
+test('a steady stream of news still reloads the changed card before the stream stops', function (): void {
     $page = visit(route('app.inbox.list.index'));
 
     waitForCount($page, '@inbox-comment-card', 1);
@@ -584,7 +584,7 @@ test('a steady stream of news still reloads the changed card before the stream s
     $page->assertNoJavaScriptErrors();
 });
 
-test('a card read for the filters before they changed never joins the list of the new filters', function () {
+test('a card read for the filters before they changed never joins the list of the new filters', function (): void {
     $resolved = createSecondInboxConversation($this->conversation, 'Resolved post');
     InboxMessage::query()->where('inbox_conversation_id', $resolved->id)->update(['resolved_at' => now(), 'platform_created_at' => now()->subHour()]);
     RecountInboxConversation::execute($resolved);
@@ -613,7 +613,7 @@ test('a card read for the filters before they changed never joins the list of th
         ->assertNoJavaScriptErrors();
 });
 
-test('a card resolved here right before the filters change brings no card of the old filters to the new list', function () {
+test('a card resolved here right before the filters change brings no card of the old filters to the new list', function (): void {
     createSecondInboxConversation($this->conversation);
     $resolve = "[data-testid=\"inbox-comment-card-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]";
 
@@ -638,7 +638,7 @@ test('a card resolved here right before the filters change brings no card of the
         ->assertNoJavaScriptErrors();
 });
 
-test('a post read for the filters before they changed never joins the By post list of the new filters', function () {
+test('a post read for the filters before they changed never joins the By post list of the new filters', function (): void {
     $resolved = createSecondInboxConversation($this->conversation, 'Resolved post');
     InboxMessage::query()->where('inbox_conversation_id', $resolved->id)->update(['resolved_at' => now(), 'platform_created_at' => now()->subHour()]);
     RecountInboxConversation::execute($resolved);
@@ -667,7 +667,7 @@ test('a post read for the filters before they changed never joins the By post li
         ->assertNoJavaScriptErrors();
 });
 
-test('a reply sent while news of the open post loads still marks the comments that arrived', function () {
+test('a reply sent while news of the open post loads still marks the comments that arrived', function (): void {
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
 
     waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social '");
@@ -689,7 +689,7 @@ test('a reply sent while news of the open post loads still marks the comments th
     $page->assertNoJavaScriptErrors();
 });
 
-test('news of the open post arriving while an older card reloads after a resolve still updates that card', function () {
+test('news of the open post arriving while an older card reloads after a resolve still updates that card', function (): void {
     config(['app.pagination.default' => 2]);
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Second comment', 'platform_created_at' => now()->subHour()]);
     $oldest = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Oldest comment', 'platform_created_at' => now()->subHours(2)]);

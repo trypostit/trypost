@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('inbox_conversations', function (Blueprint $table) {
+        Schema::create('inbox_conversations', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('workspace_id')->constrained(indexName: 'inbox_conversation_cascade_workspace_id_foreign')->cascadeOnDelete();
             $table->foreignUuid('social_account_id')->constrained()->cascadeOnDelete();

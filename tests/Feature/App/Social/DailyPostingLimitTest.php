@@ -13,7 +13,7 @@ use App\Support\Social\PublishCheckpoint;
 use App\Support\Social\ThreadProgress;
 use Carbon\CarbonInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(now()->startOfMinute());
 });
 
@@ -46,7 +46,7 @@ function dailyLimitCandidate(SocialAccount $account, ?ContentType $type = null):
     return Post::factory()->forAccount($account, $type)->scheduled()->create();
 }
 
-test('weight counts thread replies only on X, Bluesky and Mastodon', function (Platform $platform, int $weight) {
+test('weight counts thread replies only on X, Bluesky and Mastodon', function (Platform $platform, int $weight): void {
     $meta = ['thread_replies' => [['text' => 'a', 'media' => []], ['text' => 'b', 'media' => []]]];
 
     expect(DailyPostingLimit::weight($platform, $meta))->toBe($weight);
@@ -59,11 +59,11 @@ test('weight counts thread replies only on X, Bluesky and Mastodon', function (P
     [Platform::Instagram, 1],
 ]);
 
-test('weight of a post without replies is one', function () {
+test('weight of a post without replies is one', function (): void {
     expect(DailyPostingLimit::weight(Platform::X, []))->toBe(1);
 });
 
-test('a TikTok post fits at 14 sent and exceeds at 15', function () {
+test('a TikTok post fits at 14 sent and exceeds at 15', function (): void {
     $account = SocialAccount::factory()->tiktok()->create();
     $post = dailyLimitCandidate($account);
 
@@ -75,14 +75,14 @@ test('a TikTok post fits at 14 sent and exceeds at 15', function () {
     expect(DailyPostingLimit::limitFor($post, DailyLimit::Channel))->toBe(15);
 });
 
-test('scheduled posts never count', function () {
+test('scheduled posts never count', function (): void {
     $account = SocialAccount::factory()->tiktok()->create();
     Post::factory()->count(15)->forAccount($account)->scheduled()->create();
 
     expect(DailyPostingLimit::reachedBy(dailyLimitCandidate($account)))->toBeNull();
 });
 
-test('the window is half-open', function () {
+test('the window is half-open', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     $post = dailyLimitCandidate($account);
@@ -94,7 +94,7 @@ test('the window is half-open', function () {
     expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
 });
 
-test('failed posts that never went out, drafts and imported posts never count', function () {
+test('failed posts that never went out, drafts and imported posts never count', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     $post = dailyLimitCandidate($account);
@@ -106,7 +106,7 @@ test('failed posts that never went out, drafts and imported posts never count', 
     expect(DailyPostingLimit::reachedBy($post))->toBeNull();
 });
 
-test('a thread that failed after its root went out counts its live posts', function (Platform $platform) {
+test('a thread that failed after its root went out counts its live posts', function (Platform $platform): void {
     $account = SocialAccount::factory()->create(['platform' => $platform]);
     $post = dailyLimitCandidate($account);
     dailyLimitPartlySentPost($account, now()->subHour(), [
@@ -120,7 +120,7 @@ test('a thread that failed after its root went out counts its live posts', funct
     expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
 })->with([Platform::X, Platform::Bluesky, Platform::Mastodon]);
 
-test('an Instagram post that went out before its first comment was refused counts', function () {
+test('an Instagram post that went out before its first comment was refused counts', function (): void {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
     $account = SocialAccount::factory()->instagram()->create();
     $post = dailyLimitCandidate($account);
@@ -131,7 +131,7 @@ test('an Instagram post that went out before its first comment was refused count
     expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
 });
 
-test('a failed post whose request may have reached the network counts as one', function (Platform $platform, array $errorContext) {
+test('a failed post whose request may have reached the network counts as one', function (Platform $platform, array $errorContext): void {
     config()->set("trypost.platforms.{$platform->value}.daily_post_limit", 2);
     $account = SocialAccount::factory()->create(['platform' => $platform]);
     $post = dailyLimitCandidate($account);
@@ -150,7 +150,7 @@ test('a failed post whose request may have reached the network counts as one', f
     'a Threads container written before the publish mark' => [Platform::Threads, [PublishCheckpoint::THREADS_WORKFLOW => ['segment' => 'segment-key', 'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container-1']]],
 ]);
 
-test('a failed post known not to have reached the network does not count', function (Platform $platform, array $errorContext) {
+test('a failed post known not to have reached the network does not count', function (Platform $platform, array $errorContext): void {
     config()->set("trypost.platforms.{$platform->value}.daily_post_limit", 2);
     $account = SocialAccount::factory()->create(['platform' => $platform]);
     $post = dailyLimitCandidate($account);
@@ -164,7 +164,7 @@ test('a failed post known not to have reached the network does not count', funct
     'an X root an operator confirmed missing on X' => [Platform::X, [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root', 'key' => 'x-post:key:0', 'confirmed_missing' => true]]],
 ]);
 
-test('a sent post counts at published_at before a later write on its publication', function () {
+test('a sent post counts at published_at before a later write on its publication', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     $post = dailyLimitCandidate($account);
@@ -177,7 +177,7 @@ test('a sent post counts at published_at before a later write on its publication
     expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
 });
 
-test('a Google Business post waiting in review counts', function () {
+test('a Google Business post waiting in review counts', function (): void {
     config()->set('trypost.platforms.google_business.daily_post_limit', 1);
     $account = SocialAccount::factory()->googleBusiness()->create();
     $post = dailyLimitCandidate($account);
@@ -186,7 +186,7 @@ test('a Google Business post waiting in review counts', function () {
     expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
 });
 
-test('a post publishing for exactly the in-flight hour still counts', function () {
+test('a post publishing for exactly the in-flight hour still counts', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     $post = dailyLimitCandidate($account);
@@ -199,7 +199,7 @@ test('a post publishing for exactly the in-flight hour still counts', function (
     expect(DailyPostingLimit::reachedBy($post))->toBeNull();
 });
 
-test('a Google Business post refused in review counts at submitted_at', function () {
+test('a Google Business post refused in review counts at submitted_at', function (): void {
     config()->set('trypost.platforms.google_business.daily_post_limit', 1);
     $account = SocialAccount::factory()->googleBusiness()->create();
     $post = dailyLimitCandidate($account);
@@ -212,7 +212,7 @@ test('a Google Business post refused in review counts at submitted_at', function
     expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
 });
 
-test('a post that failed after it went out counts only inside the window', function () {
+test('a post that failed after it went out counts only inside the window', function (): void {
     config()->set('trypost.platforms.x.daily_post_limit', 1);
     $account = SocialAccount::factory()->x()->create();
     $post = dailyLimitCandidate($account);
@@ -225,7 +225,7 @@ test('a post that failed after it went out counts only inside the window', funct
     expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
 });
 
-test('a reviewed post counts at submitted_at', function () {
+test('a reviewed post counts at submitted_at', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     Post::factory()->forAccount($account)->pendingReview()->create([
@@ -236,7 +236,7 @@ test('a reviewed post counts at submitted_at', function () {
     expect(DailyPostingLimit::reachedBy(dailyLimitCandidate($account)))->toBeNull();
 });
 
-test('a post without submitted_at counts at published_at', function () {
+test('a post without submitted_at counts at published_at', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     dailyLimitCountedPost($account, now()->subHour(), ['submitted_at' => null]);
@@ -244,7 +244,7 @@ test('a post without submitted_at counts at published_at', function () {
     expect(DailyPostingLimit::reachedBy(dailyLimitCandidate($account)))->toBe(DailyLimit::Channel);
 });
 
-test('posts publishing in the last hour count, stuck ones do not', function () {
+test('posts publishing in the last hour count, stuck ones do not', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     $post = dailyLimitCandidate($account);
@@ -257,7 +257,7 @@ test('posts publishing in the last hour count, stuck ones do not', function () {
     expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
 });
 
-test('a post retrying after its daily limit check counts, one retrying before it does not', function () {
+test('a post retrying after its daily limit check counts, one retrying before it does not', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     $post = dailyLimitCandidate($account);
@@ -270,7 +270,7 @@ test('a post retrying after its daily limit check counts, one retrying before it
     expect(DailyPostingLimit::reachedBy($post))->toBe(DailyLimit::Channel);
 });
 
-test('the post being published never counts itself', function () {
+test('the post being published never counts itself', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     $post = dailyLimitCountedPost($account, now()->subHour());
@@ -278,7 +278,7 @@ test('the post being published never counts itself', function () {
     expect(DailyPostingLimit::reachedBy($post))->toBeNull();
 });
 
-test('thread replies add weight', function () {
+test('thread replies add weight', function (): void {
     config()->set('trypost.platforms.x.daily_post_limit', 3);
     $account = SocialAccount::factory()->x()->create();
     dailyLimitCountedPost($account, now()->subHour(), ['meta' => ['thread_replies' => [['text' => 'a', 'media' => []], ['text' => 'b', 'media' => []]]]]);
@@ -286,7 +286,7 @@ test('thread replies add weight', function () {
     expect(DailyPostingLimit::reachedBy(dailyLimitCandidate($account)))->toBe(DailyLimit::Channel);
 });
 
-test('Facebook reels have their own limit', function () {
+test('Facebook reels have their own limit', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     dailyLimitCountedPosts($account, 30, now()->subHour());
     foreach (Post::query()->get() as $row) {
@@ -298,7 +298,7 @@ test('Facebook reels have their own limit', function () {
     expect(DailyPostingLimit::reachedBy(dailyLimitCandidate($account, ContentType::FacebookPost)))->toBeNull();
 });
 
-test('another channel of the workspace never counts', function () {
+test('another channel of the workspace never counts', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $account = SocialAccount::factory()->tiktok()->create();
     $other = SocialAccount::factory()->tiktok()->create(['workspace_id' => $account->workspace_id]);
@@ -307,7 +307,7 @@ test('another channel of the workspace never counts', function () {
     expect(DailyPostingLimit::reachedBy(dailyLimitCandidate($account)))->toBeNull();
 });
 
-test('feed posts never count toward the Facebook reel limit', function () {
+test('feed posts never count toward the Facebook reel limit', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     Post::factory()->count(29)->forAccount($account, ContentType::FacebookReel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     Post::factory()->count(4)->forAccount($account, ContentType::FacebookPost)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
@@ -318,7 +318,7 @@ test('feed posts never count toward the Facebook reel limit', function () {
     expect(DailyPostingLimit::reachedBy(dailyLimitCandidate($account, ContentType::FacebookReel)))->toBe(DailyLimit::FacebookReels);
 });
 
-test('a reel counts toward the channel limit before the reel limit', function () {
+test('a reel counts toward the channel limit before the reel limit', function (): void {
     config()->set('trypost.platforms.facebook.daily_reel_limit', 30);
     $account = SocialAccount::factory()->facebook()->create();
     Post::factory()->count(35)->forAccount($account, ContentType::FacebookPost)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
@@ -326,7 +326,7 @@ test('a reel counts toward the channel limit before the reel limit', function ()
     expect(DailyPostingLimit::reachedBy(dailyLimitCandidate($account, ContentType::FacebookReel)))->toBe(DailyLimit::Channel);
 });
 
-test('the candidate weighs its own thread replies', function () {
+test('the candidate weighs its own thread replies', function (): void {
     config()->set('trypost.platforms.x.daily_post_limit', 3);
     $account = SocialAccount::factory()->x()->create();
     dailyLimitCountedPost($account, now()->subHour());
@@ -339,7 +339,7 @@ test('the candidate weighs its own thread replies', function () {
     expect(DailyPostingLimit::reachedBy($oneReply))->toBeNull();
 });
 
-test('a thread longer than the limit fails on an empty channel', function () {
+test('a thread longer than the limit fails on an empty channel', function (): void {
     config()->set('trypost.platforms.x.daily_post_limit', 2);
     $account = SocialAccount::factory()->x()->create();
     $reply = ['text' => 'a', 'media' => []];
@@ -348,7 +348,7 @@ test('a thread longer than the limit fails on an empty channel', function () {
     expect(DailyPostingLimit::reachedBy($thread))->toBe(DailyLimit::Channel);
 });
 
-test('a post deleted on the network still counts', function () {
+test('a post deleted on the network still counts', function (): void {
     $account = SocialAccount::factory()->tiktok()->create();
     dailyLimitCountedPosts($account, 14);
     dailyLimitCountedPost($account, now()->subHour(), ['publish_status' => PublishStatus::Deleted]);

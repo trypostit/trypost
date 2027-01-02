@@ -9,7 +9,7 @@ use App\Models\InboxConversation;
 use App\Models\Post;
 use Illuminate\Broadcasting\PrivateChannel;
 
-test('the event broadcasts on the workspace channel, on the broadcasts queue', function () {
+test('the event broadcasts on the workspace channel, on the broadcasts queue', function (): void {
     $conversation = InboxConversation::factory()->create();
     $event = new InboxUpdated($conversation);
 
@@ -18,7 +18,7 @@ test('the event broadcasts on the workspace channel, on the broadcasts queue', f
         ->and($event->broadcastQueue())->toBe('broadcasts');
 });
 
-test('the event carries the conversation kind, channel and post', function () {
+test('the event carries the conversation kind, channel and post', function (): void {
     $conversation = InboxConversation::factory()->create(['kind' => ConversationKind::Comment]);
     $post = Post::factory()->forAccount($conversation->socialAccount)->published()->create();
     $conversation->update(['post_id' => $post->id]);
@@ -31,7 +31,7 @@ test('the event carries the conversation kind, channel and post', function () {
     ]);
 });
 
-test('the event still names a conversation deleted before it broadcasts', function () {
+test('the event still names a conversation deleted before it broadcasts', function (): void {
     $conversation = InboxConversation::factory()->create(['kind' => ConversationKind::Mention]);
     $event = new InboxUpdated($conversation);
 
@@ -45,7 +45,7 @@ test('the event still names a conversation deleted before it broadcasts', functi
     ]);
 });
 
-test('the workspace event broadcasts under the same name, naming no conversation', function () {
+test('the workspace event broadcasts under the same name, naming no conversation', function (): void {
     $event = new InboxWorkspaceUpdated('workspace-1');
 
     expect($event->broadcastOn())->toEqual([new PrivateChannel('workspace.workspace-1')])

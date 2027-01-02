@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->travelTo(inboxTime('12:00'));
     $this->instagram = SocialAccount::factory()->instagram()->create([
@@ -53,7 +53,7 @@ beforeEach(function () {
     ]);
 });
 
-test('the Instagram poll reads conversations, their messages and the participant', function () {
+test('the Instagram poll reads conversations, their messages and the participant', function (): void {
     Http::fake([
         "{$this->igGraph}/me/conversations*" => Http::response(['data' => [
             ['id' => 'conv-new', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')],
@@ -85,7 +85,7 @@ test('the Instagram poll reads conversations, their messages and the participant
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/me/conversations') && $request['platform'] === 'instagram');
 });
 
-test('the poll stops at the cursor', function () {
+test('the poll stops at the cursor', function (): void {
     Http::fake(["{$this->igGraph}/me/conversations*" => Http::response(['data' => [
         ['id' => 'conv-1', 'updated_time' => inboxTime('09:00')->format('Y-m-d\TH:i:sO')],
     ]])]);
@@ -96,7 +96,7 @@ test('the poll stops at the cursor', function () {
         ->and($result->cursor)->toBe(inboxWatermarkCursor(inboxTime('10:00')));
 });
 
-test('a Messenger send answers inside the window', function () {
+test('a Messenger send answers inside the window', function (): void {
     Http::fake(["{$this->fbGraph}/page-1/messages*" => Http::response(['recipient_id' => 'psid-1', 'message_id' => 'm_abc'])]);
     $conversation = ($this->conversation)($this->facebook, 'psid-1', ['last_inbound_at' => now()->subHour()]);
 
@@ -109,12 +109,12 @@ test('a Messenger send answers inside the window', function () {
         && $request['access_token'] === $this->facebook->access_token);
 });
 
-test('the window is 24 hours', function () {
+test('the window is 24 hours', function (): void {
     expect($this->service->windowEndsAt(inboxTime('10:00'))->toIso8601String())->toBe(inboxTime('10:00', 1)->toIso8601String())
         ->and($this->service->windowEndsAt(null))->toBeNull();
 });
 
-test('an Instagram Login send posts the documented body without a messaging type', function () {
+test('an Instagram Login send posts the documented body without a messaging type', function (): void {
     Http::fake(["{$this->igGraph}/me/messages*" => Http::response(['recipient_id' => 'igsid-9', 'message_id' => 'mid-9'])]);
     $conversation = ($this->conversation)($this->instagram, 'igsid-9', ['last_inbound_at' => now()->subHour()]);
 
@@ -122,14 +122,14 @@ test('an Instagram Login send posts the documented body without a messaging type
     Http::assertSent(fn (Request $request) => json_decode($request['recipient'], true) === ['id' => 'igsid-9'] && ! isset($request['messaging_type']));
 });
 
-test('an invalid token is reported as expired', function () {
+test('an invalid token is reported as expired', function (): void {
     Http::fake(["{$this->fbGraph}/page-1/messages*" => Http::response(['error' => ['code' => 190, 'message' => 'Invalid OAuth access token']], 400)]);
     $conversation = ($this->conversation)($this->facebook, 'psid-1', ['last_inbound_at' => now()]);
 
     expect(fn () => $this->service->send($this->facebook, $conversation, 'Hello'))->toThrow(TokenExpiredException::class);
 });
 
-test('webhook events become direct messages', function (array $message, MessageDirection $direction, bool $removed) {
+test('webhook events become direct messages', function (array $message, MessageDirection $direction, bool $removed): void {
     Http::fake(["{$this->igGraph}/igsid-9*" => Http::response(['name' => 'Ana Fan', 'username' => 'ana.fan'])]);
     $isEcho = $direction === MessageDirection::Outbound;
 
@@ -151,7 +151,7 @@ test('webhook events become direct messages', function (array $message, MessageD
     'deleted' => [['mid' => 'mid-1', 'is_deleted' => true], MessageDirection::Inbound, true],
 ]);
 
-test('images and videos become media and events without a message are ignored', function () {
+test('images and videos become media and events without a message are ignored', function (): void {
     Http::fake([
         "{$this->igGraph}/me/conversations*" => Http::response(['data' => []]),
         "{$this->igGraph}/igsid-9*" => Http::response(['error' => ['code' => 100, 'message' => 'Unsupported']], 400),
@@ -171,14 +171,14 @@ test('images and videos become media and events without a message are ignored', 
         ->and($read)->toBeNull();
 });
 
-test('an Instagram message takes 1000 bytes and a Messenger message 2000 characters', function () {
+test('an Instagram message takes 1000 bytes and a Messenger message 2000 characters', function (): void {
     expect($this->service->limit($this->instagram)->unit)->toBe(ReplyLengthUnit::Bytes)
         ->and($this->service->limit($this->instagram)->max)->toBe(1000)
         ->and($this->service->limit($this->facebook)->unit)->toBe(ReplyLengthUnit::Characters)
         ->and($this->service->limit($this->facebook)->max)->toBe(2000);
 });
 
-test('an Instagram account connected through Facebook talks to its Page', function () {
+test('an Instagram account connected through Facebook talks to its Page', function (): void {
     $account = SocialAccount::factory()->instagramFacebook()->create(['platform_user_id' => 'ig-biz', 'meta' => ['page_id' => 'page-7'], 'token_expires_at' => null]);
     $graph = config('trypost.platforms.instagram-facebook.graph_api');
     Http::fake(["{$graph}/page-7/conversations*" => Http::response(['data' => []])]);
@@ -188,7 +188,7 @@ test('an Instagram account connected through Facebook talks to its Page', functi
     Http::assertSent(fn (Request $request) => str_contains($request->url(), "{$graph}/page-7/conversations") && $request['platform'] === 'instagram');
 });
 
-test('a Messenger poll reads its messages without the reactions Meta keeps for Instagram', function () {
+test('a Messenger poll reads its messages without the reactions Meta keeps for Instagram', function (): void {
     Http::fake(function (Request $request) {
         return match (true) {
             str_contains($request->url(), '/page-1/conversations') => Http::response(['data' => [['id' => 't_1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]),
@@ -206,7 +206,7 @@ test('a Messenger poll reads its messages without the reactions Meta keeps for I
         ->and($result->messages[0]->meta)->not->toHaveKey('reactions');
 });
 
-test('a profile Meta did not share is asked again next time', function () {
+test('a profile Meta did not share is asked again next time', function (): void {
     Http::fake([
         "{$this->igGraph}/me/conversations*" => Http::response(['data' => []]),
         "{$this->igGraph}/igsid-9*" => Http::sequence()
@@ -222,7 +222,7 @@ test('a profile Meta did not share is asked again next time', function () {
 
 });
 
-test('a webhook message whose profile Meta does not share takes the name from the conversation', function () {
+test('a webhook message whose profile Meta does not share takes the name from the conversation', function (): void {
     Http::fake([
         "{$this->fbGraph}/page-1/conversations*" => Http::response(['data' => [['participants' => ['data' => [
             ['id' => 'psid-9', 'name' => 'Vanessa Lozzardo', 'email' => 'psid-9@facebook.com'],
@@ -240,7 +240,7 @@ test('a webhook message whose profile Meta does not share takes the name from th
         && $request['user_id'] === 'psid-9' && $request['platform'] === 'messenger');
 });
 
-test('a poll stopped at its page budget resumes where it stopped', function () {
+test('a poll stopped at its page budget resumes where it stopped', function (): void {
     $page = fn (int $number, ?string $after) => Http::response([
         'data' => [['id' => "conv-{$number}", 'updated_time' => inboxDay()->setHour(11 - $number)->format('Y-m-d\TH:i:sO')]],
         'paging' => array_filter(['cursors' => ['after' => $after], 'next' => $after ? "https://next/{$after}" : null]),
@@ -265,7 +265,7 @@ test('a poll stopped at its page budget resumes where it stopped', function () {
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/me/conversations') && str_contains($request->url(), 'after=p9'));
 });
 
-test('group threads are listed but never read', function () {
+test('group threads are listed but never read', function (): void {
     $member = fn (string $id) => ['id' => $id, 'username' => $id];
     Http::fake([
         "{$this->igGraph}/me/conversations*" => Http::response(['data' => [
@@ -284,7 +284,7 @@ test('group threads are listed but never read', function () {
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'conv-group'));
 });
 
-test('a channel whose owner turned messages off is marked messages unavailable instead of failing', function () {
+test('a channel whose owner turned messages off is marked messages unavailable instead of failing', function (): void {
     Exceptions::fake();
     setInboxNetworksEnabled(true);
     Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/*' => Http::response(['error' => [
@@ -306,7 +306,7 @@ test('a channel whose owner turned messages off is marked messages unavailable i
     Exceptions::assertNothingReported();
 });
 
-test('a large inbox stops at the poll budget inside a page and resumes without reading anything twice', function () {
+test('a large inbox stops at the poll budget inside a page and resumes without reading anything twice', function (): void {
     $conversations = collect(range(1, 30))->map(fn (int $number) => ['id' => "conv-{$number}", 'updated_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO')]);
     $details = [];
     Http::fake(function (Request $request) use ($conversations, &$details) {
@@ -350,7 +350,7 @@ test('a large inbox stops at the poll budget inside a page and resumes without r
         ->and($cursor)->toBe(inboxWatermarkCursor(inboxTime('10:00')));
 });
 
-test('a conversation read earlier in an unfinished page is read again when a new message arrives in it', function (string $updatedTime, array $expectedDetails) {
+test('a conversation read earlier in an unfinished page is read again when a new message arrives in it', function (string $updatedTime, array $expectedDetails): void {
     $details = [];
     Http::fake(function (Request $request) use ($updatedTime, &$details) {
         $node = basename((string) parse_url($request->url(), PHP_URL_PATH));
@@ -380,7 +380,7 @@ test('a conversation read earlier in an unfinished page is read again when a new
     'nothing new' => [inboxTime('10:00')->format('Y-m-d\TH:i:sO'), []],
 ]);
 
-test('a Messenger send Meta refuses or loses ends as its outcome and is never sent again once it may have gone out', function (array $error, int $status, DeliveryError $expected, bool $retryable, int $requests) {
+test('a Messenger send Meta refuses or loses ends as its outcome and is never sent again once it may have gone out', function (array $error, int $status, DeliveryError $expected, bool $retryable, int $requests): void {
     setInboxNetworksEnabled(true);
     Sleep::fake();
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, SendOutboundInboxMessage::class]);
@@ -406,7 +406,7 @@ test('a Messenger send Meta refuses or loses ends as its outcome and is never se
     'bad gateway' => [[], 502, DeliveryError::Unconfirmed, false, 1],
 ]);
 
-test('a direct message is sent with the publishing timeout, not the short poll one', function () {
+test('a direct message is sent with the publishing timeout, not the short poll one', function (): void {
     $timeouts = [];
     Http::fake(["{$this->fbGraph}/page-1/messages*" => function (Request $request, array $options) use (&$timeouts) {
         $timeouts[] = data_get($options, 'timeout');
@@ -420,7 +420,7 @@ test('a direct message is sent with the publishing timeout, not the short poll o
     expect($timeouts)->toBe([120]);
 });
 
-test('a message Meta refuses as missing fails the whole direct message poll when the page itself no longer reads', function () {
+test('a message Meta refuses as missing fails the whole direct message poll when the page itself no longer reads', function (): void {
     Http::fake(function (Request $request) {
         return match (true) {
             str_contains($request->url(), '/page-1/conversations') => Http::response(['data' => [['id' => 't_1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]),
@@ -438,7 +438,7 @@ test('a message Meta refuses as missing fails the whole direct message poll when
     expect(fn () => $this->service->poll($this->facebook, null, inboxDay(-30)))->toThrow(FacebookPublishException::class);
 });
 
-test('a profile read refusing the token fails the poll instead of storing a nameless person', function () {
+test('a profile read refusing the token fails the poll instead of storing a nameless person', function (): void {
     Http::fake(function (Request $request) {
         return match (true) {
             str_contains($request->url(), '/page-1/conversations') => Http::response(['data' => [['id' => 't_1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]),
@@ -451,7 +451,7 @@ test('a profile read refusing the token fails the poll instead of storing a name
     expect(fn () => $this->service->poll($this->facebook, null, inboxDay(-30)))->toThrow(TokenExpiredException::class);
 });
 
-test('a poll reads only the twenty newest messages of a conversation', function () {
+test('a poll reads only the twenty newest messages of a conversation', function (): void {
     $listed = collect(range(1, 25))->map(fn (int $index): array => ['id' => "m_{$index}", 'created_time' => inboxTime('11:00')->subMinutes($index)->format('Y-m-d\TH:i:sO')])->all();
     Http::fake(function (Request $request) use ($listed) {
         return match (true) {
@@ -467,7 +467,7 @@ test('a poll reads only the twenty newest messages of a conversation', function 
     expect(collect($result->messages)->pluck('platformMessageId')->unique()->values()->all())->toBe(collect(range(1, 20))->map(fn (int $index): string => "m_{$index}")->all());
 });
 
-test('a poll lists at most ten pages of conversations and says it stopped early', function () {
+test('a poll lists at most ten pages of conversations and says it stopped early', function (): void {
     Http::fake(function (Request $request) {
         $page = (int) Str::after((string) data_get($request->data(), 'after', 'p0'), 'p');
 
@@ -488,7 +488,7 @@ test('a poll lists at most ten pages of conversations and says it stopped early'
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/page-1/conversations') && data_get($request->data(), 'after') === 'p10');
 });
 
-test('a conversation and a message graph no longer shows are skipped while the account itself still reads', function () {
+test('a conversation and a message graph no longer shows are skipped while the account itself still reads', function (): void {
     $gone = Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Object does not exist']], 400);
     Http::fake([
         "{$this->igGraph}/me/conversations*" => Http::response(['data' => [
@@ -512,7 +512,7 @@ test('a conversation and a message graph no longer shows are skipped while the a
         ->and($result->cursor)->toBe(inboxWatermarkCursor(inboxTime('11:30')));
 });
 
-test('a conversation refused as missing fails the poll when the account itself no longer reads', function () {
+test('a conversation refused as missing fails the poll when the account itself no longer reads', function (): void {
     $gone = Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Object does not exist']], 400);
     Http::fake([
         "{$this->igGraph}/me/conversations*" => Http::response(['data' => [

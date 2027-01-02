@@ -30,7 +30,7 @@ function seedLegacyBrowserStorage(mixed $page, array $keys): void
     $page->script(sprintf('(() => { Object.entries(%s).forEach(([key, value]) => localStorage.setItem(key, value)); })()', json_encode($keys)));
 }
 
-test('the earlier keys move into the user\'s storage on the first load and are removed, and no other key is touched', function () {
+test('the earlier keys move into the user\'s storage on the first load and are removed, and no other key is touched', function (): void {
     [$user, $workspace] = browserStorageMigrationUser();
     $this->actingAs($user);
     $draft = ['version' => 1, 'savedAt' => now()->toISOString(), 'content' => 'Unfinished', 'overrides' => (object) [], 'accountIds' => [], 'media' => [], 'labelIds' => [], 'scheduleMode' => null, 'scheduledAt' => null];
@@ -75,7 +75,7 @@ test('the earlier keys move into the user\'s storage on the first load and are r
     $page->assertNoJavaScriptErrors();
 });
 
-test('a value already in the user\'s storage wins over the earlier key', function () {
+test('a value already in the user\'s storage wins over the earlier key', function (): void {
     [$user] = browserStorageMigrationUser();
     $this->actingAs($user);
 
@@ -91,7 +91,7 @@ test('a value already in the user\'s storage wins over the earlier key', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('the earlier keys move in when the user signs in, and the first page already shows them', function () {
+test('the earlier keys move in when the user signs in, and the first page already shows them', function (): void {
     [$user, $workspace] = browserStorageMigrationUser();
     $user->update(['email' => 'storage-migration@example.com']);
     $channel = SocialAccount::factory()->linkedin()->create([
@@ -119,7 +119,7 @@ test('the earlier keys move in when the user signs in, and the first page alread
         ->assertNoJavaScriptErrors();
 });
 
-test('without a current workspace the earlier keys wait for one', function () {
+test('without a current workspace the earlier keys wait for one', function (): void {
     [$user] = browserStorageMigrationUser();
     $user->update(['current_workspace_id' => null]);
     $this->actingAs($user);
@@ -134,7 +134,7 @@ test('without a current workspace the earlier keys wait for one', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an unfinished post from the earlier key is offered back in the composer', function () {
+test('an unfinished post from the earlier key is offered back in the composer', function (): void {
     [$user, $workspace] = browserStorageMigrationUser();
     $this->actingAs($user);
     $draft = ['version' => 1, 'savedAt' => now()->toISOString(), 'content' => 'Written before the update', 'overrides' => (object) [], 'accountIds' => [], 'media' => [], 'labelIds' => [], 'scheduleMode' => null, 'scheduledAt' => null];

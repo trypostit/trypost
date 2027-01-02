@@ -10,7 +10,7 @@ function createSignatureApiToken(array $overrides = []): array
     return createApiTestToken($overrides);
 }
 
-test('list signatures', function () {
+test('list signatures', function (): void {
     $result = createSignatureApiToken();
 
     WorkspaceSignature::factory()->count(3)->create([
@@ -28,7 +28,7 @@ test('list signatures', function () {
     $response->assertJsonCount(3, 'data');
 });
 
-test('create signature', function () {
+test('create signature', function (): void {
     $result = createSignatureApiToken();
 
     $response = $this->withHeaders([
@@ -48,7 +48,7 @@ test('create signature', function () {
     expect($result['workspace']->signatures()->count())->toBe(1);
 });
 
-test('create signature validation errors', function () {
+test('create signature validation errors', function (): void {
     $result = createSignatureApiToken();
 
     $response = $this->withHeaders([
@@ -63,7 +63,7 @@ test('create signature validation errors', function () {
     $response->assertJsonValidationErrors(['name', 'content']);
 });
 
-test('update signature', function () {
+test('update signature', function (): void {
     $result = createSignatureApiToken();
 
     $signature = WorkspaceSignature::factory()->create([
@@ -86,7 +86,7 @@ test('update signature', function () {
     $response->assertJsonPath('name', 'Updated Name');
 });
 
-test('delete signature', function () {
+test('delete signature', function (): void {
     $result = createSignatureApiToken();
 
     $signature = WorkspaceSignature::factory()->create([
@@ -106,7 +106,7 @@ test('delete signature', function () {
     expect(WorkspaceSignature::find($signature->id))->toBeNull();
 });
 
-test('cannot access signatures from another workspace', function () {
+test('cannot access signatures from another workspace', function (): void {
     $result = createSignatureApiToken();
 
     $otherWorkspace = Workspace::factory()->create();
@@ -128,7 +128,7 @@ test('cannot access signatures from another workspace', function () {
     $response->assertNotFound();
 });
 
-test('cannot update signature from another workspace', function () {
+test('cannot update signature from another workspace', function (): void {
     $result = createSignatureApiToken();
     $otherWorkspace = Workspace::factory()->create();
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $otherWorkspace->id]);
@@ -141,7 +141,7 @@ test('cannot update signature from another workspace', function () {
         ->assertNotFound();
 });
 
-test('update signature validation errors', function () {
+test('update signature validation errors', function (): void {
     $result = createSignatureApiToken();
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => data_get($result, 'workspace')->id]);
 
@@ -150,7 +150,7 @@ test('update signature validation errors', function () {
         ->assertUnprocessable();
 });
 
-test('list signatures returns correct structure', function () {
+test('list signatures returns correct structure', function (): void {
     $result = createSignatureApiToken();
     WorkspaceSignature::factory()->create(['workspace_id' => data_get($result, 'workspace')->id]);
 
@@ -162,7 +162,7 @@ test('list signatures returns correct structure', function () {
         ]);
 });
 
-test('cannot delete signature from another workspace', function () {
+test('cannot delete signature from another workspace', function (): void {
     $result = createSignatureApiToken();
     $otherWorkspace = Workspace::factory()->create();
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $otherWorkspace->id]);

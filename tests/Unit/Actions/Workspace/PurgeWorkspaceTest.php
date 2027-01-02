@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-test('purge workspace deletes the workspace, its media rows and, after commit, their files', function () {
+test('purge workspace deletes the workspace, its media rows and, after commit, their files', function (): void {
     Storage::fake();
 
     $owner = User::factory()->create();
@@ -41,7 +41,7 @@ test('purge workspace deletes the workspace, its media rows and, after commit, t
     Storage::assertMissing($path);
 });
 
-test('purge workspace prunes google business jpegs before the cascade', function () {
+test('purge workspace prunes google business jpegs before the cascade', function (): void {
     Storage::fake();
 
     $owner = User::factory()->create();
@@ -63,7 +63,7 @@ test('purge workspace prunes google business jpegs before the cascade', function
     Storage::assertMissing($path);
 });
 
-test('purge workspace does not track its channels as disconnected', function () {
+test('purge workspace does not track its channels as disconnected', function (): void {
     enablePostHog();
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create([

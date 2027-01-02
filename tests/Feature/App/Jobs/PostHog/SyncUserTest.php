@@ -14,7 +14,7 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
     $this->account = Account::factory()->create([
@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->account->update(['owner_id' => $this->user->id]);
 });
 
-test('handle is a no-op when api key is unset', function () {
+test('handle is a no-op when api key is unset', function (): void {
     config(['services.posthog.api_key' => null]);
     Queue::fake();
 
@@ -33,7 +33,7 @@ test('handle is a no-op when api key is unset', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle is a no-op when PostHog is disabled in production', function () {
+test('handle is a no-op when PostHog is disabled in production', function (): void {
     app()->detectEnvironment(fn () => 'production');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
     Queue::fake();
@@ -43,7 +43,7 @@ test('handle is a no-op when PostHog is disabled in production', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle still identifies the user in the local environment even when PostHog is disabled', function () {
+test('handle still identifies the user in the local environment even when PostHog is disabled', function (): void {
     app()->detectEnvironment(fn () => 'local');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
     Queue::fake();
@@ -56,7 +56,7 @@ test('handle still identifies the user in the local environment even when PostHo
     Queue::assertNotPushed(SendEvent::class);
 });
 
-test('handle returns silently when user does not exist', function () {
+test('handle returns silently when user does not exist', function (): void {
     Queue::fake();
 
     (new SyncUser((string) Str::uuid()))->handle(app(PostHogService::class));
@@ -64,7 +64,7 @@ test('handle returns silently when user does not exist', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle identifies the user with email, name and signed_up_at', function () {
+test('handle identifies the user with email, name and signed_up_at', function (): void {
     Queue::fake();
 
     (new SyncUser((string) $this->user->id))->handle(app(PostHogService::class));
@@ -78,7 +78,7 @@ test('handle identifies the user with email, name and signed_up_at', function ()
     });
 });
 
-test('handle forwards ad click ids as first-touch person properties when present', function () {
+test('handle forwards ad click ids as first-touch person properties when present', function (): void {
     $this->user->update(['gclid' => 'g-123', 'fbclid' => 'fb-456']);
     Queue::fake();
 
@@ -90,7 +90,7 @@ test('handle forwards ad click ids as first-touch person properties when present
     });
 });
 
-test('handle forwards utm parameters as first-touch person properties when present', function () {
+test('handle forwards utm parameters as first-touch person properties when present', function (): void {
     $this->user->update(['utm_source' => 'google', 'utm_medium' => 'cpc', 'utm_campaign' => 'spring-launch']);
     Queue::fake();
 
@@ -103,7 +103,7 @@ test('handle forwards utm parameters as first-touch person properties when prese
     });
 });
 
-test('handle omits attribution properties when none are set', function () {
+test('handle omits attribution properties when none are set', function (): void {
     Queue::fake();
 
     (new SyncUser((string) $this->user->id))->handle(app(PostHogService::class));
@@ -125,7 +125,7 @@ test('handle omits attribution properties when none are set', function () {
     });
 });
 
-test('handle dispatches SyncAccountUsage with the user account id', function () {
+test('handle dispatches SyncAccountUsage with the user account id', function (): void {
     Queue::fake();
 
     (new SyncUser((string) $this->user->id))->handle(app(PostHogService::class));
@@ -136,7 +136,7 @@ test('handle dispatches SyncAccountUsage with the user account id', function () 
     });
 });
 
-test('handle dispatches SyncAccountUsage with the current workspace when set', function () {
+test('handle dispatches SyncAccountUsage with the current workspace when set', function (): void {
     $workspace = Workspace::factory()->create([
         'account_id' => $this->account->id,
         'user_id' => $this->user->id,
@@ -153,13 +153,13 @@ test('handle dispatches SyncAccountUsage with the current workspace when set', f
     });
 });
 
-test('job is queued on the posthog connection queue', function () {
+test('job is queued on the posthog connection queue', function (): void {
     $job = new SyncUser((string) $this->user->id);
 
     expect($job->queue)->toBe('posthog');
 });
 
-test('handle forwards the stored locale as an overwritable person property', function () {
+test('handle forwards the stored locale as an overwritable person property', function (): void {
     $this->user->update(['locale' => Locale::Japanese]);
     Queue::fake();
 
@@ -171,7 +171,7 @@ test('handle forwards the stored locale as an overwritable person property', fun
     });
 });
 
-test('handle forwards the new locale after the user switches language', function () {
+test('handle forwards the new locale after the user switches language', function (): void {
     $this->user->update(['locale' => Locale::English]);
 
     $this->user->update(['locale' => Locale::PortugueseBrazil]);

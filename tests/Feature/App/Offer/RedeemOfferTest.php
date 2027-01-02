@@ -8,7 +8,7 @@ use App\Models\Offer;
 use App\Models\User;
 use Laravel\Cashier\Events\WebhookHandled;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = Account::factory()->create(['stripe_id' => 'cus_offer123']);
     $this->account->update(['owner_id' => User::factory()->create(['account_id' => $this->account->id])->id]);
     $this->offer = Offer::factory()->limitedTo(1)->create();
@@ -28,7 +28,7 @@ function subscriptionCreatedWithOffer(?string $offerId, string $status = 'active
     ]);
 }
 
-test('marks the claimed offer redeemed', function () {
+test('marks the claimed offer redeemed', function (): void {
     $this->account->offers()->attach($this->offer, ['claimed_at' => now()]);
 
     (new StripeEventListener)->handle(subscriptionCreatedWithOffer($this->offer->id));
@@ -36,7 +36,7 @@ test('marks the claimed offer redeemed', function () {
     expect($this->account->offers()->first()->pivot->redeemed_at)->not->toBeNull();
 });
 
-test('does not overwrite an earlier redemption', function () {
+test('does not overwrite an earlier redemption', function (): void {
     $redeemedAt = now()->subMonth()->startOfSecond();
     $this->account->offers()->attach($this->offer, ['claimed_at' => $redeemedAt, 'redeemed_at' => $redeemedAt]);
 
@@ -45,7 +45,7 @@ test('does not overwrite an earlier redemption', function () {
     expect($this->account->offers()->first()->pivot->redeemed_at)->toEqual($redeemedAt->toDateTimeString());
 });
 
-test('ignores a subscription without offer metadata', function () {
+test('ignores a subscription without offer metadata', function (): void {
     $this->account->offers()->attach($this->offer, ['claimed_at' => now()]);
 
     (new StripeEventListener)->handle(subscriptionCreatedWithOffer(null));
@@ -53,7 +53,7 @@ test('ignores a subscription without offer metadata', function () {
     expect($this->account->offers()->first()->pivot->redeemed_at)->toBeNull();
 });
 
-test('ignores an offer the account never claimed', function () {
+test('ignores an offer the account never claimed', function (): void {
     $other = Account::factory()->create();
     $other->offers()->attach($this->offer, ['claimed_at' => now()]);
 
@@ -63,7 +63,7 @@ test('ignores an offer the account never claimed', function () {
         ->and($other->offers()->first()->pivot->redeemed_at)->toBeNull();
 });
 
-test('a redeemed offer uses up a place', function () {
+test('a redeemed offer uses up a place', function (): void {
     $this->account->offers()->attach($this->offer, ['claimed_at' => now()]);
 
     (new StripeEventListener)->handle(subscriptionCreatedWithOffer($this->offer->id));
@@ -71,7 +71,7 @@ test('a redeemed offer uses up a place', function () {
     expect(Offer::available()->whereKey($this->offer->id)->exists())->toBeFalse();
 });
 
-test('an incomplete subscription does not redeem the offer', function () {
+test('an incomplete subscription does not redeem the offer', function (): void {
     $this->account->offers()->attach($this->offer, ['claimed_at' => now()]);
 
     (new StripeEventListener)->handle(subscriptionCreatedWithOffer($this->offer->id, 'incomplete'));
@@ -79,7 +79,7 @@ test('an incomplete subscription does not redeem the offer', function () {
     expect($this->account->offers()->first()->pivot->redeemed_at)->toBeNull();
 });
 
-test('the offer is redeemed once an incomplete subscription becomes active', function () {
+test('the offer is redeemed once an incomplete subscription becomes active', function (): void {
     $this->account->offers()->attach($this->offer, ['claimed_at' => now()]);
 
     (new StripeEventListener)->handle(subscriptionCreatedWithOffer($this->offer->id, 'incomplete'));
@@ -88,7 +88,7 @@ test('the offer is redeemed once an incomplete subscription becomes active', fun
     expect($this->account->offers()->first()->pivot->redeemed_at)->not->toBeNull();
 });
 
-test('a trialing subscription redeems the offer', function () {
+test('a trialing subscription redeems the offer', function (): void {
     $this->account->offers()->attach($this->offer, ['claimed_at' => now()]);
 
     (new StripeEventListener)->handle(subscriptionCreatedWithOffer($this->offer->id, 'trialing'));
@@ -96,7 +96,7 @@ test('a trialing subscription redeems the offer', function () {
     expect($this->account->offers()->first()->pivot->redeemed_at)->not->toBeNull();
 });
 
-test('ignores offer metadata that is not an offer id', function () {
+test('ignores offer metadata that is not an offer id', function (): void {
     $this->account->offers()->attach($this->offer, ['claimed_at' => now()]);
 
     (new StripeEventListener)->handle(subscriptionCreatedWithOffer('not-a-uuid'));

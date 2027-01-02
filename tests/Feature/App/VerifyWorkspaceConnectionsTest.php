@@ -16,11 +16,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
-test('job does nothing when workspace has no connected accounts', function () {
+test('job does nothing when workspace has no connected accounts', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -30,7 +30,7 @@ test('job does nothing when workspace has no connected accounts', function () {
     Mail::assertNothingSent();
 });
 
-test('job does not send email when all connections are valid', function () {
+test('job does not send email when all connections are valid', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -47,7 +47,7 @@ test('job does not send email when all connections are valid', function () {
     Mail::assertNothingSent();
 });
 
-test('job marks account as token expired on first failure and disconnected on second', function () {
+test('job marks account as token expired on first failure and disconnected on second', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -80,7 +80,7 @@ test('job marks account as token expired on first failure and disconnected on se
     });
 });
 
-test('job sends single email with all failed accounts', function () {
+test('job sends single email with all failed accounts', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -106,7 +106,7 @@ test('job sends single email with all failed accounts', function () {
     Mail::assertQueuedCount(1);
 });
 
-test('job only includes failed accounts in email', function () {
+test('job only includes failed accounts in email', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -134,7 +134,7 @@ test('job only includes failed accounts in email', function () {
     });
 });
 
-test('job does NOT disconnect or email when platform is unavailable', function () {
+test('job does NOT disconnect or email when platform is unavailable', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -153,7 +153,7 @@ test('job does NOT disconnect or email when platform is unavailable', function (
     Mail::assertNothingQueued();
 });
 
-test('job skips already disconnected accounts', function () {
+test('job skips already disconnected accounts', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -169,7 +169,7 @@ test('job skips already disconnected accounts', function () {
     Mail::assertNothingSent();
 });
 
-test('daily sweep skips verifying a connected account a recent refresh already proved valid', function () {
+test('daily sweep skips verifying a connected account a recent refresh already proved valid', function (): void {
     Mail::fake();
     Http::fake([
         config('trypost.platforms.x.api').'/users/me*' => Http::response(['data' => ['id' => '123']], 200),
@@ -190,7 +190,7 @@ test('daily sweep skips verifying a connected account a recent refresh already p
     Mail::assertNothingSent();
 });
 
-test('daily sweep still verifies a connected account whose last_verified_at is stale', function () {
+test('daily sweep still verifies a connected account whose last_verified_at is stale', function (): void {
     Mail::fake();
     Http::fake([
         config('trypost.platforms.x.api').'/users/me*' => Http::response(['data' => ['id' => '123']], 200),
@@ -208,7 +208,7 @@ test('daily sweep still verifies a connected account whose last_verified_at is s
     Http::assertSent(fn ($request) => str_contains($request->url(), '/users/me'));
 });
 
-test('daily sweep still verifies a TokenExpired account despite a fresh last_verified_at', function () {
+test('daily sweep still verifies a TokenExpired account despite a fresh last_verified_at', function (): void {
     Mail::fake();
     Http::fake([
         config('trypost.platforms.x.api').'/users/me*' => Http::response(['data' => ['id' => '123']], 200),
@@ -228,7 +228,7 @@ test('daily sweep still verifies a TokenExpired account despite a fresh last_ver
     expect($account->fresh()->status)->toBe(Status::Connected);
 });
 
-test('daily sweep records its own successful verification', function () {
+test('daily sweep records its own successful verification', function (): void {
     Mail::fake();
     Http::fake([
         config('trypost.platforms.x.api').'/users/me*' => Http::response(['data' => ['id' => '123']], 200),
@@ -248,7 +248,7 @@ test('daily sweep records its own successful verification', function () {
     expect($account->fresh()->last_verified_at)->not->toBeNull();
 });
 
-test('an unreachable platform does not revive an account nobody verified', function () {
+test('an unreachable platform does not revive an account nobody verified', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();

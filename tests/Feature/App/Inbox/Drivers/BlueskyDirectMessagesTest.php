@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([SyncInboxAccount::class]);
     setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('12:00'));
@@ -43,7 +43,7 @@ beforeEach(function () {
     ]];
 });
 
-test('direct convos become direct message conversations, skipping group convos and convos older than the window', function () {
+test('direct convos become direct message conversations, skipping group convos and convos older than the window', function (): void {
     Http::fake([
         "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response($this->convos),
         "{$this->service}/xrpc/chat.bsky.convo.getMessages*" => Http::response(['messages' => [
@@ -70,7 +70,7 @@ test('direct convos become direct message conversations, skipping group convos a
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'convoId=convo-group') || str_contains($request->url(), 'convoId=convo-old'));
 });
 
-test('group convos are skipped', function () {
+test('group convos are skipped', function (): void {
     Http::fake([
         "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => [$this->convos['convos'][1]]]),
         '*' => Http::response(['messages' => []]),
@@ -80,7 +80,7 @@ test('group convos are skipped', function () {
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'getMessages'));
 });
 
-test('a send goes to the convo through the chat proxy', function () {
+test('a send goes to the convo through the chat proxy', function (): void {
     Http::fake(["{$this->service}/xrpc/chat.bsky.convo.sendMessage" => Http::response(['id' => 'msg-9', 'rev' => '9', 'text' => 'Hi', 'sender' => ['did' => 'did:plc:me'], 'sentAt' => inboxTime('12:00')->toIso8601ZuluString()])]);
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create([
         'kind' => ConversationKind::DirectMessage,
@@ -97,7 +97,7 @@ test('a send goes to the convo through the chat proxy', function () {
         && $request->hasHeader('atproto-proxy', 'did:web:api.bsky.chat#bsky_chat'));
 });
 
-test('a channel without direct message access makes no chat request', function () {
+test('a channel without direct message access makes no chat request', function (): void {
     $this->account->update(['access_token' => blueskyJwtWithScope('com.atproto.appPass')]);
     Http::fake();
 
@@ -107,12 +107,12 @@ test('a channel without direct message access makes no chat request', function (
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'chat.bsky'));
 });
 
-test('Bluesky direct messages have no reply window and a 1000 character limit', function () {
+test('Bluesky direct messages have no reply window and a 1000 character limit', function (): void {
     expect($this->driver->replyWindowEndsAt(CarbonImmutable::now()))->toBeNull()
         ->and($this->driver->directMessageLimit($this->account)->max)->toBe(1000);
 });
 
-test('a poll stopped at its page budget resumes from the convo cursor', function () {
+test('a poll stopped at its page budget resumes from the convo cursor', function (): void {
     $sequence = Http::sequence();
     foreach (range(0, 9) as $number) {
         $sequence->push(['convos' => [], 'cursor' => "c{$number}"]);
@@ -133,7 +133,7 @@ test('a poll stopped at its page budget resumes from the convo cursor', function
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'listConvos') && str_contains($request->url(), 'cursor=c9'));
 });
 
-test('every chat call goes to the PDS from the DID document, not the entryway', function () {
+test('every chat call goes to the PDS from the DID document, not the entryway', function (): void {
     $pds = 'https://hollowfoot.us-west.host.bsky.network';
     Http::fake([
         config('trypost.platforms.bluesky.plc_directory').'/did%3Aplc%3Ame' => Http::response(['id' => 'did:plc:me', 'service' => [['id' => '#atproto_pds', 'type' => 'AtprotoPersonalDataServer', 'serviceEndpoint' => $pds]]]),
@@ -159,7 +159,7 @@ test('every chat call goes to the PDS from the DID document, not the entryway', 
     Http::assertNotSent(fn (Request $request) => str_starts_with($request->url(), "{$this->service}/xrpc/chat.bsky"));
 });
 
-test('a DID document that cannot be reached falls back to the stored service without logging', function () {
+test('a DID document that cannot be reached falls back to the stored service without logging', function (): void {
     Log::spy();
     Http::fake([
         config('trypost.platforms.bluesky.plc_directory').'/*' => fn () => throw new ConnectionException('down'),
@@ -172,7 +172,7 @@ test('a DID document that cannot be reached falls back to the stored service wit
     Log::shouldNotHaveReceived('warning');
 });
 
-test('chat falls back to the stored service when the DID document answers a server error', function () {
+test('chat falls back to the stored service when the DID document answers a server error', function (): void {
     Http::fake([
         config('trypost.platforms.bluesky.plc_directory').'/*' => Http::response([], 500),
         "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => []]),
@@ -183,7 +183,7 @@ test('chat falls back to the stored service when the DID document answers a serv
     Http::assertSent(fn (Request $request) => str_starts_with($request->url(), "{$this->service}/xrpc/chat.bsky.convo.listConvos"));
 });
 
-test('the PDS endpoint is read once per DID and remembered across polls', function () {
+test('the PDS endpoint is read once per DID and remembered across polls', function (): void {
     $pds = 'https://hollowfoot.us-west.host.bsky.network';
     Http::fake([
         config('trypost.platforms.bluesky.plc_directory').'/*' => Http::response(['service' => [['id' => '#atproto_pds', 'type' => 'AtprotoPersonalDataServer', 'serviceEndpoint' => $pds]]]),
@@ -197,7 +197,7 @@ test('the PDS endpoint is read once per DID and remembered across polls', functi
     Http::assertSent(fn (Request $request) => str_starts_with($request->url(), config('trypost.platforms.bluesky.plc_directory')));
 });
 
-test('a convo is read page by page until a page reaches the watermark', function () {
+test('a convo is read page by page until a page reaches the watermark', function (): void {
     Http::fake([
         "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => [$this->convos['convos'][0]]]),
         "{$this->service}/xrpc/chat.bsky.convo.getMessages*" => Http::sequence()
@@ -215,7 +215,7 @@ test('a convo is read page by page until a page reaches the watermark', function
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'cursor=m3'));
 });
 
-test('a convo whose last message has no time is not read', function () {
+test('a convo whose last message has no time is not read', function (): void {
     $undated = $this->convos['convos'][0];
     data_forget($undated, 'lastMessage.sentAt');
     Http::fake([
@@ -230,7 +230,7 @@ test('a convo whose last message has no time is not read', function () {
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'getMessages'));
 });
 
-test('a message Bluesky refuses fails retryable and nothing is stored as sent', function () {
+test('a message Bluesky refuses fails retryable and nothing is stored as sent', function (): void {
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class]);
     Http::fake(["{$this->service}/xrpc/chat.bsky.convo.sendMessage" => Http::response(['error' => 'InvalidConvo', 'message' => 'Convo not found'], 400)]);
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create([
@@ -249,7 +249,7 @@ test('a message Bluesky refuses fails retryable and nothing is stored as sent', 
         ->and($message->fresh()->platform_message_id)->toBeNull();
 });
 
-test('an expired session is refreshed before a message is sent', function () {
+test('an expired session is refreshed before a message is sent', function (): void {
     $this->account->update(['token_expires_at' => now()->subMinute()]);
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::REFRESH_SESSION => Http::response(['did' => 'did:plc:me', 'handle' => 'brand.bsky.social', 'accessJwt' => 'fresh-access', 'refreshJwt' => 'fresh-refresh']),

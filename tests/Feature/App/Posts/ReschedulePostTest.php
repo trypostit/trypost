@@ -18,7 +18,7 @@ use App\Support\PostingSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'UTC'));
 
@@ -64,7 +64,7 @@ function rescheduleQueued(SocialAccount $channel, User $user): Post
     return $post->refresh();
 }
 
-test('reschedule moves a custom post to the instant it receives', function () {
+test('reschedule moves a custom post to the instant it receives', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -79,7 +79,7 @@ test('reschedule moves a custom post to the instant it receives', function () {
         ->and($post->scheduled_at->toIso8601String())->toBe(CarbonImmutable::parse('2026-10-06 14:00', 'UTC')->toIso8601String());
 });
 
-test('reschedule stores the instant it receives, not the channel clock', function () {
+test('reschedule stores the instant it receives, not the channel clock', function (): void {
     $this->channel->update(['timezone' => 'America/Sao_Paulo']);
     $post = rescheduleCustom($this->channel, $this->user);
 
@@ -90,7 +90,7 @@ test('reschedule stores the instant it receives, not the channel clock', functio
     expect($post->fresh()->scheduled_at->toIso8601String())->toBe(CarbonImmutable::parse('2026-10-06 01:00', 'UTC')->toIso8601String());
 });
 
-test('a queued post dropped on a free slot of its own channel becomes custom at that slot', function () {
+test('a queued post dropped on a free slot of its own channel becomes custom at that slot', function (): void {
     $post = rescheduleQueued($this->channel, $this->user);
     $slot = CarbonImmutable::parse('2026-10-09 09:00', 'UTC');
 
@@ -104,7 +104,7 @@ test('a queued post dropped on a free slot of its own channel becomes custom at 
         ->and($post->scheduled_at->toIso8601String())->toBe($slot->toIso8601String());
 });
 
-test('a post dropped on a slot another post already holds stacks on that instant', function () {
+test('a post dropped on a slot another post already holds stacks on that instant', function (): void {
     $post = rescheduleQueued($this->channel, $this->user);
     $slotAt = CarbonImmutable::parse('2026-10-09 09:00', 'UTC');
     $occupant = rescheduleCustom($this->channel, $this->user, $slotAt->toDateTimeString());
@@ -120,7 +120,7 @@ test('a post dropped on a slot another post already holds stacks on that instant
         ->and($occupant->fresh()->scheduled_at->toIso8601String())->toBe($slotAt->toIso8601String());
 });
 
-test('reschedule makes a queued post custom when the target is not a slot', function () {
+test('reschedule makes a queued post custom when the target is not a slot', function (): void {
     $first = rescheduleQueued($this->channel, $this->user);
     $second = rescheduleQueued($this->channel, $this->user);
     $oldSlot = $first->scheduled_at;
@@ -139,7 +139,7 @@ test('reschedule makes a queued post custom when the target is not a slot', func
         ->and($second->fresh()->scheduled_at->toIso8601String())->toBe($secondSlot);
 });
 
-test('reschedule keeps a custom post custom on a free slot of its channel', function () {
+test('reschedule keeps a custom post custom on a free slot of its channel', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
     $slot = CarbonImmutable::parse('2026-10-07 09:00', 'UTC');
 
@@ -153,7 +153,7 @@ test('reschedule keeps a custom post custom on a free slot of its channel', func
         ->and($post->scheduled_at->toIso8601String())->toBe($slot->toIso8601String());
 });
 
-test('a custom post sent to a free slot of its channel goes into the queue at that slot', function () {
+test('a custom post sent to a free slot of its channel goes into the queue at that slot', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
     $slot = CarbonImmutable::parse('2026-10-07 09:00', 'UTC');
 
@@ -168,7 +168,7 @@ test('a custom post sent to a free slot of its channel goes into the queue at th
         ->and($post->scheduled_at->toIso8601String())->toBe($slot->toIso8601String());
 });
 
-test('a queued post sent to another free slot stays in the queue there and frees its old slot', function () {
+test('a queued post sent to another free slot stays in the queue there and frees its old slot', function (): void {
     $post = rescheduleQueued($this->channel, $this->user);
     $oldSlot = $post->scheduled_at;
     $slot = CarbonImmutable::parse('2026-10-09 09:00', 'UTC');
@@ -184,7 +184,7 @@ test('a queued post sent to another free slot stays in the queue there and frees
         ->and(ReflowChannelQueue::isFreeSlot($this->channel->refresh(), $oldSlot))->toBeTrue();
 });
 
-test('a post sent to a slot another post holds is refused and keeps its time', function () {
+test('a post sent to a slot another post holds is refused and keeps its time', function (): void {
     $slot = CarbonImmutable::parse('2026-10-07 09:00', 'UTC');
     rescheduleCustom($this->channel, $this->user, $slot->toDateTimeString());
     $post = rescheduleCustom($this->channel, $this->user);
@@ -199,7 +199,7 @@ test('a post sent to a slot another post holds is refused and keeps its time', f
         ->and($post->scheduled_at->toIso8601String())->toBe(CarbonImmutable::parse('2026-10-06 10:00', 'UTC')->toIso8601String());
 });
 
-test('a post sent to the queue at an instant that is not a slot is refused instead of becoming custom', function () {
+test('a post sent to the queue at an instant that is not a slot is refused instead of becoming custom', function (): void {
     $post = rescheduleQueued($this->channel, $this->user);
     $queuedAt = $post->scheduled_at->toIso8601String();
 
@@ -213,7 +213,7 @@ test('a post sent to the queue at an instant that is not a slot is refused inste
         ->and($post->scheduled_at->toIso8601String())->toBe($queuedAt);
 });
 
-test('a post sent to a slot past the queue window becomes custom at that slot', function () {
+test('a post sent to a slot past the queue window becomes custom at that slot', function (): void {
     $post = rescheduleQueued($this->channel, $this->user);
     $slot = CarbonImmutable::parse('2027-02-03 09:00', 'UTC');
 
@@ -228,7 +228,7 @@ test('a post sent to a slot past the queue window becomes custom at that slot', 
         ->and($post->scheduled_at->toIso8601String())->toBe($slot->toIso8601String());
 });
 
-test('a post sent to a slot after it started publishing says it is publishing and keeps its time', function (int $claimedOnRead) {
+test('a post sent to a slot after it started publishing says it is publishing and keeps its time', function (int $claimedOnRead): void {
     $post = rescheduleCustom($this->channel, $this->user);
     $at = $post->scheduled_at->toIso8601String();
     $retrievals = 0;
@@ -254,7 +254,7 @@ test('a post sent to a slot after it started publishing says it is publishing an
     'after the queue checks the post' => 3,
 ]);
 
-test('a draft sent to a slot stays a draft with that date', function () {
+test('a draft sent to a slot stays a draft with that date', function (): void {
     $draft = reschedulePost($this->channel, $this->user, ['scheduled_at' => CarbonImmutable::parse('2026-10-06 10:00', 'UTC')]);
     $slot = CarbonImmutable::parse('2026-10-07 09:00', 'UTC');
 
@@ -268,7 +268,7 @@ test('a draft sent to a slot stays a draft with that date', function () {
         ->and($draft->scheduled_at->toIso8601String())->toBe($slot->toIso8601String());
 });
 
-test('a post sent to a slot by a member who needs approval is refused, as on the queue page', function () {
+test('a post sent to a slot by a member who needs approval is refused, as on the queue page', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('approval'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -287,7 +287,7 @@ test('a post sent to a slot by a member who needs approval is refused, as on the
         ->and($post->approval_requested_by)->toBeNull();
 });
 
-test('another action ignores queue_slot', function () {
+test('another action ignores queue_slot', function (): void {
     $draft = reschedulePost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -297,7 +297,7 @@ test('another action ignores queue_slot', function () {
     expect($draft->fresh()->schedule_mode)->toBe(ScheduleMode::Queue);
 });
 
-test('reschedule keeps a draft a draft and moves its date', function () {
+test('reschedule keeps a draft a draft and moves its date', function (): void {
     $draft = reschedulePost($this->channel, $this->user, ['scheduled_at' => CarbonImmutable::parse('2026-10-06 10:00', 'UTC')]);
 
     $this->actingAs($this->user)
@@ -310,7 +310,7 @@ test('reschedule keeps a draft a draft and moves its date', function () {
         ->and($draft->scheduled_at->toIso8601String())->toBe(CarbonImmutable::parse('2026-10-08 11:00', 'UTC')->toIso8601String());
 });
 
-test('reschedule with a null time removes a draft date', function () {
+test('reschedule with a null time removes a draft date', function (): void {
     $draft = reschedulePost($this->channel, $this->user, ['scheduled_at' => CarbonImmutable::parse('2026-10-06 10:00', 'UTC')]);
 
     $this->actingAs($this->user)
@@ -323,7 +323,7 @@ test('reschedule with a null time removes a draft date', function () {
         ->and($draft->scheduled_at)->toBeNull();
 });
 
-test('reschedule with a null time takes a scheduled post off the schedule as a draft without a date', function () {
+test('reschedule with a null time takes a scheduled post off the schedule as a draft without a date', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -336,7 +336,7 @@ test('reschedule with a null time takes a scheduled post off the schedule as a d
         ->and($post->scheduled_at)->toBeNull();
 });
 
-test('reschedule with a null time takes a queued post out of the queue and frees its slot', function () {
+test('reschedule with a null time takes a queued post out of the queue and frees its slot', function (): void {
     $post = rescheduleQueued($this->channel, $this->user);
     $slot = $post->scheduled_at;
     $next = rescheduleQueued($this->channel, $this->user);
@@ -353,7 +353,7 @@ test('reschedule with a null time takes a queued post out of the queue and frees
         ->and(Post::query()->where('social_account_id', $this->channel->id)->where('status', PostStatus::Scheduled)->where('scheduled_at', $slot)->exists())->toBeFalse();
 });
 
-test('reschedule with a null time takes a recurring post off the schedule, drops its rule like any move to drafts and starts no next occurrence', function () {
+test('reschedule with a null time takes a recurring post off the schedule, drops its rule like any move to drafts and starts no next occurrence', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
     $post->forceFill([
         'recurrence_frequency' => RecurrenceFrequency::Week,
@@ -375,7 +375,7 @@ test('reschedule with a null time takes a recurring post off the schedule, drops
         ->and(Post::query()->count())->toBe($posts);
 });
 
-test('a member who needs approval takes a post off the schedule without asking for approval', function () {
+test('a member who needs approval takes a post off the schedule without asking for approval', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('approval'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -391,7 +391,7 @@ test('a member who needs approval takes a post off the schedule without asking f
         ->and($post->scheduled_at)->toBeNull();
 });
 
-test('reschedule refuses a past instant and asks for a later time', function () {
+test('reschedule refuses a past instant and asks for a later time', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
     $at = $post->scheduled_at->toIso8601String();
 
@@ -403,7 +403,7 @@ test('reschedule refuses a past instant and asks for a later time', function () 
     expect($post->fresh()->scheduled_at->toIso8601String())->toBe($at);
 });
 
-test('reschedule refuses a channel-less draft', function () {
+test('reschedule refuses a channel-less draft', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -417,7 +417,7 @@ test('reschedule refuses a channel-less draft', function () {
         ->assertSessionHasErrors(['scheduled_at' => __('posts.errors.choose_channel')]);
 });
 
-test('reschedule by a member who needs approval stores a pending request', function () {
+test('reschedule by a member who needs approval stores a pending request', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('approval'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -430,7 +430,7 @@ test('reschedule by a member who needs approval stores a pending request', funct
     expect($post->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('reschedule of a queued post by a member who needs approval stores a pending custom time request', function () {
+test('reschedule of a queued post by a member who needs approval stores a pending custom time request', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('approval'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -448,7 +448,7 @@ test('reschedule of a queued post by a member who needs approval stores a pendin
         ->and($post->approval_requested_by)->toBe($member->id);
 });
 
-test('reschedule of a published post does nothing', function () {
+test('reschedule of a published post does nothing', function (): void {
     $post = reschedulePost($this->channel, $this->user, [
         'status' => PostStatus::Published,
         'scheduled_at' => CarbonImmutable::parse('2026-10-04 10:00', 'UTC'),
@@ -466,7 +466,7 @@ test('reschedule of a published post does nothing', function () {
         ->and($post->scheduled_at->toIso8601String())->toBe($at);
 });
 
-test('reschedule of a post the viewer cannot see is not found', function () {
+test('reschedule of a post the viewer cannot see is not found', function (): void {
     $other = User::factory()->create();
     $otherWorkspace = Workspace::factory()->create(['account_id' => $other->account_id, 'user_id' => $other->id]);
     $otherChannel = SocialAccount::factory()->create(['workspace_id' => $otherWorkspace->id, 'platform' => Platform::LinkedIn]);
@@ -477,7 +477,7 @@ test('reschedule of a post the viewer cannot see is not found', function () {
         ->assertNotFound();
 });
 
-test('reschedule keeps a recurring post\'s rule and remaining count', function () {
+test('reschedule keeps a recurring post\'s rule and remaining count', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
     $post->forceFill([
         'recurrence_frequency' => RecurrenceFrequency::Week,
@@ -497,7 +497,7 @@ test('reschedule keeps a recurring post\'s rule and remaining count', function (
         ->and($post->scheduled_at->toIso8601String())->toBe(CarbonImmutable::parse('2026-10-09 10:00', 'UTC')->toIso8601String());
 });
 
-test('the next occurrence of a rescheduled recurring post follows the new time', function () {
+test('the next occurrence of a rescheduled recurring post follows the new time', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
     $post->forceFill([
         'recurrence_frequency' => RecurrenceFrequency::Week,
@@ -520,7 +520,7 @@ test('the next occurrence of a rescheduled recurring post follows the new time',
         ->and($next->recurrence_frequency)->toBe(RecurrenceFrequency::Week);
 });
 
-test('reschedule without a time field is refused and keeps a draft\'s date', function () {
+test('reschedule without a time field is refused and keeps a draft\'s date', function (): void {
     $draft = reschedulePost($this->channel, $this->user, ['scheduled_at' => CarbonImmutable::parse('2026-10-06 10:00', 'UTC')]);
 
     $this->actingAs($this->user)
@@ -531,7 +531,7 @@ test('reschedule without a time field is refused and keeps a draft\'s date', fun
     expect($draft->fresh()->scheduled_at->toIso8601String())->toBe(CarbonImmutable::parse('2026-10-06 10:00', 'UTC')->toIso8601String());
 });
 
-test('another action ignores a stray past time', function () {
+test('another action ignores a stray past time', function (): void {
     $draft = reschedulePost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -546,7 +546,7 @@ test('another action ignores a stray past time', function () {
         ->and($draft->scheduled_at->toIso8601String())->toBe(CarbonImmutable::parse('2026-10-05 09:00', 'UTC')->toIso8601String());
 });
 
-test('reschedule from the publish list stays on the page it came from', function () {
+test('reschedule from the publish list stays on the page it came from', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -556,7 +556,7 @@ test('reschedule from the publish list stays on the page it came from', function
         ->assertRedirect(route('app.posts.index'));
 });
 
-test('reschedule of a pending post is refused and keeps the request as it is', function (string $who) {
+test('reschedule of a pending post is refused and keeps the request as it is', function (string $who): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('approval'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -582,7 +582,7 @@ test('reschedule of a pending post is refused and keeps the request as it is', f
         ->and($post->approval_requested_by)->toBe($member->id);
 })->with(['requester', 'approver']);
 
-test('reschedule of a failed or publishing post does nothing', function (PostStatus $status, string $message) {
+test('reschedule of a failed or publishing post does nothing', function (PostStatus $status, string $message): void {
     $post = reschedulePost($this->channel, $this->user, [
         'status' => $status,
         'scheduled_at' => CarbonImmutable::parse('2026-10-05 07:00', 'UTC'),
@@ -602,7 +602,7 @@ test('reschedule of a failed or publishing post does nothing', function (PostSta
     'publishing' => [PostStatus::Publishing, 'posts.edit.publishing_overlay_title'],
 ]);
 
-test('reschedule of a scheduled post due within a minute or overdue is refused', function (string $due) {
+test('reschedule of a scheduled post due within a minute or overdue is refused', function (string $due): void {
     $post = rescheduleCustom($this->channel, $this->user, now()->modify($due)->toDateTimeString());
     $at = $post->scheduled_at->toIso8601String();
 
@@ -617,7 +617,7 @@ test('reschedule of a scheduled post due within a minute or overdue is refused',
         ->and($post->scheduled_at->toIso8601String())->toBe($at);
 })->with(['in 20 seconds' => '+20 seconds', '30 seconds ago' => '-30 seconds']);
 
-test('reschedule of a scheduled post due in two minutes moves it', function () {
+test('reschedule of a scheduled post due in two minutes moves it', function (): void {
     $post = rescheduleCustom($this->channel, $this->user, now()->addMinutes(2)->toDateTimeString());
 
     $this->actingAs($this->user)
@@ -628,7 +628,7 @@ test('reschedule of a scheduled post due in two minutes moves it', function () {
     expect($post->fresh()->scheduled_at->toIso8601String())->toBe(CarbonImmutable::parse('2026-10-08 11:00', 'UTC')->toIso8601String());
 });
 
-test('reschedule is refused when the post went to approval after the request was validated', function () {
+test('reschedule is refused when the post went to approval after the request was validated', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
     $at = $post->scheduled_at->toIso8601String();
     $flipped = false;
@@ -654,7 +654,7 @@ test('reschedule is refused when the post went to approval after the request was
         ->and($post->approved_by)->toBeNull();
 });
 
-test('a null time takes a post scheduled after the request was validated off the schedule', function () {
+test('a null time takes a post scheduled after the request was validated off the schedule', function (): void {
     $post = reschedulePost($this->channel, $this->user, ['scheduled_at' => CarbonImmutable::parse('2026-10-07 10:00', 'UTC')]);
     $flipped = false;
 
@@ -677,7 +677,7 @@ test('a null time takes a post scheduled after the request was validated off the
         ->and($post->scheduled_at)->toBeNull();
 });
 
-test('reschedule refuses a time past the 2038 ceiling before it reaches the post', function () {
+test('reschedule refuses a time past the 2038 ceiling before it reaches the post', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -691,7 +691,7 @@ test('reschedule refuses a time past the 2038 ceiling before it reaches the post
         ->assertSessionHasErrors(['scheduled_at' => __('calendar.reschedule.errors.too_far')]);
 });
 
-test('reschedule refuses a time sent as a number', function () {
+test('reschedule refuses a time sent as a number', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -700,7 +700,7 @@ test('reschedule refuses a time sent as a number', function () {
         ->assertJsonValidationErrors('scheduled_at');
 });
 
-test('reschedule refuses a malformed time', function () {
+test('reschedule refuses a malformed time', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
     $at = $post->scheduled_at->toIso8601String();
 
@@ -712,7 +712,7 @@ test('reschedule refuses a malformed time', function () {
     expect($post->fresh()->scheduled_at->toIso8601String())->toBe($at);
 });
 
-test('a schedule action sent as a list is refused instead of failing', function () {
+test('a schedule action sent as a list is refused instead of failing', function (): void {
     $post = rescheduleCustom($this->channel, $this->user);
     $at = $post->scheduled_at->toIso8601String();
 

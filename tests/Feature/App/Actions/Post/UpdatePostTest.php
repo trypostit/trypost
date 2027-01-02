@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-test('execute rejects a platforms list from a stale client', function () {
+test('execute rejects a platforms list from a stale client', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
@@ -37,7 +37,7 @@ test('execute rejects a platforms list from a stale client', function () {
         ->and($post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('a draft without a channel keeps its edits but cannot be scheduled', function () {
+test('a draft without a channel keeps its edits but cannot be scheduled', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $post = Post::factory()->create([
@@ -59,7 +59,7 @@ test('a draft without a channel keeps its edits but cannot be scheduled', functi
     expect($post->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('execute keeps the google business jpeg on an edit', function () {
+test('execute keeps the google business jpeg on an edit', function (): void {
     Storage::fake();
 
     $user = User::factory()->create();
@@ -83,7 +83,7 @@ test('execute keeps the google business jpeg on an edit', function () {
     Storage::assertExists($path);
 });
 
-test('invalid publication metadata rolls the edit back', function () {
+test('invalid publication metadata rolls the edit back', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $post = Post::factory()->state(['workspace_id' => $workspace->id])->youtube()->create([
@@ -103,7 +103,7 @@ test('invalid publication metadata rolls the edit back', function () {
         ->and($post->fresh()->content)->toBe('Original');
 });
 
-test('an edit does not land on a post the scheduler claimed after it was loaded', function () {
+test('an edit does not land on a post the scheduler claimed after it was loaded', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
@@ -123,7 +123,7 @@ test('an edit does not land on a post the scheduler claimed after it was loaded'
         ->and($post->fresh()->content)->toBe('Original');
 });
 
-test('saving for reconnect refuses an approval requested after the post was loaded', function () {
+test('saving for reconnect refuses an approval requested after the post was loaded', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $requester = workspaceMember($workspace);
@@ -142,7 +142,7 @@ test('saving for reconnect refuses an approval requested after the post was load
         ->content->toBe('Original');
 });
 
-test('a second publish now after the post settled is a no-op', function () {
+test('a second publish now after the post settled is a no-op', function (): void {
     Queue::fake();
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
@@ -162,7 +162,7 @@ test('a second publish now after the post settled is a no-op', function () {
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('updating a content warning preserves a reply saved after the post was loaded', function () {
+test('updating a content warning preserves a reply saved after the post was loaded', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $account = SocialAccount::factory()->mastodon()->create(['workspace_id' => $workspace->id]);
@@ -173,7 +173,7 @@ test('updating a content warning preserves a reply saved after the post was load
         ->and(data_get($post->fresh()->meta, 'thread_replies.0.text'))->toBe('Concurrent reply');
 });
 
-test('scheduling rechecks the permission needed by a reply added after the post was loaded', function () {
+test('scheduling rechecks the permission needed by a reply added after the post was loaded', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $account = SocialAccount::factory()->mastodon()->create(['workspace_id' => $workspace->id]);

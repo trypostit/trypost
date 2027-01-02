@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = SocialAccount::factory()->youtube()->create([
         'platform_user_id' => 'UCme',
         'token_expires_at' => now()->addHour(),
@@ -75,7 +75,7 @@ function youtubeVideos(): array
     ]]];
 }
 
-test('poll maps threads, inline replies and the channel own reply', function () {
+test('poll maps threads, inline replies and the channel own reply', function (): void {
     Http::fake([
         "{$this->api}/commentThreads*" => Http::response(['items' => [
             youtubeThread('c1', 1, [youtubeComment('c1.r1', 'UCme', inboxTime('11:00')->toIso8601ZuluString(), 'c1')]),
@@ -102,7 +102,7 @@ test('poll maps threads, inline replies and the channel own reply', function () 
         && str_contains($request->url(), 'textFormat=plainText'));
 });
 
-test('an unchanged thread is skipped without reading its replies', function () {
+test('an unchanged thread is skipped without reading its replies', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
@@ -120,7 +120,7 @@ test('an unchanged thread is skipped without reading its replies', function () {
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/comments?'));
 });
 
-test('a thread whose reply count changed fetches its replies', function () {
+test('a thread whose reply count changed fetches its replies', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
@@ -142,7 +142,7 @@ test('a thread whose reply count changed fetches its replies', function () {
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/comments?') && str_contains($request->url(), 'parentId=c1'));
 });
 
-test('a thread with several pages of replies reads them all up to the page cap', function () {
+test('a thread with several pages of replies reads them all up to the page cap', function (): void {
     $page = 0;
     Http::fake([
         "{$this->api}/commentThreads*" => Http::response(['items' => [youtubeThread('c1', 5000)]]),
@@ -161,7 +161,7 @@ test('a thread with several pages of replies reads them all up to the page cap',
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/comments?') && str_contains($request->url(), 'pageToken=page-1'));
 });
 
-test('a quota refusal from google spends the day for every account', function () {
+test('a quota refusal from google spends the day for every account', function (): void {
     Http::fake(["{$this->api}/*" => Http::response(['error' => ['code' => 403, 'message' => 'quota', 'errors' => [['reason' => 'quotaExceeded']]]], 403)]);
 
     expect(fn () => app(YouTubeInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since))
@@ -169,14 +169,14 @@ test('a quota refusal from google spends the day for every account', function ()
     expect(app(YouTubeQuota::class)->used())->toBe((int) config('trypost.inbox.youtube.daily_units'));
 });
 
-test('a dead token surfaces as token expired', function () {
+test('a dead token surfaces as token expired', function (): void {
     Http::fake(["{$this->api}/*" => Http::response(['error' => ['code' => 401, 'message' => 'Invalid Credentials']], 401)]);
 
     expect(fn () => app(YouTubeInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since))
         ->toThrow(TokenExpiredException::class);
 });
 
-test('a reply always targets the top-level comment and spends 50 units', function () {
+test('a reply always targets the top-level comment and spends 50 units', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'vid1']);
     $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::hash('c1')]);
     $nested = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1.r1', 'platform_message_hash' => PlatformIdHash::hash('c1.r1'), 'parent_id' => $root->id, 'root_id' => $root->id]);
@@ -192,7 +192,7 @@ test('a reply always targets the top-level comment and spends 50 units', functio
         && $request['snippet'] === ['parentId' => 'c1', 'textOriginal' => '@fan thanks']);
 });
 
-test('a channel without force-ssl has no inbox access', function () {
+test('a channel without force-ssl has no inbox access', function (): void {
     expect($this->account->hasInboxCommentAccess())->toBeTrue();
 
     $this->account->update(['scopes' => ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly']]);
@@ -200,7 +200,7 @@ test('a channel without force-ssl has no inbox access', function () {
     expect($this->account->fresh()->hasInboxCommentAccess())->toBeFalse();
 });
 
-test('a poll reads three pages of threads, a first read twenty, and both stop at a thread older than the backfill', function (?string $cursor, int $pages) {
+test('a poll reads three pages of threads, a first read twenty, and both stop at a thread older than the backfill', function (?string $cursor, int $pages): void {
     $page = 0;
     Http::fake([
         "{$this->api}/commentThreads*" => function () use (&$page) {
@@ -220,7 +220,7 @@ test('a poll reads three pages of threads, a first read twenty, and both stop at
     'a first read' => [null, 20],
 ]);
 
-test('the thread pages stop at the first page holding a thread older than the backfill', function () {
+test('the thread pages stop at the first page holding a thread older than the backfill', function (): void {
     Http::fake([
         "{$this->api}/commentThreads*" => Http::sequence()
             ->push(['items' => [youtubeThread('t1', 0)], 'nextPageToken' => 'p1'])
@@ -234,7 +234,7 @@ test('the thread pages stop at the first page holding a thread older than the ba
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'pageToken=p2'));
 });
 
-test('an edited top-level comment is read again although its reply count is the same', function () {
+test('an edited top-level comment is read again although its reply count is the same', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
@@ -251,7 +251,7 @@ test('an edited top-level comment is read again although its reply count is the 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['c1']);
 });
 
-test('videos are read fifty at a time and a video YouTube does not return leaves a bare subject', function () {
+test('videos are read fifty at a time and a video YouTube does not return leaves a bare subject', function (): void {
     $threads = collect(range(1, 51))->map(fn (int $i): array => [...youtubeThread("c{$i}", 0), 'snippet' => [...youtubeThread("c{$i}", 0)['snippet'], 'videoId' => "v{$i}"]])->all();
     Http::fake([
         "{$this->api}/commentThreads*" => Http::response(['items' => $threads]),
@@ -266,7 +266,7 @@ test('videos are read fifty at a time and a video YouTube does not return leaves
         ->and($result->messages[0]->subject->url)->toBe(config('trypost.platforms.youtube.web').'/watch?v=v1');
 });
 
-test('a poll with no thread keeps its cursor, and a first one starts from now', function () {
+test('a poll with no thread keeps its cursor, and a first one starts from now', function (): void {
     $this->freezeSecond();
     Http::fake(["{$this->api}/*" => Http::response(['items' => []])]);
     $driver = app(YouTubeInboxDriver::class);
@@ -275,7 +275,7 @@ test('a poll with no thread keeps its cursor, and a first one starts from now', 
         ->and($driver->poll($this->account, ConversationKind::Comment, null, $this->since)->cursor)->toBe(now()->toIso8601String());
 });
 
-test('an expired token is refreshed before the threads are read', function () {
+test('an expired token is refreshed before the threads are read', function (): void {
     $this->account->update(['token_expires_at' => now()->subMinute()]);
     $this->mock(ConnectionVerifier::class)->shouldReceive('refreshToken')->once()->andReturnUsing(function (SocialAccount $account): bool {
         $account->forceFill(['access_token' => 'refreshed-token', 'token_expires_at' => now()->addHour()])->save();
@@ -289,7 +289,7 @@ test('an expired token is refreshed before the threads are read', function () {
     Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer refreshed-token'));
 });
 
-test('a failed replies read fails the whole poll', function () {
+test('a failed replies read fails the whole poll', function (): void {
     Http::fake([
         "{$this->api}/commentThreads*" => Http::response(['items' => [youtubeThread('c1', 3), youtubeThread('c2', 0)]]),
         "{$this->api}/videos*" => Http::response(youtubeVideos()),
@@ -300,7 +300,7 @@ test('a failed replies read fails the whole poll', function () {
         ->toThrow(YouTubePublishException::class);
 });
 
-test('a poll whose quota runs out midway fails as a limit until midnight pacific', function () {
+test('a poll whose quota runs out midway fails as a limit until midnight pacific', function (): void {
     config()->set(['trypost.inbox.youtube.daily_units' => 52, 'trypost.inbox.youtube.reply_reserve_units' => 50]);
     Http::fake([
         "{$this->api}/commentThreads*" => Http::response(['items' => [youtubeThread('c1', 3)]]),
@@ -318,7 +318,7 @@ test('a poll whose quota runs out midway fails as a limit until midnight pacific
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/comments?'));
 });
 
-test('a reply past the reserve fails before anything is sent', function () {
+test('a reply past the reserve fails before anything is sent', function (): void {
     app(YouTubeQuota::class)->exhaust();
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'vid1']);
     $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::hash('c1')]);
@@ -329,7 +329,7 @@ test('a reply past the reserve fails before anything is sent', function () {
     Http::assertNothingSent();
 });
 
-test('a reply refused for quota spends the day', function () {
+test('a reply refused for quota spends the day', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'vid1']);
     $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::hash('c1')]);
     Http::fake(["{$this->api}/comments*" => Http::response(['error' => ['code' => 403, 'message' => 'quota', 'errors' => [['reason' => 'quotaExceeded']]]], 403)]);
@@ -339,7 +339,7 @@ test('a reply refused for quota spends the day', function () {
     expect(app(YouTubeQuota::class)->used())->toBe((int) config('trypost.inbox.youtube.daily_units'));
 });
 
-test('a reply YouTube refuses fails and can be sent again', function (int $status, string $reason) {
+test('a reply YouTube refuses fails and can be sent again', function (int $status, string $reason): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create(['platform_conversation_id' => 'vid1']);

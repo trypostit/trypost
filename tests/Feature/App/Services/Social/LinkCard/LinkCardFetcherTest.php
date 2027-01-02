@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 
 // example.com resolves to a public IP so the SafeHttpFetcher SSRF guard passes;
 // Http::fake then intercepts the actual request.
-test('fetches a card from the first url in the text', function () {
+test('fetches a card from the first url in the text', function (): void {
     Http::fake([
         'https://example.com' => Http::response(
             '<html><head><meta property="og:title" content="Example Title">'
@@ -29,21 +29,21 @@ test('fetches a card from the first url in the text', function () {
         ->and($card->imageUrl)->toBe('https://example.com/card.png');
 });
 
-test('returns null when the text has no url', function () {
+test('returns null when the text has no url', function (): void {
     expect(app(LinkCardFetcher::class)->fetch('no links here'))->toBeNull();
 });
 
-test('returns null for a private-network url (ssrf guard)', function () {
+test('returns null for a private-network url (ssrf guard)', function (): void {
     expect(app(LinkCardFetcher::class)->fetch('internal http://127.0.0.1/admin'))->toBeNull();
 });
 
-test('returns null when the page has no title or description', function () {
+test('returns null when the page has no title or description', function (): void {
     Http::fake(['https://example.com' => Http::response('<html><body>nothing</body></html>', 200)]);
 
     expect(app(LinkCardFetcher::class)->fetch('see https://example.com'))->toBeNull();
 });
 
-test('returns null when the page exceeds the html download limit', function () {
+test('returns null when the page exceeds the html download limit', function (): void {
     Http::fake([
         'https://example.com' => Http::response(str_repeat('x', (2 * 1024 * 1024) + 1), 200),
     ]);
@@ -51,7 +51,7 @@ test('returns null when the page exceeds the html download limit', function () {
     expect(app(LinkCardFetcher::class)->fetch('see https://example.com'))->toBeNull();
 });
 
-test('caches the result so a repeated url is fetched once', function () {
+test('caches the result so a repeated url is fetched once', function (): void {
     Http::fake([
         'https://example.com' => Http::response(
             '<html><head><meta property="og:title" content="Cached"></head></html>',

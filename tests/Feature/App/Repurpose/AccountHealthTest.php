@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -58,7 +58,7 @@ function healthDestination(Workspace $workspace): array
     ];
 }
 
-test('deleting the source account leaves the repurpose and its history intact', function () {
+test('deleting the source account leaves the repurpose and its history intact', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $account = SocialAccount::factory()->for($workspace)->create();
@@ -73,7 +73,7 @@ test('deleting the source account leaves the repurpose and its history intact', 
         ->and($repurpose->fresh()->source_social_account_id)->toBeNull();
 });
 
-test('applyIfPossible returns null instead of throwing when the status moved on', function () {
+test('applyIfPossible returns null instead of throwing when the status moved on', function (): void {
     $repurpose = Repurpose::factory()->create(['status' => Status::Paused]);
 
     $result = RepurposeTransition::applyIfPossible(
@@ -85,7 +85,7 @@ test('applyIfPossible returns null instead of throwing when the status moved on'
     expect($result)->toBeNull();
 });
 
-test('applyIfPossible applies the change and returns the fresh model', function () {
+test('applyIfPossible applies the change and returns the fresh model', function (): void {
     $repurpose = Repurpose::factory()->create(['status' => Status::Active]);
 
     $result = RepurposeTransition::applyIfPossible(
@@ -97,7 +97,7 @@ test('applyIfPossible applies the change and returns the fresh model', function 
     expect($result?->status)->toBe(Status::Paused);
 });
 
-test('activation is refused when no destination is usable', function () {
+test('activation is refused when no destination is usable', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $off = SocialAccount::factory()->for(Workspace::factory()->create())->create([
@@ -115,7 +115,7 @@ test('activation is refused when no destination is usable', function () {
     expect(fn () => ActivateRepurpose::execute($repurpose))->toThrow(ValidationException::class);
 });
 
-test('activation is refused when the source account is disconnected', function () {
+test('activation is refused when the source account is disconnected', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $source->update(['status' => AccountStatus::Disconnected]);
 
@@ -128,7 +128,7 @@ test('activation is refused when the source account is disconnected', function (
     expect(fn () => ActivateRepurpose::execute($repurpose))->toThrow(ValidationException::class);
 });
 
-test('activation is refused when the source account was removed', function () {
+test('activation is refused when the source account was removed', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $repurpose = Repurpose::factory()->for($workspace)->create([
@@ -142,7 +142,7 @@ test('activation is refused when the source account was removed', function () {
     expect(fn () => ActivateRepurpose::execute($repurpose->fresh()))->toThrow(ValidationException::class);
 });
 
-test('resuming a user pause keeps the watermark', function () {
+test('resuming a user pause keeps the watermark', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $watermark = now()->subDays(3);
 
@@ -158,7 +158,7 @@ test('resuming a user pause keeps the watermark', function () {
         ->toBe($watermark->timestamp);
 });
 
-test('resuming a system pause starts from now and clears the reason', function () {
+test('resuming a system pause starts from now and clears the reason', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $repurpose = Repurpose::factory()->for($workspace)->create([
@@ -176,7 +176,7 @@ test('resuming a system pause starts from now and clears the reason', function (
         ->and($resumed->next_poll_at)->toBeNull();
 });
 
-test('resuming is refused while the source is still unusable', function () {
+test('resuming is refused while the source is still unusable', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $source->update(['status' => AccountStatus::TokenExpired]);
 
@@ -190,7 +190,7 @@ test('resuming is refused while the source is still unusable', function () {
     expect(fn () => ResumeRepurpose::execute($repurpose))->toThrow(ValidationException::class);
 });
 
-test('deleting the source account pauses the repurpose', function () {
+test('deleting the source account pauses the repurpose', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $repurpose = Repurpose::factory()->for($workspace)->create([
@@ -205,7 +205,7 @@ test('deleting the source account pauses the repurpose', function () {
         ->and($repurpose->fresh()->paused_reason)->toBe(PauseReason::SourceRemoved);
 });
 
-test('a source going token expired pauses the repurpose', function () {
+test('a source going token expired pauses the repurpose', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $repurpose = Repurpose::factory()->for($workspace)->create([
@@ -219,7 +219,7 @@ test('a source going token expired pauses the repurpose', function () {
     expect($repurpose->fresh()->paused_reason)->toBe(PauseReason::SourceUnavailable);
 });
 
-test('a draft repurpose is left alone when its source dies', function () {
+test('a draft repurpose is left alone when its source dies', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $repurpose = Repurpose::factory()->for($workspace)->create([
@@ -234,7 +234,7 @@ test('a draft repurpose is left alone when its source dies', function () {
         ->and($repurpose->fresh()->paused_reason)->toBeNull();
 });
 
-test('a repurpose the user paused does not acquire a system reason', function () {
+test('a repurpose the user paused does not acquire a system reason', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $repurpose = Repurpose::factory()->for($workspace)->create([
@@ -249,7 +249,7 @@ test('a repurpose the user paused does not acquire a system reason', function ()
     expect($repurpose->fresh()->paused_reason)->toBeNull();
 });
 
-test('an unrelated account update does not touch the repurpose', function () {
+test('an unrelated account update does not touch the repurpose', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $repurpose = Repurpose::factory()->for($workspace)->create([
@@ -263,7 +263,7 @@ test('an unrelated account update does not touch the repurpose', function () {
     expect($repurpose->fresh()->status)->toBe(Status::Active);
 });
 
-test('deleting a destination account prunes it from the repurpose', function () {
+test('deleting a destination account prunes it from the repurpose', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $keep = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Mastodon]);
@@ -287,7 +287,7 @@ test('deleting a destination account prunes it from the repurpose', function () 
         ->and($repurpose->fresh()->status)->toBe(Status::Active);
 });
 
-test('deleting the last destination pauses the repurpose', function () {
+test('deleting the last destination pauses the repurpose', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $only = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Threads]);
 
@@ -305,7 +305,7 @@ test('deleting the last destination pauses the repurpose', function () {
         ->and($repurpose->fresh()->paused_reason)->toBe(PauseReason::NoDestinations);
 });
 
-test('reconnecting a LinkedIn destination as a page realigns its content type', function () {
+test('reconnecting a LinkedIn destination as a page realigns its content type', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $linkedin = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::LinkedIn]);
@@ -324,7 +324,7 @@ test('reconnecting a LinkedIn destination as a page realigns its content type', 
         ->toBe(ContentType::LinkedInPagePost->value);
 });
 
-test('reconnecting the source resumes the repurpose from now', function () {
+test('reconnecting the source resumes the repurpose from now', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $source->update(['status' => AccountStatus::TokenExpired]);
 
@@ -345,7 +345,7 @@ test('reconnecting the source resumes the repurpose from now', function () {
         ->and($fresh->activated_at->isToday())->toBeTrue();
 });
 
-test('a user pause is never auto-resumed', function () {
+test('a user pause is never auto-resumed', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $source->update(['status' => AccountStatus::TokenExpired]);
 
@@ -361,7 +361,7 @@ test('a user pause is never auto-resumed', function () {
     expect($repurpose->fresh()->status)->toBe(Status::Paused);
 });
 
-test('a repurpose with no destinations left is not auto-resumed', function () {
+test('a repurpose with no destinations left is not auto-resumed', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $source->update(['status' => AccountStatus::TokenExpired]);
 
@@ -377,7 +377,7 @@ test('a repurpose with no destinations left is not auto-resumed', function () {
     expect($repurpose->fresh()->status)->toBe(Status::Paused);
 });
 
-test('disconnecting an account says how many automations it paused', function () {
+test('disconnecting an account says how many automations it paused', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -398,7 +398,7 @@ test('disconnecting an account says how many automations it paused', function ()
         ->assertSessionHas('flash.banner', trans_choice('accounts.flash.disconnected_paused_repurposes', 1, ['count' => 1]));
 });
 
-test('disconnecting an account with no automations keeps the plain message', function () {
+test('disconnecting an account with no automations keeps the plain message', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -413,7 +413,7 @@ test('disconnecting an account with no automations keeps the plain message', fun
         ->assertSessionHas('flash.banner', __('accounts.flash.disconnected'));
 });
 
-test('deleting the last destination account also reports the automation it paused', function () {
+test('deleting the last destination account also reports the automation it paused', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -437,7 +437,7 @@ test('deleting the last destination account also reports the automation it pause
         ->assertSessionHas('flash.banner', trans_choice('accounts.flash.disconnected_paused_repurposes', 1, ['count' => 1]));
 });
 
-test('pruning a destination from a draft repurpose does not pause it', function () {
+test('pruning a destination from a draft repurpose does not pause it', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $only = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Threads]);
 
@@ -456,7 +456,7 @@ test('pruning a destination from a draft repurpose does not pause it', function 
         ->and($repurpose->fresh()->paused_reason)->toBeNull();
 });
 
-test('a supported content type survives a platform change untouched', function () {
+test('a supported content type survives a platform change untouched', function (): void {
 
     [$workspace, $user, $source] = healthWorkspace();
 
@@ -476,7 +476,7 @@ test('a supported content type survives a platform change untouched', function (
         ->toBe(ContentType::InstagramReel->value);
 });
 
-test('an item whose destination account was deleted records no usable destination', function () {
+test('an item whose destination account was deleted records no usable destination', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $gone = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Threads]);
 
@@ -499,7 +499,7 @@ test('an item whose destination account was deleted records no usable destinatio
     expect($item->fresh()->reason)->toBe(ItemReason::NoUsableDestinations);
 });
 
-test('picking a new source for an orphan and resuming starts from now', function () {
+test('picking a new source for an orphan and resuming starts from now', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $destination = healthDestination($workspace);
 
@@ -526,7 +526,7 @@ test('picking a new source for an orphan and resuming starts from now', function
         ->and($resumed->activated_at->isToday())->toBeTrue();
 });
 
-test('an orphan cannot be resumed before a new source is picked', function () {
+test('an orphan cannot be resumed before a new source is picked', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $repurpose = Repurpose::factory()->for($workspace)->create([
@@ -541,7 +541,7 @@ test('an orphan cannot be resumed before a new source is picked', function () {
         ->toThrow(ValidationException::class);
 });
 
-test('a failure inside the sync never breaks the account operation', function () {
+test('a failure inside the sync never breaks the account operation', function (): void {
     Log::spy();
 
     $user = User::factory()->create();
@@ -568,7 +568,7 @@ test('a failure inside the sync never breaks the account operation', function ()
     Log::shouldHaveReceived('error')->withArgs(fn (string $message): bool => $message === 'Repurpose account sync failed');
 });
 
-test('turning a system-paused repurpose off clears the reason with it', function () {
+test('turning a system-paused repurpose off clears the reason with it', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $repurpose = Repurpose::factory()->for($workspace)->create([
@@ -584,7 +584,7 @@ test('turning a system-paused repurpose off clears the reason with it', function
         ->and($disabled->paused_reason)->toBeNull();
 });
 
-test('activating clears any reason left from an earlier stop', function () {
+test('activating clears any reason left from an earlier stop', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
 
     $repurpose = Repurpose::factory()->for($workspace)->create([
@@ -600,7 +600,7 @@ test('activating clears any reason left from an earlier stop', function () {
         ->and($activated->paused_reason)->toBeNull();
 });
 
-test('changing the source of a never-activated repurpose invents no watermark', function () {
+test('changing the source of a never-activated repurpose invents no watermark', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $other = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Facebook]);
 
@@ -616,7 +616,7 @@ test('changing the source of a never-activated repurpose invents no watermark', 
     expect($repurpose->fresh()->activated_at)->toBeNull();
 });
 
-test('a draft saves a destination that is still missing its required meta', function () {
+test('a draft saves a destination that is still missing its required meta', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -645,7 +645,7 @@ test('a draft saves a destination that is still missing its required meta', func
     expect($repurpose->fresh()->destinations)->toHaveCount(1);
 });
 
-test('a draft missing its required meta cannot be activated', function () {
+test('a draft missing its required meta cannot be activated', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -673,7 +673,7 @@ test('a draft missing its required meta cannot be activated', function () {
     expect($repurpose->fresh()->status)->toBe(Status::Draft);
 });
 
-test('an active repurpose cannot drop the meta its destination needs to publish', function () {
+test('an active repurpose cannot drop the meta its destination needs to publish', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -707,7 +707,7 @@ test('an active repurpose cannot drop the meta its destination needs to publish'
     expect(data_get($repurpose->fresh()->destinations, '0.meta.privacy_level'))->toBe(PrivacyLevel::PublicToEveryone->value);
 });
 
-test('a repurpose refuses music on an instagram login reel destination when it is updated or activated', function () {
+test('a repurpose refuses music on an instagram login reel destination when it is updated or activated', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -746,7 +746,7 @@ test('a repurpose refuses music on an instagram login reel destination when it i
     expect($draft->fresh()->status)->toBe(Status::Draft);
 });
 
-test('a destination whose channel lacks the publish scope never holds the repurpose back from resuming', function () {
+test('a destination whose channel lacks the publish scope never holds the repurpose back from resuming', function (): void {
     [$workspace, $user, $source] = healthWorkspace();
     $destination = healthDestination($workspace);
     SocialAccount::query()->whereKey($destination['social_account_id'])->update(['scopes' => json_encode(['user.info.basic'])]);

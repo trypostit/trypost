@@ -13,12 +13,12 @@ use App\Services\Inbox\InboxDrivers;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-test('characters count code points and bytes count utf-8 bytes', function () {
+test('characters count code points and bytes count utf-8 bytes', function (): void {
     expect(ReplyLengthUnit::Characters->measure('olá 😀'))->toBe(5)
         ->and(ReplyLengthUnit::Bytes->measure('olá 😀'))->toBe(9);
 });
 
-test('a reply is measured in the unit of its network', function () {
+test('a reply is measured in the unit of its network', function (): void {
     Queue::fake();
     $parent = InboxMessage::factory()->create();
     $driver = Mockery::mock(InboxDriver::class);
@@ -32,7 +32,7 @@ test('a reply is measured in the unit of its network', function () {
     expect(ReplyToInboxMessage::execute($parent, $user, '😀😀')->body)->toBe('😀😀');
 });
 
-test('every inbox driver measures its replies, in bytes only on Google Business Profile', function (Platform $platform, ReplyLengthUnit $unit) {
+test('every inbox driver measures its replies, in bytes only on Google Business Profile', function (Platform $platform, ReplyLengthUnit $unit): void {
     expect(app(InboxDrivers::class)->forPlatform($platform)->replyLimit(SocialAccount::factory()->create(['platform' => $platform]))->unit)->toBe($unit);
 })->with([
     [Platform::Bluesky, ReplyLengthUnit::Characters],
@@ -45,7 +45,7 @@ test('every inbox driver measures its replies, in bytes only on Google Business 
     [Platform::GoogleBusiness, ReplyLengthUnit::Bytes],
 ]);
 
-test('a reply over a byte limit says bytes, one over a character limit says characters', function (ReplyLengthUnit $unit, string $word) {
+test('a reply over a byte limit says bytes, one over a character limit says characters', function (ReplyLengthUnit $unit, string $word): void {
     Queue::fake();
     $parent = InboxMessage::factory()->create();
     $driver = Mockery::mock(InboxDriver::class);
@@ -65,7 +65,7 @@ test('a reply over a byte limit says bytes, one over a character limit says char
     'characters' => [ReplyLengthUnit::Characters, 'characters'],
 ]);
 
-test('russian, ukrainian and polish counts follow their plural rules', function (string $locale, string $key, int $count, string $expected) {
+test('russian, ukrainian and polish counts follow their plural rules', function (string $locale, string $key, int $count, string $expected): void {
     app()->setLocale($locale);
 
     expect(trans_choice($key, $count, ['count' => $count]))->toBe($expected);

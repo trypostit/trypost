@@ -8,7 +8,7 @@ use App\Support\Admin\Quota\QuotaSnapshot;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
 });
 
@@ -55,7 +55,7 @@ function adminFakeXUsage(): void
     ]);
 }
 
-test('writes an x snapshot with every field of the credits and usage endpoints', function () {
+test('writes an x snapshot with every field of the credits and usage endpoints', function (): void {
     adminFakeXUsage();
 
     $this->artisan(SyncXQuota::class)->assertSuccessful();
@@ -83,7 +83,7 @@ test('writes an x snapshot with every field of the credits and usage endpoints',
     Http::assertSent(fn ($request): bool => $request->hasHeader('Authorization', 'Bearer x-bearer'));
 });
 
-test('keeps the x reading when x fails the per-app usage', function () {
+test('keeps the x reading when x fails the per-app usage', function (): void {
     $api = config('trypost.platforms.x.api');
 
     Http::fake([
@@ -100,7 +100,7 @@ test('keeps the x reading when x fails the per-app usage', function () {
         ->and(data_get($snapshot, 'data.usage.daily_client_app_usage'))->toBeNull();
 });
 
-test('skips x when it is off or has no bearer token', function (array $settings) {
+test('skips x when it is off or has no bearer token', function (array $settings): void {
     Http::fake();
     config()->set('admin.quotas.x', [...config('admin.quotas.x'), ...$settings]);
 
@@ -113,7 +113,7 @@ test('skips x when it is off or has no bearer token', function (array $settings)
     'no bearer token' => [['bearer_token' => null]],
 ]);
 
-test('keeps the last x snapshot when X fails', function () {
+test('keeps the last x snapshot when X fails', function (): void {
     Http::fake(['*' => Http::response(['title' => 'Service Unavailable'], 503)]);
     QuotaSnapshot::put(QuotaSource::X, ['index' => 'before']);
 
@@ -122,13 +122,13 @@ test('keeps the last x snapshot when X fails', function () {
     expect(data_get(QuotaSnapshot::latest(QuotaSource::X), 'data'))->toBe(['index' => 'before']);
 });
 
-test('keeps only the latest reading, no history', function () {
+test('keeps only the latest reading, no history', function (): void {
     QuotaSnapshot::put(QuotaSource::X, ['index' => 1]);
     QuotaSnapshot::put(QuotaSource::X, ['index' => 2]);
 
     expect(data_get(QuotaSnapshot::latest(QuotaSource::X), 'data'))->toBe(['index' => 2]);
 });
 
-test('reads the x spend four times a day', function () {
+test('reads the x spend four times a day', function (): void {
     expect(scheduledEvent('quotas:sync-x')?->expression)->toBe(cronOf(fn (Event $event): Event => $event->everySixHours()));
 });

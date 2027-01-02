@@ -12,7 +12,7 @@ use App\Models\User;
 use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     Plan::query()->delete();
@@ -62,7 +62,7 @@ function createSubscriptionStartedAt(Account $account, string $startedAt, string
     ]);
 }
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     $job = new TrackInvoiceUpcoming((string) $this->account->id, $this->payload);
 
     expect($job->queue)->toBe('posthog')
@@ -70,7 +70,7 @@ test('job is queued on the posthog queue', function () {
         ->and($job->timeout)->toBe(30);
 });
 
-test('captures invoice.upcoming with amount and first charge flag', function () {
+test('captures invoice.upcoming with amount and first charge flag', function (): void {
     createSubscriptionStartedAt($this->account, '2026-09-20');
     Queue::fake();
 
@@ -92,7 +92,7 @@ test('captures invoice.upcoming with amount and first charge flag', function () 
     });
 });
 
-test('flags a later renewal as not the first full charge', function () {
+test('flags a later renewal as not the first full charge', function (): void {
     createSubscriptionStartedAt($this->account, '2026-06-01');
     Queue::fake();
 
@@ -105,7 +105,7 @@ test('flags a later renewal as not the first full charge', function () {
     );
 });
 
-test('sends a null first charge flag without a local subscription', function () {
+test('sends a null first charge flag without a local subscription', function (): void {
     Queue::fake();
 
     (new TrackInvoiceUpcoming((string) $this->account->id, $this->payload))
@@ -117,7 +117,7 @@ test('sends a null first charge flag without a local subscription', function () 
     );
 });
 
-test('returns silently when the account has no owner', function () {
+test('returns silently when the account has no owner', function (): void {
     $this->account->update(['owner_id' => null]);
     Queue::fake();
 
@@ -127,7 +127,7 @@ test('returns silently when the account has no owner', function () {
     Queue::assertNothingPushed();
 });
 
-test('ignores a proration line ahead of the subscription line', function () {
+test('ignores a proration line ahead of the subscription line', function (): void {
     createSubscriptionStartedAt($this->account, '2025-10-20', 'price_socials_yearly');
     Queue::fake();
 
@@ -149,7 +149,7 @@ test('ignores a proration line ahead of the subscription line', function () {
     });
 });
 
-test('falls back to the local subscription price without a subscription line', function () {
+test('falls back to the local subscription price without a subscription line', function (): void {
     createSubscriptionStartedAt($this->account, '2025-10-20', 'price_socials_yearly');
     Queue::fake();
 
@@ -165,7 +165,7 @@ test('falls back to the local subscription price without a subscription line', f
     );
 });
 
-test('sends nulls when lines, currency and the next attempt are missing', function () {
+test('sends nulls when lines, currency and the next attempt are missing', function (): void {
     Queue::fake();
 
     $payload = ['id' => 'evt_bare', 'type' => 'invoice.upcoming', 'data' => ['object' => ['customer' => 'cus_test']]];

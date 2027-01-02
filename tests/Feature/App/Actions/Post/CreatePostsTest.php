@@ -15,7 +15,7 @@ use App\Models\WorkspaceLabel;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-test('a batch creates one independent post per selected account in input order', function () {
+test('a batch creates one independent post per selected account in input order', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $accounts = collect([
@@ -50,7 +50,7 @@ test('a batch creates one independent post per selected account in input order',
     expect($posts[1]->fresh()->content)->toBe('Legenda 1');
 });
 
-test('scheduled posts copy the shared schedule and labels to each independent row', function () {
+test('scheduled posts copy the shared schedule and labels to each independent row', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $firstAccount = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
@@ -78,7 +78,7 @@ test('scheduled posts copy the shared schedule and labels to each independent ro
     }
 });
 
-test('an invalid destination leaves no posts or publication jobs', function () {
+test('an invalid destination leaves no posts or publication jobs', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $foreignWorkspace = Workspace::factory()->create();
@@ -99,7 +99,7 @@ test('an invalid destination leaves no posts or publication jobs', function () {
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('publishing immediately queues each independent post', function () {
+test('publishing immediately queues each independent post', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $firstAccount = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);

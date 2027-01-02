@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 const MCP_RATE_LIMIT_CHATGPT_IP = '203.0.113.5';
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->detectEnvironment(fn (): string => 'production');
     fakeChatGptEgressRanges(['203.0.113.0/24']);
 
@@ -65,7 +65,7 @@ function mcpRateLimitSpend(TestCase $test, string $token, int $requests): void
     Collection::times($requests, fn () => mcpRateLimitCall($test, $token)->assertOk());
 }
 
-test('a tool call past the minute limit is refused with 429 and Retry-After', function () {
+test('a tool call past the minute limit is refused with 429 and Retry-After', function (): void {
     ['user' => $user, 'workspace' => $workspace] = mcpRateLimitWorkspace();
     $token = mcpRateLimitToken($user, $workspace);
 
@@ -78,7 +78,7 @@ test('a tool call past the minute limit is refused with 429 and Retry-After', fu
     expect((int) $response->headers->get('Retry-After'))->toBeBetween(1, 60);
 });
 
-test('the minute limit lifts once the minute is over', function () {
+test('the minute limit lifts once the minute is over', function (): void {
     ['user' => $user, 'workspace' => $workspace] = mcpRateLimitWorkspace();
     $token = mcpRateLimitToken($user, $workspace);
 
@@ -90,7 +90,7 @@ test('the minute limit lifts once the minute is over', function () {
     mcpRateLimitCall($this, $token)->assertOk();
 });
 
-test('the hour limit holds across minutes until the hour is over', function () {
+test('the hour limit holds across minutes until the hour is over', function (): void {
     ['user' => $user, 'workspace' => $workspace] = mcpRateLimitWorkspace();
     $token = mcpRateLimitToken($user, $workspace);
 
@@ -106,7 +106,7 @@ test('the hour limit holds across minutes until the hour is over', function () {
     mcpRateLimitCall($this, $token)->assertOk();
 });
 
-test('a teammate in the same workspace keeps their own limit', function () {
+test('a teammate in the same workspace keeps their own limit', function (): void {
     ['user' => $user, 'workspace' => $workspace] = mcpRateLimitWorkspace();
 
     mcpRateLimitSpend($this, mcpRateLimitToken($user, $workspace), 3);
@@ -114,7 +114,7 @@ test('a teammate in the same workspace keeps their own limit', function () {
     mcpRateLimitCall($this, mcpRateLimitToken(workspaceMember($workspace), $workspace))->assertOk();
 });
 
-test('requests refused at sign-in do not count', function () {
+test('requests refused at sign-in do not count', function (): void {
     ['user' => $user, 'workspace' => $workspace] = mcpRateLimitWorkspace();
     $token = mcpRateLimitToken($user, $workspace);
 
@@ -123,7 +123,7 @@ test('requests refused at sign-in do not count', function () {
     mcpRateLimitCall($this, $token)->assertOk();
 });
 
-test('requests refused for the workspace do not count', function () {
+test('requests refused for the workspace do not count', function (): void {
     ['workspace' => $workspace] = mcpRateLimitWorkspace();
     $outsider = workspaceOutsider($workspace);
     $token = mcpRateLimitToken($outsider, $workspace);
@@ -135,7 +135,7 @@ test('requests refused for the workspace do not count', function () {
     mcpRateLimitCall($this, $token)->assertOk();
 });
 
-test('ChatGPT with a token is limited by its token like any client', function () {
+test('ChatGPT with a token is limited by its token like any client', function (): void {
     ['user' => $user, 'workspace' => $workspace] = mcpRateLimitWorkspace();
     $token = mcpRateLimitToken($user, $workspace);
 
@@ -145,11 +145,11 @@ test('ChatGPT with a token is limited by its token like any client', function ()
         ->assertTooManyRequests();
 });
 
-test('ChatGPT listing the tools before sign-in is not limited', function () {
+test('ChatGPT listing the tools before sign-in is not limited', function (): void {
     Collection::times(4, fn () => mcpRateLimitCall($this, null, Method::ToolsList, ip: MCP_RATE_LIMIT_CHATGPT_IP)->assertOk());
 });
 
-test('outside production is not limited', function () {
+test('outside production is not limited', function (): void {
     ['user' => $user, 'workspace' => $workspace] = mcpRateLimitWorkspace();
     $token = mcpRateLimitToken($user, $workspace);
 

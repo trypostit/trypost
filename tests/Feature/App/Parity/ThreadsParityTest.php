@@ -17,7 +17,7 @@ use App\Models\SocialAccount;
 use App\Support\ThreadReplies;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
@@ -47,7 +47,7 @@ dataset('thread networks', [
     'threads' => [Platform::Threads, 500],
 ]);
 
-test('a partial API edit validates LinkedIn comments against a draft scheduled by an overlapping request', function (array $comments, bool $valid) {
+test('a partial API edit validates LinkedIn comments against a draft scheduled by an overlapping request', function (array $comments, bool $valid): void {
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($channel)->draft()->create([
         'user_id' => $this->user->id,
@@ -87,7 +87,7 @@ test('a partial API edit validates LinkedIn comments against a draft scheduled b
     'two comments are rejected with 422' => [['First comment', 'Second comment'], false],
 ]);
 
-test('thread replies sent as strings are stored as text objects through api and mcp', function () {
+test('thread replies sent as strings are stored as text objects through api and mcp', function (): void {
     $account = threadsParityPlatform(Platform::Bluesky);
 
     $payload = [
@@ -110,7 +110,7 @@ test('thread replies sent as strings are stored as text objects through api and 
         ->and(data_get($replies[0], '0.media'))->toBe([]);
 });
 
-test('a scheduled thread with text replies is stored the same way on every thread network through api and mcp', function (Platform $platform) {
+test('a scheduled thread with text replies is stored the same way on every thread network through api and mcp', function (Platform $platform): void {
     $account = threadsParityPlatform($platform);
     $contentType = threadsParityContentType($platform);
     $replies = ['Two', ['text' => 'Three']];
@@ -138,7 +138,7 @@ test('a scheduled thread with text replies is stored the same way on every threa
         ->and($stored[0]->meta['thread_replies'])->toEqual([['text' => 'Two', 'media' => []], ['text' => 'Three', 'media' => []]]);
 })->with('thread networks');
 
-test('a reply keeps its own media owned by the post through api and mcp', function () {
+test('a reply keeps its own media owned by the post through api and mcp', function (): void {
     $account = threadsParityPlatform(Platform::X);
     $apiUpload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $mcpUpload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
@@ -164,7 +164,7 @@ test('a reply keeps its own media owned by the post through api and mcp', functi
     }
 });
 
-test('a scheduled reply over the account limit is rejected without storing a post through api and mcp', function (Platform $platform, int $limit) {
+test('a scheduled reply over the account limit is rejected without storing a post through api and mcp', function (Platform $platform, int $limit): void {
     $account = threadsParityPlatform($platform);
     $destination = [
         'social_account_id' => $account->id,
@@ -192,7 +192,7 @@ test('a scheduled reply over the account limit is rejected without storing a pos
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 })->with('thread networks');
 
-test('a scheduled reply with five images is rejected through api and mcp', function () {
+test('a scheduled reply with five images is rejected through api and mcp', function (): void {
     $account = threadsParityPlatform(Platform::X);
     $uploads = Media::factory()->stored()->temporaryUpload($this->workspace)->count(5)->create();
     $destination = [
@@ -221,7 +221,7 @@ test('a scheduled reply with five images is rejected through api and mcp', funct
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('more than 24 replies are rejected on the single create path through api and mcp', function () {
+test('more than 24 replies are rejected on the single create path through api and mcp', function (): void {
     $account = threadsParityPlatform(Platform::Mastodon);
     $payload = [
         'content' => 'Root',
@@ -237,7 +237,7 @@ test('more than 24 replies are rejected on the single create path through api an
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('thread replies read back as text and media objects through api and mcp', function () {
+test('thread replies read back as text and media objects through api and mcp', function (): void {
     $account = threadsParityPlatform(Platform::Bluesky);
     $post = Post::factory()->forAccount($account, ContentType::BlueskyPost)->create([
         'user_id' => $this->user->id,
@@ -252,7 +252,7 @@ test('thread replies read back as text and media objects through api and mcp', f
     expect($api)->toEqual([['text' => 'Two', 'media' => []]]);
 });
 
-test('the batch path rejects 25 replies through api and mcp', function () {
+test('the batch path rejects 25 replies through api and mcp', function (): void {
     $account = threadsParityPlatform(Platform::Mastodon);
     $payload = [
         'status' => 'draft',
@@ -269,7 +269,7 @@ test('the batch path rejects 25 replies through api and mcp', function () {
     expect(Post::query()->where('social_account_id', $account->id)->count())->toBe(0);
 });
 
-test('scheduling replies on a network that cannot chain is rejected through api and mcp', function () {
+test('scheduling replies on a network that cannot chain is rejected through api and mcp', function (): void {
     $account = threadsParityPlatform(Platform::Telegram);
     $destination = ['social_account_id' => $account->id, 'content_type' => ContentType::TelegramPost->value, 'meta' => ['thread_replies' => ['Two']]];
     $message = __('posts.form.thread.unsupported');
@@ -291,7 +291,7 @@ test('scheduling replies on a network that cannot chain is rejected through api 
     ])->assertHasErrors([$message]);
 });
 
-test('a linkedin post takes one comment and a second one is refused the same way through api and mcp', function () {
+test('a linkedin post takes one comment and a second one is refused the same way through api and mcp', function (): void {
     $account = threadsParityPlatform(Platform::LinkedIn);
     $payload = fn (array $replies): array => [
         'status' => 'scheduled',
@@ -317,7 +317,7 @@ function threadsParityDraft(SocialAccount $account, string $contentType): Post
     return Post::factory()->forAccount($account, ContentType::from($contentType))->draft()->create(['user_id' => test()->user->id, 'content' => 'Root', 'meta' => []]);
 }
 
-test('updating replies on an existing post stores them the same way through api and mcp', function () {
+test('updating replies on an existing post stores them the same way through api and mcp', function (): void {
     $account = threadsParityPlatform(Platform::Bluesky);
     $apiPost = threadsParityDraft($account, ContentType::BlueskyPost->value);
     $mcpPost = threadsParityDraft($account, ContentType::BlueskyPost->value);
@@ -338,7 +338,7 @@ test('updating replies on an existing post stores them the same way through api 
         ->toEqual([['text' => 'Two', 'media' => []], ['text' => 'Three', 'media' => []]]);
 });
 
-test('updating a post with more than 24 replies is refused with the same message through api and mcp', function () {
+test('updating a post with more than 24 replies is refused with the same message through api and mcp', function (): void {
     $account = threadsParityPlatform(Platform::Mastodon);
     $apiPost = threadsParityDraft($account, ContentType::MastodonPost->value);
     $mcpPost = threadsParityDraft($account, ContentType::MastodonPost->value);

@@ -22,7 +22,7 @@ use App\Enums\Post\Origin;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
-test('every inbox value of the frontend is a case of the PHP enum it mirrors, in the same order', function () {
+test('every inbox value of the frontend is a case of the PHP enum it mirrors, in the same order', function (): void {
     $node = (new ExecutableFinder)->find('node');
 
     if ($node === null) {

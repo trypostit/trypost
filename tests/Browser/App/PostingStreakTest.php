@@ -32,7 +32,7 @@ function postingStreakBrowserWeeks(SocialAccount $account, array $weeksAgo): voi
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     Storage::fake();
 
@@ -48,7 +48,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-test('the sidebar shows no streak badge without a streak', function () {
+test('the sidebar shows no streak badge without a streak', function (): void {
     $page = visit(route('app.insights'));
     waitFor($page, '@sidebar-logo');
 
@@ -56,7 +56,7 @@ test('the sidebar shows no streak badge without a streak', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the sidebar badge opens the streak and its nudge', function () {
+test('the sidebar badge opens the streak and its nudge', function (): void {
     postingStreakBrowserWeeks($this->instagram, [0, 1, 2]);
 
     $page = visit(route('app.insights'));
@@ -70,7 +70,7 @@ test('the sidebar badge opens the streak and its nudge', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('opening the streak focuses the popover, never the rank and its tooltip', function () {
+test('opening the streak focuses the popover, never the rank and its tooltip', function (): void {
     postingStreakBrowserWeeks($this->instagram, [0, 1, 2]);
 
     foreach (range(1, RankPostingStreaks::MIN_RANKED - 1) as $_) {
@@ -92,7 +92,7 @@ test('opening the streak focuses the popover, never the rank and its tooltip', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('a streak without a post this week asks for one this week', function () {
+test('a streak without a post this week asks for one this week', function (): void {
     postingStreakBrowserWeeks($this->instagram, [1, 2]);
 
     $page = visit(route('app.insights'));
@@ -104,7 +104,7 @@ test('a streak without a post this week asks for one this week', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('schedule post opens the composer', function () {
+test('schedule post opens the composer', function (): void {
     postingStreakBrowserWeeks($this->instagram, [0]);
 
     $page = visit(route('app.insights'));
@@ -117,7 +117,7 @@ test('schedule post opens the composer', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('sharing the streak opens the composer with its post and image', function () {
+test('sharing the streak opens the composer with its post and image', function (): void {
     postingStreakBrowserWeeks($this->instagram, [0, 1]);
 
     $page = visit(route('app.insights'));
@@ -131,7 +131,7 @@ test('sharing the streak opens the composer with its post and image', function (
     $page->assertNoJavaScriptErrors();
 });
 
-test('closing the streak while its image uploads leaves the page as it is', function (string $upload) {
+test('closing the streak while its image uploads leaves the page as it is', function (string $upload): void {
     postingStreakBrowserWeeks($this->instagram, [0, 1]);
 
     $page = visit(route('app.insights'));
@@ -182,7 +182,7 @@ test('closing the streak while its image uploads leaves the page as it is', func
     $page->assertNoJavaScriptErrors();
 })->with(['the upload succeeds' => 'succeeds', 'the upload fails' => 'fails']);
 
-test('the badge hides while the sidebar is collapsed', function () {
+test('the badge hides while the sidebar is collapsed', function (): void {
     postingStreakBrowserWeeks($this->instagram, [0]);
 
     $page = visit(route('app.insights'))->resize(1280, 900);

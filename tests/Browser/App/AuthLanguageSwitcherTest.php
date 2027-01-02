@@ -6,7 +6,7 @@ use App\Models\User;
 
 beforeEach(fn () => config(['trypost.self_hosted' => false]));
 
-test('every logged-out auth screen offers the language switcher', function (string $route) {
+test('every logged-out auth screen offers the language switcher', function (string $route): void {
     $page = visit(route($route, $route === 'password.reset' ? ['token' => 'preview-token'] : []));
 
     waitFor($page, '@language-picker-trigger');
@@ -14,7 +14,7 @@ test('every logged-out auth screen offers the language switcher', function (stri
     $page->assertVisible('@language-picker-trigger')->assertNoJavaScriptErrors();
 })->with(['login']);
 
-test('the switcher is hidden once the visitor is authenticated', function () {
+test('the switcher is hidden once the visitor is authenticated', function (): void {
     $this->actingAs(User::factory()->create());
 
     $page = visit(route('verification.notice'));
@@ -22,7 +22,7 @@ test('the switcher is hidden once the visitor is authenticated', function () {
     $page->assertMissing('@language-picker-trigger')->assertNoJavaScriptErrors();
 });
 
-test('the picked language survives navigating between auth screens', function () {
+test('the picked language survives navigating between auth screens', function (): void {
     $page = visit(route('login'));
 
     waitFor($page, '@language-picker-trigger');

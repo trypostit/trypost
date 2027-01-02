@@ -223,7 +223,7 @@ class VerifyUpcomingPostConnections implements ShouldBeUnique, ShouldQueue
         $warnedIds = $atRisk->flatMap(fn (array $group) => $group['posts']->pluck('id'));
         $claimedIds = DB::transaction(function () use ($warnedIds) {
             $claimableIds = Post::whereIn('id', $warnedIds)
-                ->where(function ($query) {
+                ->where(function ($query): void {
                     $query->whereNull('connection_warning_sent_at')
                         ->orWhere('connection_warning_sent_at', '<', now()->subDay());
                 })
@@ -305,7 +305,7 @@ class VerifyUpcomingPostConnections implements ShouldBeUnique, ShouldQueue
             ->scheduledBetween(now(), now()->addHour())
             ->where('publish_status', PublishStatus::Pending)
             ->withLiveChannel()
-            ->where(function ($query) {
+            ->where(function ($query): void {
                 $query->whereNull('connection_warning_sent_at')
                     ->orWhere('connection_warning_sent_at', '<', now()->subDay());
             })

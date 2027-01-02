@@ -17,7 +17,7 @@ return new class extends Migration
     {
         $this->collapseDuplicateIdentities();
 
-        Schema::table('social_accounts', function (Blueprint $table) {
+        Schema::table('social_accounts', function (Blueprint $table): void {
             $table->unique(
                 ['workspace_id', 'platform', 'platform_user_id'],
                 'social_accounts_workspace_platform_identity_unique',
@@ -39,12 +39,12 @@ return new class extends Migration
     public function down(): void
     {
         if (! Schema::hasIndex('social_accounts', 'social_accounts_workspace_id_index')) {
-            Schema::table('social_accounts', function (Blueprint $table) {
+            Schema::table('social_accounts', function (Blueprint $table): void {
                 $table->index('workspace_id');
             });
         }
 
-        Schema::table('social_accounts', function (Blueprint $table) {
+        Schema::table('social_accounts', function (Blueprint $table): void {
             $table->dropUnique('social_accounts_workspace_platform_identity_unique');
         });
     }

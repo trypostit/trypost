@@ -9,7 +9,7 @@ use App\Models\SocialAccount;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-test('it dispatches refresh jobs for rotating tokens near expiry and extension tokens well ahead of expiry', function () {
+test('it dispatches refresh jobs for rotating tokens near expiry and extension tokens well ahead of expiry', function (): void {
     Queue::fake();
 
     $workspace = Workspace::factory()->create();
@@ -90,7 +90,7 @@ test('it dispatches refresh jobs for rotating tokens near expiry and extension t
     Queue::assertPushed(RefreshSocialToken::class, fn ($job) => $job->account->id === $rotatingExpired->id);
 });
 
-test('extension-model platforms get a wider refresh window than rotating platforms', function () {
+test('extension-model platforms get a wider refresh window than rotating platforms', function (): void {
     Queue::fake();
 
     $workspace = Workspace::factory()->create();
@@ -119,7 +119,7 @@ test('extension-model platforms get a wider refresh window than rotating platfor
     Queue::assertNotPushed(RefreshSocialToken::class, fn ($job) => $job->account->id === $rotating->id);
 });
 
-test('google business profile tokens use the rotating refresh window, not the extension window', function () {
+test('google business profile tokens use the rotating refresh window, not the extension window', function (): void {
     Queue::fake();
 
     // One account per network, so the two windows need a workspace each.
@@ -149,7 +149,7 @@ test('google business profile tokens use the rotating refresh window, not the ex
     Queue::assertNotPushed(RefreshSocialToken::class, fn ($job) => $job->account->id === $outsideRotatingWindow->id);
 });
 
-test('it dispatches nothing when no tokens are expiring', function () {
+test('it dispatches nothing when no tokens are expiring', function (): void {
     Queue::fake();
 
     $this->artisan('social:refresh-expiring-tokens')
@@ -158,7 +158,7 @@ test('it dispatches nothing when no tokens are expiring', function () {
     Queue::assertNothingPushed();
 });
 
-test('a backed-up queue cannot stack duplicate refresh jobs for one account', function () {
+test('a backed-up queue cannot stack duplicate refresh jobs for one account', function (): void {
     Queue::fake();
 
     SocialAccount::factory()->x()->create([
@@ -177,7 +177,7 @@ test('a backed-up queue cannot stack duplicate refresh jobs for one account', fu
     Queue::assertPushed(RefreshSocialToken::class, 1);
 });
 
-test('the command reports accounts in the window, not jobs it cannot know landed', function () {
+test('the command reports accounts in the window, not jobs it cannot know landed', function (): void {
     Queue::fake();
 
     SocialAccount::factory()->x()->create([

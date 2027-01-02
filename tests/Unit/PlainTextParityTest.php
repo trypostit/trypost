@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Services\Social\ContentSanitizer;
 use Symfony\Component\Process\Process;
 
-test('the composer reads plain text the way the server sends it', function () {
+test('the composer reads plain text the way the server sends it', function (): void {
     $corpusPath = base_path('tests/fixtures/plain-text-corpus.json');
     $corpus = json_decode(file_get_contents($corpusPath), true, flags: JSON_THROW_ON_ERROR);
 

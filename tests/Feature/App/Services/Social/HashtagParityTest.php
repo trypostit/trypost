@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Support\Hashtags;
 use Symfony\Component\Process\Process;
 
-test('the typescript hashtag counter agrees with the php one on every corpus entry', function () {
+test('the typescript hashtag counter agrees with the php one on every corpus entry', function (): void {
     $corpusPath = base_path('tests/fixtures/hashtag-corpus.json');
     $corpus = json_decode(file_get_contents($corpusPath), true, flags: JSON_THROW_ON_ERROR);
 

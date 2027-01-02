@@ -41,7 +41,7 @@ class ListInboxMessages
             ->notRemoved()
             ->inbound()
             ->where(fn (Builder $thread) => $thread->where($matches)->orWhereHas('threadMessages', $matches))
-            ->whereHas('conversation', function (Builder $conversations) use ($workspace, $filters) {
+            ->whereHas('conversation', function (Builder $conversations) use ($workspace, $filters): void {
                 $filters->channels->constrain($conversations->visibleInTab($workspace, $filters->tab));
             })
             ->withThread()

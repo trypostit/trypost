@@ -7,7 +7,7 @@ use App\Models\AccessToken;
 use App\Models\User;
 use App\Models\Workspace;
 
-test('disconnecting an MCP app asks for the translated disconnect keyword, not the app name', function () {
+test('disconnecting an MCP app asks for the translated disconnect keyword, not the app name', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -56,7 +56,7 @@ test('disconnecting an MCP app asks for the translated disconnect keyword, not t
     $page->assertNoJavaScriptErrors();
 });
 
-test('a connected app shows its brand logo, and one without a logo shows the MCP mark', function () {
+test('a connected app shows its brand logo, and one without a logo shows the MCP mark', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -81,7 +81,7 @@ test('a connected app shows its brand logo, and one without a logo shows the MCP
         ->assertNoJavaScriptErrors();
 });
 
-test('connecting an app opens the MCP setup page, from the empty state and from the header', function (bool $selfHosted) {
+test('connecting an app opens the MCP setup page, from the empty state and from the header', function (bool $selfHosted): void {
     config(['trypost.self_hosted' => $selfHosted]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
@@ -117,7 +117,7 @@ test('connecting an app opens the MCP setup page, from the empty state and from 
     $page->assertNoJavaScriptErrors();
 })->with(['Cloud' => false, 'self-hosted' => true]);
 
-test('an app connected while the page is open appears in the list', function () {
+test('an app connected while the page is open appears in the list', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,

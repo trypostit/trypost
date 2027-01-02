@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('a sync error is titled by its tab, reviews by their own word, and messages Meta stopped by their own title', function () {
+test('a sync error is titled by its tab, reviews by their own word, and messages Meta stopped by their own title', function (): void {
     $titles = callTypeScript('lib/app/inbox/notices', 'syncErrorTitleKey', [
         [['kind' => 'comment', 'sync_error' => 'failing'], 'comments'],
         [['kind' => 'review', 'sync_error' => 'failing'], 'comments'],
@@ -20,7 +20,7 @@ test('a sync error is titled by its tab, reviews by their own word, and messages
     ]);
 });
 
-test('the ask to reconnect one channel names what it brings back, reviews on a business profile and Bluesky messages apart', function () {
+test('the ask to reconnect one channel names what it brings back, reviews on a business profile and Bluesky messages apart', function (): void {
     $lines = callTypeScript('lib/app/inbox/notices', 'reconnectLineKey', [
         [['platform' => 'instagram'], 'comments'],
         [['platform' => 'google_business'], 'comments'],
@@ -38,7 +38,7 @@ test('the ask to reconnect one channel names what it brings back, reviews on a b
     ]);
 });
 
-test('each channel gets one notice, a reconnect before any sync error, and each tab asks only for its own access', function () {
+test('each channel gets one notice, a reconnect before any sync error, and each tab asks only for its own access', function (): void {
     $failing = fn (string $kind): array => ['kind' => $kind, 'sync_error' => 'failing', 'last_synced_at' => null];
     $channel = fn (string $id, string $platform, array $attributes): array => [
         'id' => $id,

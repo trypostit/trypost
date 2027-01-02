@@ -6,7 +6,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
 
-test('connect routes redirect to workspace creation when there is no current workspace', function () {
+test('connect routes redirect to workspace creation when there is no current workspace', function (): void {
     $user = User::factory()->create(['current_workspace_id' => null]);
 
     $this->actingAs($user)
@@ -14,7 +14,7 @@ test('connect routes redirect to workspace creation when there is no current wor
         ->assertRedirect(route('app.workspaces.create'));
 });
 
-test('connect routes require a workspace even in self-hosted mode', function () {
+test('connect routes require a workspace even in self-hosted mode', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $user = User::factory()->create(['current_workspace_id' => null]);
@@ -24,7 +24,7 @@ test('connect routes require a workspace even in self-hosted mode', function () 
         ->assertRedirect(route('app.workspaces.create'));
 });
 
-test('oauth callbacks and the confirmation page are not blocked by the workspace gate', function () {
+test('oauth callbacks and the confirmation page are not blocked by the workspace gate', function (): void {
     $user = User::factory()->create(['current_workspace_id' => null]);
 
     $this->actingAs($user)

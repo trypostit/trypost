@@ -16,14 +16,14 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     Queue::fake([CheckWalletBalance::class]);
     $this->channel = SocialAccount::factory()->x()->create();
     $this->wallet = fundWalletThroughLedger($this->channel->workspace->account->wallet, 1_000_000);
 });
 
-test('a read whose settlement fails at once still returns its answer and is settled by the queue', function () {
+test('a read whose settlement fails at once still returns its answer and is settled by the queue', function (): void {
     Http::fake(['https://api.x.test/*' => Http::response(['data' => [['id' => '1'], ['id' => '2']]])]);
     $this->app->bind(SettleWalletCharge::class, fn ($app) => new class($app->make(RecordWalletEntry::class)) extends SettleWalletCharge
     {

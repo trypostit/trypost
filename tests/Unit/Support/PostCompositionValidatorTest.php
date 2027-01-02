@@ -10,7 +10,7 @@ use App\Models\Workspace;
 use App\Support\PostCompositionValidator;
 use Illuminate\Validation\ValidationException;
 
-test('a destination inherits shared fields unless its override is explicitly empty', function () {
+test('a destination inherits shared fields unless its override is explicitly empty', function (): void {
     $workspace = Workspace::factory()->create();
     $first = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     $second = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
@@ -33,7 +33,7 @@ test('a destination inherits shared fields unless its override is explicitly emp
         ->and($resolved['destinations'][1]['social_account_id'])->toBe($second->id);
 });
 
-test('duplicate social accounts are rejected by account ID', function () {
+test('duplicate social accounts are rejected by account ID', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     $destination = ['social_account_id' => $account->id, 'content_type' => ContentType::InstagramFeed->value, 'meta' => []];
@@ -49,7 +49,7 @@ test('duplicate social accounts are rejected by account ID', function () {
     }
 });
 
-test('foreign workspace accounts cannot be selected', function () {
+test('foreign workspace accounts cannot be selected', function (): void {
     $workspace = Workspace::factory()->create();
     $foreign = SocialAccount::factory()->instagram()->create();
 
@@ -68,7 +68,7 @@ test('foreign workspace accounts cannot be selected', function () {
     }
 });
 
-test('a content type from another network is rejected', function () {
+test('a content type from another network is rejected', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
 
@@ -87,7 +87,7 @@ test('a content type from another network is rejected', function () {
     }
 });
 
-test('scheduling a media-required format without media is rejected', function () {
+test('scheduling a media-required format without media is rejected', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
 
@@ -107,7 +107,7 @@ test('scheduling a media-required format without media is rejected', function ()
     }
 });
 
-test('scheduled network settings and sanitized caption limits are validated per destination', function () {
+test('scheduled network settings and sanitized caption limits are validated per destination', function (): void {
     $workspace = Workspace::factory()->create();
     $pinterest = SocialAccount::factory()->pinterest()->create(['workspace_id' => $workspace->id]);
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
@@ -129,7 +129,7 @@ test('scheduled network settings and sanitized caption limits are validated per 
     }
 });
 
-test('a destination cannot reference another workspace asset', function () {
+test('a destination cannot reference another workspace asset', function (): void {
     $workspace = Workspace::factory()->create();
     $otherWorkspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
@@ -150,7 +150,7 @@ test('a destination cannot reference another workspace asset', function () {
     }
 });
 
-test('a destination cannot replace an owned asset path with another path', function () {
+test('a destination cannot replace an owned asset path with another path', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     $asset = Media::factory()->temporaryUpload($workspace)->create();
@@ -172,7 +172,7 @@ test('a destination cannot replace an owned asset path with another path', funct
     }
 });
 
-test('a destination cannot replace an owned asset URL', function () {
+test('a destination cannot replace an owned asset URL', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     $asset = Media::factory()->temporaryUpload($workspace)->create();
@@ -194,7 +194,7 @@ test('a destination cannot replace an owned asset URL', function () {
     }
 });
 
-test('an owned image with valid network settings can be scheduled', function () {
+test('an owned image with valid network settings can be scheduled', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->pinterest()->create(['workspace_id' => $workspace->id]);
     $asset = Media::factory()->temporaryUpload($workspace)->create();
@@ -212,7 +212,7 @@ test('an owned image with valid network settings can be scheduled', function () 
     expect($resolved['destinations'][0]['media'][0]['id'])->toBe($asset->id);
 });
 
-test('owned media metadata comes from the asset while per-post alt text and user tags are retained', function () {
+test('owned media metadata comes from the asset while per-post alt text and user tags are retained', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     $asset = Media::factory()->temporaryUpload($workspace)->create(['meta' => ['width' => 1080, 'height' => 1080]]);
@@ -248,7 +248,7 @@ test('owned media metadata comes from the asset while per-post alt text and user
         ]);
 });
 
-test('the X length check uses the sanitized caption', function () {
+test('the X length check uses the sanitized caption', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
 
@@ -265,7 +265,7 @@ test('the X length check uses the sanitized caption', function () {
     expect($resolved['destinations'][0]['content'])->toStartWith('https://example.com');
 });
 
-test('media already on the post may change its alt text and people tags, in any key order, but nothing else', function () {
+test('media already on the post may change its alt text and people tags, in any key order, but nothing else', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     $existing = [
@@ -307,7 +307,7 @@ test('media already on the post may change its alt text and people tags, in any 
         ->toThrow(ValidationException::class);
 });
 
-test('an instagram story schedules with more than five hashtags while a feed post does not', function () {
+test('an instagram story schedules with more than five hashtags while a feed post does not', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     $asset = Media::factory()->temporaryUpload($workspace)->create(['meta' => ['width' => 1080, 'height' => 1920]]);

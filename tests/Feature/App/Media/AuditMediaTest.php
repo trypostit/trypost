@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 });
 
@@ -64,7 +64,7 @@ function auditInsertRaw(array $attributes): string
     return $id;
 }
 
-test('a clean workspace reports nothing and exits zero', function () {
+test('a clean workspace reports nothing and exits zero', function (): void {
     auditSeedClean();
 
     foreach (AuditMedia::execute() as $findings) {
@@ -75,7 +75,7 @@ test('a clean workspace reports nothing and exits zero', function () {
     $this->artisan('media:audit --json')->assertExitCode(0);
 });
 
-test('an orphaned file is reported', function () {
+test('an orphaned file is reported', function (): void {
     auditSeedClean();
     Storage::put('medias/orphan.jpg', 'bytes');
 
@@ -83,21 +83,21 @@ test('an orphaned file is reported', function () {
     $this->artisan('media:audit')->assertExitCode(1);
 });
 
-test('a row whose file is missing is reported', function () {
+test('a row whose file is missing is reported', function (): void {
     $seed = auditSeedClean();
     Storage::delete($seed['itemMedia']->path);
 
     expect(AuditMedia::execute()['missing_files'])->toBe([['media_id' => $seed['itemMedia']->id, 'path' => $seed['itemMedia']->path]]);
 });
 
-test('the audit can skip the per-row file check', function () {
+test('the audit can skip the per-row file check', function (): void {
     $seed = auditSeedClean();
     Storage::delete($seed['itemMedia']->path);
 
     expect(AuditMedia::execute(checkMissingFiles: false))->toBe([...AuditMedia::execute(), 'missing_files' => []]);
 });
 
-test('a row with two owners or none is reported', function () {
+test('a row with two owners or none is reported', function (): void {
     $seed = auditSeedClean();
     $two = auditInsertRaw(['workspace_id' => $seed['post']->workspace_id, 'post_id' => $seed['post']->id, 'idea_id' => $seed['idea']->id]);
     $none = auditInsertRaw(['workspace_id' => $seed['post']->workspace_id]);
@@ -109,7 +109,7 @@ test('a row with two owners or none is reported', function () {
         ->and($findings[$none]['owners'])->toBe('0');
 });
 
-test('json drift is reported in both directions', function () {
+test('json drift is reported in both directions', function (): void {
     $seed = auditSeedClean();
     $ghost = (string) Str::uuid();
     $seed['post']->update(['media' => [['id' => $ghost, 'path' => 'medias/ghost.jpg']]]);
@@ -124,7 +124,7 @@ test('json drift is reported in both directions', function () {
     ]);
 });
 
-test('a row in another workspace than its owner is reported', function () {
+test('a row in another workspace than its owner is reported', function (): void {
     $seed = auditSeedClean();
     $other = Workspace::factory()->create();
     DB::table('medias')->where('id', $seed['postMedia']->id)->update(['workspace_id' => $other->id]);
@@ -141,7 +141,7 @@ test('a row in another workspace than its owner is reported', function () {
         ]);
 });
 
-test('a temporary upload past retention is reported and a fresh one is not', function () {
+test('a temporary upload past retention is reported and a fresh one is not', function (): void {
     $seed = auditSeedClean();
     $stale = auditStored(Media::factory()->temporaryUpload($seed['post']->workspace)->create([
         'path' => 'medias/'.Str::uuid().'.jpg',

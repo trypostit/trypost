@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-test('REST and MCP post metrics read the same persisted observation without a provider call', function () {
+test('REST and MCP post metrics read the same persisted observation without a provider call', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $access = createApiTestToken();
     $user = $access['user'];
@@ -75,7 +75,7 @@ test('REST and MCP post metrics read the same persisted observation without a pr
     Http::assertNothingSent();
 });
 
-test('excluded destinations expose no analytics and a foreign post cannot be read', function () {
+test('excluded destinations expose no analytics and a foreign post cannot be read', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $access = createApiTestToken();
     $account = SocialAccount::factory()->create(['workspace_id' => $access['workspace']->id, 'platform' => Platform::LinkedIn]);
@@ -95,7 +95,7 @@ test('excluded destinations expose no analytics and a foreign post cannot be rea
         ->assertNotFound();
 });
 
-test('post metrics preserve metric keys and availability from persisted observations', function () {
+test('post metrics preserve metric keys and availability from persisted observations', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->threads()->create(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($account)->published()->create();
@@ -119,7 +119,7 @@ test('post metrics preserve metric keys and availability from persisted observat
     ]);
 });
 
-test('post cards load the observations of every post in bounded queries', function () {
+test('post cards load the observations of every post in bounded queries', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     $posts = collect();
@@ -167,7 +167,7 @@ test('post cards load the observations of every post in bounded queries', functi
         ->and($reads)->toHaveCount(2);
 });
 
-test('post metrics derive the engagement rate from the snapshot exposure like the channel reports', function () {
+test('post metrics derive the engagement rate from the snapshot exposure like the channel reports', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->x()->createQuietly(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($account)->published()->create(['platform_post_id' => '1840000000000000000']);
@@ -199,7 +199,7 @@ test('post metrics derive the engagement rate from the snapshot exposure like th
         ->and(data_get($metrics, 'engagement_rate.availability'))->toBe('available');
 });
 
-test('post metrics leave the engagement rate out when the network reports no exposure', function () {
+test('post metrics leave the engagement rate out when the network reports no exposure', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->mastodon()->createQuietly(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($account)->published()->create(['platform_post_id' => '117304063461175259']);
@@ -223,7 +223,7 @@ test('post metrics leave the engagement rate out when the network reports no exp
     expect(app(ReadPublicationAnalytics::class)->latestFor($post)['metrics'])->not->toHaveKey('engagement_rate');
 });
 
-test('tiktok post metrics return the saved video url and observation without a provider call', function () {
+test('tiktok post metrics return the saved video url and observation without a provider call', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $videoId = '7685359243088103444';
     $account = SocialAccount::factory()->tiktok()->create(['username' => 'tiktoker']);
@@ -258,7 +258,7 @@ test('tiktok post metrics return the saved video url and observation without a p
     Http::assertNothingSent();
 });
 
-test('post metrics carry the poll result on the publication in REST and MCP', function () {
+test('post metrics carry the poll result on the publication in REST and MCP', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $access = createApiTestToken();
     $user = $access['user'];
@@ -299,7 +299,7 @@ test('post metrics carry the poll result on the publication in REST and MCP', fu
             ->etc());
 });
 
-test('post metrics carry the poll results of the post and of its thread replies in REST and MCP', function () {
+test('post metrics carry the poll results of the post and of its thread replies in REST and MCP', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $access = createApiTestToken();
     $user = $access['user'];

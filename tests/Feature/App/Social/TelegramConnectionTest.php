@@ -30,7 +30,7 @@ use Laravel\Cashier\Payment;
 use Stripe\PaymentIntent as StripePaymentIntent;
 use Stripe\Subscription as StripeSubscription;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config([
         'trypost.platforms.telegram.bot_token' => 'TESTTOKEN',
         'trypost.platforms.telegram.bot_username' => 'TryPostBot',
@@ -62,7 +62,7 @@ function telegramUpdate(string $code, array $chat = []): array
     ];
 }
 
-it('issues a signed connect code carrying the workspace', function () {
+it('issues a signed connect code carrying the workspace', function (): void {
     $response = $this->actingAs($this->user)
         ->postJson(route('app.social.telegram.connect'))
         ->assertOk()
@@ -76,7 +76,7 @@ it('issues a signed connect code carrying the workspace', function () {
         ->toBe(data_get(TelegramConnectCode::decode($response->json('code')), 'nonce'));
 });
 
-it('links the channel when the webhook receives a matching /connect', function () {
+it('links the channel when the webhook receives a matching /connect', function (): void {
     Http::fake();
     $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
 
@@ -97,7 +97,7 @@ it('links the channel when the webhook receives a matching /connect', function (
         ->toBe(data_get(TelegramConnectCode::decode($code), 'nonce'));
 });
 
-it('stores the channel photo as the account avatar on connect', function () {
+it('stores the channel photo as the account avatar on connect', function (): void {
     Storage::fake();
 
     Http::fake([
@@ -117,7 +117,7 @@ it('stores the channel photo as the account avatar on connect', function () {
     expect($account->getRawOriginal('avatar_url'))->not->toBeNull();
 });
 
-it('links a private channel that has no username', function () {
+it('links a private channel that has no username', function (): void {
     Http::fake();
     $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
 
@@ -132,7 +132,7 @@ it('links a private channel that has no username', function () {
     expect(data_get($account->meta, 'username'))->toBeNull();
 });
 
-it('connects a second telegram channel alongside the first', function () {
+it('connects a second telegram channel alongside the first', function (): void {
     Http::fake();
 
     SocialAccount::factory()->telegram()->create([
@@ -152,7 +152,7 @@ it('connects a second telegram channel alongside the first', function () {
     )->toBeTrue();
 });
 
-it('reconnects an existing telegram channel', function () {
+it('reconnects an existing telegram channel', function (): void {
     Http::fake();
 
     SocialAccount::factory()->telegram()->create([
@@ -172,7 +172,7 @@ it('reconnects an existing telegram channel', function () {
     )->toBe(1);
 });
 
-it('issues a connect code that carries the reconnect card', function () {
+it('issues a connect code that carries the reconnect card', function (): void {
     $account = SocialAccount::factory()->telegram()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => '-1009999999999',
@@ -185,7 +185,7 @@ it('issues a connect code that carries the reconnect card', function () {
     expect(data_get(TelegramConnectCode::decode($response->json('code')), 'reconnect_id'))->toBe($account->id);
 });
 
-it('keeps the reconnect card on its own chat when a different channel posts the code', function () {
+it('keeps the reconnect card on its own chat when a different channel posts the code', function (): void {
     Http::fake();
     Event::fake([TelegramConnectFailed::class]);
 
@@ -210,7 +210,7 @@ it('keeps the reconnect card on its own chat when a different channel posts the 
         ->and(Cache::has("telegram:connect:{$code}"))->toBeFalse();
 });
 
-it('lets the user retry in the right chat with the same code', function () {
+it('lets the user retry in the right chat with the same code', function (): void {
     Http::fake();
 
     $account = SocialAccount::factory()->telegram()->create([
@@ -233,7 +233,7 @@ it('lets the user retry in the right chat with the same code', function () {
         ->and($this->workspace->socialAccounts()->count())->toBe(1);
 });
 
-it('reconnects the card when its own chat posts the code', function () {
+it('reconnects the card when its own chat posts the code', function (): void {
     Http::fake();
 
     $account = SocialAccount::factory()->telegram()->create([
@@ -253,7 +253,7 @@ it('reconnects the card when its own chat posts the code', function () {
         ->and($account->fresh()->id)->toBe($account->id);
 });
 
-it('consumes the code once so it cannot be replayed for another chat', function () {
+it('consumes the code once so it cannot be replayed for another chat', function (): void {
     Http::fake();
     $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
 
@@ -271,7 +271,7 @@ it('consumes the code once so it cannot be replayed for another chat', function 
     )->toBeTrue();
 });
 
-it('stores reaction counts on the matching post from a reaction update', function () {
+it('stores reaction counts on the matching post from a reaction update', function (): void {
     $account = SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->published()->create([
         'user_id' => $this->user->id,
@@ -297,7 +297,7 @@ it('stores reaction counts on the matching post from a reaction update', functio
         ->toBe([['type' => '👍', 'count' => 12], ['type' => '❤️', 'count' => 5]]);
 });
 
-it('does not store reactions on a post from a different channel with the same message id', function () {
+it('does not store reactions on a post from a different channel with the same message id', function (): void {
     $otherAccount = SocialAccount::factory()->telegram()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => '-1009999999999',
@@ -323,7 +323,7 @@ it('does not store reactions on a post from a different channel with the same me
     expect(data_get($post->fresh()->meta, 'reactions'))->toBeNull();
 });
 
-it('labels custom emoji reactions with a fallback', function () {
+it('labels custom emoji reactions with a fallback', function (): void {
     $account = SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->published()->create([
         'user_id' => $this->user->id,
@@ -346,7 +346,7 @@ it('labels custom emoji reactions with a fallback', function () {
         ->toBe([['type' => 'Custom', 'count' => 3]]);
 });
 
-it('connects without an avatar when the channel has no photo', function () {
+it('connects without an avatar when the channel has no photo', function (): void {
     Http::fake([
         '*/botTESTTOKEN/getChat*' => Http::response(['ok' => true, 'result' => []], 200),
     ]);
@@ -363,14 +363,14 @@ it('connects without an avatar when the channel has no photo', function () {
     expect($account->getRawOriginal('avatar_url'))->toBeNull();
 });
 
-it('rejects the webhook without the secret token', function () {
+it('rejects the webhook without the secret token', function (): void {
     $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
 
     $this->postJson(route('telegram.webhook'), telegramUpdate($code))
         ->assertForbidden();
 });
 
-it('ignores the webhook for a tampered or expired code', function () {
+it('ignores the webhook for a tampered or expired code', function (): void {
     $expired = TelegramConnectCode::issue($this->workspace->id, now()->subMinute());
 
     $this->withHeader('X-Telegram-Bot-Api-Secret-Token', 'shh-secret')
@@ -384,7 +384,7 @@ it('ignores the webhook for a tampered or expired code', function () {
     expect(SocialAccount::where('platform', Platform::Telegram)->count())->toBe(0);
 });
 
-it('broadcasts to the workspace with the nonce when a channel connects', function () {
+it('broadcasts to the workspace with the nonce when a channel connects', function (): void {
     Event::fake([TelegramChannelConnected::class]);
     Http::fake();
 
@@ -404,7 +404,7 @@ it('broadcasts to the workspace with the nonce when a channel connects', functio
     );
 });
 
-it('does not broadcast when the code is tampered or already used', function () {
+it('does not broadcast when the code is tampered or already used', function (): void {
     Event::fake([TelegramChannelConnected::class]);
 
     $this->withHeader('X-Telegram-Bot-Api-Secret-Token', 'shh-secret')
@@ -414,7 +414,7 @@ it('does not broadcast when the code is tampered or already used', function () {
     Event::assertNotDispatched(TelegramChannelConnected::class);
 });
 
-it('verifies a connected telegram account via getChat', function () {
+it('verifies a connected telegram account via getChat', function (): void {
     config(['trypost.platforms.telegram.bot_token' => 'TESTTOKEN']);
 
     $account = SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id]);
@@ -426,7 +426,7 @@ it('verifies a connected telegram account via getChat', function () {
     expect(app(ConnectionVerifier::class)->verify($account))->toBeTrue();
 });
 
-it('throws TokenExpiredException when getChat reports the chat is no longer reachable', function () {
+it('throws TokenExpiredException when getChat reports the chat is no longer reachable', function (): void {
     config(['trypost.platforms.telegram.bot_token' => 'TESTTOKEN']);
 
     $account = SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id]);
@@ -444,7 +444,7 @@ it('throws TokenExpiredException when getChat reports the chat is no longer reac
     Http::assertSentCount(1);
 });
 
-it('throws PlatformUnavailableException when getChat fails transiently', function () {
+it('throws PlatformUnavailableException when getChat fails transiently', function (): void {
     config(['trypost.platforms.telegram.bot_token' => 'TESTTOKEN']);
 
     $account = SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id]);
@@ -457,7 +457,7 @@ it('throws PlatformUnavailableException when getChat fails transiently', functio
         ->toThrow(PlatformUnavailableException::class);
 });
 
-it('throws PlatformUnavailableException, not TokenExpiredException, when the shared bot token is rejected', function () {
+it('throws PlatformUnavailableException, not TokenExpiredException, when the shared bot token is rejected', function (): void {
     config(['trypost.platforms.telegram.bot_token' => 'TESTTOKEN']);
 
     $account = SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id]);
@@ -473,7 +473,7 @@ it('throws PlatformUnavailableException, not TokenExpiredException, when the sha
         ->toThrow(PlatformUnavailableException::class);
 });
 
-it('registers the webhook via the artisan command', function () {
+it('registers the webhook via the artisan command', function (): void {
     Http::fake([
         '*/botTESTTOKEN/setWebhook' => Http::response(['ok' => true, 'result' => true], 200),
     ]);
@@ -487,7 +487,7 @@ it('registers the webhook via the artisan command', function () {
     });
 });
 
-it('reports a busy connect instead of letting the webhook fail', function () {
+it('reports a busy connect instead of letting the webhook fail', function (): void {
     Http::fake();
     Event::fake([TelegramConnectFailed::class]);
 
@@ -512,7 +512,7 @@ it('reports a busy connect instead of letting the webhook fail', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(0);
 });
 
-it('telegram connection uses source telegram', function () {
+it('telegram connection uses source telegram', function (): void {
     enablePostHog();
     Http::fake();
     Bus::fake([TrackSocialAccountConnected::class]);
@@ -534,7 +534,7 @@ it('telegram connection uses source telegram', function () {
         && $job->source === TrackSocialAccountConnected::SOURCE_TELEGRAM);
 });
 
-it('a telegram reconnect does not dispatch connected', function () {
+it('a telegram reconnect does not dispatch connected', function (): void {
     enablePostHog();
     Http::fake();
     Bus::fake([TrackSocialAccountConnected::class]);
@@ -553,7 +553,7 @@ it('a telegram reconnect does not dispatch connected', function () {
     Bus::assertNotDispatched(TrackSocialAccountConnected::class);
 });
 
-it('a telegram connection still succeeds when tracking it fails', function () {
+it('a telegram connection still succeeds when tracking it fails', function (): void {
     enablePostHog();
     Http::fake();
     failDispatchOf(TrackSocialAccountConnected::class);
@@ -570,7 +570,7 @@ it('a telegram connection still succeeds when tracking it fails', function () {
     expect(SocialAccount::where('platform', Platform::Telegram)->exists())->toBeTrue();
 });
 
-it('a telegram connection does not dispatch connected when PostHog is disabled', function () {
+it('a telegram connection does not dispatch connected when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     Http::fake();
     Bus::fake([TrackSocialAccountConnected::class]);
@@ -593,7 +593,7 @@ function telegramBilledAccount(Workspace $workspace, int $billed, int $channels)
     SocialAccount::factory()->count($channels)->create(['workspace_id' => $workspace->id]);
 }
 
-it('charges a new channel past the subscription when the code is posted', function () {
+it('charges a new channel past the subscription when the code is posted', function (): void {
     Http::fake();
     telegramBilledAccount($this->workspace, 6, 6);
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
@@ -607,7 +607,7 @@ it('charges a new channel past the subscription when the code is posted', functi
     expect($this->workspace->socialAccounts()->count())->toBe(7);
 });
 
-it('charges nothing when a used code is posted again in another chat', function () {
+it('charges nothing when a used code is posted again in another chat', function (): void {
     Http::fake();
     telegramBilledAccount($this->workspace, 6, 6);
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once();
@@ -623,7 +623,7 @@ it('charges nothing when a used code is posted again in another chat', function 
     expect($this->workspace->socialAccounts()->count())->toBe(7);
 });
 
-it('gives the charge back when a charged chat could not be linked', function () {
+it('gives the charge back when a charged chat could not be linked', function (): void {
     Http::fake();
     Bus::fake([ShrinkChannelQuantity::class]);
     Event::fake([TelegramConnectFailed::class]);
@@ -646,7 +646,7 @@ it('gives the charge back when a charged chat could not be linked', function () 
     Bus::assertDispatched(ShrinkChannelQuantity::class);
 });
 
-it('reports a refused card when the code is posted', function () {
+it('reports a refused card when the code is posted', function (): void {
     Http::fake();
     Event::fake([TelegramConnectFailed::class]);
     telegramBilledAccount($this->workspace, 6, 6);
@@ -663,7 +663,7 @@ it('reports a refused card when the code is posted', function () {
     Event::assertDispatched(TelegramConnectFailed::class, fn (TelegramConnectFailed $event): bool => $event->reason === 'charge_refused');
 });
 
-it('refuses a new channel when the code is posted on an account that cannot pay for it', function (Closure $setUp, ChannelRefusalReason $reason) {
+it('refuses a new channel when the code is posted on an account that cannot pay for it', function (Closure $setUp, ChannelRefusalReason $reason): void {
     Http::fake();
     Event::fake([TelegramConnectFailed::class]);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
@@ -688,7 +688,7 @@ it('refuses a new channel when the code is posted on an account that cannot pay 
     }, ChannelRefusalReason::NotCovered],
 ]);
 
-it('refuses a legacy account at its cap when the code is posted', function () {
+it('refuses a legacy account at its cap when the code is posted', function (): void {
     Http::fake();
     Event::fake([TelegramConnectFailed::class]);
     config(['trypost.self_hosted' => false]);
@@ -705,7 +705,7 @@ it('refuses a legacy account at its cap when the code is posted', function () {
     Event::assertDispatched(TelegramConnectFailed::class, fn (TelegramConnectFailed $event): bool => $event->reason === 'not_covered');
 });
 
-it('links a new channel its plan already covers', function () {
+it('links a new channel its plan already covers', function (): void {
     Http::fake();
     telegramBilledAccount($this->workspace, 6, 5);
     $code = TelegramConnectCode::issue($this->workspace->id, now()->addMinutes(15));
@@ -717,7 +717,7 @@ it('links a new channel its plan already covers', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(6);
 });
 
-it('refreshes a chat already connected even when the plan is full', function () {
+it('refreshes a chat already connected even when the plan is full', function (): void {
     Http::fake();
     telegramBilledAccount($this->workspace, 6, 5);
     SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id, 'platform_user_id' => '-1001234567890']);

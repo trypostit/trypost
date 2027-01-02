@@ -21,7 +21,7 @@ use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->graph = config('trypost.platforms.facebook.graph_api');
 });
@@ -31,7 +31,7 @@ function inboxReadyPage(): SocialAccount
     return SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
 }
 
-test('connecting an inbox-ready channel backfills by polling first and subscribes once the backfill completes', function () {
+test('connecting an inbox-ready channel backfills by polling first and subscribes once the backfill completes', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
 
     $account = inboxReadyPage();
@@ -47,7 +47,7 @@ test('connecting an inbox-ready channel backfills by polling first and subscribe
     Queue::assertPushedOn('inbox', SubscribeInboxWebhooks::class, fn (SubscribeInboxWebhooks $job): bool => $job->socialAccountId === $account->id);
 });
 
-test('a backfill that stopped at its budget does not subscribe yet', function () {
+test('a backfill that stopped at its budget does not subscribe yet', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     $this->mock(FacebookInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
@@ -58,7 +58,7 @@ test('a backfill that stopped at its budget does not subscribe yet', function ()
     Queue::assertNotPushed(SubscribeInboxWebhooks::class);
 });
 
-test('the dispatcher does not subscribe a channel whose backfill is unfinished', function () {
+test('the dispatcher does not subscribe a channel whose backfill is unfinished', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     InboxSyncState::query()->where('social_account_id', $account->id)->delete();
@@ -70,7 +70,7 @@ test('the dispatcher does not subscribe a channel whose backfill is unfinished',
     Queue::assertNotPushed(SubscribeInboxWebhooks::class);
 });
 
-test('a channel without inbox scopes queues no subscription', function () {
+test('a channel without inbox scopes queues no subscription', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
 
     SocialAccount::factory()->facebook()->create();
@@ -78,7 +78,7 @@ test('a channel without inbox scopes queues no subscription', function () {
     Queue::assertNotPushed(SubscribeInboxWebhooks::class);
 });
 
-test('bluesky, which has no webhooks, queues no subscription', function () {
+test('bluesky, which has no webhooks, queues no subscription', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
 
     SocialAccount::factory()->bluesky()->create();
@@ -87,7 +87,7 @@ test('bluesky, which has no webhooks, queues no subscription', function () {
     Queue::assertNotPushed(SubscribeInboxWebhooks::class);
 });
 
-test('a successful subscription stamps the sync state', function () {
+test('a successful subscription stamps the sync state', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => true])]);
@@ -100,7 +100,7 @@ test('a successful subscription stamps the sync state', function () {
         ->and($state->last_error)->toBeNull();
 });
 
-test('an expired token marks the channel', function () {
+test('an expired token marks the channel', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['error' => ['code' => 190, 'message' => 'expired']], 400)]);
@@ -110,7 +110,7 @@ test('an expired token marks the channel', function () {
     expect($account->fresh()->status)->toBe(Status::TokenExpired);
 });
 
-test('a refused subscription records the error and leaves the stamp empty', function () {
+test('a refused subscription records the error and leaves the stamp empty', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => false])]);
@@ -123,7 +123,7 @@ test('a refused subscription records the error and leaves the stamp empty', func
         ->and($state->last_error)->not->toBeNull();
 });
 
-test('a meta outage is left to the job retries', function () {
+test('a meta outage is left to the job retries', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['error' => ['code' => 2]], 500)]);
@@ -131,7 +131,7 @@ test('a meta outage is left to the job retries', function () {
     (new SubscribeInboxWebhooks($account->id))->handle();
 })->throws(PlatformUnavailableException::class);
 
-test('a channel that lost inbox access is not subscribed', function () {
+test('a channel that lost inbox access is not subscribed', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     $account->forceFill(['scopes' => ['pages_manage_posts']])->save();
@@ -142,7 +142,7 @@ test('a channel that lost inbox access is not subscribed', function () {
     expect(InboxSyncState::query()->where('social_account_id', $account->id)->exists())->toBeFalse();
 });
 
-test('the sync dispatcher re-subscribes a channel that never subscribed', function (bool $subscribed) {
+test('the sync dispatcher re-subscribes a channel that never subscribed', function (bool $subscribed): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     InboxSyncState::query()->create([
@@ -165,7 +165,7 @@ test('the sync dispatcher re-subscribes a channel that never subscribed', functi
     'already subscribed' => [true],
 ]);
 
-test('meta channels without recent webhooks poll comments every 15 minutes and direct messages every 5', function (string $state) {
+test('meta channels without recent webhooks poll comments every 15 minutes and direct messages every 5', function (string $state): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create();
     InboxSyncState::query()->where('social_account_id', $account->id)->delete();
@@ -179,7 +179,7 @@ test('meta channels without recent webhooks poll comments every 15 minutes and d
         ->and(abs($nextSync->diffInMinutes(now()->addMinutes(15))))->toBeLessThan(2);
 })->with(['instagram', 'instagramFacebook', 'facebook', 'threads']);
 
-test('a meta kind that received a webhook in the last day only reconciles every six hours', function (string $state) {
+test('a meta kind that received a webhook in the last day only reconciles every six hours', function (string $state): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $recent = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create();
     $stale = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create();
@@ -196,7 +196,7 @@ test('a meta kind that received a webhook in the last day only reconciles every 
         ->and(abs($staleState->fresh()->next_sync_at->diffInMinutes(now()->addMinutes(15))))->toBeLessThan(2);
 })->with(['instagram', 'instagramFacebook', 'facebook', 'threads']);
 
-test('networks without webhooks keep their cadence whatever the state says', function () {
+test('networks without webhooks keep their cadence whatever the state says', function (): void {
     $youtube = SocialAccount::factory()->youtube()->create();
     $bluesky = SocialAccount::factory()->bluesky()->create();
     $recent = new InboxSyncState(['last_webhook_at' => now()]);
@@ -206,7 +206,7 @@ test('networks without webhooks keep their cadence whatever the state says', fun
         ->and(SyncInboxAccount::pollMinutes($bluesky, ConversationKind::DirectMessage, $recent))->toBe(5);
 });
 
-test('a webhook delivery that brings messages marks their kind as receiving webhooks', function () {
+test('a webhook delivery that brings messages marks their kind as receiving webhooks', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     config()->set('services.facebook.client_secret', 'fb-secret');
     $account = inboxReadyPage();
@@ -221,7 +221,7 @@ test('a webhook delivery that brings messages marks their kind as receiving webh
         ->and(InboxSyncState::query()->where('social_account_id', $account->id)->whereNotNull('last_webhook_at')->count())->toBe(1);
 });
 
-test('a reconnect backfills again, and the subscription follows that backfill', function () {
+test('a reconnect backfills again, and the subscription follows that backfill', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['status' => Status::TokenExpired]);
 
@@ -233,7 +233,7 @@ test('a reconnect backfills again, and the subscription follows that backfill', 
     Queue::assertNotPushed(SubscribeInboxWebhooks::class);
 });
 
-test('a successful subscription clears the error of an earlier one', function () {
+test('a successful subscription clears the error of an earlier one', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     InboxSyncState::query()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'last_error' => 'Refused.']);
@@ -247,7 +247,7 @@ test('a successful subscription clears the error of an earlier one', function ()
         ->and($state->last_error)->toBeNull();
 });
 
-test('a channel the inbox no longer reads is not subscribed', function (Closure $change) {
+test('a channel the inbox no longer reads is not subscribed', function (Closure $change): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     $change($account);
@@ -264,7 +264,7 @@ test('a channel the inbox no longer reads is not subscribed', function (Closure 
     'no app access' => [fn (SocialAccount $account) => removeAppAccess($account->workspace->account)],
 ]);
 
-test('a webhook message of a kind the channel does not read is dropped and marks nothing', function () {
+test('a webhook message of a kind the channel does not read is dropped and marks nothing', function (): void {
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     config()->set('trypost.inbox.networks.facebook.mentions', false);
     $account = inboxReadyPage();

@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Models\Webhook;
 use App\Models\Workspace;
 
-test('the webhook list shows the host and status, deletes without typing and opens the details from the menu', function () {
+test('the webhook list shows the host and status, deletes without typing and opens the details from the menu', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,

@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 
-test('delete workspace dispatches SyncAccountUsage when PostHog is enabled', function () {
+test('delete workspace dispatches SyncAccountUsage when PostHog is enabled', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
     $account = Account::factory()->create();
@@ -35,7 +35,7 @@ test('delete workspace dispatches SyncAccountUsage when PostHog is enabled', fun
     });
 });
 
-test('delete workspace does not dispatch SyncAccountUsage when PostHog is disabled', function () {
+test('delete workspace does not dispatch SyncAccountUsage when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
 
     $account = Account::factory()->create();

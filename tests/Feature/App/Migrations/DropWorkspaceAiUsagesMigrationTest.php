@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schema;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->migration = require database_path('migrations/2026_09_30_150428_drop_workspace_ai_usages_table.php');
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if (Schema::hasTable('workspace_ai_usages')) {
         $this->migration->up();
     }
 });
 
-test('drops the workspace ai usages table', function () {
+test('drops the workspace ai usages table', function (): void {
     if (! Schema::hasTable('workspace_ai_usages')) {
         $this->migration->down();
     }
@@ -24,7 +24,7 @@ test('drops the workspace ai usages table', function () {
     expect(Schema::hasTable('workspace_ai_usages'))->toBeFalse();
 });
 
-test('down recreates the table with its original columns', function () {
+test('down recreates the table with its original columns', function (): void {
     $this->migration->up();
     $this->migration->down();
 

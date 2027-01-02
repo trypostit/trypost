@@ -24,7 +24,7 @@ function fakePinterestUserAccount(): void
     ]);
 }
 
-test('a connected pinterest channel stored by its username moves to its account id, with its analytics', function () {
+test('a connected pinterest channel stored by its username moves to its account id, with its analytics', function (): void {
     fakePinterestUserAccount();
     $channel = pinterestChannelStoredByUsername();
     $publication = AnalyticsPublication::factory()->create([
@@ -42,7 +42,7 @@ test('a connected pinterest channel stored by its username moves to its account 
         ->and($publication->fresh()->platform_user_id)->toBe('549755885175');
 });
 
-test('a pinterest channel stored by its username that is not connected is disconnected with its posts', function () {
+test('a pinterest channel stored by its username that is not connected is disconnected with its posts', function (): void {
     Http::fake();
     $channel = pinterestChannelStoredByUsername(Status::Disconnected);
     $post = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addDay()]);
@@ -54,7 +54,7 @@ test('a pinterest channel stored by its username that is not connected is discon
     Http::assertNothingSent();
 });
 
-test('a pinterest channel already on its account id is left alone', function () {
+test('a pinterest channel already on its account id is left alone', function (): void {
     Http::fake();
     $channel = SocialAccount::factory()->pinterest()->create([
         'platform_user_id' => '549755885175',
@@ -67,7 +67,7 @@ test('a pinterest channel already on its account id is left alone', function () 
     Http::assertNothingSent();
 });
 
-test('a connected pinterest channel that pinterest does not read keeps its username', function () {
+test('a connected pinterest channel that pinterest does not read keeps its username', function (): void {
     Http::fake([
         config('trypost.platforms.pinterest.api').'/user_account' => Http::response(['message' => 'Unauthorized'], 401),
     ]);
@@ -78,7 +78,7 @@ test('a connected pinterest channel that pinterest does not read keeps its usern
     expect($channel->fresh()->platform_user_id)->toBe('pinner');
 });
 
-test('a connected pinterest channel keeps its username when another channel of the workspace holds the account id', function () {
+test('a connected pinterest channel keeps its username when another channel of the workspace holds the account id', function (): void {
     fakePinterestUserAccount();
     $channel = pinterestChannelStoredByUsername();
     SocialAccount::factory()->pinterest()->create([
@@ -91,7 +91,7 @@ test('a connected pinterest channel keeps its username when another channel of t
     expect($channel->fresh()->platform_user_id)->toBe('pinner');
 });
 
-test('a dry run changes nothing', function () {
+test('a dry run changes nothing', function (): void {
     Http::fake();
     $connected = pinterestChannelStoredByUsername();
     $disconnected = SocialAccount::factory()->pinterest()->create([

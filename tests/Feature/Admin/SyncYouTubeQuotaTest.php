@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('admin.quotas.youtube', [
         'enabled' => true,
         'project_id' => 'trypost-test',
@@ -19,11 +19,11 @@ beforeEach(function () {
     ]);
 });
 
-test('writes a youtube snapshot summed per quota metric since midnight Pacific', function () {
+test('writes a youtube snapshot summed per quota metric since midnight Pacific', function (): void {
     $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addHours(15));
     $requests = [];
 
-    $this->partialMock(YouTubeQuotaReader::class, function ($mock) use (&$requests) {
+    $this->partialMock(YouTubeQuotaReader::class, function ($mock) use (&$requests): void {
         $mock->shouldReceive('fetchTimeSeries')->andReturnUsing(function (array $query) use (&$requests) {
             $requests[] = $query;
 
@@ -49,7 +49,7 @@ test('writes a youtube snapshot summed per quota metric since midnight Pacific',
         ->and($requests[0]['interval.startTime'])->toBe($midnightPacific->format('Y-m-d\TH:i:s\Z'));
 });
 
-test('skips youtube when it is off or has no credentials', function (array $settings) {
+test('skips youtube when it is off or has no credentials', function (array $settings): void {
     Http::fake();
     config()->set('admin.quotas.youtube', [...config('admin.quotas.youtube'), ...$settings]);
 
@@ -62,7 +62,7 @@ test('skips youtube when it is off or has no credentials', function (array $sett
     'no credentials' => [['credentials' => null]],
 ]);
 
-test('keeps the last youtube snapshot when Google fails', function () {
+test('keeps the last youtube snapshot when Google fails', function (): void {
     QuotaSnapshot::put(QuotaSource::YouTube, ['quotas' => [], 'since' => 'before']);
 
     $this->partialMock(YouTubeQuotaReader::class, fn ($mock) => $mock
@@ -73,6 +73,6 @@ test('keeps the last youtube snapshot when Google fails', function () {
     expect(data_get(QuotaSnapshot::latest(QuotaSource::YouTube), 'data.since'))->toBe('before');
 });
 
-test('reads the youtube quota every hour', function () {
+test('reads the youtube quota every hour', function (): void {
     expect(scheduledEvent('quotas:sync-youtube')?->expression)->toBe(cronOf(fn (Event $event): Event => $event->hourly()));
 });

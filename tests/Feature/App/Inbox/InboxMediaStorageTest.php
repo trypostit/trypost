@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     fakePublicDns();
     Event::fake([InboxUpdated::class]);
@@ -70,7 +70,7 @@ function storeInboxMediaNow(HoldsInboxMedia $target, bool $lastAttempt = true): 
     return StoreInboxMedia::execute($target->fresh(), $lastAttempt, ImportRemoteMedia::timeoutSeconds());
 }
 
-test('an upsert linking a network file queues its copy on the media imports queue', function () {
+test('an upsert linking a network file queues its copy on the media imports queue', function (): void {
     Queue::fake([StoreInboxMediaJob::class]);
 
     UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], $this->avatar, participantAvatar: $this->avatar));
@@ -79,7 +79,7 @@ test('an upsert linking a network file queues its copy on the media imports queu
     Queue::assertPushed(StoreInboxMediaJob::class, fn (StoreInboxMediaJob $job): bool => $job->target instanceof InboxConversation);
 });
 
-test('files already in our storage keep their path, inline data is dropped and nothing is queued', function () {
+test('files already in our storage keep their path, inline data is dropped and nothing is queued', function (): void {
     Storage::fake(config('filesystems.default'), ['url' => 'https://cdn.trypost.test']);
     Queue::fake([StoreInboxMediaJob::class]);
     $ours = Storage::url('medias/photo.jpg');
@@ -94,7 +94,7 @@ test('files already in our storage keep their path, inline data is dropped and n
         ->and(data_get($message->media_storage, InboxMediaSlots::PENDING_KEY))->toBeNull();
 });
 
-test('the job copies the media and the shared content of a direct message and stores their paths', function () {
+test('the job copies the media and the shared content of a direct message and stores their paths', function (): void {
     $thumbnail = 'https://scontent.xx.fbcdn.net/v/t39/post.jpg?oh=first';
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png), 'https://scontent-gru1-1.cdninstagram.com/*' => Http::response($this->png), 'https://scontent.xx.fbcdn.net/*' => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
@@ -117,7 +117,7 @@ test('the job copies the media and the shared content of a direct message and st
     Event::assertDispatchedTimes(InboxUpdated::class, 1);
 });
 
-test('a later read with freshly signed links keeps the copies and queues nothing', function () {
+test('a later read with freshly signed links keeps the copies and queues nothing', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png), 'https://scontent-gru1-1.cdninstagram.com/*' => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], $this->avatar));
@@ -134,7 +134,7 @@ test('a later read with freshly signed links keeps the copies and queues nothing
     Queue::assertNotPushed(StoreInboxMediaJob::class);
 });
 
-test('a read that changes the item empties the slot until the new file is copied and queues it', function () {
+test('a read that changes the item empties the slot until the new file is copied and queues it', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
@@ -148,7 +148,7 @@ test('a read that changes the item empties the slot until the new file is copied
     Queue::assertPushed(StoreInboxMediaJob::class);
 });
 
-test('an expired link is retried, then left empty and never queued again', function () {
+test('an expired link is retried, then left empty and never queued again', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response('', 403)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
@@ -166,7 +166,7 @@ test('an expired link is retried, then left empty and never queued again', funct
     Queue::assertNotPushed(StoreInboxMediaJob::class);
 });
 
-test('a missing file is given up on its last attempt', function () {
+test('a missing file is given up on its last attempt', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response('', 404)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
@@ -176,7 +176,7 @@ test('a missing file is given up on its last attempt', function () {
     expect(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::MARKER_UNSTORED);
 });
 
-test('a file over the size limit is given up at once', function () {
+test('a file over the size limit is given up at once', function (): void {
     config()->set('trypost.media.max_size_mb.image', 1);
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png.str_repeat("\0", 2 * 1024 * 1024))]);
     Queue::fake([StoreInboxMediaJob::class]);
@@ -188,7 +188,7 @@ test('a file over the size limit is given up at once', function () {
         ->and(Media::query()->count())->toBe(0);
 });
 
-test('running the job again stores nothing twice', function () {
+test('running the job again stores nothing twice', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
@@ -200,7 +200,7 @@ test('running the job again stores nothing twice', function () {
     Http::assertSentCount(1);
 });
 
-test('a copy made while a newer read changed the link is discarded and the slot waits for the new link', function () {
+test('a copy made while a newer read changed the link is discarded and the slot waits for the new link', function (): void {
     Queue::fake([StoreInboxMediaJob::class]);
     $newer = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
@@ -217,7 +217,7 @@ test('a copy made while a newer read changed the link is discarded and the slot 
         ->and(InboxMediaSlots::pendingLinks($message->fresh()))->toBe(['media.0.path' => $newer]);
 });
 
-test('a copy made for a message deleted during the download is deleted', function () {
+test('a copy made for a message deleted during the download is deleted', function (): void {
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
     $target = $message->fresh();
@@ -233,7 +233,7 @@ test('a copy made for a message deleted during the download is deleted', functio
         ->and(Storage::allFiles())->toBe([]);
 });
 
-test('a copy whose row fails to save is deleted and the failure is rethrown', function () {
+test('a copy whose row fails to save is deleted and the failure is rethrown', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
@@ -245,7 +245,7 @@ test('a copy whose row fails to save is deleted and the failure is rethrown', fu
         ->and(Storage::allFiles())->toBe([]);
 });
 
-test('a media job that dies marks every pending file unstored and they are never queued again', function () {
+test('a media job that dies marks every pending file unstored and they are never queued again', function (): void {
     Queue::fake([StoreInboxMediaJob::class]);
     $second = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo], ['type' => 'image', 'url' => $second]], null));
@@ -262,7 +262,7 @@ test('a media job that dies marks every pending file unstored and they are never
     Queue::assertNotPushed(StoreInboxMediaJob::class);
 });
 
-test('a link to a private address is never fetched and ends unstored', function () {
+test('a link to a private address is never fetched and ends unstored', function (): void {
     Http::preventStrayRequests();
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => 'http://169.254.169.254/latest/meta-data.png']], null));
@@ -274,7 +274,7 @@ test('a link to a private address is never fetched and ends unstored', function 
     Http::assertNothingSent();
 });
 
-test('the conversation owns its participant avatar and skips subject media shown by its post', function () {
+test('the conversation owns its participant avatar and skips subject media shown by its post', function (): void {
     Http::fake(['https://scontent-gru1-1.cdninstagram.com/*' => Http::response($this->png)]);
     $post = Post::factory()->forAccount($this->account)->create();
     $conversation = InboxConversation::factory()->create([
@@ -293,7 +293,7 @@ test('the conversation owns its participant avatar and skips subject media shown
         ->and($conversation->subject_media)->toEqual([['type' => 'image']]);
 });
 
-test('disconnecting a channel deletes its inbox copies and their files', function () {
+test('disconnecting a channel deletes its inbox copies and their files', function (): void {
     Bus::fake();
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     $message = InboxMessage::factory()->for($conversation, 'conversation')->create();
@@ -308,7 +308,7 @@ test('disconnecting a channel deletes its inbox copies and their files', functio
     Bus::assertDispatched(fn (DeleteMediaFiles $job): bool => in_array('medias/message.jpg', $job->paths, true));
 });
 
-test('deleting a channel inbox leaves the copies of another channel alone', function () {
+test('deleting a channel inbox leaves the copies of another channel alone', function (): void {
     Bus::fake();
     $message = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $this->account->id]), 'conversation')->create();
     Media::factory()->ownedByInboxMessage($message)->create(['path' => 'medias/mine.jpg']);
@@ -321,7 +321,7 @@ test('deleting a channel inbox leaves the copies of another channel alone', func
     Bus::assertNotDispatched(DeleteMediaFiles::class, fn (DeleteMediaFiles $job): bool => in_array('medias/theirs.jpg', $job->paths, true));
 });
 
-test('pruning old threads deletes their copies', function () {
+test('pruning old threads deletes their copies', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     $message = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_created_at' => now()->subYears(2)]);
     Media::factory()->ownedByInboxMessage($message)->create();
@@ -334,7 +334,7 @@ test('pruning old threads deletes their copies', function () {
         ->and(Media::query()->count())->toBe(0);
 });
 
-test('purging the workspace deletes its inbox copies', function () {
+test('purging the workspace deletes its inbox copies', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     $message = InboxMessage::factory()->for($conversation, 'conversation')->create();
     Media::factory()->ownedByInboxMessage($message)->create();
@@ -345,7 +345,7 @@ test('purging the workspace deletes its inbox copies', function () {
         ->and(InboxMessage::query()->count())->toBe(0);
 });
 
-test('deleting a conversation deletes its own copies and its messages\' copies', function () {
+test('deleting a conversation deletes its own copies and its messages\' copies', function (): void {
     Bus::fake();
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     $message = InboxMessage::factory()->for($conversation, 'conversation')->create();
@@ -360,7 +360,7 @@ test('deleting a conversation deletes its own copies and its messages\' copies',
     Bus::assertDispatched(fn (DeleteMediaFiles $job): bool => in_array('medias/avatar.jpg', $job->paths, true));
 });
 
-test('deleting a message deletes its copies', function () {
+test('deleting a message deletes its copies', function (): void {
     $message = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $this->account->id]), 'conversation')->create();
     Media::factory()->ownedByInboxMessage($message)->create();
 
@@ -369,7 +369,7 @@ test('deleting a message deletes its copies', function () {
     expect(Media::query()->count())->toBe(0);
 });
 
-test('the job waits a minute, then five, then gives the file up on its last attempt', function () {
+test('the job waits a minute, then five, then gives the file up on its last attempt', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response('', 403)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
@@ -392,7 +392,7 @@ test('the job waits a minute, then five, then gives the file up on its last atte
         ->and(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::MARKER_UNSTORED);
 });
 
-test('a job that times out leaves its files unstored, and one whose row is gone does nothing', function () {
+test('a job that times out leaves its files unstored, and one whose row is gone does nothing', function (): void {
     Http::fake();
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
@@ -413,7 +413,7 @@ test('a job that times out leaves its files unstored, and one whose row is gone 
     Http::assertNothingSent();
 });
 
-test('a read with fewer media keeps the copies of the items still there and drops the slot of the one gone', function () {
+test('a read with fewer media keeps the copies of the items still there and drops the slot of the one gone', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => fn () => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $second = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
@@ -433,7 +433,7 @@ test('a read with fewer media keeps the copies of the items still there and drop
     Queue::assertNotPushed(StoreInboxMediaJob::class);
 });
 
-test('a read with fewer media deletes the copy of the item gone and keeps the copy still shown', function () {
+test('a read with fewer media deletes the copy of the item gone and keeps the copy still shown', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => fn () => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $second = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
@@ -447,7 +447,7 @@ test('a read with fewer media deletes the copy of the item gone and keeps the co
         ->and(Storage::allFiles())->toBe([data_get($message->fresh()->media, '0.path')]);
 });
 
-test('a read that changes an item deletes the copy it replaced', function () {
+test('a read that changes an item deletes the copy it replaced', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
@@ -459,7 +459,7 @@ test('a read that changes an item deletes the copy it replaced', function () {
         ->and(Storage::allFiles())->toBe([]);
 });
 
-test('an older delivery with fewer media deletes no copy', function () {
+test('an older delivery with fewer media deletes no copy', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => fn () => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $second = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
@@ -474,7 +474,7 @@ test('an older delivery with fewer media deletes no copy', function () {
         ->and(Storage::allFiles())->toHaveCount(2);
 });
 
-test('a re-read never deletes a copy another row owns', function () {
+test('a re-read never deletes a copy another row owns', function (): void {
     Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
@@ -508,7 +508,7 @@ function inboxMentionWithSubjectMedia(array $media): IncomingMessage
     );
 }
 
-test('a re-read of a mention whose post shows fewer media deletes the copy of the item gone and keeps the one still shown', function () {
+test('a re-read of a mention whose post shows fewer media deletes the copy of the item gone and keeps the one still shown', function (): void {
     Http::fake(['https://scontent.xx.fbcdn.net/*' => fn () => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $first = 'https://scontent.xx.fbcdn.net/v/first.jpg?oh=1';
@@ -522,7 +522,7 @@ test('a re-read of a mention whose post shows fewer media deletes the copy of th
         ->and(Storage::allFiles())->toBe([data_get($message->conversation->fresh()->subject_media, '0.path')]);
 });
 
-test('a re-read of a mention whose post media changed deletes the copy it replaced', function () {
+test('a re-read of a mention whose post media changed deletes the copy it replaced', function (): void {
     Http::fake(['https://scontent.xx.fbcdn.net/*' => Http::response($this->png)]);
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, inboxMentionWithSubjectMedia([['type' => 'image', 'url' => 'https://scontent.xx.fbcdn.net/v/first.jpg']]));

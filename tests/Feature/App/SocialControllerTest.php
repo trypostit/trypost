@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Pennant\Feature;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create([]);
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -25,13 +25,13 @@ beforeEach(function () {
 });
 
 // Index tests
-test('accounts index requires authentication', function () {
+test('accounts index requires authentication', function (): void {
     $response = $this->get(route('app.workspace.channels'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('accounts index shows platforms and connected accounts', function () {
+test('accounts index shows platforms and connected accounts', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -46,7 +46,7 @@ test('accounts index shows platforms and connected accounts', function () {
     );
 });
 
-test('accounts index lists every account of the same network', function () {
+test('accounts index lists every account of the same network', function (): void {
     [$first, $second] = SocialAccount::withoutEvents(fn () => [
         SocialAccount::factory()->create([
             'workspace_id' => $this->workspace->id,
@@ -71,7 +71,7 @@ test('accounts index lists every account of the same network', function () {
     );
 });
 
-test('accounts index sends each channel time zone, posting times per week, posting goal and where this week stands', function () {
+test('accounts index sends each channel time zone, posting times per week, posting goal and where this week stands', function (): void {
     $this->travelTo(now('UTC')->next('Wednesday')->setTime(12, 0));
 
     $withGoal = SocialAccount::factory()->create([
@@ -114,7 +114,7 @@ test('accounts index sends each channel time zone, posting times per week, posti
     );
 });
 
-test('accounts index counts the week of every channel with a goal in the same number of queries', function () {
+test('accounts index counts the week of every channel with a goal in the same number of queries', function (): void {
     $queriesFor = function (): int {
         Feature::flushCache();
         DB::flushQueryLog();
@@ -134,7 +134,7 @@ test('accounts index counts the week of every channel with a goal in the same nu
     expect($queriesFor())->toBe($withOneGoal);
 });
 
-test('accounts index pages the channels at the config page size and counts every channel in the title', function () {
+test('accounts index pages the channels at the config page size and counts every channel in the title', function (): void {
     config(['app.pagination.default' => 2]);
     $channels = collect(range(0, 2))->map(fn (int $position) => SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -155,7 +155,7 @@ test('accounts index pages the channels at the config page size and counts every
             ->where('connectedChannels.data.0.id', $channels[2]->id));
 });
 
-test('accounts index searches every word in the channel name or username', function () {
+test('accounts index searches every word in the channel name or username', function (): void {
     $acme = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'display_name' => 'Acme Store', 'username' => 'acmestore']);
     $beta = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'display_name' => 'Beta Labs', 'username' => 'betalabs']);
 
@@ -175,7 +175,7 @@ test('accounts index searches every word in the channel name or username', funct
         ->assertInertia(fn ($page) => $page->has('connectedChannels.data', 0));
 });
 
-test('accounts index finds a username searched with a leading @', function () {
+test('accounts index finds a username searched with a leading @', function (): void {
     $acme = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'display_name' => 'Acme Store', 'username' => 'acmestore']);
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'display_name' => 'Beta Labs', 'username' => 'betalabs']);
 
@@ -185,7 +185,7 @@ test('accounts index finds a username searched with a leading @', function () {
             ->where('connectedChannels.data.0.id', $acme->id));
 });
 
-test('accounts index finds the channels of a network searched by its name', function () {
+test('accounts index finds the channels of a network searched by its name', function (): void {
     $youtube = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube, 'display_name' => 'Acme Videos', 'username' => 'acmevideos']);
     $x = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'display_name' => 'Acme Store', 'username' => 'acmestore']);
 
@@ -205,7 +205,7 @@ test('accounts index finds the channels of a network searched by its name', func
             ->where('connectedChannels.data.0.id', $x->id));
 });
 
-test('accounts index drops a network filter the workspace no longer has a channel on', function () {
+test('accounts index drops a network filter the workspace no longer has a channel on', function (): void {
     $x = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
 
     $this->actingAs($this->user)->get(route('app.workspace.channels', ['networks' => ['linkedin']]))
@@ -216,7 +216,7 @@ test('accounts index drops a network filter the workspace no longer has a channe
             ->where('connectedChannels.data.0.id', $x->id));
 });
 
-test('accounts index filters by network, Instagram through Facebook included, and lists the workspace networks', function () {
+test('accounts index filters by network, Instagram through Facebook included, and lists the workspace networks', function (): void {
     $x = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'position' => 0]);
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram, 'position' => 1]);
     $viaFacebook = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::InstagramFacebook, 'position' => 2]);
@@ -235,7 +235,7 @@ test('accounts index filters by network, Instagram through Facebook included, an
             ->where('connectedChannels.data.0.id', $x->id));
 });
 
-test('a connected linkedin page account is still returned so it surfaces under the linkedin card', function () {
+test('a connected linkedin page account is still returned so it surfaces under the linkedin card', function (): void {
     SocialAccount::factory()->linkedinPage()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -252,7 +252,7 @@ test('a connected linkedin page account is still returned so it surfaces under t
     );
 });
 
-test('a connected instagram-facebook account is still returned so it surfaces under the instagram card', function () {
+test('a connected instagram-facebook account is still returned so it surfaces under the instagram card', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,
@@ -269,7 +269,7 @@ test('a connected instagram-facebook account is still returned so it surfaces un
     );
 });
 
-test('an unsubscribed account can disconnect without an active subscription', function () {
+test('an unsubscribed account can disconnect without an active subscription', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -281,7 +281,7 @@ test('an unsubscribed account can disconnect without an active subscription', fu
     expect(SocialAccount::find($account->id))->toBeNull();
 });
 
-test('accounts index redirects if no workspace', function () {
+test('accounts index redirects if no workspace', function (): void {
     $this->user->update(['current_workspace_id' => null]);
 
     $response = $this->actingAs($this->user)->get(route('app.workspace.channels'));
@@ -290,7 +290,7 @@ test('accounts index redirects if no workspace', function () {
 });
 
 // Disconnect tests
-test('disconnect requires authentication', function () {
+test('disconnect requires authentication', function (): void {
     $account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->delete(route('app.channels.disconnect', $account));
@@ -298,7 +298,7 @@ test('disconnect requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('disconnect removes social account', function () {
+test('disconnect removes social account', function (): void {
     $account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->delete(route('app.channels.disconnect', $account));
@@ -307,7 +307,7 @@ test('disconnect removes social account', function () {
     expect(SocialAccount::find($account->id))->toBeNull();
 });
 
-test('disconnect deletes the channel drafts and published history', function () {
+test('disconnect deletes the channel drafts and published history', function (): void {
     $account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $draftPost = Post::factory()->forAccount($account)->draft()->create([
@@ -322,7 +322,7 @@ test('disconnect deletes the channel drafts and published history', function () 
     expect(Post::query()->whereKey([$draftPost->id, $publishedPost->id])->exists())->toBeFalse();
 });
 
-test('disconnect deletes a google business post still waiting on the account and prunes its image', function () {
+test('disconnect deletes a google business post still waiting on the account and prunes its image', function (): void {
     Queue::fake([SendNotification::class]);
     Storage::fake();
 
@@ -342,7 +342,7 @@ test('disconnect deletes a google business post still waiting on the account and
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('disconnect returns 403 for other workspace account', function () {
+test('disconnect returns 403 for other workspace account', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->create(['workspace_id' => $otherWorkspace->id]);
 
@@ -352,7 +352,7 @@ test('disconnect returns 403 for other workspace account', function () {
 });
 
 // Member authorization tests
-test('member cannot disconnect social account', function () {
+test('member cannot disconnect social account', function (): void {
     $member = User::factory()->create([]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -362,7 +362,7 @@ test('member cannot disconnect social account', function () {
     $this->actingAs($member)->delete(route('app.channels.disconnect', $account))->assertForbidden();
 });
 
-test('a workspace admin who is not the owner can disconnect a channel that lost its connection', function () {
+test('a workspace admin who is not the owner can disconnect a channel that lost its connection', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
     $account = SocialAccount::factory()->tokenExpired()->create(['workspace_id' => $this->workspace->id]);
 
@@ -374,7 +374,7 @@ test('a workspace admin who is not the owner can disconnect a channel that lost 
     expect(SocialAccount::find($account->id))->toBeNull();
 });
 
-test('a member who needs approval cannot disconnect a channel or its posts', function () {
+test('a member who needs approval cannot disconnect a channel or its posts', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->draft()->create(['user_id' => $member->id]);
@@ -385,7 +385,7 @@ test('a member who needs approval cannot disconnect a channel or its posts', fun
         ->and(Post::find($post->id))->not->toBeNull();
 });
 
-test('accounts index merges the next page of channels by id', function () {
+test('accounts index merges the next page of channels by id', function (): void {
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
 
     $page = $this->actingAs($this->user)->get(route('app.workspace.channels'))->viewData('page');
@@ -393,7 +393,7 @@ test('accounts index merges the next page of channels by id', function () {
     expect(data_get($page, 'matchPropsOn'))->toContain('connectedChannels.data.id');
 });
 
-test('accounts index shows a channel whose stored time zone php does not know in utc instead of failing', function () {
+test('accounts index shows a channel whose stored time zone php does not know in utc instead of failing', function (): void {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
     $channel->forceFill(['timezone' => 'Gone/Zone'])->saveQuietly();
 

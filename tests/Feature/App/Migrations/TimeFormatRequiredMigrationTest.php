@@ -9,12 +9,12 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->migration = require collect(glob(database_path('migrations/*_make_time_format_required_on_users_table.php')))->sole();
     $this->seededUsers = [];
 });
 
-afterEach(function () {
+afterEach(function (): void {
     $column = collect(Schema::getColumns('users'))->firstWhere('name', 'time_format');
 
     if (data_get($column, 'nullable') === true) {
@@ -27,7 +27,7 @@ afterEach(function () {
     DB::table('accounts')->whereIn('id', $accountIds)->delete();
 });
 
-test('backfills a missing time format from the language and keeps chosen ones', function () {
+test('backfills a missing time format from the language and keeps chosen ones', function (): void {
     $this->migration->down();
 
     $english = User::factory()->create(['locale' => Locale::English]);
@@ -45,7 +45,7 @@ test('backfills a missing time format from the language and keeps chosen ones', 
         ->and($chosen->fresh()->time_format)->toBe(TimeFormat::TwentyFourHour);
 });
 
-test('the time format column is required', function () {
+test('the time format column is required', function (): void {
     $column = collect(Schema::getColumns('users'))->firstWhere('name', 'time_format');
     $user = User::factory()->create();
 

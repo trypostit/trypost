@@ -6,7 +6,7 @@ use App\Models\AccessToken;
 use App\Models\User;
 use App\Models\Workspace;
 
-test('the expiry date picker matches the dialog inputs and opens a calendar', function () {
+test('the expiry date picker matches the dialog inputs and opens a calendar', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -33,7 +33,7 @@ test('the expiry date picker matches the dialog inputs and opens a calendar', fu
     $page->assertVisible('@token-expires-calendar')->assertNoJavaScriptErrors();
 });
 
-test('a generated key shows only its last four characters and copies without a toast', function () {
+test('a generated key shows only its last four characters and copies without a toast', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -78,7 +78,7 @@ function apiKeysPageAdmin(): User
     return $user->fresh();
 }
 
-test('a workspace without api keys shows only the centered illustration with a create button', function () {
+test('a workspace without api keys shows only the centered illustration with a create button', function (): void {
     $this->actingAs(apiKeysPageAdmin());
 
     $page = visit(route('app.api-keys.index'));
@@ -101,7 +101,7 @@ test('a workspace without api keys shows only the centered illustration with a c
     $page->assertNoJavaScriptErrors();
 });
 
-test('a workspace with api keys keeps the header and the list at the top', function () {
+test('a workspace with api keys keeps the header and the list at the top', function (): void {
     $user = apiKeysPageAdmin();
     $result = $user->createToken('Existing key');
     AccessToken::find($result->token->id)->forceFill(['workspace_id' => $user->current_workspace_id])->saveQuietly();
@@ -116,7 +116,7 @@ test('a workspace with api keys keeps the header and the list at the top', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('api key rows show whether each key is active, expiring soon or expired', function () {
+test('api key rows show whether each key is active, expiring soon or expired', function (): void {
     $user = apiKeysPageAdmin();
     $make = function (string $name, $expiresAt) use ($user): AccessToken {
         $result = $user->createToken($name);

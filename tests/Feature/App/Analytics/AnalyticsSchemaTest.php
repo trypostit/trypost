@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
 
 beforeEach(fn () => Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]));
 
-test('analytics tables expose the portable persistence contract', function () {
+test('analytics tables expose the portable persistence contract', function (): void {
     expect(Schema::hasColumns('analytics_account_daily_snapshots', [
         'id', 'workspace_id', 'social_account_id', 'social_account_key', 'network',
         'platform_user_id', 'platform', 'account_display_name', 'account_username',
@@ -59,7 +59,7 @@ test('analytics tables expose the portable persistence contract', function () {
         ]))->toBeTrue();
 });
 
-test('analytics index and foreign key names fit the MySQL identifier limit', function () {
+test('analytics index and foreign key names fit the MySQL identifier limit', function (): void {
     foreach ([
         'analytics_account_daily_snapshots',
         'analytics_publications',
@@ -76,7 +76,7 @@ test('analytics index and foreign key names fit the MySQL identifier limit', fun
     }
 });
 
-test('analytics sync identity stays stable across reconnects and distinct across workspaces', function () {
+test('analytics sync identity stays stable across reconnects and distinct across workspaces', function (): void {
     $first = SocialAccount::factory()->instagram()->create(['platform_user_id' => 'same-remote-user']);
     $otherWorkspace = SocialAccount::factory()->instagram()->create(['platform_user_id' => 'same-remote-user']);
     $reconnected = SocialAccount::factory()->instagram()->make([
@@ -89,7 +89,7 @@ test('analytics sync identity stays stable across reconnects and distinct across
         ->not->toBe(AnalyticsSyncState::identityFor($otherWorkspace)['identity_key']);
 });
 
-test('same-network accounts remain distinct and historical facts survive account deletion', function () {
+test('same-network accounts remain distinct and historical facts survive account deletion', function (): void {
     $workspace = Workspace::factory()->create();
     $firstAccount = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $workspace->id,
@@ -183,7 +183,7 @@ test('same-network accounts remain distinct and historical facts survive account
     ]);
 });
 
-test('analytics enums expose stable persisted values', function (string $enum, array $values) {
+test('analytics enums expose stable persisted values', function (string $enum, array $values): void {
     expect(enum_exists($enum))->toBeTrue()
         ->and(array_column($enum::cases(), 'value'))->toEqual($values);
 })->with([

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Sleep::fake();
 
@@ -90,11 +90,11 @@ function runExportCanvaDesign(string $importId, string $connectionId, string $wo
         ->handle(app(CanvaClient::class), app(RemoteMediaImporter::class));
 }
 
-test('the export job runs on the media-imports queue', function () {
+test('the export job runs on the media-imports queue', function (): void {
     expect((new ExportCanvaDesign('i', 'c', 'd', 'w', 'u'))->queue)->toBe(ImportRemoteMedia::QUEUE);
 });
 
-test('a finished PNG export of page 1 becomes one temporary upload with the design id', function () {
+test('a finished PNG export of page 1 becomes one temporary upload with the design id', function (): void {
     exportCanvaFake([
         ['status' => 'in_progress'],
         ['status' => 'in_progress'],
@@ -121,7 +121,7 @@ test('a finished PNG export of page 1 becomes one temporary upload with the desi
         ->toMatchArray(['status' => MediaImportStatus::DONE, 'media_id' => $media->id]);
 });
 
-test('an unused Canva upload is pruned after the retention window', function () {
+test('an unused Canva upload is pruned after the retention window', function (): void {
     exportCanvaFake([['status' => 'success', 'urls' => [exportCanvaDownloadUrl()]]]);
 
     runExportCanvaDesign($this->importId, $this->connection->id, $this->workspace->id, $this->user->id);
@@ -139,7 +139,7 @@ test('an unused Canva upload is pruned after the retention window', function () 
     Storage::assertMissing($media->path);
 });
 
-test('a failed export fails the import', function () {
+test('a failed export fails the import', function (): void {
     exportCanvaFake([['status' => 'failed', 'error' => ['code' => 'license_required', 'message' => 'Premium']]]);
 
     runExportCanvaDesign($this->importId, $this->connection->id, $this->workspace->id, $this->user->id);
@@ -149,7 +149,7 @@ test('a failed export fails the import', function () {
         ->toMatchArray(['status' => MediaImportStatus::FAILED, 'reason' => ExportCanvaDesign::FAILURE]);
 });
 
-test('an export still running past the export timeout fails the import', function () {
+test('an export still running past the export timeout fails the import', function (): void {
     config()->set('trypost.media_sources.canva.export_timeout_seconds', 7);
     Sleep::fake(syncWithCarbon: true);
     exportCanvaFake(array_fill(0, 10, ['status' => 'in_progress']));
@@ -162,7 +162,7 @@ test('an export still running past the export timeout fails the import', functio
     Sleep::assertSleptTimes(3);
 });
 
-test('an export URL outside the Canva download hosts is never fetched', function (string $foreign) {
+test('an export URL outside the Canva download hosts is never fetched', function (string $foreign): void {
     config()->set('trypost.media_sources.canva.download_hosts', '*.canva.com');
     exportCanvaFake([['status' => 'success', 'urls' => [$foreign]]], $foreign);
 
@@ -180,7 +180,7 @@ test('an export URL outside the Canva download hosts is never fetched', function
     'bare apex' => ['https://canva.com/design.png'],
 ]);
 
-test('an export URL on a wildcard Canva host is fetched', function () {
+test('an export URL on a wildcard Canva host is fetched', function (): void {
     config()->set('trypost.media_sources.canva.download_hosts', '*.canva.com');
     $url = 'https://export-download.canva.com/abc/design.png';
     exportCanvaFake([['status' => 'success', 'urls' => [$url]]], $url);
@@ -191,7 +191,7 @@ test('an export URL on a wildcard Canva host is fetched', function () {
         ->toMatchArray(['status' => MediaImportStatus::DONE]);
 });
 
-test('an expired access token is refreshed before exporting', function () {
+test('an expired access token is refreshed before exporting', function (): void {
     $this->connection->update(['expires_at' => now()->subMinute(), 'refresh_token' => 'old-refresh-token']);
     exportCanvaFake([['status' => 'success', 'urls' => [exportCanvaDownloadUrl()]]]);
 
@@ -204,7 +204,7 @@ test('an expired access token is refreshed before exporting', function () {
         ->toMatchArray(['status' => MediaImportStatus::DONE]);
 });
 
-test('a refresh another worker already did is reused instead of spending the rotated token', function () {
+test('a refresh another worker already did is reused instead of spending the rotated token', function (): void {
     $stale = MediaSourceConnection::query()->find($this->connection->id);
     $stale->expires_at = now()->subMinute();
     $this->connection->update(['access_token' => 'token-from-other-worker', 'expires_at' => now()->addHours(4)]);
@@ -214,7 +214,7 @@ test('a refresh another worker already did is reused instead of spending the rot
     Http::assertNotSent(fn (Request $request): bool => $request->url() === exportCanvaApi('/oauth/token'));
 });
 
-test('a revoked refresh token deletes the connection and fails the import', function () {
+test('a revoked refresh token deletes the connection and fails the import', function (): void {
     $this->connection->update(['expires_at' => now()->subMinute()]);
     Http::fake([
         exportCanvaApi('/oauth/token') => Http::response(['error' => 'invalid_grant'], 400),
@@ -228,7 +228,7 @@ test('a revoked refresh token deletes the connection and fails the import', func
     Http::assertNotSent(fn (Request $request): bool => $request->url() === exportCanvaApi('/exports'));
 });
 
-test('a connection of another user or a lost workspace access fails without calling Canva', function (string $case) {
+test('a connection of another user or a lost workspace access fails without calling Canva', function (string $case): void {
     Http::fake();
     $member = User::factory()->create(['account_id' => $this->account->id]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
@@ -248,7 +248,7 @@ test('a connection of another user or a lost workspace access fails without call
     Http::assertNothingSent();
 })->with(['other user', 'lost access']);
 
-test('a crashed export job fails the import', function () {
+test('a crashed export job fails the import', function (): void {
     (new ExportCanvaDesign($this->importId, $this->connection->id, 'DAF-design-1', $this->workspace->id, $this->user->id))->failed(null);
 
     expect(MediaImportStatus::find($this->importId, $this->user->id, $this->workspace->id))

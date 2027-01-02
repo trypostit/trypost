@@ -51,12 +51,12 @@ function mediaParityShape(Post $post): array
     ])->all();
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     Storage::fake();
 });
 
-test('attaching an image from a url gives the same media through api and mcp', function () {
+test('attaching an image from a url gives the same media through api and mcp', function (): void {
     Http::fake(['example.com/*' => fn () => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png'])]);
     $apiPost = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $mcpPost = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
@@ -71,7 +71,7 @@ test('attaching an image from a url gives the same media through api and mcp', f
         ->toEqual([['type' => 'image', 'mime_type' => 'image/png', 'alt_text' => 'A pixel']]);
 });
 
-test('a url that is not an allowed file is reported as failed by both surfaces', function () {
+test('a url that is not an allowed file is reported as failed by both surfaces', function (): void {
     Http::fake(['example.com/*' => fn () => Http::response('<html></html>', 200, ['Content-Type' => 'text/html'])]);
     $apiPost = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $mcpPost = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
@@ -89,7 +89,7 @@ test('a url that is not an allowed file is reported as failed by both surfaces',
     expect($apiPost->fresh()->media)->toBeEmpty()->and($mcpPost->fresh()->media)->toBeEmpty();
 });
 
-test('attaching an upload gives the same media through api and mcp', function () {
+test('attaching an upload gives the same media through api and mcp', function (): void {
     $apiPost = mediaParityPost($this);
     $mcpPost = mediaParityPost($this);
     $apiUpload = mediaParityUpload($this);
@@ -108,7 +108,7 @@ test('attaching an upload gives the same media through api and mcp', function ()
         ->and($mcpPost->ownedMedia()->count())->toBe(1);
 });
 
-test('attaching an upload prefers the meta alt text over the alt shorthand and ignores an empty alt through api and mcp', function (array $input, ?string $stored) {
+test('attaching an upload prefers the meta alt text over the alt shorthand and ignores an empty alt through api and mcp', function (array $input, ?string $stored): void {
     $apiPost = mediaParityPost($this);
     $mcpPost = mediaParityPost($this);
 
@@ -126,7 +126,7 @@ test('attaching an upload prefers the meta alt text over the alt shorthand and i
     'empty alt' => [['alt' => ''], null],
 ]);
 
-test('people tagged while attaching an upload or a url are stored the same through api and mcp', function () {
+test('people tagged while attaching an upload or a url are stored the same through api and mcp', function (): void {
     Http::fake(['example.com/*' => fn () => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png'])]);
     $tags = [['username' => 'alice', 'x' => 0.25, 'y' => 0.5], ['username' => 'bob', 'x' => 0.75, 'y' => 0.5]];
     $posts = collect(['api upload', 'mcp upload', 'api url', 'mcp url'])->mapWithKeys(fn (string $leg): array => [$leg => mediaParityPost($this)]);
@@ -148,7 +148,7 @@ test('people tagged while attaching an upload or a url are stored the same throu
         ->toEqual(['api upload' => $tags, 'mcp upload' => $tags, 'api url' => $tags, 'mcp url' => $tags]);
 });
 
-test('a video cover frame set while attaching an upload is stored the same through api and mcp', function () {
+test('a video cover frame set while attaching an upload is stored the same through api and mcp', function (): void {
     $apiPost = mediaParityPost($this);
     $mcpPost = mediaParityPost($this);
 
@@ -163,7 +163,7 @@ test('a video cover frame set while attaching an upload is stored the same throu
         ->and(data_get($mcpPost->fresh()->media, '0.meta.cover_offset_ms'))->toBe(1500);
 });
 
-test('more than twenty people tagged while attaching are refused through api and mcp', function () {
+test('more than twenty people tagged while attaching are refused through api and mcp', function (): void {
     $tags = collect(range(1, 21))->map(fn (int $index): array => ['username' => "person{$index}", 'x' => 0.5, 'y' => 0.5])->all();
     $apiPost = mediaParityPost($this);
     $mcpPost = mediaParityPost($this);
@@ -179,7 +179,7 @@ test('more than twenty people tagged while attaching are refused through api and
     expect($apiPost->fresh()->media)->toBeEmpty()->and($mcpPost->fresh()->media)->toBeEmpty();
 });
 
-test('an expired or unknown upload token is refused by both surfaces', function () {
+test('an expired or unknown upload token is refused by both surfaces', function (): void {
     $apiPost = mediaParityPost($this);
     $mcpPost = mediaParityPost($this);
     $token = (string) Str::uuid();
@@ -195,7 +195,7 @@ test('an expired or unknown upload token is refused by both surfaces', function 
     expect($apiPost->fresh()->media)->toBeEmpty()->and($mcpPost->fresh()->media)->toBeEmpty();
 });
 
-test('a media type the enabled network does not accept is refused by both surfaces', function () {
+test('a media type the enabled network does not accept is refused by both surfaces', function (): void {
     $apiPost = mediaParityPost($this, 'youtube');
     $mcpPost = mediaParityPost($this, 'youtube');
     $apiUpload = mediaParityUpload($this);
@@ -211,7 +211,7 @@ test('a media type the enabled network does not accept is refused by both surfac
     expect($apiPost->fresh()->media)->toBeEmpty()->and($mcpPost->fresh()->media)->toBeEmpty();
 });
 
-test('a file upload through the api and through the mcp signed url accepts the same types and caps', function () {
+test('a file upload through the api and through the mcp signed url accepts the same types and caps', function (): void {
     $cases = [
         'image' => [UploadedFile::fake()->image('photo.jpg', 20, 20), true],
         'pdf' => [UploadedFile::fake()->create('doc.pdf', 20, 'application/pdf'), true],
@@ -238,7 +238,7 @@ test('a file upload through the api and through the mcp signed url accepts the s
     }
 });
 
-test('both surfaces issue the same size ceilings for an upload', function () {
+test('both surfaces issue the same size ceilings for an upload', function (): void {
     $this->withHeaders(parityApi($this->token))
         ->post(route('api.uploads.create'), ['media' => UploadedFile::fake()->image('p.jpg', 10, 10)])
         ->assertCreated();
@@ -253,7 +253,7 @@ test('both surfaces issue the same size ceilings for an upload', function () {
             ->etc());
 });
 
-test('manual alt text set through the api update and the mcp update tool is stored the same way', function () {
+test('manual alt text set through the api update and the mcp update tool is stored the same way', function (): void {
     $apiPost = mediaParityPost($this);
     $mcpPost = mediaParityPost($this);
     $apiUpload = mediaParityUpload($this);
@@ -270,7 +270,7 @@ test('manual alt text set through the api update and the mcp update tool is stor
         ->toEqual([['type' => 'image', 'mime_type' => 'image/jpeg', 'alt_text' => 'Manual alt']]);
 });
 
-test('removing and reordering media through the api update and the mcp update tool end the same way', function () {
+test('removing and reordering media through the api update and the mcp update tool end the same way', function (): void {
     $posts = ['api' => mediaParityPost($this), 'mcp' => mediaParityPost($this)];
 
     foreach ($posts as $post) {
@@ -307,7 +307,7 @@ test('removing and reordering media through the api update and the mcp update to
         ->and($posts['mcp']->ownedMedia()->count())->toBe(0);
 });
 
-test('user tags and a video cover frame set through the api update and the mcp update tool are stored the same way', function () {
+test('user tags and a video cover frame set through the api update and the mcp update tool are stored the same way', function (): void {
     $apiPost = mediaParityPost($this);
     $mcpPost = mediaParityPost($this);
     $apiUpload = mediaParityUpload($this, 'video');
@@ -339,7 +339,7 @@ test('user tags and a video cover frame set through the api update and the mcp u
         ->toEqual([['cover_offset_ms' => 1500, 'user_tags' => null], ['cover_offset_ms' => null, 'user_tags' => $tags]]);
 });
 
-test('several people tagged on one photo are kept up to twenty and refused beyond it on the api and mcp', function () {
+test('several people tagged on one photo are kept up to twenty and refused beyond it on the api and mcp', function (): void {
     $tags = fn (int $count): array => collect(range(1, $count))
         ->map(fn (int $index): array => ['username' => "person{$index}", 'x' => 0.5, 'y' => 0.5])
         ->all();
@@ -371,7 +371,7 @@ test('several people tagged on one photo are kept up to twenty and refused beyon
     }
 });
 
-test('a media type the network does not accept gets the same translated message on both surfaces', function () {
+test('a media type the network does not accept gets the same translated message on both surfaces', function (): void {
     $apiPost = mediaParityPost($this, 'youtube');
     $mcpPost = mediaParityPost($this, 'youtube');
     $message = __('posts.errors.media_type_unsupported');
@@ -386,7 +386,7 @@ test('a media type the network does not accept gets the same translated message 
     expect($message)->not->toContain('platforms enabled');
 });
 
-test('an alt text over the cap gets the same message on both surfaces', function () {
+test('an alt text over the cap gets the same message on both surfaces', function (): void {
     $apiPost = mediaParityPost($this);
     $mcpPost = mediaParityPost($this);
     $alt = str_repeat('a', 2001);
@@ -400,7 +400,7 @@ test('an alt text over the cap gets the same message on both surfaces', function
         ->assertHasErrors([$message]);
 });
 
-test('an oversized file gets the same translated message through every upload route', function () {
+test('an oversized file gets the same translated message through every upload route', function (): void {
     $post = mediaParityPost($this);
     $file = fn (): UploadedFile => UploadedFile::fake()->image('big.jpg', 20, 20)->size(MediaType::Image->maxSizeInKb() + 1);
     $message = __('posts.errors.media_file_too_large', ['size' => MediaType::Image->maxSizeInMb()]);
@@ -425,7 +425,7 @@ test('an oversized file gets the same translated message through every upload ro
         ->assertJsonValidationErrors(['media' => $message]);
 });
 
-test('refusing a scheduled attachment avoids downloading or storing the file', function (string $surface) {
+test('refusing a scheduled attachment avoids downloading or storing the file', function (string $surface): void {
     $post = mediaParityPost($this);
     $post->socialAccount->update(['scopes' => ['openid']]);
     $post->update(['status' => Status::Scheduled, 'scheduled_at' => now()->addDay()]);
@@ -446,7 +446,7 @@ test('refusing a scheduled attachment avoids downloading or storing the file', f
         ->and(Storage::allFiles())->toBeEmpty();
 })->with(['api', 'mcp', 'file']);
 
-test('an attachment refused after its download releases only the new temporary upload', function () {
+test('an attachment refused after its download releases only the new temporary upload', function (): void {
     $post = mediaParityPost($this);
     $post->update(['status' => Status::Scheduled, 'scheduled_at' => now()->addDay()]);
     $existing = mediaParityUpload($this);
@@ -465,7 +465,7 @@ test('an attachment refused after its download releases only the new temporary u
     expect(Storage::allFiles())->toBe([$existing->path]);
 });
 
-test('a scheduled post missing its publish grant refuses an attachment and keeps the upload available', function (string $surface) {
+test('a scheduled post missing its publish grant refuses an attachment and keeps the upload available', function (string $surface): void {
     $post = mediaParityPost($this);
     $post->socialAccount->update(['scopes' => ['openid']]);
     $post->update(['status' => Status::Scheduled, 'scheduled_at' => now()->addDay()]);
@@ -491,7 +491,7 @@ test('a scheduled post missing its publish grant refuses an attachment and keeps
     expect($upload->fresh()->post_id)->toBe($post->id);
 })->with(['api', 'mcp']);
 
-test('a caption edit keeps the media attached after the post was loaded', function () {
+test('a caption edit keeps the media attached after the post was loaded', function (): void {
     $post = mediaParityPost($this);
     $upload = mediaParityUpload($this);
 

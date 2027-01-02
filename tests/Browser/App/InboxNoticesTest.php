@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
@@ -42,7 +42,7 @@ function expiredInboxChannels(InboxConversation $conversation, int $count): Coll
     ]));
 }
 
-test('one channel to reconnect is one line with its reconnect link', function () {
+test('one channel to reconnect is one line with its reconnect link', function (): void {
     $channel = expiredInboxChannels($this->conversation, 1)->first();
 
     $page = visit(route('app.inbox.index'));
@@ -55,7 +55,7 @@ test('one channel to reconnect is one line with its reconnect link', function ()
         ->assertNoJavaScriptErrors();
 });
 
-test('several channels to reconnect are counted on one line and listed with their reconnect in See channels', function () {
+test('several channels to reconnect are counted on one line and listed with their reconnect in See channels', function (): void {
     $channels = expiredInboxChannels($this->conversation, 2);
     $facebookPage = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create([
         'workspace_id' => $this->workspace->id,
@@ -89,7 +89,7 @@ test('several channels to reconnect are counted on one line and listed with thei
     $page->assertDontSeeIn($firstRow, 'Instagram')->assertNoJavaScriptErrors();
 });
 
-test('a member sees who can reconnect the channels, and no reconnect anywhere', function () {
+test('a member sees who can reconnect the channels, and no reconnect anywhere', function (): void {
     $channels = expiredInboxChannels($this->conversation, 2);
     $member = workspaceMember($this->workspace);
     connectAiTo($member->fresh());
@@ -108,7 +108,7 @@ test('a member sees who can reconnect the channels, and no reconnect anywhere', 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a member with one channel to reconnect is told who can, with no link', function () {
+test('a member with one channel to reconnect is told who can, with no link', function (): void {
     $channel = expiredInboxChannels($this->conversation, 1)->first();
     $member = workspaceMember($this->workspace);
     connectAiTo($member->fresh());
@@ -122,7 +122,7 @@ test('a member with one channel to reconnect is told who can, with no link', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel whose sync fails joins the reconnect ones as a channel that needs attention, with its own actions', function () {
+test('a channel whose sync fails joins the reconnect ones as a channel that needs attention, with its own actions', function (): void {
     $expired = expiredInboxChannels($this->conversation, 1)->first();
     $failing = $this->conversation->socialAccount;
     InboxSyncState::factory()->create([
@@ -152,7 +152,7 @@ test('a channel whose sync fails joins the reconnect ones as a channel that need
     $page->assertNoJavaScriptErrors();
 });
 
-test('twenty channels show five avatars and the rest as a number, and their list scrolls inside the viewport', function (int $width) {
+test('twenty channels show five avatars and the rest as a number, and their list scrolls inside the viewport', function (int $width): void {
     $channels = expiredInboxChannels($this->conversation, 20);
 
     $page = visit(route('app.inbox.index'))->resize($width, 800);
@@ -174,7 +174,7 @@ test('twenty channels show five avatars and the rest as a number, and their list
     $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1440, 'mobile' => 390]);
 
-test('a Google Business profile to reconnect asks for its reviews', function () {
+test('a Google Business profile to reconnect asks for its reviews', function (): void {
     SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create([
         'workspace_id' => $this->workspace->id,
         'username' => 'My Cafe',
@@ -188,7 +188,7 @@ test('a Google Business profile to reconnect asks for its reviews', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a Bluesky channel without message access asks for an app password that allows direct messages', function () {
+test('a Bluesky channel without message access asks for an app password that allows direct messages', function (): void {
     $this->conversation->socialAccount->update(['username' => 'brand.bsky.social']);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -197,7 +197,7 @@ test('a Bluesky channel without message access asks for an app password that all
     $page->assertNoJavaScriptErrors();
 });
 
-test('reconnect in the channel list starts the connect of that channel', function (string $notice) {
+test('reconnect in the channel list starts the connect of that channel', function (string $notice): void {
     config()->set('trypost.platforms.threads.oauth_url', '');
     $status = $notice === 'reconnect' ? Status::TokenExpired : Status::Connected;
     $channels = SocialAccount::factory()->threads()->withInboxCommentScopes()->count(2)->create(['workspace_id' => $this->workspace->id, 'status' => $status]);
@@ -221,7 +221,7 @@ test('reconnect in the channel list starts the connect of that channel', functio
     $page->assertPathIs($authorize);
 })->with(['reconnect', 'sync_error']);
 
-test('reconnecting a channel from the inbox comes back to the same tab and filters', function () {
+test('reconnecting a channel from the inbox comes back to the same tab and filters', function (): void {
     $service = config('trypost.platforms.bluesky.default_service');
     Http::fake([
         "{$service}/xrpc/com.atproto.server.createSession" => Http::response([

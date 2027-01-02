@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Support\Admin\Impersonation;
 use Illuminate\Support\Facades\DB;
 
-test('an admin views the app as a user and stops from the banner', function () {
+test('an admin views the app as a user and stops from the banner', function (): void {
     $admin = admin();
     $user = workspaceOwner(['name' => 'Grace', 'email' => 'grace@example.test']);
     connectAiTo($user);
@@ -30,7 +30,7 @@ test('an admin views the app as a user and stops from the banner', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('browser history reloads the calendar as the restored admin after impersonation ends', function () {
+test('browser history reloads the calendar as the restored admin after impersonation ends', function (): void {
     $admin = workspaceOwner([], ['name' => 'Admin Studio']);
     $user = workspaceOwner([], ['name' => 'Customer Studio']);
     config(['admin.emails' => [$admin->email]]);
@@ -59,7 +59,7 @@ test('browser history reloads the calendar as the restored admin after impersona
     $page->assertMissing('@impersonation-banner')->assertNoJavaScriptErrors();
 });
 
-test('an admin viewing as a user without a plan can stop from the welcome steps', function () {
+test('an admin viewing as a user without a plan can stop from the welcome steps', function (): void {
     $admin = admin();
     $user = workspaceOwner(['name' => 'No Plan', 'email' => 'noplan@example.test']);
 
@@ -80,7 +80,7 @@ test('an admin viewing as a user without a plan can stop from the welcome steps'
     $page->assertMissing('@impersonation-banner')->assertNoJavaScriptErrors();
 });
 
-test('the banner stays on the page that authorizes an AI app, so an admin never connects one as the user unknowingly', function () {
+test('the banner stays on the page that authorizes an AI app, so an admin never connects one as the user unknowingly', function (): void {
     $admin = admin();
     $user = workspaceOwner(['name' => 'Grace', 'email' => 'grace@example.test']);
     subscribeAccount($user->account);

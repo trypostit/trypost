@@ -20,7 +20,7 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->owner = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
     $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
@@ -82,7 +82,7 @@ function prepareLegacyMetaCallback(Platform $platform): void
     ]);
 }
 
-test('a pre-deploy Meta callback stores only explicitly granted scopes when publishing was approved', function (Platform $platform, string $publishScope) {
+test('a pre-deploy Meta callback stores only explicitly granted scopes when publishing was approved', function (Platform $platform, string $publishScope): void {
     prepareLegacyMetaCallback($platform);
     Http::fake(['*/me/permissions*' => Http::response(['data' => [
         ['permission' => 'pages_show_list', 'status' => 'granted'],
@@ -97,7 +97,7 @@ test('a pre-deploy Meta callback stores only explicitly granted scopes when publ
     expect(Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/me/permissions')))->toHaveCount(1);
 })->with('meta publish permissions');
 
-test('a pre-deploy Meta callback refuses an explicitly declined or expired publishing permission', function (Platform $platform, string $publishScope, string $status) {
+test('a pre-deploy Meta callback refuses an explicitly declined or expired publishing permission', function (Platform $platform, string $publishScope, string $status): void {
     prepareLegacyMetaCallback($platform);
     Http::fake(['*/me/permissions*' => Http::response(['data' => [['permission' => $publishScope, 'status' => $status]]])]);
 
@@ -108,7 +108,7 @@ test('a pre-deploy Meta callback refuses an explicitly declined or expired publi
     $this->assertDatabaseCount('social_accounts', 0);
 })->with('meta publish permissions')->with(['declined', 'expired']);
 
-test('a pre-deploy Meta callback restarts consent when the publishing grant is unknown', function (Platform $platform, string $publishScope, string $response) {
+test('a pre-deploy Meta callback restarts consent when the publishing grant is unknown', function (Platform $platform, string $publishScope, string $response): void {
     prepareLegacyMetaCallback($platform);
     Http::fake(['*/me/permissions*' => match ($response) {
         'partial' => Http::response(['data' => [['permission' => 'pages_show_list', 'status' => 'granted']]]),
@@ -125,7 +125,7 @@ test('a pre-deploy Meta callback restarts consent when the publishing grant is u
     $this->assertDatabaseCount('social_accounts', 0);
 })->with('meta publish permissions')->with(['partial', 'unknown status', 'http failure', 'connection failure']);
 
-test('a pre-deploy Meta callback reads the next page before persisting the history grant', function (Platform $platform, string $publishScope) {
+test('a pre-deploy Meta callback reads the next page before persisting the history grant', function (Platform $platform, string $publishScope): void {
     prepareLegacyMetaCallback($platform);
     $next = config("trypost.platforms.{$platform->value}.graph_api").'/me/permissions?after=page-two';
     Http::fake([
@@ -142,7 +142,7 @@ test('a pre-deploy Meta callback reads the next page before persisting the histo
     expect($this->workspace->socialAccounts()->sole()->scopes)->toBe([$publishScope, 'pages_read_engagement']);
 })->with('meta publish permissions');
 
-test('a pre-deploy Meta callback honors an explicit refusal on a later permissions page', function () {
+test('a pre-deploy Meta callback honors an explicit refusal on a later permissions page', function (): void {
     prepareLegacyMetaCallback(Platform::Facebook);
     $next = config('trypost.platforms.facebook.graph_api').'/me/permissions?after=page-two';
     Http::fake([
@@ -159,7 +159,7 @@ test('a pre-deploy Meta callback honors an explicit refusal on a later permissio
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/me/accounts'));
 });
 
-test('an incomplete legacy Meta permissions walk keeps explicit refusals and never stores a partial grant', function (string $status, bool $outOfTime) {
+test('an incomplete legacy Meta permissions walk keeps explicit refusals and never stores a partial grant', function (string $status, bool $outOfTime): void {
     prepareLegacyMetaCallback(Platform::Facebook);
     $next = config('trypost.platforms.facebook.graph_api').'/me/permissions?after=page-two';
     if ($outOfTime) {
@@ -233,7 +233,7 @@ function grantedScopesNetworks(): array
             'platform' => Platform::GoogleBusiness,
             'arrange' => function (array $granted): void {
                 grantedScopesFakeSocialite('google-business', grantedScopesSocialiteUser('google-1', $granted));
-                test()->mock(GoogleBusinessPublisher::class, function ($mock) {
+                test()->mock(GoogleBusinessPublisher::class, function ($mock): void {
                     $mock->shouldReceive('fetchLocations')->andReturn([
                         ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown', 'address' => null],
                     ]);
@@ -306,7 +306,7 @@ function grantedScopesCallback(string $network, array $granted): array
     return $definition;
 }
 
-test('a login that granted the required and optional scopes connects with the granted scopes stored', function (string $network, array $granted) {
+test('a login that granted the required and optional scopes connects with the granted scopes stored', function (string $network, array $granted): void {
     $definition = grantedScopesCallback($network, $granted);
 
     $this->actingAs($this->owner)
@@ -320,7 +320,7 @@ test('a login that granted the required and optional scopes connects with the gr
         ->scopes->toEqualCanonicalizing($granted);
 })->with('granted scopes');
 
-test('a login that left out the publish scope is refused and stores nothing', function (string $network, array $granted, string $essential) {
+test('a login that left out the publish scope is refused and stores nothing', function (string $network, array $granted, string $essential): void {
     $definition = grantedScopesCallback($network, array_values(array_diff($granted, [$essential])));
 
     $this->actingAs($this->owner)
@@ -337,7 +337,7 @@ test('a login that left out the publish scope is refused and stores nothing', fu
         ->and(PendingConnection::current()->identities())->toBe([]);
 })->with('granted scopes');
 
-test('a login that left out an optional scope connects and records it as missing', function (string $network, array $granted, string $essential, string $optional) {
+test('a login that left out an optional scope connects and records it as missing', function (string $network, array $granted, string $essential, string $optional): void {
     $definition = grantedScopesCallback($network, array_values(array_diff($granted, [$optional])));
 
     $this->actingAs($this->owner)
@@ -351,7 +351,7 @@ test('a login that left out an optional scope connects and records it as missing
         ->not->toContain($optional);
 })->with('granted scopes');
 
-test('a YouTube grant with an alternative upload scope connects and schedules a short', function (string $scope) {
+test('a YouTube grant with an alternative upload scope connects and schedules a short', function (string $scope): void {
     $grant = ['https://www.googleapis.com/auth/'.$scope];
     $definition = grantedScopesCallback('youtube', $grant);
     $this->actingAs($this->owner)->get(route($definition['route'], ['code' => 'code-1']))
@@ -376,7 +376,7 @@ test('a YouTube grant with an alternative upload scope connects and schedules a 
     expect(Post::query()->whereBelongsTo($channel, 'socialAccount')->sole()->status)->toBe(Status::Scheduled);
 })->with(['youtube.force-ssl', 'youtube', 'youtubepartner']);
 
-test('a reconnect that left out the publish scope keeps the account as it was', function () {
+test('a reconnect that left out the publish scope keeps the account as it was', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::YouTube,
@@ -398,7 +398,7 @@ test('a reconnect that left out the publish scope keeps the account as it was', 
         ->scopes->toBe(['https://www.googleapis.com/auth/youtube.upload']);
 });
 
-test('a pre-deploy consent session with no reported grant restarts consent and then connects', function () {
+test('a pre-deploy consent session with no reported grant restarts consent and then connects', function (): void {
     grantedScopesCallback('threads', []);
     session()->forget(PendingConnection::SESSION_KEY.'.requested_scopes');
     $start = route('app.social.threads.connect', ['return_to' => PendingConnection::current()->returnPath()]);
@@ -416,7 +416,7 @@ test('a pre-deploy consent session with no reported grant restarts consent and t
     expect(SocialAccount::query()->sole()->scopes)->toBe(['threads_basic', 'threads_content_publish', 'threads_manage_insights', 'threads_manage_replies']);
 });
 
-test('a pre-deploy consent session never restarts a reconnect in a different workspace', function () {
+test('a pre-deploy consent session never restarts a reconnect in a different workspace', function (): void {
     grantedScopesCallback('tiktok', []);
     session()->forget(PendingConnection::SESSION_KEY.'.requested_scopes');
     $other = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
@@ -429,7 +429,7 @@ test('a pre-deploy consent session never restarts a reconnect in a different wor
         ->and(SocialAccount::query()->exists())->toBeFalse();
 });
 
-test('a pre-deploy consent session honors the grant the provider reports', function (array $grant, bool $publishable) {
+test('a pre-deploy consent session honors the grant the provider reports', function (array $grant, bool $publishable): void {
     grantedScopesCallback('tiktok', $grant);
     session()->forget(PendingConnection::SESSION_KEY.'.requested_scopes');
 
@@ -449,7 +449,7 @@ test('a pre-deploy consent session honors the grant the provider reports', funct
     'publish declined' => [['user.info.basic'], false],
 ]);
 
-test('a network that reports no scopes keeps the requested ones', function () {
+test('a network that reports no scopes keeps the requested ones', function (): void {
     grantedScopesCallback('threads', []);
     Http::fake([config('trypost.platforms.threads.graph_api').'/debug_token*' => Http::response(['error' => ['message' => 'Unsupported']], 400)]);
 
@@ -463,7 +463,7 @@ test('a network that reports no scopes keeps the requested ones', function () {
         ->toBe(['threads_basic', 'threads_content_publish', 'threads_manage_insights', 'threads_manage_replies']);
 });
 
-test('threads reads the granted scopes by inspecting the long-lived user token on the threads graph', function () {
+test('threads reads the granted scopes by inspecting the long-lived user token on the threads graph', function (): void {
     grantedScopesCallback('threads', ['threads_basic', 'threads_content_publish']);
 
     $this->actingAs($this->owner)
@@ -478,11 +478,11 @@ test('threads reads the granted scopes by inspecting the long-lived user token o
     expect(SocialAccount::query()->sole()->scopes)->toBe(['threads_basic', 'threads_content_publish']);
 });
 
-test('google business keeps the granted scopes through the confirmation page', function () {
+test('google business keeps the granted scopes through the confirmation page', function (): void {
     grantedScopesFakeSocialite('google-business', grantedScopesSocialiteUser('google-1', [
         'https://www.googleapis.com/auth/business.manage',
     ]));
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocations')->andReturn([
             ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown', 'address' => null],
             ['id' => 'accounts/1/locations/3', 'account_name' => 'accounts/1', 'location_name' => 'locations/3', 'title' => 'Uptown', 'address' => null],

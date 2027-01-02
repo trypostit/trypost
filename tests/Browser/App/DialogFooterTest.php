@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Models\Workspace;
 
-test('a dialog footer sits in a rounded muted panel inset from the dialog edges', function () {
+test('a dialog footer sits in a rounded muted panel inset from the dialog edges', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));

@@ -31,7 +31,7 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create();
     InboxMessage::factory()->for($this->conversation, 'conversation')->create();
@@ -40,7 +40,7 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('an account without the inbox flag is refused every inbox page', function (string $route, Closure $parameters) {
+test('an account without the inbox flag is refused every inbox page', function (string $route, Closure $parameters): void {
     defineInboxFlag(false);
 
     $this->actingAs($this->user)->get(route($route, $parameters($this)))->assertForbidden();
@@ -51,11 +51,11 @@ test('an account without the inbox flag is refused every inbox page', function (
     'canned responses' => ['app.inbox.canned-responses.index', fn (): array => []],
 ]);
 
-test('an account with the inbox flag still opens the inbox', function () {
+test('an account with the inbox flag still opens the inbox', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.index'))->assertOk();
 });
 
-test('an api token of an account without the inbox flag is refused with a message', function () {
+test('an api token of an account without the inbox flag is refused with a message', function (): void {
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
     defineInboxFlag(false);
 
@@ -73,13 +73,13 @@ function activateRealInboxFlag(object $test): void
     subscribeAccount($test->workspace->account);
 }
 
-test('the flag is read for the account of the signed-in user', function () {
+test('the flag is read for the account of the signed-in user', function (): void {
     activateRealInboxFlag($this);
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))->assertOk();
 });
 
-test('the flag is read for the account of the api token workspace', function () {
+test('the flag is read for the account of the api token workspace', function (): void {
     activateRealInboxFlag($this);
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
     $this->user->update(['current_workspace_id' => null]);
@@ -87,7 +87,7 @@ test('the flag is read for the account of the api token workspace', function () 
     $this->withHeaders(parityApi($token))->getJson(route('api.inbox.conversations.index'))->assertOk();
 });
 
-test('every inbox, canned response and x inbox route asks for the flag', function () {
+test('every inbox, canned response and x inbox route asks for the flag', function (): void {
     $routes = collect(Route::getRoutes()->getRoutes())->filter(
         fn (RoutingRoute $route): bool => Str::is([
             'app.inbox.*',
@@ -107,7 +107,7 @@ test('every inbox, canned response and x inbox route asks for the flag', functio
         ->and($ungated->values()->all())->toBe([]);
 });
 
-test('an install with no inbox network refuses the inbox routes and shares the flag off', function () {
+test('an install with no inbox network refuses the inbox routes and shares the flag off', function (): void {
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
     useInboxFeatureClass();
     setInboxNetworksEnabled(false);
@@ -119,13 +119,13 @@ test('an install with no inbox network refuses the inbox routes and shares the f
         ->assertInertia(fn (AssertableInertia $page) => $page->where('featureFlags.inbox', false)->missing('inboxCounts'));
 });
 
-test('an install with an inbox network opens the inbox through the feature class', function () {
+test('an install with an inbox network opens the inbox through the feature class', function (): void {
     useInboxFeatureClass();
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))->assertOk();
 });
 
-test('an account without the inbox flag sees no inbox in the menu or on its channels', function () {
+test('an account without the inbox flag sees no inbox in the menu or on its channels', function (): void {
     defineInboxFlag(false);
 
     $this->actingAs($this->user)->get(route('app.workspace.channels'))
@@ -134,7 +134,7 @@ test('an account without the inbox flag sees no inbox in the menu or on its chan
             ->where('featureFlags.inbox', false));
 });
 
-test('an account with the inbox flag sees the inbox in the menu and on its channels', function () {
+test('an account with the inbox flag sees the inbox in the menu and on its channels', function (): void {
     $this->actingAs($this->user)->get(route('app.workspace.channels'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->has('inboxCounts')
@@ -142,7 +142,7 @@ test('an account with the inbox flag sees the inbox in the menu and on its chann
             ->where('channels.0.has_inbox', true));
 });
 
-test('an x channel offers the inbox switch next to the shared inbox flag', function (bool $active) {
+test('an x channel offers the inbox switch next to the shared inbox flag', function (bool $active): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     subscribeAccount($this->workspace->account);
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
@@ -157,7 +157,7 @@ test('an x channel offers the inbox switch next to the shared inbox flag', funct
     'without the flag' => [false],
 ]);
 
-test('the dispatcher puts off a channel of an account without the inbox flag for an hour', function () {
+test('the dispatcher puts off a channel of an account without the inbox flag for an hour', function (): void {
     setInboxNetworksEnabled(false);
     $channel = SocialAccount::factory()->bluesky()->create();
     setInboxNetworksEnabled(true);
@@ -172,7 +172,7 @@ test('the dispatcher puts off a channel of an account without the inbox flag for
         ->and($state->next_sync_at->isBefore(now()->addHours(2)))->toBeTrue();
 });
 
-test('the dispatcher reads the inbox flag once per chunk of channels', function () {
+test('the dispatcher reads the inbox flag once per chunk of channels', function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $channels = SocialAccount::factory()->bluesky()->count(3)->create();
     InboxSyncState::query()->update(['next_sync_at' => now()->subMinute()]);
@@ -196,7 +196,7 @@ test('the dispatcher reads the inbox flag once per chunk of channels', function 
     expect($featureReads)->toBe(1);
 });
 
-test('connecting a channel of an account without the inbox flag queues no backfill', function () {
+test('connecting a channel of an account without the inbox flag queues no backfill', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     defineInboxFlag(false);
 
@@ -205,7 +205,7 @@ test('connecting a channel of an account without the inbox flag queues no backfi
     Queue::assertNotPushed(SyncInboxAccount::class);
 });
 
-test('a meta webhook for a page of an account without the inbox flag stores nothing', function () {
+test('a meta webhook for a page of an account without the inbox flag stores nothing', function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $graph = config('trypost.platforms.facebook.graph_api');
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
@@ -218,7 +218,7 @@ test('a meta webhook for a page of an account without the inbox flag stores noth
     expect(InboxMessage::query()->where('social_account_id', $page->id)->exists())->toBeFalse();
 });
 
-test('an account without the inbox flag subscribes no channel to its webhooks', function () {
+test('an account without the inbox flag subscribes no channel to its webhooks', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake();
@@ -230,7 +230,7 @@ test('an account without the inbox flag subscribes no channel to its webhooks', 
     expect(InboxSyncState::query()->where('social_account_id', $page->id)->whereNotNull('webhook_subscribed_at')->exists())->toBeFalse();
 });
 
-test('no activity email goes to an account without the inbox flag', function () {
+test('no activity email goes to an account without the inbox flag', function (): void {
     Queue::fake([SendNotification::class]);
     $post = Post::factory()->forAccount(SocialAccount::factory()->bluesky()->create())->published()->create(['published_at' => now()->subHours(3)]);
     $conversation = InboxConversation::factory()->linkedTo($post)->create();
@@ -243,7 +243,7 @@ test('no activity email goes to an account without the inbox flag', function () 
     expect($conversation->fresh()->notified_at)->toBeNull();
 });
 
-test('a sync of a channel whose account lost the inbox flag reads nothing from the network', function () {
+test('a sync of a channel whose account lost the inbox flag reads nothing from the network', function (): void {
     Queue::fake([SyncInboxAccount::class]);
     $channel = SocialAccount::factory()->bluesky()->create();
     $states = InboxSyncState::query()->where('social_account_id', $channel->id)->count();
@@ -256,7 +256,7 @@ test('a sync of a channel whose account lost the inbox flag reads nothing from t
     expect(InboxSyncState::query()->where('social_account_id', $channel->id)->count())->toBe($states);
 });
 
-test('importing the post of waiting comments for an account without the inbox flag reads nothing and keeps them waiting', function () {
+test('importing the post of waiting comments for an account without the inbox flag reads nothing and keeps them waiting', function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $channel = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create(['meta' => ['ig_user_id' => '17841400000000001']]);
     InboxPendingMessage::factory()->create(['social_account_id' => $channel->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::hash('18000000000000001')]);

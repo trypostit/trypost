@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('automation_runs', function (Blueprint $table) {
+        Schema::create('automation_runs', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('automation_id')->constrained('automations')->cascadeOnDelete();
             $table->foreignUuid('root_run_id')->nullable();
@@ -34,7 +34,7 @@ return new class extends Migration
             $table->index(['status', 'next_action_at']);
         });
 
-        Schema::table('automation_runs', function (Blueprint $table) {
+        Schema::table('automation_runs', function (Blueprint $table): void {
             $table->foreign('root_run_id')->references('id')->on('automation_runs')->nullOnDelete();
         });
     }

@@ -18,7 +18,7 @@ function inboxDirectMessage(array $attributes = []): array
     ];
 }
 
-test('a direct message reads as unavailable only when it shows nothing Meta delivered', function () {
+test('a direct message reads as unavailable only when it shows nothing Meta delivered', function (): void {
     $messages = [
         'removed' => inboxDirectMessage(['removed_at' => now('UTC')->toIso8601String()]),
         'pending media' => inboxDirectMessage(['has_pending_media' => true]),
@@ -48,7 +48,7 @@ test('a direct message reads as unavailable only when it shows nothing Meta deli
     ]);
 });
 
-test('a direct message without text is previewed by what it holds, an unavailable one as each Meta app names it', function () {
+test('a direct message without text is previewed by what it holds, an unavailable one as each Meta app names it', function (): void {
     $keys = callTypeScript('lib/app/inbox/directMessages', 'directMessagePreviewKey', [
         [inboxDirectMessage(['removed_at' => now('UTC')->toIso8601String()]), 'instagram'],
         [inboxDirectMessage(), 'instagram'],
@@ -76,7 +76,7 @@ test('a direct message without text is previewed by what it holds, an unavailabl
     ]);
 });
 
-test('a shared post is a reel by its video thumbnail or a reel path', function () {
+test('a shared post is a reel by its video thumbnail or a reel path', function (): void {
     $reels = callTypeScript('lib/app/inbox/directMessages', 'isSharedReel', [
         [['type' => 'shared_post', 'url' => 'https://www.instagram.com/reels/abc/']],
         [['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/']],
@@ -89,7 +89,7 @@ test('a shared post is a reel by its video thumbnail or a reel path', function (
     expect($reels)->toBe([true, true, true, false, false, false]);
 });
 
-test('a run of messages breaks on a gap of five minutes, another direction, another sender or an undated message', function () {
+test('a run of messages breaks on a gap of five minutes, another direction, another sender or an undated message', function (): void {
     $start = now('UTC')->subHour();
     $at = fn (int $seconds): string => $start->addSeconds($seconds)->toIso8601String();
     $paulo = ['id' => 'paulo'];
@@ -111,7 +111,7 @@ test('a run of messages breaks on a gap of five minutes, another direction, anot
         ->and(callTypeScript('lib/app/inbox/directMessages', 'endsRun', $indexes))->toBe([false, true, true, true, true, true, true]);
 });
 
-test('a participant is named by name, then handle, then the network, and handled with an @ only when there is a handle', function () {
+test('a participant is named by name, then handle, then the network, and handled with an @ only when there is a handle', function (): void {
     $conversations = [
         [['participant' => ['name' => 'Maria', 'username' => 'maria'], 'channel' => ['platform' => 'instagram']]],
         [['participant' => ['name' => null, 'username' => 'maria'], 'channel' => ['platform' => 'instagram']]],
@@ -123,7 +123,7 @@ test('a participant is named by name, then handle, then the network, and handled
         ->and(callTypeScript('lib/app/inbox/directMessages', 'participantHandle', $conversations))->toBe(['@maria', '@maria', 'Maria', 'Facebook']);
 });
 
-test('a thread reads oldest first, messages made at the same moment by their id', function () {
+test('a thread reads oldest first, messages made at the same moment by their id', function (): void {
     $earlier = now('UTC')->subHour()->toIso8601String();
     $later = now('UTC')->subMinute()->toIso8601String();
 

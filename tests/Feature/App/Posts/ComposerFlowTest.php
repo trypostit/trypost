@@ -15,7 +15,7 @@ use App\Models\WorkspaceLabel;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'UTC'));
 
@@ -73,7 +73,7 @@ function composerFlowPost(Workspace $workspace, User $author, SocialAccount $acc
     ]);
 }
 
-test('a user outside the workspace cannot create, edit or delete a post', function () {
+test('a user outside the workspace cannot create, edit or delete a post', function (): void {
     $outsider = workspaceOutsider($this->workspace);
     $post = composerFlowPost($this->workspace, $this->owner, $this->linkedin);
 
@@ -94,7 +94,7 @@ test('a user outside the workspace cannot create, edit or delete a post', functi
         ->and($post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('a post of another workspace cannot be edited or deleted from the composer', function () {
+test('a post of another workspace cannot be edited or deleted from the composer', function (): void {
     $foreignOwner = User::factory()->create();
     $foreignWorkspace = Workspace::factory()->create(['account_id' => $foreignOwner->account_id, 'user_id' => $foreignOwner->id]);
     $foreignAccount = SocialAccount::factory()->create(['workspace_id' => $foreignWorkspace->id, 'platform' => Platform::LinkedIn]);
@@ -113,7 +113,7 @@ test('a post of another workspace cannot be edited or deleted from the composer'
         ->and($post->fresh()->content)->toBe('Existing caption');
 });
 
-test('a channel of another workspace is refused and nothing is stored', function () {
+test('a channel of another workspace is refused and nothing is stored', function (): void {
     $foreignAccount = SocialAccount::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'platform' => Platform::LinkedIn]);
 
     $this->actingAs($this->owner)
@@ -126,7 +126,7 @@ test('a channel of another workspace is refused and nothing is stored', function
     expect(Post::query()->count())->toBe(0);
 });
 
-test('a custom time already in the past is refused when scheduling a new post', function () {
+test('a custom time already in the past is refused when scheduling a new post', function (): void {
     $this->actingAs($this->owner)
         ->post(route('app.posts.store'), composerFlowPayload(
             [composerFlowDestination($this->linkedin, ContentType::LinkedInPost)],
@@ -137,7 +137,7 @@ test('a custom time already in the past is refused when scheduling a new post', 
     expect(Post::query()->count())->toBe(0);
 });
 
-test('a custom time past the 2038 ceiling is refused when scheduling a new post', function () {
+test('a custom time past the 2038 ceiling is refused when scheduling a new post', function (): void {
     $this->actingAs($this->owner)
         ->post(route('app.posts.store'), composerFlowPayload(
             [composerFlowDestination($this->linkedin, ContentType::LinkedInPost)],
@@ -148,7 +148,7 @@ test('a custom time past the 2038 ceiling is refused when scheduling a new post'
     expect(Post::query()->count())->toBe(0);
 });
 
-test('a label of another workspace or a deleted label is refused when creating a post', function (Closure $label) {
+test('a label of another workspace or a deleted label is refused when creating a post', function (Closure $label): void {
     $this->actingAs($this->owner)
         ->post(route('app.posts.store'), composerFlowPayload(
             [composerFlowDestination($this->linkedin, ContentType::LinkedInPost)],
@@ -167,7 +167,7 @@ test('a label of another workspace or a deleted label is refused when creating a
     }],
 ]);
 
-test('labels picked in the composer land on every post created', function () {
+test('labels picked in the composer land on every post created', function (): void {
     $other = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
     $labels = WorkspaceLabel::factory()->count(2)->create(['workspace_id' => $this->workspace->id]);
 
@@ -186,7 +186,7 @@ test('labels picked in the composer land on every post created', function () {
     }
 });
 
-test('each network keeps its own text and settings when the post is customized per network', function () {
+test('each network keeps its own text and settings when the post is customized per network', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)
@@ -206,7 +206,7 @@ test('each network keeps its own text and settings when the post is customized p
         ->and($xPost->scheduled_at->equalTo($linkedinPost->scheduled_at))->toBeTrue();
 });
 
-test('publishing now from the composer queues one publish job per channel', function () {
+test('publishing now from the composer queues one publish job per channel', function (): void {
     $other = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
 
     $this->actingAs($this->owner)
@@ -223,7 +223,7 @@ test('publishing now from the composer queues one publish job per channel', func
     Queue::assertPushed(PublishPost::class, 2);
 });
 
-test('instagram takes five hashtags when scheduling, refuses six, and a draft keeps six', function () {
+test('instagram takes five hashtags when scheduling, refuses six, and a draft keeps six', function (): void {
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $five = 'Caption #one #two #three #four #five';
     $six = "{$five} #six";
@@ -245,7 +245,7 @@ test('instagram takes five hashtags when scheduling, refuses six, and a draft ke
     expect(Post::query()->where('workspace_id', $this->workspace->id)->sole()->content)->toBe($six);
 });
 
-test('an x account is measured against its own tier when scheduling from the composer', function (array $meta, bool $accepted) {
+test('an x account is measured against its own tier when scheduling from the composer', function (array $meta, bool $accepted): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'meta' => $meta]);
 
     $response = $this->actingAs($this->owner)
@@ -263,7 +263,7 @@ test('an x account is measured against its own tier when scheduling from the com
     'premium account' => [['x_subscription_type' => 'Premium'], true],
 ]);
 
-test('the mastodon content warning counts against the 500 characters in the composer', function () {
+test('the mastodon content warning counts against the 500 characters in the composer', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)
@@ -283,7 +283,7 @@ test('the mastodon content warning counts against the 500 characters in the comp
     expect(Post::query()->where('workspace_id', $this->workspace->id)->sole()->meta['spoiler_text'])->toBe('cw');
 });
 
-test('an x thread from the composer stores its replies as text objects and refuses a reply over the account limit', function () {
+test('an x thread from the composer stores its replies as text objects and refuses a reply over the account limit', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)
@@ -308,7 +308,7 @@ test('an x thread from the composer stores its replies as text objects and refus
     ]);
 });
 
-test('editing an x thread from the composer refuses a reply over the account limit and keeps the stored thread', function () {
+test('editing an x thread from the composer refuses a reply over the account limit and keeps the stored thread', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($x, ContentType::XPost)->create([
         'user_id' => $this->owner->id,
@@ -332,7 +332,7 @@ test('editing an x thread from the composer refuses a reply over the account lim
     expect($post->fresh()->meta['thread_replies'])->toEqual([['text' => 'Second', 'media' => []]]);
 });
 
-test('a network setting a channel needs to publish is required when scheduling from the composer and optional on a draft', function (string $factoryState, ContentType $contentType, string $field) {
+test('a network setting a channel needs to publish is required when scheduling from the composer and optional on a draft', function (string $factoryState, ContentType $contentType, string $field): void {
     $account = SocialAccount::factory()->{$factoryState}()->create(['workspace_id' => $this->workspace->id]);
     $destination = [composerFlowDestination($account, $contentType)];
 
@@ -351,7 +351,7 @@ test('a network setting a channel needs to publish is required when scheduling f
     'tiktok privacy level' => ['tiktok', ContentType::TikTokVideo, 'privacy_level'],
 ]);
 
-test('a youtube short with neither text nor a title is refused when scheduling from the composer', function () {
+test('a youtube short with neither text nor a title is refused when scheduling from the composer', function (): void {
     $youtube = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)

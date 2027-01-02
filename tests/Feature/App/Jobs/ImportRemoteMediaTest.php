@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->user = User::factory()->create();
@@ -47,7 +47,7 @@ function driveFile(string $url = 'https://93.184.216.34/files/abc?alt=media'): R
     );
 }
 
-test('starting an import queues an encrypted job and records it as pending', function () {
+test('starting an import queues an encrypted job and records it as pending', function (): void {
     Queue::fake();
     config()->set('trypost.media_sources.import_timeout_seconds', 321);
 
@@ -64,7 +64,7 @@ test('starting an import queues an encrypted job and records it as pending', fun
         ->toMatchArray(['status' => 'pending', 'media_id' => null, 'reason' => null]);
 });
 
-test('a successful job ends done with one temporary upload the status endpoint returns', function () {
+test('a successful job ends done with one temporary upload the status endpoint returns', function (): void {
     Queue::fake();
     Http::fake(['https://93.184.216.34/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')))]);
 
@@ -87,7 +87,7 @@ test('a successful job ends done with one temporary upload the status endpoint r
         ->assertJsonPath('media.upload_token', $media->upload_token);
 });
 
-test('settling an import tells the workspace channel which import it was, and nothing else', function (int $downloadStatus) {
+test('settling an import tells the workspace channel which import it was, and nothing else', function (int $downloadStatus): void {
     Queue::fake();
     Event::fake([MediaImportSettled::class]);
     Http::fake(['https://93.184.216.34/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), $downloadStatus)]);
@@ -111,7 +111,7 @@ test('settling an import tells the workspace channel which import it was, and no
     'failed' => [404],
 ]);
 
-test('a job that dies tells the workspace channel too', function () {
+test('a job that dies tells the workspace channel too', function (): void {
     Queue::fake();
     Event::fake([MediaImportSettled::class]);
 
@@ -121,7 +121,7 @@ test('a job that dies tells the workspace channel too', function () {
     Event::assertDispatched(MediaImportSettled::class, fn (MediaImportSettled $event): bool => $event->importId === $importId);
 });
 
-test('a disallowed host ends failed with host_not_allowed', function () {
+test('a disallowed host ends failed with host_not_allowed', function (): void {
     Queue::fake();
     Http::fake();
 
@@ -136,7 +136,7 @@ test('a disallowed host ends failed with host_not_allowed', function () {
     Http::assertNothingSent();
 });
 
-test('a job that dies marks the import failed', function () {
+test('a job that dies marks the import failed', function (): void {
     Queue::fake();
 
     [$importId] = StartMediaImport::execute($this->user, $this->workspace, driveFile(), MediaType::cases());
@@ -146,7 +146,7 @@ test('a job that dies marks the import failed', function () {
         ->toMatchArray(['status' => 'failed', 'reason' => 'unreachable']);
 });
 
-test('a deleted workspace ends failed', function () {
+test('a deleted workspace ends failed', function (): void {
     Queue::fake();
 
     [$importId] = StartMediaImport::execute($this->user, $this->workspace, driveFile(), MediaType::cases());
@@ -156,7 +156,7 @@ test('a deleted workspace ends failed', function () {
         ->toMatchArray(['status' => 'failed']);
 });
 
-test('the job runs on the media-imports queue', function () {
+test('the job runs on the media-imports queue', function (): void {
     Queue::fake();
 
     StartMediaImport::execute($this->user, $this->workspace, driveFile(), MediaType::cases());
@@ -164,7 +164,7 @@ test('the job runs on the media-imports queue', function () {
     Queue::assertPushedOn(ImportRemoteMedia::QUEUE, ImportRemoteMedia::class);
 });
 
-test('the transfer gets a deadline well inside the job timeout and follows redirects', function () {
+test('the transfer gets a deadline well inside the job timeout and follows redirects', function (): void {
     $job = new ImportRemoteMedia('import', $this->workspace->id, $this->user->id, driveFile(), MediaType::cases());
 
     $this->mock(RemoteMediaImporter::class)
@@ -179,7 +179,7 @@ test('the transfer gets a deadline well inside the job timeout and follows redir
     $job->handle(app(RemoteMediaImporter::class));
 });
 
-test('a user who lost access by the time the job runs gets nothing imported', function () {
+test('a user who lost access by the time the job runs gets nothing imported', function (): void {
     Queue::fake();
     Http::fake();
 

@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('post_comments', function (Blueprint $table) {
+        Schema::create('post_comments', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('post_id');
             $table->uuid('user_id')->nullable();
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->index(['post_id', 'created_at']);
         });
 
-        Schema::table('post_comments', function (Blueprint $table) {
+        Schema::table('post_comments', function (Blueprint $table): void {
             $table->foreign('parent_id')->references('id')->on('post_comments')->cascadeOnDelete();
         });
     }

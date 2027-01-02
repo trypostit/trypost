@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->account = Account::factory()->create();
@@ -52,7 +52,7 @@ function postEncodedChunkedUpload(string $fileName, string $content): TestRespon
     );
 }
 
-test('chunked upload accepts filename with en-dash when percent-encoded', function () {
+test('chunked upload accepts filename with en-dash when percent-encoded', function (): void {
     $fileName = 'Corte 6 – Quantidade ou qualidade_ Os dois..png';
     $content = file_get_contents(base_path('tests/fixtures/1x1.png'));
 
@@ -64,7 +64,7 @@ test('chunked upload accepts filename with en-dash when percent-encoded', functi
         ->toBe(strtolower($fileName));
 });
 
-test('chunked upload accepts filename with emoji when percent-encoded', function () {
+test('chunked upload accepts filename with emoji when percent-encoded', function (): void {
     $fileName = 'launch-🚀-photo.png';
     $content = file_get_contents(base_path('tests/fixtures/1x1.png'));
 
@@ -75,7 +75,7 @@ test('chunked upload accepts filename with emoji when percent-encoded', function
         ->toBe(strtolower($fileName));
 });
 
-test('chunked upload accepts filename with spaces and double-dot extension', function () {
+test('chunked upload accepts filename with spaces and double-dot extension', function (): void {
     $fileName = 'my video file..png';
     $content = file_get_contents(base_path('tests/fixtures/1x1.png'));
 
@@ -86,7 +86,7 @@ test('chunked upload accepts filename with spaces and double-dot extension', fun
         ->toBe('my video file..png');
 });
 
-test('chunked upload still accepts plain ascii filename without encoding', function () {
+test('chunked upload still accepts plain ascii filename without encoding', function (): void {
     $content = file_get_contents(base_path('tests/fixtures/1x1.png'));
     $size = strlen($content);
 
@@ -109,13 +109,13 @@ test('chunked upload still accepts plain ascii filename without encoding', funct
         ->toBe('plain-ascii.png');
 });
 
-test('chunked upload rejects unsupported extension even when percent-encoded', function () {
+test('chunked upload rejects unsupported extension even when percent-encoded', function (): void {
     $response = postEncodedChunkedUpload('malware – payload.exe', str_repeat('x', 100));
 
     $response->assertUnprocessable();
 });
 
-test('chunked upload streams a video file to storage on finalize', function () {
+test('chunked upload streams a video file to storage on finalize', function (): void {
     // Minimal ISO BMFF ("ftyp") so mime_content_type reports video/mp4.
     $content = "\0\0\0\x18ftypmp42\0\0\0\0mp42isom".str_repeat("\0", 64);
     $fileName = 'Quantidade ou Qualidade_ Os dois..mp4';

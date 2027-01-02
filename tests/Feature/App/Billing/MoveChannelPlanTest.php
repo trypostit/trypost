@@ -13,7 +13,7 @@ use App\Models\Workspace;
 use App\Support\Admin\Impersonation;
 use Stripe\Exception\CardException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->owner = User::factory()->create(['name' => 'Olivia Owner']);
@@ -40,7 +40,7 @@ function moveChannelPlanMember(string $membership): User
     return $member->fresh();
 }
 
-test('a legacy account at its cap is asked to move before connecting, priced with the channel it adds', function () {
+test('a legacy account at its cap is asked to move before connecting, priced with the channel it adds', function (): void {
     moveChannelPlanAccount(Slug::Socials, 30);
 
     $this->actingAs($this->owner)
@@ -54,7 +54,7 @@ test('a legacy account at its cap is asked to move before connecting, priced wit
         ]);
 });
 
-test('connecting is allowed below the cap and on the per-channel plan', function (Slug $plan, int $channels) {
+test('connecting is allowed below the cap and on the per-channel plan', function (Slug $plan, int $channels): void {
     moveChannelPlanAccount($plan, $channels);
 
     $this->actingAs($this->owner)
@@ -66,7 +66,7 @@ test('connecting is allowed below the cap and on the per-channel plan', function
     'per-channel past its five' => [Slug::Channels, 12],
 ]);
 
-test('an admin who is not the owner cannot move the plan from the check', function () {
+test('an admin who is not the owner cannot move the plan from the check', function (): void {
     moveChannelPlanAccount(Slug::Socials, 30);
 
     $this->actingAs(moveChannelPlanMember('admin'))
@@ -77,7 +77,7 @@ test('an admin who is not the owner cannot move the plan from the check', functi
         ->assertJsonPath('owner_name', 'Olivia Owner');
 });
 
-test('an admin impersonating the owner is told only the owner can move the plan', function () {
+test('an admin impersonating the owner is told only the owner can move the plan', function (): void {
     moveChannelPlanAccount(Slug::Socials, 30);
 
     $this->actingAs($this->owner)
@@ -88,13 +88,13 @@ test('an admin impersonating the owner is told only the owner can move the plan'
         ->assertJsonPath('can_move', false);
 });
 
-test('a member who cannot manage channels cannot run the check', function () {
+test('a member who cannot manage channels cannot run the check', function (): void {
     $this->actingAs(moveChannelPlanMember('member'))
         ->postJson(route('app.channels.connect-check.store'))
         ->assertForbidden();
 });
 
-test('the owner moves the plan', function () {
+test('the owner moves the plan', function (): void {
     moveChannelPlanAccount(Slug::Socials, 30);
     $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->once()
         ->withArgs(fn (Account $account): bool => $account->is($this->account));
@@ -104,7 +104,7 @@ test('the owner moves the plan', function () {
         ->assertNoContent();
 });
 
-test('a declined card keeps the plan and says why', function () {
+test('a declined card keeps the plan and says why', function (): void {
     moveChannelPlanAccount(Slug::Socials, 30);
     $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')
         ->andThrow(ChannelChargeRefused::chargeRefused(CardException::factory('Your card was declined.', 402)));
@@ -115,7 +115,7 @@ test('a declined card keeps the plan and says why', function () {
         ->assertJsonValidationErrors(['channels' => __('billing.channels.errors.move_refused')]);
 });
 
-test('a past due account is told to update its card before moving', function () {
+test('a past due account is told to update its card before moving', function (): void {
     moveChannelPlanAccount(Slug::Socials, 30);
     $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->andThrow(ChannelChargeRefused::pastDue());
 
@@ -125,7 +125,7 @@ test('a past due account is told to update its card before moving', function () 
         ->assertJsonValidationErrors(['channels' => __('billing.channels.errors.past_due')]);
 });
 
-test('only the owner moves the plan', function () {
+test('only the owner moves the plan', function (): void {
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('movePlan');
 
     $this->actingAs(moveChannelPlanMember('admin'))
@@ -133,7 +133,7 @@ test('only the owner moves the plan', function () {
         ->assertForbidden();
 });
 
-test('an admin impersonating the owner cannot move the plan', function () {
+test('an admin impersonating the owner cannot move the plan', function (): void {
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('movePlan');
 
     $this->actingAs($this->owner)
@@ -142,7 +142,7 @@ test('an admin impersonating the owner cannot move the plan', function () {
         ->assertForbidden();
 });
 
-test('a self-hosted install always lets a channel connect', function () {
+test('a self-hosted install always lets a channel connect', function (): void {
     config(['trypost.self_hosted' => true]);
     moveChannelPlanAccount(Slug::Socials, 30);
 

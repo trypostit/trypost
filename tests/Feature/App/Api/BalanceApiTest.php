@@ -12,7 +12,7 @@ function balanceApiGet(string $token): TestResponse
     return test()->withHeaders(['Authorization' => "Bearer {$token}"])->getJson(route('api.balance.show'), ['HTTP_HOST' => 'api.trypost.test']);
 }
 
-test('the balance endpoint shows the balance and auto top-up of the account that owns the workspace', function () {
+test('the balance endpoint shows the balance and auto top-up of the account that owns the workspace', function (): void {
     $result = createApiTestToken();
     subscribeAccount($result['workspace']->account);
     Wallet::factory()->withBalance(12_345_000)->autoTopUp(5_000_000, 10_000_000, 50_000_000)->create(['account_id' => $result['workspace']->account_id]);
@@ -29,14 +29,14 @@ test('the balance endpoint shows the balance and auto top-up of the account that
     ]);
 });
 
-test('a new account reads as an empty balance with auto top-up off', function () {
+test('a new account reads as an empty balance with auto top-up off', function (): void {
     $result = createApiTestToken();
     subscribeAccount($result['workspace']->account);
 
     balanceApiGet($result['plain_token'])->assertOk()->assertJsonPath('balance', 0)->assertJsonPath('auto_top_up.enabled', false);
 });
 
-test('a token bound to a workspace of another account reads no balance', function () {
+test('a token bound to a workspace of another account reads no balance', function (): void {
     $own = createApiTestToken();
     subscribeAccount($own['workspace']->account);
     Wallet::factory()->withBalance(9_000_000)->create(['account_id' => $own['workspace']->account_id]);
@@ -50,11 +50,11 @@ test('a token bound to a workspace of another account reads no balance', functio
         ->assertJsonMissingPath('balance');
 });
 
-test('the balance endpoint needs a token', function () {
+test('the balance endpoint needs a token', function (): void {
     test()->getJson(route('api.balance.show'), ['HTTP_HOST' => 'api.trypost.test'])->assertUnauthorized();
 });
 
-test('the balance endpoint is not there with the wallet off', function () {
+test('the balance endpoint is not there with the wallet off', function (): void {
     config(['trypost.wallet.enabled' => false]);
     $result = createApiTestToken();
     subscribeAccount($result['workspace']->account);
@@ -62,7 +62,7 @@ test('the balance endpoint is not there with the wallet off', function () {
     balanceApiGet($result['plain_token'])->assertNotFound();
 });
 
-test('a member token cannot read the balance', function () {
+test('a member token cannot read the balance', function (): void {
     $result = createApiTestToken();
     subscribeAccount($result['workspace']->account);
     $member = workspaceMember($result['workspace']);

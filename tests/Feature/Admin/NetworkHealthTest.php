@@ -10,7 +10,7 @@ use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
-test('counts channels by status and failure rates per network', function () {
+test('counts channels by status and failure rates per network', function (): void {
     $now = CarbonImmutable::now('UTC');
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     SocialAccount::factory()->create(['platform' => Platform::X, 'status' => Status::TokenExpired]);
@@ -29,7 +29,7 @@ test('counts channels by status and failure rates per network', function () {
         ->and($x['last_failure_at'])->toBe($now->subHours(2)->toIso8601String());
 });
 
-test('lists only the enabled networks, worst failure rate first', function () {
+test('lists only the enabled networks, worst failure rate first', function (): void {
     config()->set('trypost.platforms.tiktok.enabled', false);
     $now = CarbonImmutable::now('UTC');
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::LinkedIn]), $now->subHour(), 'failed');
@@ -41,7 +41,7 @@ test('lists only the enabled networks, worst failure rate first', function () {
         ->and($health->first()['platform'])->toBe('linkedin');
 });
 
-test('the admin networks page renders the health of every network', function () {
+test('the admin networks page renders the health of every network', function (): void {
     $this->actingAs(admin())
         ->get(route('admin.networks.index'))
         ->assertOk()
@@ -51,7 +51,7 @@ test('the admin networks page renders the health of every network', function () 
         );
 });
 
-test('reads the networks by channels, by accounts and by the first network each account connected', function () {
+test('reads the networks by channels, by accounts and by the first network each account connected', function (): void {
     [$big, $small] = [workspaceOwner(), workspaceOwner()];
     $bigWorkspace = $big->currentWorkspace;
     $smallWorkspace = $small->currentWorkspace;

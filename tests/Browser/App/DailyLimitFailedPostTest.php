@@ -32,7 +32,7 @@ beforeEach(function (): void {
     $this->limitMessage = __('posts.errors.daily_limit.channel', ['limit' => DailyPostingLimit::forChannel($this->channel), 'network' => Platform::LinkedIn->label()]);
 });
 
-test('a post failed for the daily limit shows its error with Edit and Publish now, and a content policy failure shows neither', function () {
+test('a post failed for the daily limit shows its error with Edit and Publish now, and a content policy failure shows neither', function (): void {
     $limited = failedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
     $refused = failedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::ContentPolicy, 'Content refused');
 
@@ -67,7 +67,7 @@ test('a post failed for the daily limit shows its error with Edit and Publish no
         ->assertNoJavaScriptErrors();
 });
 
-test('Publish now sends a post failed for the daily limit again', function () {
+test('Publish now sends a post failed for the daily limit again', function (): void {
     $limited = failedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
 
     $this->actingAs($this->owner);
@@ -82,7 +82,7 @@ test('Publish now sends a post failed for the daily limit again', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the post details of a post failed for the daily limit offer Edit and Publish now', function () {
+test('the post details of a post failed for the daily limit offer Edit and Publish now', function (): void {
     $limited = failedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
     $refused = failedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::ContentPolicy, 'Content refused');
 
@@ -103,7 +103,7 @@ test('the post details of a post failed for the daily limit offer Edit and Publi
         ->assertNoJavaScriptErrors();
 });
 
-test('saving an edit of a post failed for the daily limit schedules it again', function () {
+test('saving an edit of a post failed for the daily limit schedules it again', function (): void {
     $limited = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->owner->id, 'content' => '<p>Launch day</p>']);
     $day = now('UTC')->addDays(2);
 
@@ -144,7 +144,7 @@ test('saving an edit of a post failed for the daily limit schedules it again', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('a post failed for the daily limit can be deleted from its card', function () {
+test('a post failed for the daily limit can be deleted from its card', function (): void {
     $limited = failedLinkedInPost($this->channel, $this->owner->id, ErrorCategory::DailyLimit, $this->limitMessage);
 
     $this->actingAs($this->owner);

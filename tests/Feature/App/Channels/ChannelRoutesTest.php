@@ -6,7 +6,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('admins see the channel list of the current workspace only', function () {
+test('admins see the channel list of the current workspace only', function (): void {
     $mine = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     SocialAccount::factory()->x()->create();
 
@@ -30,7 +30,7 @@ test('admins see the channel list of the current workspace only', function () {
         );
 });
 
-test('members cannot open the channel list', function () {
+test('members cannot open the channel list', function (): void {
     $member = User::factory()->create();
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -40,7 +40,7 @@ test('members cannot open the channel list', function () {
         ->assertForbidden();
 });
 
-test('channel pages render publish and insights for the current workspace', function () {
+test('channel pages render publish and insights for the current workspace', function (): void {
     $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)
@@ -59,7 +59,7 @@ test('channel pages render publish and insights for the current workspace', func
             ->where('channel.id', $account->id));
 });
 
-test('channel pages of another workspace are not found', function (string $name) {
+test('channel pages of another workspace are not found', function (string $name): void {
     $foreign = SocialAccount::factory()->linkedin()->create();
 
     $this->actingAs($this->user)
@@ -67,7 +67,7 @@ test('channel pages of another workspace are not found', function (string $name)
         ->assertNotFound();
 })->with(['app.channels.publish', 'app.channels.insights', 'app.channels.settings']);
 
-test('disconnect refuses another workspace channel', function () {
+test('disconnect refuses another workspace channel', function (): void {
     $foreign = SocialAccount::factory()->linkedin()->create();
 
     $this->actingAs($this->user)

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 
-test('a platform allows exactly the media kinds its content types accept', function (Platform $platform) {
+test('a platform allows exactly the media kinds its content types accept', function (Platform $platform): void {
     $accepted = collect(ContentType::forPlatform($platform))
         ->flatMap(fn (ContentType $type): array => array_keys(array_filter([
             'image' => $type->supportsImage(),

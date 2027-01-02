@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Bus;
 use Stripe\ApiRequestor;
 use Tests\FakeStripeQuantityClient;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false, 'cashier.secret' => 'sk_test_fake']);
 });
 
@@ -32,7 +32,7 @@ function perChannelAccountOnStripe(int $quantity): Account
     return $account->fresh();
 }
 
-test('a new channel raises the quantity of the subscription item, the request Stripe accepts with a pending update', function () {
+test('a new channel raises the quantity of the subscription item, the request Stripe accepts with a pending update', function (): void {
     $stripe = new FakeStripeQuantityClient(quantity: 5);
     ApiRequestor::setHttpClient($stripe);
     $account = perChannelAccountOnStripe(5);
@@ -48,7 +48,7 @@ test('a new channel raises the quantity of the subscription item, the request St
     ])->and($account->subscription(Account::SUBSCRIPTION_NAME)->fresh()->quantity)->toBe(6);
 });
 
-test('a card Stripe declines on a new channel refuses the channel, voids the invoice of the pending update and tracks nothing', function () {
+test('a card Stripe declines on a new channel refuses the channel, voids the invoice of the pending update and tracks nothing', function (): void {
     enablePostHog();
     Bus::fake([CaptureAccountEvent::class]);
     $stripe = new FakeStripeQuantityClient(quantity: 5, cardDeclines: true);
@@ -77,7 +77,7 @@ function legacyAccountOnStripe(array $subscription = []): Account
     return $account->fresh();
 }
 
-test('moving a legacy plan swaps its price for the per-channel one on every channel and invoices it at once', function () {
+test('moving a legacy plan swaps its price for the per-channel one on every channel and invoices it at once', function (): void {
     Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels']);
     $stripe = new FakeStripeQuantityClient(quantity: 1, price: 'price_socials');
     ApiRequestor::setHttpClient($stripe);
@@ -96,7 +96,7 @@ test('moving a legacy plan swaps its price for the per-channel one on every chan
         ->and($account->subscription(Account::SUBSCRIPTION_NAME)->fresh()->quantity)->toBe(31);
 });
 
-test('a card Stripe declines on the move keeps the legacy plan', function () {
+test('a card Stripe declines on the move keeps the legacy plan', function (): void {
     Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels']);
     ApiRequestor::setHttpClient(new FakeStripeQuantityClient(quantity: 1, cardDeclines: true, price: 'price_socials'));
     $account = legacyAccountOnStripe();
@@ -105,7 +105,7 @@ test('a card Stripe declines on the move keeps the legacy plan', function () {
         ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
 });
 
-test('moving a yearly legacy plan the owner cancelled keeps it ending on the day it was paid until', function () {
+test('moving a yearly legacy plan the owner cancelled keeps it ending on the day it was paid until', function (): void {
     Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels']);
     $stripe = new FakeStripeQuantityClient(quantity: 1, price: 'price_socials', cancelAtPeriodEnd: true);
     ApiRequestor::setHttpClient($stripe);

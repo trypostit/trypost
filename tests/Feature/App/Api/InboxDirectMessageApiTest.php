@@ -10,7 +10,7 @@ use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake();
     $this->travelTo(inboxTime('12:00'));
@@ -28,7 +28,7 @@ beforeEach(function () {
         ->postJson(route('api.inbox.conversations.messages.store', $conversation ?? $this->conversation), $payload, $this->server);
 });
 
-test('the API sends a direct message', function () {
+test('the API sends a direct message', function (): void {
     ($this->send)(['text' => 'Thanks!'])
         ->assertStatus(Response::HTTP_CREATED)
         ->assertJsonPath('delivery_status', DeliveryStatus::Sending->value)
@@ -36,7 +36,7 @@ test('the API sends a direct message', function () {
         ->assertJsonPath('body', 'Thanks!');
 });
 
-test('the API refuses a message after the window', function () {
+test('the API refuses a message after the window', function (): void {
     $this->travelTo(inboxTime('10:00:01', 1));
 
     ($this->send)(['text' => 'Late'])
@@ -45,11 +45,11 @@ test('the API refuses a message after the window', function () {
     expect(InboxMessage::query()->count())->toBe(1);
 });
 
-test('the API refuses blank text', function () {
+test('the API refuses blank text', function (): void {
     ($this->send)(['text' => '   '])->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
 });
 
-test('the API shows the reply window on the conversation', function () {
+test('the API shows the reply window on the conversation', function (): void {
     $this->withHeaders($this->headers)
         ->getJson(route('api.inbox.conversations.index', ['tab' => 'messages']), $this->server)
         ->assertOk()
@@ -59,14 +59,14 @@ test('the API shows the reply window on the conversation', function () {
         ->assertJsonPath('data.0.last_message.body', 'Hi there');
 });
 
-test('a comment conversation answers 404', function () {
+test('a comment conversation answers 404', function (): void {
     UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     $comments = InboxConversation::query()->where('kind', 'comment')->sole();
 
     ($this->send)(['text' => 'Hi'], $comments)->assertNotFound();
 });
 
-test('a member who needs approval cannot send through the API', function () {
+test('a member who needs approval cannot send through the API', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $headers = ['Authorization' => 'Bearer '.passportToken($member, $this->workspace), 'Accept' => 'application/json'];
 
@@ -75,8 +75,8 @@ test('a member who needs approval cannot send through the API', function () {
         ->assertForbidden();
 });
 
-describe('web', function () {
-    test('the web endpoint sends a direct message and goes back', function () {
+describe('web', function (): void {
+    test('the web endpoint sends a direct message and goes back', function (): void {
         $this->actingAs($this->owner)
             ->from(route('app.inbox.conversations.show', $this->conversation))
             ->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => 'Thanks!'])
@@ -85,19 +85,19 @@ describe('web', function () {
         expect(InboxMessage::query()->where('direction', 'outbound')->value('body'))->toBe('Thanks!');
     });
 
-    test('a member who needs approval cannot send', function () {
+    test('a member who needs approval cannot send', function (): void {
         $this->actingAs(workspaceMember($this->workspace, 'approval'))
             ->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => 'Hi'])
             ->assertForbidden();
     });
 
-    test('a message past the limit goes back with the error', function () {
+    test('a message past the limit goes back with the error', function (): void {
         $this->actingAs($this->owner)
             ->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => str_repeat('😀', 300)])
             ->assertSessionHasErrors('text');
     });
 
-    test('a comment conversation answers 404', function () {
+    test('a comment conversation answers 404', function (): void {
         UpsertInboxMessage::execute($this->account, incomingComment('c1'));
 
         $this->actingAs($this->owner)
@@ -106,7 +106,7 @@ describe('web', function () {
     });
 });
 
-test('showing a direct message conversation over the API carries its last message', function () {
+test('showing a direct message conversation over the API carries its last message', function (): void {
     $this->withHeaders($this->headers)->getJson(route('api.inbox.conversations.show', $this->conversation), $this->server)
         ->assertOk()
         ->assertJsonPath('last_message.id', InboxMessage::query()->sole()->id);

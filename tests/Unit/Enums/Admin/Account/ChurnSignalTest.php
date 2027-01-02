@@ -7,12 +7,12 @@ use App\Enums\Admin\Account\RiskLevel;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
-test('churn signal values are stable', function () {
+test('churn signal values are stable', function (): void {
     expect(collect(ChurnSignal::cases())->map->value->all())
         ->toBe(['cancelling', 'past_due', 'dormant', 'posting_paused', 'never_posted', 'no_channels', 'channels_disconnected', 'posting_dropped', 'posts_failing']);
 });
 
-test('money already leaving weighs most and a slowdown least', function () {
+test('money already leaving weighs most and a slowdown least', function (): void {
     expect(collect(ChurnSignal::cases())->mapWithKeys(fn (ChurnSignal $signal): array => [$signal->value => $signal->weight()])->all())->toBe([
         'cancelling' => 3,
         'past_due' => 3,
@@ -26,7 +26,7 @@ test('money already leaving weighs most and a slowdown least', function () {
     ]);
 });
 
-test('the admin has a label for every churn signal and risk level the server sends', function () {
+test('the admin has a label for every churn signal and risk level the server sends', function (): void {
     $labels = File::get(resource_path('js/lib/admin/churnRisk.ts'));
 
     expect(collect(ChurnSignal::cases())->reject(fn (ChurnSignal $signal): bool => Str::contains($labels, "    {$signal->value}: { label:"))->all())->toBeEmpty()

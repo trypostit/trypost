@@ -12,7 +12,7 @@ use App\Models\Workspace;
 use App\Services\Social\XPublisher;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->workspace = Workspace::factory()->create();
     $this->socialAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->post->setRelation('socialAccount', $this->socialAccount);
 });
 
-test('x publisher publishes text only tweet', function () {
+test('x publisher publishes text only tweet', function (): void {
     Http::fake([
         '*/2/tweets' => Http::response([
             'data' => ['id' => 'tweet-123'],
@@ -40,7 +40,7 @@ test('x publisher publishes text only tweet', function () {
     expect($result['url'])->toBe('https://x.com/testuser/status/tweet-123');
 });
 
-test('x publisher throws token expired exception on 401', function () {
+test('x publisher throws token expired exception on 401', function (): void {
     Http::fake([
         '*' => Http::response([
             'title' => 'Unauthorized',
@@ -54,7 +54,7 @@ test('x publisher throws token expired exception on 401', function () {
         ->toThrow(TokenExpiredException::class);
 });
 
-test('x publisher refreshes token when expired', function () {
+test('x publisher refreshes token when expired', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => 'refresh-token-123',
@@ -79,7 +79,7 @@ test('x publisher refreshes token when expired', function () {
     expect($this->socialAccount->access_token)->toBe('new-access-token');
 });
 
-test('x publisher throws exception when no refresh token', function () {
+test('x publisher throws exception when no refresh token', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => null,
@@ -91,7 +91,7 @@ test('x publisher throws exception when no refresh token', function () {
         ->toThrow(TokenExpiredException::class, 'No refresh token available');
 });
 
-test('x publisher throws exception on api error', function () {
+test('x publisher throws exception on api error', function (): void {
     Http::fake([
         '*' => Http::response([
             'title' => 'Bad Request',
@@ -105,7 +105,7 @@ test('x publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('x publisher returns unknown id when no id in response', function () {
+test('x publisher returns unknown id when no id in response', function (): void {
     Http::fake([
         '*/2/tweets' => Http::response([
             'data' => [],
@@ -119,7 +119,7 @@ test('x publisher returns unknown id when no id in response', function () {
     expect($result['url'])->toBeNull();
 });
 
-test('x publisher handles token refresh failure', function () {
+test('x publisher handles token refresh failure', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => 'invalid-refresh-token',
@@ -138,7 +138,7 @@ test('x publisher handles token refresh failure', function () {
         ->toThrow(TokenExpiredException::class);
 });
 
-test('x publisher does NOT rotate the token when it is only expiring soon but still valid', function () {
+test('x publisher does NOT rotate the token when it is only expiring soon but still valid', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->addMinutes(5),
         'refresh_token' => 'refresh-token-123',
@@ -167,7 +167,7 @@ test('x publisher does NOT rotate the token when it is only expiring soon but st
     expect($this->socialAccount->access_token)->toBe($originalAccessToken);
 });
 
-test('x publisher handles 403 error as generic error', function () {
+test('x publisher handles 403 error as generic error', function (): void {
     Http::fake([
         '*' => Http::response([
             'title' => 'Forbidden',
@@ -181,7 +181,7 @@ test('x publisher handles 403 error as generic error', function () {
         ->toThrow(XPublishException::class);
 });
 
-test('x publisher handles empty error response', function () {
+test('x publisher handles empty error response', function (): void {
     Http::fake([
         '*' => Http::response(null, 500),
     ]);

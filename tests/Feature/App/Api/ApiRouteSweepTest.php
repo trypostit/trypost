@@ -200,7 +200,7 @@ function apiSweepSnapshot(array $records, string $apiTokenId): array
     ];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
 });
@@ -216,13 +216,13 @@ function apiSweepRoutesWithIds(): array
         ->all();
 }
 
-test('the sweep reaches the public api routes and not the signed upload', function () {
+test('the sweep reaches the public api routes and not the signed upload', function (): void {
     expect(apiSweepRouteNames())->toContain('api.posts.store', 'api.webhooks.replay', 'api.api-keys.destroy')
         ->not->toContain('api.uploads.store')
         ->and(apiSweepRoutesWithIds())->toContain('api.posts.update', 'api.channels.queue.slot');
 });
 
-test('every api route answers 401 without a bearer token', function () {
+test('every api route answers 401 without a bearer token', function (): void {
     $failures = collect(apiSweepRouteNames())
         ->mapWithKeys(fn (string $name): array => [$name => $this->json(apiSweepMethod($name), apiSweepUri($name, [], (string) Str::uuid()))->status()])
         ->reject(fn (int $status): bool => $status === Response::HTTP_UNAUTHORIZED)
@@ -231,7 +231,7 @@ test('every api route answers 401 without a bearer token', function () {
     expect($failures)->toBe([]);
 });
 
-test('every api route refuses a member who is not an admin with 403 before touching anything', function (string $access) {
+test('every api route refuses a member who is not an admin with 403 before touching anything', function (string $access): void {
     $failures = [];
 
     foreach (apiSweepRouteNames() as $name) {
@@ -254,7 +254,7 @@ test('every api route refuses a member who is not an admin with 403 before touch
     expect($failures)->toBe([]);
 })->with(['member', 'approval']);
 
-test('every api route that names a record answers 404 for an id that is not a uuid', function () {
+test('every api route that names a record answers 404 for an id that is not a uuid', function (): void {
     $result = createApiTestToken();
 
     $failures = collect(apiSweepRoutesWithIds())
@@ -265,7 +265,7 @@ test('every api route that names a record answers 404 for an id that is not a uu
     expect($failures)->toBe([]);
 });
 
-test('every api route that names a record answers 404 for one of another workspace and changes nothing', function () {
+test('every api route that names a record answers 404 for one of another workspace and changes nothing', function (): void {
     $failures = [];
 
     foreach (apiSweepRoutesWithIds() as $name) {
@@ -290,7 +290,7 @@ test('every api route that names a record answers 404 for one of another workspa
     expect($failures)->toBe([]);
 });
 
-test('a malformed id inside a body is a validation error, never a database error', function () {
+test('a malformed id inside a body is a validation error, never a database error', function (): void {
     $result = createApiTestToken();
     $records = apiSweepRecords($result['workspace']);
     $draft = Post::factory()->forAccount($records['channel'], ContentType::LinkedInPost)->draft()->create();
@@ -315,7 +315,7 @@ test('a malformed id inside a body is a validation error, never a database error
         ->and($draft->fresh()->content)->toBe($draft->content);
 });
 
-test('every api route that names a record answers 404 for one of another workspace even with an empty body, never 422', function () {
+test('every api route that names a record answers 404 for one of another workspace even with an empty body, never 422', function (): void {
     $failures = [];
 
     foreach (apiSweepRoutesWithIds() as $name) {

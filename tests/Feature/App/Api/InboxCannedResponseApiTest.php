@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use App\Models\InboxCannedResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->api = createApiTestToken();
     $this->headers = ['Authorization' => "Bearer {$this->api['plain_token']}"];
 });
 
-test('list canned responses newest first', function () {
+test('list canned responses newest first', function (): void {
     $older = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id, 'created_at' => now()->subDay()]);
     $newer = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id]);
     InboxCannedResponse::factory()->create();
@@ -23,7 +23,7 @@ test('list canned responses newest first', function () {
         ->assertJsonPath('meta.per_page', (int) config('app.pagination.default'));
 });
 
-test('search canned responses by name or content', function () {
+test('search canned responses by name or content', function (): void {
     InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id, 'name' => 'Refunds', 'content' => 'We refund in a week.']);
     $match = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id, 'name' => 'Thanks', 'content' => 'Thank you for the kind words!']);
 
@@ -33,7 +33,7 @@ test('search canned responses by name or content', function () {
         ->assertJsonPath('data.0.id', $match->id);
 });
 
-test('create a canned response', function () {
+test('create a canned response', function (): void {
     $this->withHeaders($this->headers)->postJson(route('api.inbox.canned-responses.store'), ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'])
         ->assertCreated()
         ->assertJsonPath('name', 'Thanks')
@@ -42,13 +42,13 @@ test('create a canned response', function () {
     expect($this->api['workspace']->inboxCannedResponses()->count())->toBe(1);
 });
 
-test('create rejects a name over 100 and a content over 1000 characters', function () {
+test('create rejects a name over 100 and a content over 1000 characters', function (): void {
     $this->withHeaders($this->headers)->postJson(route('api.inbox.canned-responses.store'), ['name' => str_repeat('a', 101), 'content' => str_repeat('a', 1001)])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['name', 'content']);
 });
 
-test('update a canned response', function () {
+test('update a canned response', function (): void {
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
     $this->withHeaders($this->headers)->putJson(route('api.inbox.canned-responses.update', $cannedResponse), ['name' => 'Renamed', 'content' => 'New'])
@@ -56,7 +56,7 @@ test('update a canned response', function () {
         ->assertJsonPath('name', 'Renamed');
 });
 
-test('delete a canned response', function () {
+test('delete a canned response', function (): void {
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
     $this->withHeaders($this->headers)->deleteJson(route('api.inbox.canned-responses.destroy', $cannedResponse))->assertNoContent();
@@ -64,7 +64,7 @@ test('delete a canned response', function () {
     $this->assertSoftDeleted($cannedResponse);
 });
 
-test('a canned response of another workspace is not found', function () {
+test('a canned response of another workspace is not found', function (): void {
     $foreign = InboxCannedResponse::factory()->create();
 
     $this->withHeaders($this->headers)->putJson(route('api.inbox.canned-responses.update', $foreign), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
@@ -73,7 +73,7 @@ test('a canned response of another workspace is not found', function () {
     expect($foreign->fresh()->trashed())->toBeFalse();
 });
 
-test('the canned responses api is refused while no network has the inbox', function () {
+test('the canned responses api is refused while no network has the inbox', function (): void {
     useInboxFeatureClass();
     setInboxNetworksEnabled(false);
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->api['workspace']->id]);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
-test('a label chip reads in white on its color while white still contrasts, near black on a light one, and takes no color from anything else', function () {
+test('a label chip reads in white on its color while white still contrasts, near black on a light one, and takes no color from anything else', function (): void {
     $node = (new ExecutableFinder)->find('node');
 
     if ($node === null) {

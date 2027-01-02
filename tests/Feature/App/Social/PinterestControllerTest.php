@@ -11,14 +11,14 @@ use App\Support\Social\PendingConnection;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('pinterest authorize url carries the publishing scopes', function () {
+test('pinterest authorize url carries the publishing scopes', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.pinterest.connect'));
 
     expect(urldecode((string) $response->headers->get('Location')))
@@ -27,7 +27,7 @@ test('pinterest authorize url carries the publishing scopes', function () {
         ->toContain('pins:write');
 });
 
-test('pinterest connect redirects to oauth provider', function () {
+test('pinterest connect redirects to oauth provider', function (): void {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('scopes')->andReturnSelf();
     $driverMock->shouldReceive('with')->with([])->andReturnSelf();
@@ -47,7 +47,7 @@ test('pinterest connect redirects to oauth provider', function () {
     expect(PendingConnection::current()?->workspaceId())->toBe($this->workspace->id);
 });
 
-test('pinterest oauth callback creates account', function () {
+test('pinterest oauth callback creates account', function (): void {
     startSocialConnect($this->workspace->id, Platform::Pinterest);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -96,7 +96,7 @@ function fakePinterestCallbackUser(string $id): void
     Socialite::shouldReceive('driver')->with('pinterest')->andReturn(Mockery::mock(['user' => $socialiteUser]));
 }
 
-test('pinterest callback reports the new account id and created true on a first connect', function () {
+test('pinterest callback reports the new account id and created true on a first connect', function (): void {
     startSocialConnect($this->workspace->id, Platform::Pinterest);
     fakePinterestCallbackUser('pin-new-1');
 
@@ -109,7 +109,7 @@ test('pinterest callback reports the new account id and created true on a first 
         ->assertInertiaFlash('connectedChannel.created', true);
 });
 
-test('pinterest callback reports created false on a reconnect', function () {
+test('pinterest callback reports created false on a reconnect', function (): void {
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'pin-old-1',
@@ -124,7 +124,7 @@ test('pinterest callback reports created false on a reconnect', function () {
         ->assertInertiaFlash('connectedChannel.created', false);
 });
 
-test('pinterest callback failure connects nothing and flashes no channel', function () {
+test('pinterest callback failure connects nothing and flashes no channel', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.social.pinterest.callback'))
         ->assertRedirect(route('app.social.connect.show', Platform::Pinterest))
@@ -133,7 +133,7 @@ test('pinterest callback failure connects nothing and flashes no channel', funct
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('pinterest oauth callback splits space-separated approvedScopes before saving', function () {
+test('pinterest oauth callback splits space-separated approvedScopes before saving', function (): void {
     startSocialConnect($this->workspace->id, Platform::Pinterest);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -162,7 +162,7 @@ test('pinterest oauth callback splits space-separated approvedScopes before savi
     ]);
 });
 
-test('pinterest callback fails with expired session', function () {
+test('pinterest callback fails with expired session', function (): void {
     // No session data - simulating expired session
 
     $response = $this->actingAs($this->user)->get(route('app.social.pinterest.callback'));
@@ -172,7 +172,7 @@ test('pinterest callback fails with expired session', function () {
     expect(socialConnectFailure())->toBeNull();
 });
 
-test('user can connect multiple pinterest accounts', function () {
+test('user can connect multiple pinterest accounts', function (): void {
 
     SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $this->workspace->id,
@@ -205,7 +205,7 @@ test('user can connect multiple pinterest accounts', function () {
     expect($this->workspace->socialAccounts()->where('platform', Platform::Pinterest)->count())->toBe(2);
 });
 
-test('pinterest callback reconnects the same identity via updateOrCreate', function () {
+test('pinterest callback reconnects the same identity via updateOrCreate', function (): void {
 
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $this->workspace->id,
@@ -240,7 +240,7 @@ test('pinterest callback reconnects the same identity via updateOrCreate', funct
         ->and($this->workspace->socialAccounts()->first()->username)->toBe('pinner');
 });
 
-test('pinterest callback handles oauth errors gracefully', function () {
+test('pinterest callback handles oauth errors gracefully', function (): void {
     startSocialConnect($this->workspace->id, Platform::Pinterest);
 
     $mock = Mockery::mock();

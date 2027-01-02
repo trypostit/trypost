@@ -26,7 +26,7 @@ use App\Support\PostingSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'America/Sao_Paulo'));
 
@@ -81,7 +81,7 @@ function approvalGateSlot(Post $post): ?string
     return $post->refresh()->scheduled_at?->setTimezone('America/Sao_Paulo')->format('D H:i');
 }
 
-test('a requester queue request waits for approval without taking a slot', function () {
+test('a requester queue request waits for approval without taking a slot', function (): void {
     $queued = approvalGateStore($this, $this->owner);
     $request = approvalGateStore($this, $this->requester, ['queue' => 'top']);
 
@@ -94,7 +94,7 @@ test('a requester queue request waits for approval without taking a slot', funct
         ->and(approvalGateSlot($queued))->toBe('Mon 09:00');
 });
 
-test('a requester custom time waits for approval with that time', function () {
+test('a requester custom time waits for approval with that time', function (): void {
     $at = CarbonImmutable::parse('2026-10-07 15:00', 'America/Sao_Paulo');
     $request = approvalGateStore($this, $this->requester, ['queue' => null, 'scheduled_at' => $at->toIso8601String()]);
 
@@ -104,7 +104,7 @@ test('a requester custom time waits for approval with that time', function () {
         ->and($request->approval_queue_position)->toBeNull();
 });
 
-test('a requester publish now request waits for approval without a time', function () {
+test('a requester publish now request waits for approval without a time', function (): void {
     $request = approvalGateStore($this, $this->requester, ['status' => 'publishing', 'queue' => null]);
 
     expect($request->status)->toBe(PostStatus::PendingApproval)
@@ -113,21 +113,21 @@ test('a requester publish now request waits for approval without a time', functi
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('a requester draft stays a draft', function () {
+test('a requester draft stays a draft', function (): void {
     $draft = approvalGateStore($this, $this->requester, ['status' => 'draft', 'queue' => null]);
 
     expect($draft->status)->toBe(PostStatus::Draft)
         ->and($draft->approval_requested_at)->toBeNull();
 });
 
-test('a direct publisher is never gated', function () {
+test('a direct publisher is never gated', function (): void {
     $post = approvalGateStore($this, workspaceMember($this->workspace, 'member'));
 
     expect($post->status)->toBe(PostStatus::Scheduled)
         ->and(approvalGateSlot($post))->toBe('Mon 09:00');
 });
 
-test('a requester cannot reach the public api, so it can never bypass approval', function () {
+test('a requester cannot reach the public api, so it can never bypass approval', function (): void {
     $token = passportToken($this->requester, $this->workspace);
 
     $this->withHeaders(['Authorization' => "Bearer {$token}"])
@@ -143,7 +143,7 @@ test('a requester cannot reach the public api, so it can never bypass approval',
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('mcp publishing by a requester is stored as pending', function () {
+test('mcp publishing by a requester is stored as pending', function (): void {
     $draft = CreatePosts::execute($this->workspace, $this->requester, approvalGatePayload($this->channel, ['status' => 'draft', 'queue' => null]))->sole();
 
     TryPostServer::actingAs($this->requester)
@@ -155,7 +155,7 @@ test('mcp publishing by a requester is stored as pending', function () {
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('editing an approved queued post returns it to pending and keeps reserving its slot', function () {
+test('editing an approved queued post returns it to pending and keeps reserving its slot', function (): void {
     $first = approvalGateStore($this, $this->owner);
     $second = approvalGateStore($this, $this->owner);
 
@@ -173,7 +173,7 @@ test('editing an approved queued post returns it to pending and keeps reserving 
         ->and(approvalGateSlot($second))->toBe('Wed 09:00');
 });
 
-test('editing a pending post keeps the original request time', function () {
+test('editing a pending post keeps the original request time', function (): void {
     $at = CarbonImmutable::parse('2026-10-07 15:00', 'America/Sao_Paulo');
     $request = approvalGateStore($this, $this->requester, ['queue' => null, 'scheduled_at' => $at->toIso8601String()]);
     $requestedAt = $request->approval_requested_at;
@@ -191,7 +191,7 @@ test('editing a pending post keeps the original request time', function () {
         ->and($request->approval_requested_at->equalTo($requestedAt))->toBeTrue();
 });
 
-test('moving a pending post back to drafts clears the request', function () {
+test('moving a pending post back to drafts clears the request', function (): void {
     $request = approvalGateStore($this, $this->requester);
 
     $this->actingAs($this->requester)
@@ -205,7 +205,7 @@ test('moving a pending post back to drafts clears the request', function () {
         ->and($request->approval_queue_position)->toBeNull();
 });
 
-test('a direct publisher saving a pending post approves it', function () {
+test('a direct publisher saving a pending post approves it', function (): void {
     $request = approvalGateStore($this, $this->requester);
 
     $this->actingAs($this->owner)
@@ -221,7 +221,7 @@ test('a direct publisher saving a pending post approves it', function () {
         ->and(approvalGateSlot($request))->toBe('Mon 09:00');
 });
 
-test('the scheduler never publishes a pending post', function () {
+test('the scheduler never publishes a pending post', function (): void {
     $post = Post::factory()->pendingApproval()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->requester->id,
@@ -234,7 +234,7 @@ test('the scheduler never publishes a pending post', function () {
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('a pending post opens in the composer', function () {
+test('a pending post opens in the composer', function (): void {
     $request = approvalGateStore($this, $this->requester);
 
     $this->actingAs($this->requester)
@@ -242,7 +242,7 @@ test('a pending post opens in the composer', function () {
         ->assertRedirect(route('app.posts.index', ['edit' => $request->id]));
 });
 
-test('a requester publish now request with a time waits for approval without the time', function () {
+test('a requester publish now request with a time waits for approval without the time', function (): void {
     TryPostServer::actingAs($this->requester)
         ->tool(CreatePostsTool::class, approvalGatePayload($this->channel, [
             'status' => 'publishing',
@@ -259,7 +259,7 @@ test('a requester publish now request with a time waits for approval without the
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('an mcp edit of a pending post without a status keeps the request', function () {
+test('an mcp edit of a pending post without a status keeps the request', function (): void {
     $request = approvalGateStore($this, $this->requester, ['queue' => 'top']);
     $requestedAt = $request->approval_requested_at;
     $this->travel(5)->minutes();
@@ -278,7 +278,7 @@ test('an mcp edit of a pending post without a status keeps the request', functio
         ->and($request->approval_requested_at->equalTo($requestedAt))->toBeTrue();
 });
 
-test('a request records who asked and moving it to drafts clears it', function () {
+test('a request records who asked and moving it to drafts clears it', function (): void {
     $request = approvalGateStore($this, $this->requester);
 
     expect($request->approval_requested_by)->toBe($this->requester->id);
@@ -290,7 +290,7 @@ test('a request records who asked and moving it to drafts clears it', function (
     expect($request->refresh()->approval_requested_by)->toBeNull();
 });
 
-test('a requester editing someone else\'s approved post becomes the one who asked', function () {
+test('a requester editing someone else\'s approved post becomes the one who asked', function (): void {
     $scheduled = approvalGateStore($this, $this->owner);
 
     $this->actingAs($this->requester)
@@ -304,7 +304,7 @@ test('a requester editing someone else\'s approved post becomes the one who aske
         ->and($scheduled->approval_requested_by)->toBe($this->requester->id);
 });
 
-test('an approved request keeps who asked', function () {
+test('an approved request keeps who asked', function (): void {
     $request = approvalGateStore($this, $this->requester);
 
     ApprovePost::execute($request, $this->owner);
@@ -313,7 +313,7 @@ test('an approved request keeps who asked', function () {
         ->and($request->approval_requested_by)->toBe($this->requester->id);
 });
 
-test('returning an approved post to approval queues a post.unscheduled webhook', function () {
+test('returning an approved post to approval queues a post.unscheduled webhook', function (): void {
     Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'events' => [EventType::PostUnscheduled->value],
@@ -329,7 +329,7 @@ test('returning an approved post to approval queues a post.unscheduled webhook',
         && data_get($job->payload, 'status') === PostStatus::PendingApproval->value);
 });
 
-test('a requester publishing or queueing a draft from its card waits for approval', function (string $action, ?QueuePosition $position) {
+test('a requester publishing or queueing a draft from its card waits for approval', function (string $action, ?QueuePosition $position): void {
     $draft = approvalGateStore($this, $this->requester, ['status' => 'draft', 'queue' => null]);
 
     $this->actingAs($this->requester)
@@ -348,7 +348,7 @@ test('a requester publishing or queueing a draft from its card waits for approva
     'queue next' => ['queue_next', QueuePosition::Next],
 ]);
 
-test('a requester creating posts through mcp waits for approval', function () {
+test('a requester creating posts through mcp waits for approval', function (): void {
     TryPostServer::actingAs($this->requester)
         ->tool(CreatePostsTool::class, approvalGatePayload($this->channel))
         ->assertOk();
@@ -361,7 +361,7 @@ test('a requester creating posts through mcp waits for approval', function () {
         ->and($request->approval_requested_by)->toBe($this->requester->id);
 });
 
-test('a requester editing an approved post through mcp returns it to approval', function () {
+test('a requester editing an approved post through mcp returns it to approval', function (): void {
     $scheduled = approvalGateStore($this, $this->owner, ['queue' => null, 'scheduled_at' => now()->addDays(2)->toIso8601String()]);
 
     TryPostServer::actingAs($this->requester)
@@ -390,7 +390,7 @@ function approvalGateCustomPost(object $test, PostStatus $status = PostStatus::S
     ]);
 }
 
-test('a requester editing a custom-time post returns it to approval at the same time', function () {
+test('a requester editing a custom-time post returns it to approval at the same time', function (): void {
     $legacy = approvalGateCustomPost($this);
     $requestedAt = $legacy->scheduled_at;
 
@@ -405,7 +405,7 @@ test('a requester editing a custom-time post returns it to approval at the same 
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('approving a custom-time request to publish now drops the requested time', function () {
+test('approving a custom-time request to publish now drops the requested time', function (): void {
     $legacy = approvalGateCustomPost($this, PostStatus::PendingApproval);
 
     UpdatePost::execute($this->workspace, $legacy, ['status' => 'publishing'], $this->owner);

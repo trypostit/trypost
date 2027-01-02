@@ -5,56 +5,56 @@ declare(strict_types=1);
 use App\Enums\SocialAccount\Platform;
 use App\Services\Social\ContentSanitizer;
 
-test('it strips html tags for plain text platforms', function () {
+test('it strips html tags for plain text platforms', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('<p>Hello <strong>world</strong></p>', Platform::Instagram);
     expect($result)->toBe('Hello world');
 });
 
-test('it converts bold to unicode for linkedin', function () {
+test('it converts bold to unicode for linkedin', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('<p>Hello <strong>world</strong></p>', Platform::LinkedIn);
     expect($result)->toContain('𝘄𝗼𝗿𝗹𝗱');
 });
 
-test('it converts p tags to newlines', function () {
+test('it converts p tags to newlines', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('<p>First paragraph</p><p>Second paragraph</p>', Platform::X);
     expect($result)->toBe("First paragraph\nSecond paragraph");
 });
 
-test('it converts br to newlines', function () {
+test('it converts br to newlines', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('Line one<br>Line two', Platform::Facebook);
     expect($result)->toBe("Line one\nLine two");
 });
 
-test('it decodes html entities', function () {
+test('it decodes html entities', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('Tom &amp; Jerry &lt;3', Platform::X);
     expect($result)->toBe('Tom & Jerry <3');
 });
 
-test('it returns plain text unchanged', function () {
+test('it returns plain text unchanged', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('Just plain text', Platform::Instagram);
     expect($result)->toBe('Just plain text');
 });
 
-test('it returns an empty string for empty content on every platform', function (Platform $platform) {
+test('it returns an empty string for empty content on every platform', function (Platform $platform): void {
     $sanitizer = new ContentSanitizer;
 
     expect($sanitizer->sanitize('', $platform))->toBe('');
 })->with(Platform::cases());
 
-test('it converts list items to dashes', function () {
+test('it converts list items to dashes', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('<ul><li>Item one</li><li>Item two</li></ul>', Platform::Facebook);
     expect($result)->toContain('- Item one');
     expect($result)->toContain('- Item two');
 });
 
-test('mastodon gets plain text, because it escapes any html it receives', function (string $content, string $status) {
+test('mastodon gets plain text, because it escapes any html it receives', function (string $content, string $status): void {
     $sanitizer = new ContentSanitizer;
 
     expect($sanitizer->sanitize($content, Platform::Mastodon))->toBe($status)
@@ -68,37 +68,37 @@ test('mastodon gets plain text, because it escapes any html it receives', functi
     'line breaks collapse like every network' => ["a\n\n\n\nb", "a\n\nb"],
 ]);
 
-test('it keeps telegram-allowed html and converts strong/em', function () {
+test('it keeps telegram-allowed html and converts strong/em', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('<p>Hello <strong>world</strong> and <em>you</em></p>', Platform::Telegram);
     expect($result)->toBe('Hello <b>world</b> and <i>you</i>');
 });
 
-test('it strips disallowed tags but keeps links for telegram', function () {
+test('it strips disallowed tags but keeps links for telegram', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('<div>see <a href="https://example.com">link</a></div><script>x</script>', Platform::Telegram);
     expect($result)->toBe("see <a href=\"https://example.com\">link</a>\nx");
 });
 
-test('it escapes bare ampersands for telegram', function () {
+test('it escapes bare ampersands for telegram', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('Tom &amp; Jerry & friends', Platform::Telegram);
     expect($result)->toBe('Tom &amp; Jerry &amp; friends');
 });
 
-test('it drops anchors without an href for telegram', function () {
+test('it drops anchors without an href for telegram', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('<p>see <a>bare</a> and <a href="https://x.com">link</a></p>', Platform::Telegram);
     expect($result)->toBe('see bare and <a href="https://x.com">link</a>');
 });
 
-test('it preserves @username mentions as plain text for telegram', function () {
+test('it preserves @username mentions as plain text for telegram', function (): void {
     $sanitizer = new ContentSanitizer;
     $result = $sanitizer->sanitize('<p>Hey @durov and @TryPostBot</p>', Platform::Telegram);
     expect($result)->toBe('Hey @durov and @TryPostBot');
 });
 
-test('it measures a platform limit against the rendered text, not the markup', function () {
+test('it measures a platform limit against the rendered text, not the markup', function (): void {
     $sanitizer = new ContentSanitizer;
     $content = implode(' & ', array_fill(0, 900, 'a'));
 
@@ -107,7 +107,7 @@ test('it measures a platform limit against the rendered text, not the markup', f
         ->toBeLessThanOrEqual(Platform::Telegram->maxContentLength());
 });
 
-test('it does not decode entities twice when the platform already resolved them', function (Platform $platform) {
+test('it does not decode entities twice when the platform already resolved them', function (Platform $platform): void {
     $sanitizer = new ContentSanitizer;
     $content = 'Tom &amp;amp; Jerry';
 
@@ -119,7 +119,7 @@ test('it does not decode entities twice when the platform already resolved them'
     'instagram' => [Platform::Instagram],
 ]);
 
-test('it resolves markup only for the platforms whose sanitized form carries it', function () {
+test('it resolves markup only for the platforms whose sanitized form carries it', function (): void {
     $sanitizer = new ContentSanitizer;
     $content = 'Tom & Jerry';
 
@@ -128,20 +128,20 @@ test('it resolves markup only for the platforms whose sanitized form carries it'
         ->and($sanitizer->displayText($content, Platform::Telegram))->toBe($content);
 });
 
-test('a less-than sign typed as text is published, not read as a tag', function (Platform $platform) {
+test('a less-than sign typed as text is published, not read as a tag', function (Platform $platform): void {
     expect(app(ContentSanitizer::class)->displayText("I <3 TryPost\nprice < 10 and > 5", $platform))
         ->toBe("I <3 TryPost\nprice < 10 and > 5");
 })->with([Platform::X, Platform::LinkedIn, Platform::Instagram, Platform::Mastodon, Platform::Telegram]);
 
-test('telegram receives a typed less-than sign escaped for its html parser', function () {
+test('telegram receives a typed less-than sign escaped for its html parser', function (): void {
     expect(app(ContentSanitizer::class)->sanitize('I <3 TryPost & co', Platform::Telegram))->toBe('I &lt;3 TryPost &amp; co');
 });
 
-test('content written by the former rich editor still loses its tags', function () {
+test('content written by the former rich editor still loses its tags', function (): void {
     expect(app(ContentSanitizer::class)->sanitize('<p>Hello <strong>world</strong> &lt;3</p><p>Bye</p>', Platform::X))->toBe("Hello world <3\nBye");
 });
 
-test('containsXLink sees a scheme, a www. prefix or a bare host on a delegated TLD', function (string $text, bool $expected) {
+test('containsXLink sees a scheme, a www. prefix or a bare host on a delegated TLD', function (string $text, bool $expected): void {
     expect((new ContentSanitizer)->containsXLink($text))->toBe($expected);
 })->with([
     'scheme' => ['Read https://example.invalidtld/post', true],
@@ -152,7 +152,7 @@ test('containsXLink sees a scheme, a www. prefix or a bare host on a delegated T
     'no link at all' => ['Just words here', false],
 ]);
 
-test('x content keeps its links as written', function (string $content) {
+test('x content keeps its links as written', function (string $content): void {
     expect(app(ContentSanitizer::class)->sanitize($content, Platform::X))->toBe($content);
 })->with([
     'url with a path' => ['See https://blog.acme.com/a now'],
@@ -164,11 +164,11 @@ test('x content keeps its links as written', function (string $content) {
     'catastrophic backtracking' => [str_repeat('a.a', 5000)],
 ]);
 
-test('x content with a link is still counted at its written length', function () {
+test('x content with a link is still counted at its written length', function (): void {
     expect(app(ContentSanitizer::class)->displayText('acme.com', Platform::X))->toBe('acme.com');
 });
 
-test('containsXLink sees a link in the text X receives', function () {
+test('containsXLink sees a link in the text X receives', function (): void {
     $sanitizer = app(ContentSanitizer::class);
 
     expect($sanitizer->containsXLink($sanitizer->sanitize('Read https://acme.com/post', Platform::X)))->toBeTrue()
@@ -176,7 +176,7 @@ test('containsXLink sees a link in the text X receives', function () {
         ->and($sanitizer->containsXLink('Node.js rocks'))->toBeFalse();
 });
 
-test('every platform keeps its links as written', function (Platform $platform) {
+test('every platform keeps its links as written', function (Platform $platform): void {
     expect(app(ContentSanitizer::class)->sanitize('Check https://blog.acme.com.br/a?b=c and acme.com', $platform))
         ->toContain('https://blog.acme.com.br/a?b=c')
         ->toContain('acme.com');

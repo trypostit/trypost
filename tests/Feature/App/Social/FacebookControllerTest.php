@@ -13,14 +13,14 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('facebook authorize url reopens the page selection', function () {
+test('facebook authorize url reopens the page selection', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.facebook.connect'));
 
     expect(urldecode((string) $response->headers->get('Location')))
@@ -28,7 +28,7 @@ test('facebook authorize url reopens the page selection', function () {
         ->toContain('auth_type=rerequest', 'business_management');
 });
 
-test('facebook connect redirects to oauth provider', function () {
+test('facebook connect redirects to oauth provider', function (): void {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('usingGraphVersion')->andReturnSelf();
     $driverMock->shouldReceive('setScopes')->andReturnSelf();
@@ -49,7 +49,7 @@ test('facebook connect redirects to oauth provider', function () {
     expect(PendingConnection::current()?->workspaceId())->toBe($this->workspace->id);
 });
 
-test('facebook oauth callback creates account with single page', function () {
+test('facebook oauth callback creates account with single page', function (): void {
     config(['trypost.platforms.facebook.scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
 
     $redirect = $this->actingAs($this->user)->get(route('app.social.facebook.connect'));
@@ -103,7 +103,7 @@ test('facebook oauth callback creates account with single page', function () {
     ]);
 });
 
-test('facebook callback redirects to page selection when multiple pages', function () {
+test('facebook callback redirects to page selection when multiple pages', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -155,7 +155,7 @@ test('facebook callback redirects to page selection when multiple pages', functi
         ->and(data_get($account->meta, 'user_token'))->toBe('test-user-token');
 });
 
-test('facebook callback fails when no pages found', function () {
+test('facebook callback fails when no pages found', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -184,7 +184,7 @@ test('facebook callback fails when no pages found', function () {
     expect(socialConnectFailure())->toBe('no_facebook_pages');
 });
 
-test('facebook callback fails with error connecting when the first accounts request fails', function () {
+test('facebook callback fails with error connecting when the first accounts request fails', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -212,7 +212,7 @@ test('facebook callback fails with error connecting when the first accounts requ
     expect($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->count())->toBe(0);
 });
 
-test('facebook callback follows accounts pagination and shows picker for pages across pages', function () {
+test('facebook callback follows accounts pagination and shows picker for pages across pages', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -268,7 +268,7 @@ test('facebook callback follows accounts pagination and shows picker for pages a
     Http::assertSent(fn ($request) => str_contains($request->url(), '/me/accounts'));
 });
 
-test('facebook callback connects authorized page when first accounts page is empty', function () {
+test('facebook callback connects authorized page when first accounts page is empty', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -319,7 +319,7 @@ test('facebook callback connects authorized page when first accounts page is emp
     ]);
 });
 
-test('facebook callback fails without connecting when accounts pagination is incomplete', function () {
+test('facebook callback fails without connecting when accounts pagination is incomplete', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -364,7 +364,7 @@ test('facebook callback fails without connecting when accounts pagination is inc
     expect($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->count())->toBe(0);
 });
 
-test('facebook callback fails with expired session', function () {
+test('facebook callback fails with expired session', function (): void {
     // No session data - simulating expired session
 
     $response = $this->actingAs($this->user)->get(route('app.social.facebook.callback'));
@@ -374,7 +374,7 @@ test('facebook callback fails with expired session', function () {
     expect(socialConnectFailure())->toBeNull();
 });
 
-test('user can connect multiple facebook accounts', function () {
+test('user can connect multiple facebook accounts', function (): void {
     SocialAccount::factory()->facebook()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'page_existing',
@@ -416,7 +416,7 @@ test('user can connect multiple facebook accounts', function () {
     expect($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->count())->toBe(2);
 });
 
-test('facebook callback handles oauth errors gracefully', function () {
+test('facebook callback handles oauth errors gracefully', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $mock = Mockery::mock();
@@ -433,13 +433,13 @@ test('facebook callback handles oauth errors gracefully', function () {
     expect(socialConnectFailure())->toBe('error_connecting');
 });
 
-test('facebook confirmation page without a pending connection says it expired', function () {
+test('facebook confirmation page without a pending connection says it expired', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.social.connect.show', Platform::Facebook))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('state', 'expired')->where('identities', []));
 });
 
-test('facebook finish without a pending connection connects nothing', function () {
+test('facebook finish without a pending connection connects nothing', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.social.connect.finish', Platform::Facebook), ['identities' => ['facebook:page_123']])
         ->assertSessionHasErrors('identities.0');
@@ -447,7 +447,7 @@ test('facebook finish without a pending connection connects nothing', function (
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('facebook finish refuses a page id the login did not offer', function () {
+test('facebook finish refuses a page id the login did not offer', function (): void {
     startSocialConnect($this->workspace, Platform::Facebook)->offer([
         PendingConnection::identity(Platform::Facebook, 'page_123', 'My Facebook Page', 'mypage', null, 'page', [
             'username' => 'mypage',
@@ -465,7 +465,7 @@ test('facebook finish refuses a page id the login did not offer', function () {
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('facebook connect remembers the reconnect account from the query string', function () {
+test('facebook connect remembers the reconnect account from the query string', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Facebook,
@@ -493,7 +493,7 @@ test('facebook connect remembers the reconnect account from the query string', f
         ->and(PendingConnection::current()?->reconnectId())->toBe($account->id);
 });
 
-test('facebook connect ignores a reconnect id from another workspace', function () {
+test('facebook connect ignores a reconnect id from another workspace', function (): void {
     $foreign = SocialAccount::factory()->create([
         'platform' => Platform::Facebook,
         'platform_user_id' => 'foreign-page',
@@ -518,7 +518,7 @@ test('facebook connect ignores a reconnect id from another workspace', function 
     expect(PendingConnection::current()?->reconnectId())->toBeNull();
 });
 
-test('facebook connect ignores a reconnect id from another network', function () {
+test('facebook connect ignores a reconnect id from another network', function (): void {
     $linkedin = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -544,7 +544,7 @@ test('facebook connect ignores a reconnect id from another network', function ()
     expect(PendingConnection::current()?->reconnectId())->toBeNull();
 });
 
-test('facebook reconnect keeps the original card when multiple pages are returned', function () {
+test('facebook reconnect keeps the original card when multiple pages are returned', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Facebook,
@@ -603,7 +603,7 @@ test('facebook reconnect keeps the original card when multiple pages are returne
         ->and($account->username)->toBe('page1');
 });
 
-test('facebook reconnect shows page_not_found when the page is missing from graph', function () {
+test('facebook reconnect shows page_not_found when the page is missing from graph', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Facebook,
@@ -646,7 +646,7 @@ test('facebook reconnect shows page_not_found when the page is missing from grap
     expect(socialConnectFailure())->toBe('page_not_found');
 });
 
-test('facebook finish ignores a stored reconnect id from another network', function () {
+test('facebook finish ignores a stored reconnect id from another network', function (): void {
     $linkedin = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -671,7 +671,7 @@ test('facebook finish ignores a stored reconnect id from another network', funct
         ->and($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->count())->toBe(1);
 });
 
-test('facebook confirmation page refuses a user who can no longer manage accounts', function () {
+test('facebook confirmation page refuses a user who can no longer manage accounts', function (): void {
     $outsider = User::factory()->create();
 
     startSocialConnect($this->workspace, Platform::Facebook)->offer([
@@ -695,7 +695,7 @@ test('facebook confirmation page refuses a user who can no longer manage account
     expect(PendingConnection::current()->isReady())->toBeFalse();
 });
 
-test('facebook offers a page already connected so it can be refreshed', function () {
+test('facebook offers a page already connected so it can be refreshed', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Facebook,
@@ -742,7 +742,7 @@ test('facebook offers a page already connected so it can be refreshed', function
         );
 });
 
-test('facebook callback connects a page the user only administers through a business portfolio', function () {
+test('facebook callback connects a page the user only administers through a business portfolio', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -787,7 +787,7 @@ test('facebook callback connects a page the user only administers through a busi
     ]);
 });
 
-test('facebook callback still reports no pages when the portfolio has none either', function () {
+test('facebook callback still reports no pages when the portfolio has none either', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -812,7 +812,7 @@ test('facebook callback still reports no pages when the portfolio has none eithe
     expect(socialConnectFailure())->toBe('no_facebook_pages');
 });
 
-test('facebook callback offers every portfolio page when the portfolio holds more than one', function () {
+test('facebook callback offers every portfolio page when the portfolio holds more than one', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -877,7 +877,7 @@ test('facebook callback offers every portfolio page when the portfolio holds mor
         ->and($account->access_token)->toBe('client-token');
 });
 
-test('facebook callback merges a portfolio page with the one me/accounts already returned', function () {
+test('facebook callback merges a portfolio page with the one me/accounts already returned', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -926,7 +926,7 @@ test('facebook callback merges a portfolio page with the one me/accounts already
         ->toBe(['page_role', 'page_portfolio']);
 });
 
-test('facebook callback says the permission is missing when meta lists a page without a token', function () {
+test('facebook callback says the permission is missing when meta lists a page without a token', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -958,7 +958,7 @@ test('facebook callback says the permission is missing when meta lists a page wi
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('facebook drops a scope meta reports as declined', function () {
+test('facebook drops a scope meta reports as declined', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -997,7 +997,7 @@ test('facebook drops a scope meta reports as declined', function () {
         ->not->toContain('business_management');
 });
 
-test('facebook keeps a scope meta never mentions rather than guessing it was refused', function () {
+test('facebook keeps a scope meta never mentions rather than guessing it was refused', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -1033,7 +1033,7 @@ test('facebook keeps a scope meta never mentions rather than guessing it was ref
         ->toContain('pages_manage_posts');
 });
 
-test('facebook falls back to the requested scopes when meta will not list permissions', function () {
+test('facebook falls back to the requested scopes when meta will not list permissions', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -1067,7 +1067,7 @@ test('facebook falls back to the requested scopes when meta will not list permis
         ->toContain('business_management');
 });
 
-test('facebook reconnects a card whose page is now only reachable through a portfolio', function () {
+test('facebook reconnects a card whose page is now only reachable through a portfolio', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Facebook,
@@ -1126,7 +1126,7 @@ test('facebook reconnects a card whose page is now only reachable through a port
         ->and($account->status)->toBe(Status::Connected);
 });
 
-test('facebook refuses a login that declined the permission needed to publish', function () {
+test('facebook refuses a login that declined the permission needed to publish', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -1155,7 +1155,7 @@ test('facebook refuses a login that declined the permission needed to publish', 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/me/accounts'));
 });
 
-test('facebook asks rather than auto-connecting a lone page found by an incomplete walk', function () {
+test('facebook asks rather than auto-connecting a lone page found by an incomplete walk', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -1194,7 +1194,7 @@ test('facebook asks rather than auto-connecting a lone page found by an incomple
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('facebook still connects a lone page when the walk saw everything', function () {
+test('facebook still connects a lone page when the walk saw everything', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -1229,7 +1229,7 @@ test('facebook still connects a lone page when the walk saw everything', functio
     $this->assertDatabaseCount('social_accounts', 1);
 });
 
-test('facebook says the walk was cut short rather than claiming there are no pages', function () {
+test('facebook says the walk was cut short rather than claiming there are no pages', function (): void {
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -1261,7 +1261,7 @@ test('facebook says the walk was cut short rather than claiming there are no pag
     expect(socialConnectFailure())->toBe('pages_read_incomplete');
 });
 
-test('facebook still offers the connected page an incomplete walk read, to refresh it', function () {
+test('facebook still offers the connected page an incomplete walk read, to refresh it', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Facebook,

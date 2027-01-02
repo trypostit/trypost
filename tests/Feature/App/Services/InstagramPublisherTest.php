@@ -13,7 +13,7 @@ use App\Services\Social\InstagramPublisher;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->workspace = Workspace::factory()->create();
     $this->socialAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -28,14 +28,14 @@ beforeEach(function () {
     $this->post->setRelation('socialAccount', $this->socialAccount);
 });
 
-test('instagram publisher throws exception when no media', function () {
+test('instagram publisher throws exception when no media', function (): void {
     $publisher = new InstagramPublisher;
 
     expect(fn () => $publisher->publish($this->post))
         ->toThrow(Exception::class, 'Instagram requires at least one image or video.');
 });
 
-test('instagram publisher publishes single image', function () {
+test('instagram publisher publishes single image', function (): void {
     Http::fake([
         '*/12345678/media' => Http::response(['id' => 'container-123'], 200),
         '*/container-123*' => Http::response(['status_code' => 'FINISHED'], 200),
@@ -55,7 +55,7 @@ test('instagram publisher publishes single image', function () {
     expect($result['url'])->toBe('https://instagram.com/p/abc123');
 });
 
-test('instagram publisher publishes reel', function () {
+test('instagram publisher publishes reel', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramReel]);
 
     Http::fake([
@@ -76,7 +76,7 @@ test('instagram publisher publishes reel', function () {
     expect($result['id'])->toBe('reel-123');
 });
 
-test('instagram publisher publishes story', function () {
+test('instagram publisher publishes story', function (): void {
     Storage::fake();
     $this->post->update(['content_type' => ContentType::InstagramStory]);
 
@@ -117,7 +117,7 @@ test('instagram publisher publishes story', function () {
     });
 });
 
-test('instagram publisher throws token expired exception on oauth error', function () {
+test('instagram publisher throws token expired exception on oauth error', function (): void {
     Http::fake([
         '*' => Http::response([
             'error' => [
@@ -139,7 +139,7 @@ test('instagram publisher throws token expired exception on oauth error', functi
         ->toThrow(TokenExpiredException::class);
 });
 
-test('instagram publisher throws exception on api error', function () {
+test('instagram publisher throws exception on api error', function (): void {
     Http::fake([
         '*' => Http::response([
             'error' => [

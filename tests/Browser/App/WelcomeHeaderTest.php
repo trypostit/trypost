@@ -29,7 +29,7 @@ function welcomeHeaderOwner(): User
     return $user->fresh();
 }
 
-test('the software step goes back to goals, the step right before it', function () {
+test('the software step goes back to goals, the step right before it', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeHeaderOwner());
@@ -45,7 +45,7 @@ test('the software step goes back to goals, the step right before it', function 
         ->assertNoJavaScriptErrors();
 });
 
-test('the software step shows each competitor by its logo and the other options by an icon', function () {
+test('the software step shows each competitor by its logo and the other options by an icon', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeHeaderOwner());
@@ -68,7 +68,7 @@ test('the software step shows each competitor by its logo and the other options 
         ->assertNoJavaScriptErrors();
 });
 
-test('the plan step goes back to software, the step right before it', function () {
+test('the plan step goes back to software, the step right before it', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeHeaderOwner());
@@ -83,7 +83,7 @@ test('the plan step goes back to software, the step right before it', function (
         ->assertNoJavaScriptErrors();
 });
 
-test('the welcome header switches language through the shared language select and theme through the toggle', function () {
+test('the welcome header switches language through the shared language select and theme through the toggle', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = welcomeHeaderOwner();

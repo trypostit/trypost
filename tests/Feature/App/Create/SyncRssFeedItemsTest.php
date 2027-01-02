@@ -33,12 +33,12 @@ function syncRssFeedItemsTestItem(string $guid, ?string $publishedAt = '2026-09-
     );
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-01 12:00:00', 'UTC'));
 });
 
-test('a second sync of the same items adds nothing', function () {
+test('a second sync of the same items adds nothing', function (): void {
     $feed = RssFeed::factory()->create();
     $parsed = syncRssFeedItemsTestFeed([
         syncRssFeedItemsTestItem('a'),
@@ -51,7 +51,7 @@ test('a second sync of the same items adds nothing', function () {
         ->and($feed->items()->count())->toBe(3);
 });
 
-test('an existing item keeps its id and date when its title changes', function () {
+test('an existing item keeps its id and date when its title changes', function (): void {
     $feed = RssFeed::factory()->create();
     SyncRssFeedItems::execute($feed, syncRssFeedItemsTestFeed([syncRssFeedItemsTestItem('a')]));
     $item = $feed->items()->sole();
@@ -67,7 +67,7 @@ test('an existing item keeps its id and date when its title changes', function (
         ->and($fresh->published_at->equalTo($item->published_at))->toBeTrue();
 });
 
-test('only the newest items are kept', function () {
+test('only the newest items are kept', function (): void {
     config()->set('trypost.rss_feeds.max_items_per_feed', 5);
     $feed = RssFeed::factory()->create();
 
@@ -81,7 +81,7 @@ test('only the newest items are kept', function () {
         ->toBe(['Title item-4', 'Title item-5', 'Title item-6', 'Title item-7', 'Title item-8']);
 });
 
-test('missing, future and pre-1970 dates become the fetch time', function (?string $date, string $expected) {
+test('missing, future and pre-1970 dates become the fetch time', function (?string $date, string $expected): void {
     $feed = RssFeed::factory()->create();
 
     SyncRssFeedItems::execute($feed, syncRssFeedItemsTestFeed([syncRssFeedItemsTestItem('a', $date)]));
@@ -94,7 +94,7 @@ test('missing, future and pre-1970 dates become the fetch time', function (?stri
     'valid' => ['2026-09-30 00:00:00', '2026-09-30 00:00:00'],
 ]);
 
-test('the feed metadata follows the source and keeps the user fields', function () {
+test('the feed metadata follows the source and keeps the user fields', function (): void {
     $feed = RssFeed::factory()->create([
         'url' => 'https://feeds.example.com/rss',
         'title' => 'Old',
@@ -118,7 +118,7 @@ test('the feed metadata follows the source and keeps the user fields', function 
         ->and($feed->items()->sole()->author)->toBe('Ada');
 });
 
-test('the icon falls back to the feed host without a site url', function () {
+test('the icon falls back to the feed host without a site url', function (): void {
     $feed = RssFeed::factory()->create(['url' => 'https://feeds.example.com/rss']);
 
     SyncRssFeedItems::execute($feed, syncRssFeedItemsTestFeed([], siteUrl: null));
@@ -126,7 +126,7 @@ test('the icon falls back to the feed host without a site url', function () {
     expect($feed->refresh()->icon_url)->toBe('https://feeds.example.com/favicon.ico');
 });
 
-test('image lookups are queued only for new recent items without an image', function () {
+test('image lookups are queued only for new recent items without an image', function (): void {
     config()->set('trypost.rss_feeds.og_image_max_items_per_poll', 20);
     $feed = RssFeed::factory()->create();
 
@@ -144,7 +144,7 @@ test('image lookups are queued only for new recent items without an image', func
     Queue::assertPushed(FetchRssFeedItemImage::class, fn (FetchRssFeedItemImage $job): bool => $job->item->is($imageless));
 });
 
-test('image lookups are capped per poll and never repeated by a later sync', function () {
+test('image lookups are capped per poll and never repeated by a later sync', function (): void {
     config()->set('trypost.rss_feeds.og_image_max_items_per_poll', 20);
     $feed = RssFeed::factory()->create();
 
@@ -162,7 +162,7 @@ test('image lookups are capped per poll and never repeated by a later sync', fun
     Queue::assertPushed(FetchRssFeedItemImage::class, 20);
 });
 
-test('a re-sync keeps an image found on the item page', function () {
+test('a re-sync keeps an image found on the item page', function (): void {
     $feed = RssFeed::factory()->create();
     $parsed = syncRssFeedItemsTestFeed([syncRssFeedItemsTestItem('a')]);
 
@@ -174,7 +174,7 @@ test('a re-sync keeps an image found on the item page', function () {
     expect($feed->items()->sole()->image_url)->toBe('https://cdn.example.com/og.jpg');
 });
 
-test('a feed image replaces the stored one', function () {
+test('a feed image replaces the stored one', function (): void {
     $feed = RssFeed::factory()->create();
 
     SyncRssFeedItems::execute($feed, syncRssFeedItemsTestFeed([syncRssFeedItemsTestItem('a', overrides: ['image' => 'https://cdn.example.com/1.jpg'])]));
@@ -183,7 +183,7 @@ test('a feed image replaces the stored one', function () {
     expect($feed->items()->sole()->image_url)->toBe('https://cdn.example.com/2.jpg');
 });
 
-test('a feed longer than the cap syncs its newest items and settles', function () {
+test('a feed longer than the cap syncs its newest items and settles', function (): void {
     config()->set('trypost.rss_feeds.max_items_per_feed', 5);
     $feed = RssFeed::factory()->create();
 
@@ -203,7 +203,7 @@ test('a feed longer than the cap syncs its newest items and settles', function (
         ->toBe(['Title item-5', 'Title item-6', 'Title item-7', 'Title item-8', 'Title undated']);
 });
 
-test('a huge feed syncs without hitting placeholder limits', function () {
+test('a huge feed syncs without hitting placeholder limits', function (): void {
     config()->set('trypost.rss_feeds.max_items_per_feed', 7000);
     $feed = RssFeed::factory()->create();
 
@@ -215,7 +215,7 @@ test('a huge feed syncs without hitting placeholder limits', function () {
         ->and($feed->items()->count())->toBe(7000);
 });
 
-test('items stored with the fetch time keep their rank on later syncs', function (?string $oddDate) {
+test('items stored with the fetch time keep their rank on later syncs', function (?string $oddDate): void {
     config()->set('trypost.rss_feeds.max_items_per_feed', 5);
     config()->set('trypost.rss_feeds.og_image_max_age_days', 14);
     $feed = RssFeed::factory()->create();

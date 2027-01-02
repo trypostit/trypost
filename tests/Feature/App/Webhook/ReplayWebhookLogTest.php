@@ -10,13 +10,13 @@ use App\Models\WebhookLog;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('authenticated users can replay a webhook log', function () {
+test('authenticated users can replay a webhook log', function (): void {
     Queue::fake();
 
     $webhook = Webhook::factory()->create([
@@ -45,7 +45,7 @@ test('authenticated users can replay a webhook log', function () {
     });
 });
 
-test('workspace members cannot replay a webhook log', function () {
+test('workspace members cannot replay a webhook log', function (): void {
     Queue::fake();
 
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -67,7 +67,7 @@ test('workspace members cannot replay a webhook log', function () {
     Queue::assertNothingPushed();
 });
 
-test('users cannot replay webhook logs from other workspaces', function () {
+test('users cannot replay webhook logs from other workspaces', function (): void {
     $otherUser = User::factory()->create();
     $otherWorkspace = Workspace::factory()->create(['user_id' => $otherUser->id]);
     $webhook = Webhook::factory()->create([
@@ -83,7 +83,7 @@ test('users cannot replay webhook logs from other workspaces', function () {
         ->assertForbidden();
 });
 
-test('users cannot replay a webhook log belonging to a different webhook', function () {
+test('users cannot replay a webhook log belonging to a different webhook', function (): void {
     Queue::fake();
 
     $webhook = Webhook::factory()->create([
@@ -105,7 +105,7 @@ test('users cannot replay a webhook log belonging to a different webhook', funct
     Queue::assertNothingPushed();
 });
 
-test('guests cannot replay webhook logs', function () {
+test('guests cannot replay webhook logs', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);

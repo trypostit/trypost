@@ -70,7 +70,7 @@ function publishPagePost(User $user, Workspace $workspace, SocialAccount $channe
     ])->first();
 }
 
-test('the weekly goal shows its progress, fills the pie and opens a popover with sent, scheduled and to do', function () {
+test('the weekly goal shows its progress, fills the pie and opens a popover with sent, scheduled and to do', function (): void {
     [$user, $workspace, $channel] = publishPageSetup();
     $sent = publishPagePost($user, $workspace, $channel);
     $sent->forceFill(['status' => PostStatus::Published, 'publish_status' => PublishStatus::Published, 'published_at' => now()])->save();
@@ -96,7 +96,7 @@ test('the weekly goal shows its progress, fills the pie and opens a popover with
         ->toBe('1 '.__('posts.publish.goal_popover.sent').'·0 '.__('posts.publish.goal_popover.scheduled').'·2 '.__('posts.publish.goal_popover.to_do'));
 });
 
-test('a draft is added to the queue from the drafts tab, which stays open', function () {
+test('a draft is added to the queue from the drafts tab, which stays open', function (): void {
     [$user, $workspace, $channel] = publishPageSetup();
     $draft = publishPagePost($user, $workspace, $channel, ['status' => 'draft', 'queue' => null]);
     $this->actingAs($user);
@@ -119,7 +119,7 @@ test('a draft is added to the queue from the drafts tab, which stays open', func
         ->assertNoJavaScriptErrors();
 });
 
-test('add to queue explains how to set up the queue when the channel has no posting times', function () {
+test('add to queue explains how to set up the queue when the channel has no posting times', function (): void {
     [$user, $workspace] = publishPageSetup();
     $channel = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $workspace->id,
@@ -149,7 +149,7 @@ test('add to queue explains how to set up the queue when the channel has no post
         ->assertNoJavaScriptErrors();
 });
 
-test('a member who cannot manage channels is told to ask an admin for posting times', function () {
+test('a member who cannot manage channels is told to ask an admin for posting times', function (): void {
     [$owner, $workspace] = publishPageSetup();
     $member = User::factory()->create(['account_id' => $owner->account_id, 'current_workspace_id' => $workspace->id]);
     $workspace->members()->attach($member->id, membershipPivot('member'));
@@ -174,7 +174,7 @@ test('a member who cannot manage channels is told to ask an admin for posting ti
         ->assertNoJavaScriptErrors();
 });
 
-test('add to queue explains where the post goes when the channel has posting times', function () {
+test('add to queue explains where the post goes when the channel has posting times', function (): void {
     [$user, $workspace, $channel] = publishPageSetup();
     $draft = publishPagePost($user, $workspace, $channel, ['status' => 'draft', 'queue' => null]);
     $this->actingAs($user);
@@ -188,7 +188,7 @@ test('add to queue explains where the post goes when the channel has posting tim
         ->assertNoJavaScriptErrors();
 });
 
-test('editing a draft from a channel page keeps the channel page and tab', function () {
+test('editing a draft from a channel page keeps the channel page and tab', function (): void {
     [$user, $workspace, $channel] = publishPageSetup();
     $draft = publishPagePost($user, $workspace, $channel, ['status' => 'draft', 'queue' => null]);
     $this->actingAs($user);
@@ -204,7 +204,7 @@ test('editing a draft from a channel page keeps the channel page and tab', funct
     $page->assertVisible('@post-composer-dialog')->assertNoJavaScriptErrors();
 });
 
-test('saving a queued post edited on a channel page returns to that page and tab', function () {
+test('saving a queued post edited on a channel page returns to that page and tab', function (): void {
     [$user, $workspace, $channel] = publishPageSetup();
     $queued = publishPagePost($user, $workspace, $channel);
     $this->actingAs($user);
@@ -225,7 +225,7 @@ test('saving a queued post edited on a channel page returns to that page and tab
     $page->assertVisible("@post-card-{$queued->id}")->assertNoJavaScriptErrors();
 });
 
-test('a sent card shows the metrics band in order and links to the publication insights', function () {
+test('a sent card shows the metrics band in order and links to the publication insights', function (): void {
     [$user, $workspace] = publishPageSetup();
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($account, ContentType::XPost)->published()->create([
@@ -267,7 +267,7 @@ test('a sent card shows the metrics band in order and links to the publication i
     $page->assertNoJavaScriptErrors();
 });
 
-test('the approvals tab groups pending posts by day with unscheduled requests last', function () {
+test('the approvals tab groups pending posts by day with unscheduled requests last', function (): void {
     [$user, $workspace, $channel] = publishPageSetup();
     $timed = Post::factory()->forAccount($channel)->pendingApproval()->create([
         'user_id' => $user->id,
@@ -297,7 +297,7 @@ test('the approvals tab groups pending posts by day with unscheduled requests la
         ->assertNoJavaScriptErrors();
 });
 
-test('an empty tab shows its illustration, copy and a new post button that opens the composer', function (string $tab) {
+test('an empty tab shows its illustration, copy and a new post button that opens the composer', function (string $tab): void {
     [$user] = publishPageSetup();
     $this->actingAs($user);
 
@@ -314,7 +314,7 @@ test('an empty tab shows its illustration, copy and a new post button that opens
     $page->assertVisible('@post-composer-dialog')->assertNoJavaScriptErrors();
 })->with(['drafts']);
 
-test('a workspace without channels is welcomed with connect and invite actions', function () {
+test('a workspace without channels is welcomed with connect and invite actions', function (): void {
     $user = User::factory()->create(['timezone' => 'UTC']);
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -344,7 +344,7 @@ test('a workspace without channels is welcomed with connect and invite actions',
     $page->assertVisible('@connect-channel-dialog')->assertNoJavaScriptErrors();
 });
 
-test('an active label filter shows its count in the primary color', function () {
+test('an active label filter shows its count in the primary color', function (): void {
     [$user, $workspace] = publishPageSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -366,7 +366,7 @@ test('an active label filter shows its count in the primary color', function () 
         ->assertNoJavaScriptErrors();
 });
 
-test('the tabs row border keeps the page padding instead of touching the panel edges', function () {
+test('the tabs row border keeps the page padding instead of touching the panel edges', function (): void {
     [$user] = publishPageSetup();
     $this->actingAs($user);
 
@@ -386,7 +386,7 @@ test('the tabs row border keeps the page padding instead of touching the panel e
     $page->assertNoJavaScriptErrors();
 });
 
-test('the calendar keeps its filters in one menu until the screen is wide enough for all of them', function () {
+test('the calendar keeps its filters in one menu until the screen is wide enough for all of them', function (): void {
     [$user, , $channel] = publishPageSetup();
     $this->actingAs($user);
 
@@ -468,7 +468,7 @@ test('the calendar keeps its filters in one menu until the screen is wide enough
     $page->assertNoJavaScriptErrors();
 });
 
-test('the channel page adapts its filters, tabs, calendar link and notes button to the viewport', function () {
+test('the channel page adapts its filters, tabs, calendar link and notes button to the viewport', function (): void {
     [$user, $workspace, $channel] = publishPageSetup();
     $channel->update(['display_name' => 'A channel with a rather long display name', 'posting_goal' => 5]);
     $post = publishPagePost($user, $workspace, $channel);
@@ -594,7 +594,7 @@ test('the channel page adapts its filters, tabs, calendar link and notes button 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a draft without a channel shows no add to queue button', function () {
+test('a draft without a channel shows no add to queue button', function (): void {
     [$user, $workspace] = publishPageSetup();
     $draft = Post::factory()->create([
         'workspace_id' => $workspace->id,
@@ -613,7 +613,7 @@ test('a draft without a channel shows no add to queue button', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the view switch and the new post button fit inside the card, on all channels and on a channel', function (bool $allChannels, string $tab) {
+test('on a phone the view switch and the new post button fit inside the card, on all channels and on a channel', function (bool $allChannels, string $tab): void {
     [$user, $workspace, $channel] = publishPageSetup();
     $user->update(['locale' => Locale::from('pt-BR')]);
     SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
@@ -641,7 +641,7 @@ test('on a phone the view switch and the new post button fit inside the card, on
     'a channel' => [false],
 ])->with(['approvals', 'sent']);
 
-test('the reel, story, ghost post and poll badges on a post card show a 16px icon', function (Platform $platform, ContentType $contentType) {
+test('the reel, story, ghost post and poll badges on a post card show a 16px icon', function (Platform $platform, ContentType $contentType): void {
     [$user, $workspace] = publishPageSetup();
     $account = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => $platform]);
     $post = Post::factory()->forAccount($account, $contentType)->create(['user_id' => $user->id, 'content' => 'Badge']);
@@ -659,7 +659,7 @@ test('the reel, story, ghost post and poll badges on a post card show a 16px ico
     'x poll' => [Platform::X, ContentType::XPoll],
 ]);
 
-test('a post card names an x poll and leaves a regular x post unmarked', function (ContentType $contentType, bool $badged) {
+test('a post card names an x poll and leaves a regular x post unmarked', function (ContentType $contentType, bool $badged): void {
     [$user, $workspace] = publishPageSetup();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($x, $contentType)->create(['user_id' => $user->id, 'content' => 'Tabs or spaces?']);
@@ -677,7 +677,7 @@ test('a post card names an x poll and leaves a regular x post unmarked', functio
     'post' => [ContentType::XPost, false],
 ]);
 
-test('on a phone the channel filter opens as a sheet on the publish page and the calendar', function (string $route) {
+test('on a phone the channel filter opens as a sheet on the publish page and the calendar', function (string $route): void {
     [$user, $workspace] = publishPageSetup();
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
     $this->actingAs($user);
@@ -691,7 +691,7 @@ test('on a phone the channel filter opens as a sheet on the publish page and the
         ->assertNoJavaScriptErrors();
 })->with(['app.posts.index', 'app.calendar']);
 
-test('a thread in the queue shows each post with its own text and media, as the composer previews it', function () {
+test('a thread in the queue shows each post with its own text and media, as the composer previews it', function (): void {
     [$user, $workspace] = publishPageSetup();
     connectAiTo($user);
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
@@ -721,7 +721,7 @@ test('a thread in the queue shows each post with its own text and media, as the 
         ->assertNoJavaScriptErrors();
 });
 
-test('a thread of polls in the queue shows each poll under its own post', function () {
+test('a thread of polls in the queue shows each poll under its own post', function (): void {
     [$user, $workspace] = publishPageSetup();
     connectAiTo($user);
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);

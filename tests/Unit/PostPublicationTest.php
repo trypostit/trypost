@@ -8,7 +8,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -21,7 +21,7 @@ beforeEach(function () {
     ]);
 });
 
-test('markPublicationPublished clears stale error_message and error_context', function () {
+test('markPublicationPublished clears stale error_message and error_context', function (): void {
     $this->post->forceFill([
         'publish_status' => PublishStatus::Failed,
         'error_message' => 'The post is empty. Please enter a message to share.',
@@ -38,7 +38,7 @@ test('markPublicationPublished clears stale error_message and error_context', fu
         ->and($this->post->error_context)->toBeNull();
 });
 
-test('markPublicationPublished does not move updated_at', function () {
+test('markPublicationPublished does not move updated_at', function (): void {
     $this->post->forceFill(['updated_at' => now()->subDay()])->saveQuietly();
     $updatedAt = $this->post->fresh()->updated_at;
 
@@ -48,7 +48,7 @@ test('markPublicationPublished does not move updated_at', function () {
         ->and($this->post->fresh()->publication_updated_at)->not->toBeNull();
 });
 
-test('publicationPublished scope only includes published posts', function () {
+test('publicationPublished scope only includes published posts', function (): void {
     $published = Post::factory()->forAccount($this->socialAccount)->published()->create();
     Post::factory()->forAccount($this->socialAccount)->failed()->create();
 
@@ -58,33 +58,33 @@ test('publicationPublished scope only includes published posts', function () {
         ->and($publishedPosts->first()->is($published))->toBeTrue();
 });
 
-test('display_name falls back to the account username when display_name is not set', function () {
+test('display_name falls back to the account username when display_name is not set', function (): void {
     $this->socialAccount->update(['display_name' => null, 'username' => 'acme_handle']);
 
     expect($this->post->fresh()->display_name)->toBe('acme_handle');
 });
 
-test('display_name falls back to the platform label when the live account has neither name set', function () {
+test('display_name falls back to the platform label when the live account has neither name set', function (): void {
     $this->socialAccount->update(['display_name' => null, 'username' => null]);
 
     expect($this->post->fresh()->display_name)->toBe($this->socialAccount->platform->label());
 });
 
-test('display_name falls back to the platform_name snapshot when the account has been deleted', function () {
+test('display_name falls back to the platform_name snapshot when the account has been deleted', function (): void {
     $this->post->update(['platform_name' => 'Snapshot Name']);
     $this->socialAccount->delete();
 
     expect($this->post->fresh()->display_name)->toBe('Snapshot Name');
 });
 
-test('display_username falls back to the platform_username snapshot when the account has been deleted', function () {
+test('display_username falls back to the platform_username snapshot when the account has been deleted', function (): void {
     $this->post->update(['platform_username' => 'snapshot_handle']);
     $this->socialAccount->delete();
 
     expect($this->post->fresh()->display_username)->toBe('snapshot_handle');
 });
 
-test('notificationLabel prefers username over display name', function () {
+test('notificationLabel prefers username over display name', function (): void {
     $account = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $this->workspace->id,
         'username' => 'myfbpage',
@@ -95,7 +95,7 @@ test('notificationLabel prefers username over display name', function () {
     expect($post->notificationLabel())->toBe('Facebook Page (@myfbpage)');
 });
 
-test('notificationLabel falls back to display name when username is empty', function () {
+test('notificationLabel falls back to display name when username is empty', function (): void {
     $account = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $this->workspace->id,
         'username' => null,
@@ -106,7 +106,7 @@ test('notificationLabel falls back to display name when username is empty', func
     expect($post->notificationLabel())->toBe('Facebook Page (@InboxPlacement.io)');
 });
 
-test('notificationLabel uses username when display name is empty', function () {
+test('notificationLabel uses username when display name is empty', function (): void {
     $account = SocialAccount::factory()->bluesky()->create([
         'workspace_id' => $this->workspace->id,
         'username' => 'inboxplacementio.bsky.social',
@@ -117,7 +117,7 @@ test('notificationLabel uses username when display name is empty', function () {
     expect($post->notificationLabel())->toBe('Bluesky (@inboxplacementio.bsky.social)');
 });
 
-test('notificationLabel omits empty parentheses when both identifiers are missing', function () {
+test('notificationLabel omits empty parentheses when both identifiers are missing', function (): void {
     $account = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $this->workspace->id,
         'username' => null,
@@ -128,7 +128,7 @@ test('notificationLabel omits empty parentheses when both identifiers are missin
     expect($post->notificationLabel())->toBe('Facebook Page');
 });
 
-test('notificationLabel uses the snapshot when the account has been deleted', function () {
+test('notificationLabel uses the snapshot when the account has been deleted', function (): void {
     $account = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $this->workspace->id,
         'username' => null,
@@ -143,13 +143,13 @@ test('notificationLabel uses the snapshot when the account has been deleted', fu
     expect($post->fresh()->notificationLabel())->toBe('Facebook Page (@InboxPlacement.io)');
 });
 
-test('notificationLabel is empty for a draft without a channel', function () {
+test('notificationLabel is empty for a draft without a channel', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
 
     expect($post->notificationLabel())->toBe('');
 });
 
-test('attachesLinkPreview is false only when the card was dropped', function (?array $meta, bool $expected) {
+test('attachesLinkPreview is false only when the card was dropped', function (?array $meta, bool $expected): void {
     $post = Post::factory()->forAccount($this->socialAccount)->make(['meta' => $meta]);
 
     expect($post->attachesLinkPreview())->toBe($expected);
@@ -159,7 +159,7 @@ test('attachesLinkPreview is false only when the card was dropped', function (?a
     'card dropped' => [['link_preview' => false], false],
 ]);
 
-test('markPublicationFailed clears stale platform_post_id and platform_url', function () {
+test('markPublicationFailed clears stale platform_post_id and platform_url', function (): void {
     $this->post->forceFill([
         'publish_status' => PublishStatus::Published,
         'platform_post_id' => 'old_post_id',

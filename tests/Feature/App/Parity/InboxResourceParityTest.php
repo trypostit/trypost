@@ -23,7 +23,7 @@ use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->channel = SocialAccount::factory()->bluesky()->create();
     $this->user = $this->channel->workspace->owner;
@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-test('the inbox web resources return what the api resources return', function (string $web, string $api, Closure $resource) {
+test('the inbox web resources return what the api resources return', function (string $web, string $api, Closure $resource): void {
     $model = $resource->call($this);
 
     $webPayload = $web::make($model)->response(request())->getData(true);

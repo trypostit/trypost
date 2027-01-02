@@ -18,7 +18,7 @@ use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -86,7 +86,7 @@ function channelScopedFixture(): array
     return ['workspace' => $workspace, 'first' => $first, 'second' => $second];
 }
 
-test('a channel-scoped report counts only that channel publications and followers', function () {
+test('a channel-scoped report counts only that channel publications and followers', function (): void {
     ['workspace' => $workspace, 'first' => $first] = channelScopedFixture();
 
     $report = app(BuildWorkspaceAnalyticsReport::class)->execute($workspace, channelScopedRange(), null, $first);
@@ -100,7 +100,7 @@ test('a channel-scoped report counts only that channel publications and follower
         ->and(array_column($report['performance'], 'social_account_key'))->toBe([$first->id]);
 });
 
-test('a channel-scoped report keeps rows whose social account id was cleared', function () {
+test('a channel-scoped report keeps rows whose social account id was cleared', function (): void {
     ['workspace' => $workspace, 'first' => $first] = channelScopedFixture();
     AnalyticsPublication::query()->where('social_account_key', $first->id)->update(['social_account_id' => null]);
     AnalyticsAccountDailySnapshot::query()->where('social_account_key', $first->id)->update(['social_account_id' => null]);
@@ -113,7 +113,7 @@ test('a channel-scoped report keeps rows whose social account id was cleared', f
         ->and($report['summary']['followers']['value'])->toBe(100);
 });
 
-test('the unscoped report equals the sum over every channel', function () {
+test('the unscoped report equals the sum over every channel', function (): void {
     ['workspace' => $workspace, 'first' => $first, 'second' => $second] = channelScopedFixture();
     $build = app(BuildWorkspaceAnalyticsReport::class);
 
@@ -135,7 +135,7 @@ test('the unscoped report equals the sum over every channel', function () {
         ->and(count($workspaceReport['performance']))->toBe(2);
 });
 
-test('a metric only some of five in-range posts report sums only those posts', function () {
+test('a metric only some of five in-range posts report sums only those posts', function (): void {
     $workspace = Workspace::factory()->create();
     $account = channelScopedAccount($workspace);
 
@@ -154,7 +154,7 @@ test('a metric only some of five in-range posts report sums only those posts', f
         ->and($available)->not->toContain('saves');
 });
 
-test('watch time is summed in minutes and average watch time is averaged in seconds', function () {
+test('watch time is summed in minutes and average watch time is averaged in seconds', function (): void {
     $workspace = Workspace::factory()->create();
     $account = channelScopedAccount($workspace);
     channelScopedPublication($account, '2026-09-02 10:00:00', [
@@ -174,7 +174,7 @@ test('watch time is summed in minutes and average watch time is averaged in seco
         ->toBe(['followers', 'posts', 'watch_time_minutes', 'average_watch_time_seconds']);
 });
 
-test('follows gained sums the follows metric and is listed as available', function () {
+test('follows gained sums the follows metric and is listed as available', function (): void {
     $workspace = Workspace::factory()->create();
     $account = channelScopedAccount($workspace);
 
@@ -191,7 +191,7 @@ test('follows gained sums the follows metric and is listed as available', functi
         ->and(app(ListAvailableChannelMetrics::class)->handle($account))->toBe(['followers', 'posts', 'follows_gained']);
 });
 
-test('analytics bounds scoped to a channel only span that channel data', function () {
+test('analytics bounds scoped to a channel only span that channel data', function (): void {
     ['workspace' => $workspace, 'first' => $first] = channelScopedFixture();
     $second = channelScopedAccount($workspace);
     channelScopedFollower($second, '2026-07-01', 5);
@@ -203,7 +203,7 @@ test('analytics bounds scoped to a channel only span that channel data', functio
         ->and(app(GetAnalyticsBounds::class)->execute($workspace))->toBe(['min' => '2026-07-01', 'max' => '2026-10-01']);
 });
 
-test('a reconnected channel still counts the rows stored under its previous key', function () {
+test('a reconnected channel still counts the rows stored under its previous key', function (): void {
     ['workspace' => $workspace, 'first' => $first] = channelScopedFixture();
     $previousKey = $first->id;
     $platformUserId = $first->platform_user_id;
@@ -228,7 +228,7 @@ test('a reconnected channel still counts the rows stored under its previous key'
         ->toBe(['min' => '2026-08-31', 'max' => '2026-09-10']);
 });
 
-test('a follows entry that is not available is excluded from the report and the available metrics', function () {
+test('a follows entry that is not available is excluded from the report and the available metrics', function (): void {
     $workspace = Workspace::factory()->create();
     $account = channelScopedAccount($workspace);
     channelScopedPublication($account, '2026-09-02 10:00:00', [
@@ -243,7 +243,7 @@ test('a follows entry that is not available is excluded from the report and the 
         ->and(app(ListAvailableChannelMetrics::class)->handle($account))->toBe(['followers', 'posts', 'views']);
 });
 
-test('available metrics only read the latest snapshot of each publication', function () {
+test('available metrics only read the latest snapshot of each publication', function (): void {
     $workspace = Workspace::factory()->create();
     $account = channelScopedAccount($workspace);
     $publication = channelScopedPublication($account, '2026-09-02 10:00:00', ['views_count' => 10]);
@@ -257,7 +257,7 @@ test('available metrics only read the latest snapshot of each publication', func
     expect(app(ListAvailableChannelMetrics::class)->handle($account))->toBe(['followers', 'posts', 'views']);
 });
 
-test('engagement rate is only available when a snapshot has a positive exposure', function () {
+test('engagement rate is only available when a snapshot has a positive exposure', function (): void {
     $workspace = Workspace::factory()->create();
     $account = channelScopedAccount($workspace);
     channelScopedPublication($account, '2026-09-02 10:00:00', ['engagement_count' => 3, 'exposure_count' => 0]);
@@ -269,7 +269,7 @@ test('engagement rate is only available when a snapshot has a positive exposure'
     expect(app(ListAvailableChannelMetrics::class)->handle($account))->toBe(['followers', 'posts', 'engagement_rate']);
 });
 
-test('follows gained is only scanned for platforms whose collectors report follows', function () {
+test('follows gained is only scanned for platforms whose collectors report follows', function (): void {
     $workspace = Workspace::factory()->create();
     $facebook = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => Platform::Facebook]);
     channelScopedPublication($facebook, '2026-09-02 10:00:00', [
@@ -283,7 +283,7 @@ test('follows gained is only scanned for platforms whose collectors report follo
         ->and(app(ListAvailableChannelMetrics::class)->handle($facebook))->toBe(['followers', 'posts', 'views']);
 });
 
-test('follower totals use the latest snapshot on or before each range end', function () {
+test('follower totals use the latest snapshot on or before each range end', function (): void {
     $workspace = Workspace::factory()->create();
     $account = channelScopedAccount($workspace);
     channelScopedFollower($account, '2026-09-01', 80);
@@ -299,7 +299,7 @@ test('follower totals use the latest snapshot on or before each range end', func
         ->and($channelReport['summary']['followers'])->toBe(['value' => 120, 'previous' => 80, 'change' => 40]);
 });
 
-test('a follower snapshot before the range start is not carried into the range', function () {
+test('a follower snapshot before the range start is not carried into the range', function (): void {
     $workspace = Workspace::factory()->create();
     $account = channelScopedAccount($workspace);
     channelScopedFollower($account, '2026-08-01', 80);

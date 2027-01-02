@@ -13,7 +13,7 @@ use Symfony\Component\Process\Process;
  * parameters, without a slash), filename, storage key and full URL — and every
  * answer must match.
  */
-test('the typescript media classifier agrees with the php enum on every corpus entry', function () {
+test('the typescript media classifier agrees with the php enum on every corpus entry', function (): void {
     $corpusPath = base_path('tests/fixtures/media-type-corpus.json');
     $corpus = json_decode(file_get_contents($corpusPath), true, flags: JSON_THROW_ON_ERROR);
 

@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('workspace_ai_usages', function (Blueprint $table) {
+        Schema::create('workspace_ai_usages', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('account_id');
             $table->uuid('workspace_id');

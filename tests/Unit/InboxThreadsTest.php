@@ -14,7 +14,7 @@ function inboxThreadMessage(string $id, ?string $parentId, ?string $rootId, ?str
     ];
 }
 
-test('a comment thread puts the root first and every reply under it oldest first, a reply without a root under its parent', function () {
+test('a comment thread puts the root first and every reply under it oldest first, a reply without a root under its parent', function (): void {
     $at = fn (int $minutes): string => now('UTC')->subHour()->addMinutes($minutes)->toIso8601String();
 
     $root = inboxThreadMessage('root', null, null, $at(0));
@@ -39,7 +39,7 @@ test('a comment thread puts the root first and every reply under it oldest first
     ]);
 });
 
-test('messages sort by when they were made, an undated one first', function () {
+test('messages sort by when they were made, an undated one first', function (): void {
     $earlier = now('UTC')->subHour()->toIso8601String();
     $later = now('UTC')->subMinute()->toIso8601String();
 
@@ -56,7 +56,7 @@ test('messages sort by when they were made, an undated one first', function () {
         ])[0])->toBeLessThan(0);
 });
 
-test('the answered count takes the server number capped at the comments received, else counts what is not open', function () {
+test('the answered count takes the server number capped at the comments received, else counts what is not open', function (): void {
     $counts = callTypeScript('lib/app/inbox/threads', 'answeredCount', [
         [['inbound_count' => 5, 'open_count' => 2]],
         [['inbound_count' => 2, 'open_count' => 5]],
@@ -68,7 +68,7 @@ test('the answered count takes the server number capped at the comments received
     expect($counts)->toBe([3, 0, 3, 0, 1]);
 });
 
-test('the answered percentage is complete with nothing to answer and stays between 0 and 100', function () {
+test('the answered percentage is complete with nothing to answer and stays between 0 and 100', function (): void {
     $percentages = callTypeScript('lib/app/inbox/threads', 'answeredPercentage', [
         [0, 0],
         [3, -1],
@@ -81,7 +81,7 @@ test('the answered percentage is complete with nothing to answer and stays betwe
     expect($percentages)->toBe([100, 100, 100, 0, 33, 67]);
 });
 
-test('a comment author is named by name, then handle, then the network', function () {
+test('a comment author is named by name, then handle, then the network', function (): void {
     $names = callTypeScript('lib/app/inbox/threads', 'inboxAuthorName', [
         [['author' => ['name' => 'Maria', 'username' => 'maria']], 'instagram'],
         [['author' => ['name' => '', 'username' => 'maria']], 'instagram'],

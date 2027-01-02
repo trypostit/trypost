@@ -15,7 +15,7 @@ beforeEach(fn () => config([
     'trypost.github_auth_enabled' => true,
 ]));
 
-test('email registration saves utm parameters from the register page query string', function () {
+test('email registration saves utm parameters from the register page query string', function (): void {
     $utms = [
         'utm_source' => 'peerlist',
         'utm_medium' => 'social',
@@ -40,7 +40,7 @@ test('email registration saves utm parameters from the register page query strin
     ]);
 });
 
-test('email registration without utm parameters saves null utm columns', function () {
+test('email registration without utm parameters saves null utm columns', function (): void {
     $this->post(route('register.store'), [
         'name' => 'No UTM User',
         'email' => 'no-utm@example.com',
@@ -59,7 +59,7 @@ test('email registration without utm parameters saves null utm columns', functio
     ]);
 });
 
-test('email registration ignores non-utm query params', function () {
+test('email registration ignores non-utm query params', function (): void {
     $this->get(route('register', [
         'utm_source' => 'peerlist',
         'foo' => 'bar',
@@ -79,7 +79,7 @@ test('email registration ignores non-utm query params', function () {
     ]);
 });
 
-test('google registration saves utm parameters captured before the oauth round-trip', function () {
+test('google registration saves utm parameters captured before the oauth round-trip', function (): void {
     $utms = [
         'utm_source' => 'twitter',
         'utm_medium' => 'paid',
@@ -111,7 +111,7 @@ test('google registration saves utm parameters captured before the oauth round-t
     ]);
 });
 
-test('utm parameters captured on the register page survive a google oauth round-trip', function () {
+test('utm parameters captured on the register page survive a google oauth round-trip', function (): void {
     $utms = ['utm_source' => 'newsletter', 'utm_medium' => 'email'];
 
     $this->get(route('register', $utms));
@@ -137,7 +137,7 @@ test('utm parameters captured on the register page survive a google oauth round-
     ]);
 });
 
-test('existing google user login consumes the utm session so utms do not leak to a later signup', function () {
+test('existing google user login consumes the utm session so utms do not leak to a later signup', function (): void {
     User::factory()->create([
         'email' => 'existing@example.com',
         'google_id' => 'g-existing',
@@ -163,7 +163,7 @@ test('existing google user login consumes the utm session so utms do not leak to
     expect(session()->get('attribution_parameters'))->toBeNull();
 });
 
-test('invitation registration redirects to the invite page instead of app.welcome', function () {
+test('invitation registration redirects to the invite page instead of app.welcome', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $owner->id]);
@@ -190,7 +190,7 @@ test('invitation registration redirects to the invite page instead of app.welcom
         ->assertRedirect(route('app.invites.show', $invite));
 });
 
-test('utm values longer than 255 characters are truncated before being stored', function () {
+test('utm values longer than 255 characters are truncated before being stored', function (): void {
     $longValue = str_repeat('a', 300);
 
     $this->get(route('register', ['utm_source' => $longValue]));
@@ -207,7 +207,7 @@ test('utm values longer than 255 characters are truncated before being stored', 
     expect(mb_strlen($user->utm_source))->toBe(255);
 });
 
-test('email registration captures the requesting ip address', function () {
+test('email registration captures the requesting ip address', function (): void {
     $this->post(route('register.store'), [
         'name' => 'IP User',
         'email' => 'ip@example.com',
@@ -220,7 +220,7 @@ test('email registration captures the requesting ip address', function () {
     expect($user->registration_ip)->not->toBeNull();
 });
 
-test('google registration captures the requesting ip address', function () {
+test('google registration captures the requesting ip address', function (): void {
     $socialiteUser = new SocialiteUser;
     $socialiteUser->id = 'g-ip';
     $socialiteUser->name = 'Google IP';
@@ -240,7 +240,7 @@ test('google registration captures the requesting ip address', function () {
     expect($user->registration_ip)->not->toBeNull();
 });
 
-test('github registration saves utm parameters captured before the oauth round-trip', function () {
+test('github registration saves utm parameters captured before the oauth round-trip', function (): void {
     $utms = [
         'utm_source' => 'hackernews',
         'utm_medium' => 'organic',
@@ -275,7 +275,7 @@ test('github registration saves utm parameters captured before the oauth round-t
     ]);
 });
 
-test('github registration captures the requesting ip address', function () {
+test('github registration captures the requesting ip address', function (): void {
     $socialiteUser = new SocialiteUser;
     $socialiteUser->id = 'gh-ip';
     $socialiteUser->name = 'GitHub IP';
@@ -299,7 +299,7 @@ test('github registration captures the requesting ip address', function () {
     expect($user->github_id)->toBe('gh-ip');
 });
 
-test('github registration without email redirects to login with error', function () {
+test('github registration without email redirects to login with error', function (): void {
     $socialiteUser = new SocialiteUser;
     $socialiteUser->id = 'gh-no-email';
     $socialiteUser->name = 'No Email';
@@ -322,7 +322,7 @@ test('github registration without email redirects to login with error', function
     $this->assertGuest();
 });
 
-test('existing github user login consumes the utm session and skips signup success', function () {
+test('existing github user login consumes the utm session and skips signup success', function (): void {
     User::factory()->create([
         'email' => 'existing-gh@example.com',
         'github_id' => 'gh-existing',

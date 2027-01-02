@@ -12,7 +12,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake();
     $this->account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me', 'username' => 'me.bsky.social']);
@@ -50,7 +50,7 @@ function fakeBlueskyMentionReads(array $notifications, array $records = [], arra
     ]);
 }
 
-test('a top-level mention becomes a mention whose subject is the post itself', function () {
+test('a top-level mention becomes a mention whose subject is the post itself', function (): void {
     fakeBlueskyMentionReads([blueskyNotification('mention', 'm1', inboxTime('12:00')->toIso8601ZuluString())], posts: [[
         'uri' => 'at://did:plc:fan/app.bsky.feed.post/m1', 'cid' => 'cid-m1', 'indexedAt' => inboxTime('12:00')->toIso8601ZuluString(),
         'record' => ['text' => 'Hey @me.bsky.social m1'], 'author' => ['did' => 'did:plc:fan', 'handle' => 'fan.bsky.social', 'displayName' => 'Fan'],
@@ -70,7 +70,7 @@ test('a top-level mention becomes a mention whose subject is the post itself', f
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'updateSeen'));
 });
 
-test('a mention under the channel own post stays a comment', function () {
+test('a mention under the channel own post stays a comment', function (): void {
     fakeBlueskyMentionReads([blueskyNotification('mention', 'c1', inboxTime('12:00')->toIso8601ZuluString(), 'at://did:plc:me/app.bsky.feed.post/root1')]);
 
     $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, inboxDay(-30));
@@ -78,7 +78,7 @@ test('a mention under the channel own post stays a comment', function () {
     expect($result->messages)->toBe([]);
 });
 
-test('a mention inside someone else thread uses the thread root as subject', function () {
+test('a mention inside someone else thread uses the thread root as subject', function (): void {
     fakeBlueskyMentionReads([blueskyNotification('mention', 'm2', inboxTime('12:00')->toIso8601ZuluString(), 'at://did:plc:other/app.bsky.feed.post/r', 'at://did:plc:other/app.bsky.feed.post/p')], posts: [[
         'uri' => 'at://did:plc:other/app.bsky.feed.post/r', 'cid' => 'cid-r', 'indexedAt' => inboxTime('12:00', -1)->toIso8601ZuluString(),
         'record' => ['text' => 'Root by other'], 'author' => ['did' => 'did:plc:other', 'handle' => 'other.bsky.social', 'displayName' => 'Other'],
@@ -92,7 +92,7 @@ test('a mention inside someone else thread uses the thread root as subject', fun
         ->and($message->platformParentId)->toBeNull();
 });
 
-test('a reply to the channel answer in a foreign thread is a mention', function () {
+test('a reply to the channel answer in a foreign thread is a mention', function (): void {
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m1'));
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:me/app.bsky.feed.post/r1', 'at://did:plc:fan/app.bsky.feed.post/m1', MessageDirection::Outbound));
     fakeBlueskyMentionReads([blueskyNotification('reply', 'm3', inboxTime('13:00')->toIso8601ZuluString(), 'at://did:plc:fan/app.bsky.feed.post/m1', 'at://did:plc:me/app.bsky.feed.post/r1')]);
@@ -103,7 +103,7 @@ test('a reply to the channel answer in a foreign thread is a mention', function 
         ->and($message->platformParentId)->toBe('at://did:plc:me/app.bsky.feed.post/r1');
 });
 
-test('the channel own reply under a stored mention is outbound, other own posts are ignored', function () {
+test('the channel own reply under a stored mention is outbound, other own posts are ignored', function (): void {
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m1'));
     $own = fn (string $rkey, string $root, string $parent): array => [
         'uri' => "at://did:plc:me/app.bsky.feed.post/{$rkey}", 'cid' => "cid-{$rkey}",
@@ -121,7 +121,7 @@ test('the channel own reply under a stored mention is outbound, other own posts 
         ->and($messages[0]->platformMessageId)->toBe('at://did:plc:me/app.bsky.feed.post/r2');
 });
 
-test('the channel own reply to a mention read in the same poll is kept', function () {
+test('the channel own reply to a mention read in the same poll is kept', function (): void {
     fakeBlueskyMentionReads([blueskyNotification('mention', 'm1', inboxTime('12:00')->toIso8601ZuluString())], records: [[
         'uri' => 'at://did:plc:me/app.bsky.feed.post/r1', 'cid' => 'cid-r1',
         'value' => ['text' => 'Thanks!', 'createdAt' => inboxTime('12:30')->toIso8601ZuluString(), 'reply' => [
@@ -137,7 +137,7 @@ test('the channel own reply to a mention read in the same poll is kept', functio
         ->and($messages[1]->direction)->toBe(MessageDirection::Outbound);
 });
 
-test('a comment poll leaves a top-level mention out', function () {
+test('a comment poll leaves a top-level mention out', function (): void {
     fakeBlueskyMentionReads([blueskyNotification('mention', 'm1', inboxTime('12:00')->toIso8601ZuluString())]);
 
     expect(app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, inboxDay(-30))->messages)->toBe([]);

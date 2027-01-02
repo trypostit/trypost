@@ -13,14 +13,14 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
     $this->socialAccount = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
 });
 
-test('publish post marks post as publishing', function () {
+test('publish post marks post as publishing', function (): void {
     Queue::fake();
 
     $post = Post::factory()->forAccount($this->socialAccount)->scheduled()->create([
@@ -33,7 +33,7 @@ test('publish post marks post as publishing', function () {
     expect($post->status)->toBe(PostStatus::Publishing);
 });
 
-test('publish post dispatches one publish job for the channel of the post', function () {
+test('publish post dispatches one publish job for the channel of the post', function (): void {
     Queue::fake();
 
     $post = Post::factory()->forAccount($this->socialAccount)->scheduled()->create([
@@ -49,7 +49,7 @@ test('publish post dispatches one publish job for the channel of the post', func
     );
 });
 
-test('publish post dispatches google business posts onto the social publish job', function () {
+test('publish post dispatches google business posts onto the social publish job', function (): void {
     Queue::fake();
 
     $account = SocialAccount::factory()->googleBusiness()->create([
@@ -68,7 +68,7 @@ test('publish post dispatches google business posts onto the social publish job'
     expect($post->fresh()->status)->toBe(PostStatus::Publishing);
 });
 
-test('publish post sends nothing to a network for a post without a channel', function () {
+test('publish post sends nothing to a network for a post without a channel', function (): void {
     Queue::fake();
 
     $post = Post::factory()->scheduled()->create([
@@ -81,7 +81,7 @@ test('publish post sends nothing to a network for a post without a channel', fun
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('publish post fails a post whose channel is gone right away', function () {
+test('publish post fails a post whose channel is gone right away', function (): void {
     Queue::fake();
     $post = Post::factory()->forAccount($this->socialAccount)->scheduled()->create(['user_id' => $this->user->id]);
     $post->forceFill(['social_account_id' => null])->save();
@@ -95,7 +95,7 @@ test('publish post fails a post whose channel is gone right away', function () {
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('publish post failed leaves the post open while the publication is still unfinished', function () {
+test('publish post failed leaves the post open while the publication is still unfinished', function (): void {
     Queue::fake();
 
     $post = Post::factory()->forAccount($this->socialAccount)->create([
@@ -110,7 +110,7 @@ test('publish post failed leaves the post open while the publication is still un
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('publish post failed finalizes when the publication already finished', function () {
+test('publish post failed finalizes when the publication already finished', function (): void {
     Queue::fake();
 
     $post = Post::factory()->forAccount($this->socialAccount)->failed()->create([

@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->graph = config('trypost.platforms.threads.graph_api');
     $this->account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create([
@@ -46,7 +46,7 @@ function inboxMessageOffersDelete(InboxMessage $message): bool
     return (bool) data_get(InboxMessageResource::make($message->fresh())->toArray(Request::create('/')), 'can_delete');
 }
 
-test('the owner deletes the channel\'s reply on Threads and it leaves the inbox', function () {
+test('the owner deletes the channel\'s reply on Threads and it leaves the inbox', function (): void {
     Http::fake(["{$this->graph}/reply-1*" => Http::response(['success' => true, 'deleted_id' => 'reply-1'])]);
 
     $this->actingAs($this->user)
@@ -61,7 +61,7 @@ test('the owner deletes the channel\'s reply on Threads and it leaves the inbox'
         ->and($this->comment->fresh()->answered_at)->toBeNull();
 });
 
-test('a reply Threads refuses to delete stays in the inbox with the error', function () {
+test('a reply Threads refuses to delete stays in the inbox with the error', function (): void {
     Http::fake(["{$this->graph}/reply-1*" => Http::response(['error' => ['code' => 100, 'message' => 'Unsupported delete request']], 400)]);
 
     $this->actingAs($this->user)
@@ -71,7 +71,7 @@ test('a reply Threads refuses to delete stays in the inbox with the error', func
     expect($this->reply->fresh()->removed_at)->toBeNull();
 });
 
-test('a reply Threads cannot delete for now stays in the inbox with the error', function () {
+test('a reply Threads cannot delete for now stays in the inbox with the error', function (): void {
     Http::fake(["{$this->graph}/reply-1*" => Http::response(['error' => ['code' => 4, 'message' => 'Application request limit reached']], 400)]);
 
     $this->actingAs($this->user)
@@ -81,7 +81,7 @@ test('a reply Threads cannot delete for now stays in the inbox with the error', 
     expect($this->reply->fresh()->removed_at)->toBeNull();
 });
 
-test('a dead token expires the channel and keeps the reply', function () {
+test('a dead token expires the channel and keeps the reply', function (): void {
     Http::fake(["{$this->graph}/reply-1*" => Http::response(['error' => ['code' => 190, 'message' => 'Session expired']], 400)]);
 
     $this->actingAs($this->user)
@@ -92,7 +92,7 @@ test('a dead token expires the channel and keeps the reply', function () {
         ->and($this->account->fresh()->status)->toBe(Status::TokenExpired);
 });
 
-test('only the channel\'s own sent replies can be deleted', function (Closure $message) {
+test('only the channel\'s own sent replies can be deleted', function (Closure $message): void {
     Http::fake();
     $target = $message($this);
 
@@ -111,7 +111,7 @@ test('only the channel\'s own sent replies can be deleted', function (Closure $m
     'a reply the network never confirmed' => [fn ($test) => tap($test->reply, fn (InboxMessage $reply) => $reply->forceFill(['platform_message_id' => null])->save())],
 ]);
 
-test('a Threads channel connected without threads_delete cannot delete', function () {
+test('a Threads channel connected without threads_delete cannot delete', function (): void {
     Http::fake();
     $this->account->forceFill(['scopes' => ['threads_basic']])->save();
 
@@ -124,7 +124,7 @@ test('a Threads channel connected without threads_delete cannot delete', functio
     Http::assertNothingSent();
 });
 
-test('a disconnected Threads channel cannot delete', function () {
+test('a disconnected Threads channel cannot delete', function (): void {
     Http::fake();
     $this->account->forceFill(['status' => Status::Disconnected])->save();
 
@@ -133,7 +133,7 @@ test('a disconnected Threads channel cannot delete', function () {
     Http::assertNothingSent();
 });
 
-test('a reply on another network cannot be deleted from the inbox', function () {
+test('a reply on another network cannot be deleted from the inbox', function (): void {
     $reply = InboxMessage::factory()->sentFromTryPost()->create();
     Http::fake();
 
@@ -143,11 +143,11 @@ test('a reply on another network cannot be deleted from the inbox', function () 
     Http::assertNothingSent();
 });
 
-test('the channel\'s sent reply offers deleting', function () {
+test('the channel\'s sent reply offers deleting', function (): void {
     expect(inboxMessageOffersDelete($this->reply))->toBeTrue();
 });
 
-test('a member who needs approval cannot delete a reply', function () {
+test('a member who needs approval cannot delete a reply', function (): void {
     Http::fake();
     $member = workspaceMember($this->conversation->workspace, 'approval');
 
@@ -159,7 +159,7 @@ test('a member who needs approval cannot delete a reply', function () {
     expect($this->reply->fresh()->removed_at)->toBeNull();
 });
 
-test('a reply of another workspace is not found', function () {
+test('a reply of another workspace is not found', function (): void {
     Http::fake();
     $workspace = SocialAccount::factory()->create()->workspace;
     $stranger = $workspace->owner;
@@ -172,7 +172,7 @@ test('a reply of another workspace is not found', function () {
     Http::assertNothingSent();
 });
 
-test('a delete Threads answers without success keeps the reply and says so', function (array $answer) {
+test('a delete Threads answers without success keeps the reply and says so', function (array $answer): void {
     Http::fake(["{$this->graph}/reply-1*" => Http::response($answer)]);
 
     $this->actingAs($this->user)

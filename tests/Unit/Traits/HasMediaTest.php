@@ -10,17 +10,17 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 });
 
-test('model can get media relationship', function () {
+test('model can get media relationship', function (): void {
     $workspace = Workspace::factory()->create();
 
     expect($workspace->media())->toBeInstanceOf(MorphMany::class);
 });
 
-test('model can add media from uploaded file', function () {
+test('model can add media from uploaded file', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
 
@@ -33,7 +33,7 @@ test('model can add media from uploaded file', function () {
     Storage::assertExists($media->path);
 });
 
-test('model can get media by collection after adding', function () {
+test('model can get media by collection after adding', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
     $workspace->addMedia($file, 'logo');
@@ -41,7 +41,7 @@ test('model can get media by collection after adding', function () {
     expect($workspace->getMedia('logo')->count())->toBe(1);
 });
 
-test('model can get first media from collection', function () {
+test('model can get first media from collection', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
     $media = $workspace->addMedia($file, 'logo');
@@ -49,13 +49,13 @@ test('model can get first media from collection', function () {
     expect($workspace->getFirstMedia('logo')->id)->toBe($media->id);
 });
 
-test('get first media returns null when no media exists', function () {
+test('get first media returns null when no media exists', function (): void {
     $workspace = Workspace::factory()->create();
 
     expect($workspace->getFirstMedia('logo'))->toBeNull();
 });
 
-test('model can get first media url', function () {
+test('model can get first media url', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
     $workspace->addMedia($file, 'logo');
@@ -65,13 +65,13 @@ test('model can get first media url', function () {
     expect($url)->not->toBeNull();
 });
 
-test('get first media url returns default when no media exists', function () {
+test('get first media url returns default when no media exists', function (): void {
     $workspace = Workspace::factory()->create();
 
     expect($workspace->getFirstMediaUrl('logo', 'default-url'))->toBe('default-url');
 });
 
-test('get fallback avatar url returns dicebear url', function () {
+test('get fallback avatar url returns dicebear url', function (): void {
     $user = User::factory()->create(['name' => 'John Doe']);
 
     $url = $user->getFallbackAvatarUrl('John Doe');
@@ -80,7 +80,7 @@ test('get fallback avatar url returns dicebear url', function () {
     expect($url)->toContain('John+Doe');
 });
 
-test('adding media to single collection clears existing media', function () {
+test('adding media to single collection clears existing media', function (): void {
     $workspace = Workspace::factory()->create();
     $file1 = UploadedFile::fake()->image('logo1.jpg', 100, 100);
     $file2 = UploadedFile::fake()->image('logo2.jpg', 100, 100);
@@ -93,7 +93,7 @@ test('adding media to single collection clears existing media', function () {
     expect(Media::find($media1->id))->toBeNull();
 });
 
-test('adding media to multiple collection does not clear existing', function () {
+test('adding media to multiple collection does not clear existing', function (): void {
     $workspace = Workspace::factory()->create();
     $file1 = UploadedFile::fake()->image('image1.jpg', 100, 100);
     $file2 = UploadedFile::fake()->image('image2.jpg', 100, 100);
@@ -104,7 +104,7 @@ test('adding media to multiple collection does not clear existing', function () 
     expect($workspace->getMedia(Media::COLLECTION_UPLOADS)->count())->toBe(2);
 });
 
-test('model can add media from file path', function () {
+test('model can add media from file path', function (): void {
     $workspace = Workspace::factory()->create();
 
     $tempFile = tempnam(sys_get_temp_dir(), 'test');
@@ -119,7 +119,7 @@ test('model can add media from file path', function () {
     unlink($tempFile);
 });
 
-test('model can add video media from file path via stream', function () {
+test('model can add video media from file path via stream', function (): void {
     $workspace = Workspace::factory()->create();
 
     $tempFile = tempnam(sys_get_temp_dir(), 'vid');
@@ -136,7 +136,7 @@ test('model can add video media from file path via stream', function () {
     unlink($tempFile);
 });
 
-test('model can clear media collection', function () {
+test('model can clear media collection', function (): void {
     $workspace = Workspace::factory()->create();
     $file1 = UploadedFile::fake()->image('logo1.jpg', 100, 100);
     $file2 = UploadedFile::fake()->image('logo2.jpg', 100, 100);
@@ -157,25 +157,25 @@ test('model can clear media collection', function () {
     expect($ws->getMedia(Media::COLLECTION_UPLOADS)->count())->toBe(0);
 });
 
-test('is single media collection returns true for single collections', function () {
+test('is single media collection returns true for single collections', function (): void {
     $workspace = Workspace::factory()->create();
 
     expect($workspace->isSingleMediaCollection('logo'))->toBeTrue();
 });
 
-test('is single media collection returns false for multiple collections', function () {
+test('is single media collection returns false for multiple collections', function (): void {
     $workspace = Workspace::factory()->create();
 
     expect($workspace->isSingleMediaCollection(Media::COLLECTION_UPLOADS))->toBeFalse();
 });
 
-test('is single media collection returns false for undefined collections', function () {
+test('is single media collection returns false for undefined collections', function (): void {
     $workspace = Workspace::factory()->create();
 
     expect($workspace->isSingleMediaCollection('undefined'))->toBeFalse();
 });
 
-test('add media detects video type', function () {
+test('add media detects video type', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->create('video.mp4', 1000, 'video/mp4');
 
@@ -184,7 +184,7 @@ test('add media detects video type', function () {
     expect($media->type->value)->toBe('video');
 });
 
-test('add media detects document type for a pdf', function () {
+test('add media detects document type for a pdf', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->create('deck.pdf', 1000, 'application/pdf');
 
@@ -193,7 +193,7 @@ test('add media detects document type for a pdf', function () {
     expect($media->type->value)->toBe('document');
 });
 
-test('add media throws on unsupported MIME type', function () {
+test('add media throws on unsupported MIME type', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->create('archive.zip', 1000, 'application/zip');
 
@@ -201,7 +201,7 @@ test('add media throws on unsupported MIME type', function () {
         ->toThrow(ValidationException::class, __('posts.composer.upload_errors.unsupported_type'));
 });
 
-test('add media includes custom meta', function () {
+test('add media includes custom meta', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
 
@@ -211,7 +211,7 @@ test('add media includes custom meta', function () {
     expect($media->meta['custom_key'])->toBe('custom_value');
 });
 
-test('add media from path detects image dimensions', function () {
+test('add media from path detects image dimensions', function (): void {
     $workspace = Workspace::factory()->create();
 
     // Create a real image file
@@ -230,14 +230,14 @@ test('add media from path detects image dimensions', function () {
     unlink($tempFile);
 });
 
-test('user has_photo returns false when no media', function () {
+test('user has_photo returns false when no media', function (): void {
     $user = User::factory()->create(['name' => 'Test User']);
 
     expect($user->has_photo)->toBeFalse();
     expect($user->photo_url)->toBeNull();
 });
 
-test('user has_photo returns true when avatar exists', function () {
+test('user has_photo returns true when avatar exists', function (): void {
     $user = User::factory()->create(['name' => 'Test User']);
     $file = UploadedFile::fake()->image('avatar.jpg', 100, 100);
     $user->addMedia($file, 'avatar');
@@ -248,40 +248,40 @@ test('user has_photo returns true when avatar exists', function () {
     expect($user->photo_url)->not->toBeNull();
 });
 
-test('isVideo detects mp4 files', function () {
+test('isVideo detects mp4 files', function (): void {
     $media = new Media(['path' => 'medias/test.mp4']);
     expect($media->isVideo())->toBeTrue();
     expect($media->isImage())->toBeFalse();
 });
 
-test('isVideo detects mov files', function () {
+test('isVideo detects mov files', function (): void {
     $media = new Media(['path' => 'medias/test.mov']);
     expect($media->isVideo())->toBeTrue();
 });
 
-test('isImage detects jpg files', function () {
+test('isImage detects jpg files', function (): void {
     $media = new Media(['path' => 'medias/test.jpg']);
     expect($media->isImage())->toBeTrue();
     expect($media->isVideo())->toBeFalse();
 });
 
-test('isImage detects png files', function () {
+test('isImage detects png files', function (): void {
     $media = new Media(['path' => 'medias/test.png']);
     expect($media->isImage())->toBeTrue();
 });
 
-test('isVideo returns false for image files', function () {
+test('isVideo returns false for image files', function (): void {
     $media = new Media(['path' => 'medias/test.webp']);
     expect($media->isVideo())->toBeFalse();
     expect($media->isImage())->toBeTrue();
 });
 
-test('mp4 with quicktime mime still detected as video by path', function () {
+test('mp4 with quicktime mime still detected as video by path', function (): void {
     $media = new Media(['path' => 'medias/test.mp4', 'mime_type' => 'video/quicktime']);
     expect($media->isVideo())->toBeTrue();
 });
 
-test('PNG upload is converted to JPEG at upload time', function () {
+test('PNG upload is converted to JPEG at upload time', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('photo.png', 200, 150);
 
@@ -295,7 +295,7 @@ test('PNG upload is converted to JPEG at upload time', function () {
     expect(substr($bytes, 0, 3))->toBe("\xFF\xD8\xFF"); // JPEG SOI marker
 });
 
-test('JPEG upload stays as JPEG (no-op)', function () {
+test('JPEG upload stays as JPEG (no-op)', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('photo.jpg', 200, 150);
 
@@ -305,7 +305,7 @@ test('JPEG upload stays as JPEG (no-op)', function () {
         ->and(pathinfo($media->path, PATHINFO_EXTENSION))->toBe('jpg');
 });
 
-test('GIF upload preserves GIF format for animation', function () {
+test('GIF upload preserves GIF format for animation', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('anim.gif', 200, 150);
 
@@ -315,7 +315,7 @@ test('GIF upload preserves GIF format for animation', function () {
         ->and(pathinfo($media->path, PATHINFO_EXTENSION))->toBe('gif');
 });
 
-test('WebP upload is converted to JPEG', function () {
+test('WebP upload is converted to JPEG', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('photo.webp', 200, 150);
 
@@ -325,7 +325,7 @@ test('WebP upload is converted to JPEG', function () {
         ->and(pathinfo($media->path, PATHINFO_EXTENSION))->toBe('jpg');
 });
 
-test('model can add media from stored path', function () {
+test('model can add media from stored path', function (): void {
     $workspace = Workspace::factory()->create();
     $content = file_get_contents(__DIR__.'/../../fixtures/1x1.png');
     Storage::put('medias/existing.png', $content);
@@ -339,7 +339,7 @@ test('model can add media from stored path', function () {
     expect($media->size)->toBe(strlen($content));
 });
 
-test('add media from stored path sanitizes invalid UTF-8 bytes in the original filename', function () {
+test('add media from stored path sanitizes invalid UTF-8 bytes in the original filename', function (): void {
     $workspace = Workspace::factory()->create();
     $content = file_get_contents(__DIR__.'/../../fixtures/1x1.png');
     Storage::put('medias/existing.png', $content);
@@ -351,7 +351,7 @@ test('add media from stored path sanitizes invalid UTF-8 bytes in the original f
     expect($media->original_filename)->toBe('earnings ? report.png');
 });
 
-test('add media sanitizes invalid UTF-8 bytes in the original filename', function () {
+test('add media sanitizes invalid UTF-8 bytes in the original filename', function (): void {
     $workspace = Workspace::factory()->create();
     $invalidName = "earnings \x97 report.jpg";
     $file = UploadedFile::fake()->image($invalidName, 100, 100);
@@ -362,7 +362,7 @@ test('add media sanitizes invalid UTF-8 bytes in the original filename', functio
     expect($media->original_filename)->toBe('earnings ? report.jpg');
 });
 
-test('add media from path sanitizes invalid UTF-8 bytes in the original filename', function () {
+test('add media from path sanitizes invalid UTF-8 bytes in the original filename', function (): void {
     $workspace = Workspace::factory()->create();
     $tempFile = tempnam(sys_get_temp_dir(), 'test');
     file_put_contents($tempFile, file_get_contents(__DIR__.'/../../fixtures/1x1.png'));
@@ -376,7 +376,7 @@ test('add media from path sanitizes invalid UTF-8 bytes in the original filename
     unlink($tempFile);
 });
 
-test('client meta is merged into media meta', function () {
+test('client meta is merged into media meta', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('photo.jpg', 640, 480);
 
@@ -387,7 +387,7 @@ test('client meta is merged into media meta', function () {
         ->and($media->meta)->toHaveKey('height');
 });
 
-test('user avatar accessors ignore an unrelated media load and use the avatar relation', function () {
+test('user avatar accessors ignore an unrelated media load and use the avatar relation', function (): void {
     $user = User::factory()->create();
     Media::factory()->create([
         'mediable_type' => $user->getMorphClass(),
@@ -409,7 +409,7 @@ test('user avatar accessors ignore an unrelated media load and use the avatar re
         ->and($withoutRelation->has_photo)->toBeTrue();
 });
 
-test('user avatar accessors report no photo when none exists', function () {
+test('user avatar accessors report no photo when none exists', function (): void {
     $user = User::query()->with('avatarMedia')->findOrFail(User::factory()->create()->id);
 
     expect($user->relationLoaded('avatarMedia'))->toBeTrue()

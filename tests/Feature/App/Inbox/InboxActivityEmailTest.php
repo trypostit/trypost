@@ -23,7 +23,7 @@ use Illuminate\Mail\SendQueuedMailable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('12:00'));
     Queue::fake([SendNotification::class]);
@@ -47,7 +47,7 @@ function inboxActivityComment(InboxConversation $conversation, array $attributes
     return $message;
 }
 
-test('new comments on a recent post email the people who publish directly, once', function () {
+test('new comments on a recent post email the people who publish directly, once', function (): void {
     $directMember = workspaceMember($this->workspace, 'member');
     $approvalMember = workspaceMember($this->workspace, 'approval');
     inboxActivityComment($this->conversation, ['author_platform_id' => 'did:plc:ana']);
@@ -70,7 +70,7 @@ test('new comments on a recent post email the people who publish directly, once'
     Queue::assertPushed(SendNotification::class, 2);
 });
 
-test('a comment synced after the email triggers the next one, even when it was written before', function () {
+test('a comment synced after the email triggers the next one, even when it was written before', function (): void {
     inboxActivityComment($this->conversation);
     NotifyInboxActivity::execute();
 
@@ -83,7 +83,7 @@ test('a comment synced after the email triggers the next one, even when it was w
     Queue::assertPushed(SendNotification::class, 2);
 });
 
-test('a post published more than a day ago sends nothing', function () {
+test('a post published more than a day ago sends nothing', function (): void {
     $this->post->update(['published_at' => now()->subHours(25)]);
     inboxActivityComment($this->conversation);
 
@@ -91,14 +91,14 @@ test('a post published more than a day ago sends nothing', function () {
     Queue::assertNothingPushed();
 });
 
-test('a comment conversation whose post date is unknown sends nothing', function () {
+test('a comment conversation whose post date is unknown sends nothing', function (): void {
     $this->post->forceFill(['published_at' => null])->save();
     inboxActivityComment($this->conversation);
 
     expect(NotifyInboxActivity::execute())->toBe(0);
 });
 
-test('a new review is emailed whatever the age of the post', function () {
+test('a new review is emailed whatever the age of the post', function (): void {
     $review = InboxConversation::factory()->create([
         'social_account_id' => $this->conversation->social_account_id,
         'kind' => ConversationKind::Review,
@@ -111,7 +111,7 @@ test('a new review is emailed whatever the age of the post', function () {
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->mailable instanceof InboxReviewActivity && $job->mailable->conversation->is($review));
 });
 
-test('backfilled activity older than a day sends nothing', function () {
+test('backfilled activity older than a day sends nothing', function (): void {
     $review = InboxConversation::factory()->create([
         'social_account_id' => $this->conversation->social_account_id,
         'kind' => ConversationKind::Review,
@@ -123,7 +123,7 @@ test('backfilled activity older than a day sends nothing', function () {
     expect($review->fresh()->notified_at)->toBeNull();
 });
 
-test('answered, resolved and removed comments do not count', function () {
+test('answered, resolved and removed comments do not count', function (): void {
     inboxActivityComment($this->conversation, ['answered_at' => now()]);
     inboxActivityComment($this->conversation, ['resolved_at' => now()]);
     inboxActivityComment($this->conversation, ['removed_at' => now()]);
@@ -131,7 +131,7 @@ test('answered, resolved and removed comments do not count', function () {
     expect(NotifyInboxActivity::execute())->toBe(0);
 });
 
-test('mentions and direct messages are not emailed', function (ConversationKind $kind) {
+test('mentions and direct messages are not emailed', function (ConversationKind $kind): void {
     $other = InboxConversation::factory()->create([
         'social_account_id' => $this->conversation->social_account_id,
         'kind' => $kind,
@@ -141,7 +141,7 @@ test('mentions and direct messages are not emailed', function (ConversationKind 
     expect(NotifyInboxActivity::execute())->toBe(0);
 })->with([ConversationKind::Mention, ConversationKind::DirectMessage]);
 
-test('nothing is sent while the inbox is disabled', function () {
+test('nothing is sent while the inbox is disabled', function (): void {
     inboxActivityComment($this->conversation);
     setInboxNetworksEnabled(false);
 
@@ -149,7 +149,7 @@ test('nothing is sent while the inbox is disabled', function () {
     expect($this->conversation->fresh()->notified_at)->toBeNull();
 });
 
-test('a workspace without app access is skipped', function () {
+test('a workspace without app access is skipped', function (): void {
     inboxActivityComment($this->conversation);
     removeAppAccess($this->workspace->account);
 
@@ -157,7 +157,7 @@ test('a workspace without app access is skipped', function () {
     expect($this->conversation->fresh()->notified_at)->toBeNull();
 });
 
-test('SendInboxActivityEmails runs on the inbox queue and queues the emails', function () {
+test('SendInboxActivityEmails runs on the inbox queue and queues the emails', function (): void {
     inboxActivityComment($this->conversation);
 
     $job = new SendInboxActivityEmails;
@@ -167,7 +167,7 @@ test('SendInboxActivityEmails runs on the inbox queue and queues the emails', fu
     Queue::assertPushed(SendNotification::class);
 });
 
-test('the activity emails are scheduled hourly on one server', function () {
+test('the activity emails are scheduled hourly on one server', function (): void {
     $event = collect(app(Schedule::class)->events())
         ->first(fn ($event): bool => $event->description === 'inbox:send-activity-emails');
 
@@ -177,7 +177,7 @@ test('the activity emails are scheduled hourly on one server', function () {
         ->and($event->onOneServer)->toBeTrue();
 });
 
-test('an activity email is dropped once its conversation has nothing open', function () {
+test('an activity email is dropped once its conversation has nothing open', function (): void {
     Mail::fake();
     $comment = inboxActivityComment($this->conversation);
     $comment->update(['resolved_at' => now()]);
@@ -188,7 +188,7 @@ test('an activity email is dropped once its conversation has nothing open', func
     Mail::assertNothingQueued();
 });
 
-test('an activity email is sent while something is open, unless the user turned it off', function () {
+test('an activity email is sent while something is open, unless the user turned it off', function (): void {
     Mail::fake();
     inboxActivityComment($this->conversation);
 
@@ -202,7 +202,7 @@ test('an activity email is sent while something is open, unless the user turned 
     Mail::assertNothingQueued();
 });
 
-test('notified_at marks the newest message counted, so one stored meanwhile is emailed next', function () {
+test('notified_at marks the newest message counted, so one stored meanwhile is emailed next', function (): void {
     $this->travelTo(inboxTime('11:50'));
     inboxActivityComment($this->conversation, ['author_platform_id' => 'did:plc:ana', 'created_at' => now()]);
     $this->travelTo(inboxTime('12:00'));
@@ -218,7 +218,7 @@ test('notified_at marks the newest message counted, so one stored meanwhile is e
     expect($this->conversation->fresh()->notified_at?->toDateTimeString())->toBe(inboxTime('11:55')->toDateTimeString());
 });
 
-test('an activity email is dropped once the inbox is disabled', function () {
+test('an activity email is dropped once the inbox is disabled', function (): void {
     Mail::fake();
     inboxActivityComment($this->conversation);
     setInboxNetworksEnabled(false);
@@ -228,7 +228,7 @@ test('an activity email is dropped once the inbox is disabled', function () {
     Mail::assertNothingQueued();
 });
 
-test('an activity email is dropped once its account loses the inbox', function () {
+test('an activity email is dropped once its account loses the inbox', function (): void {
     Mail::fake();
     inboxActivityComment($this->conversation);
     defineInboxFlag(false);
@@ -238,7 +238,7 @@ test('an activity email is dropped once its account loses the inbox', function (
     Mail::assertNothingQueued();
 });
 
-test('a queued activity email whose conversation was deleted is dropped without an error', function () {
+test('a queued activity email whose conversation was deleted is dropped without an error', function (): void {
     $job = new SendQueuedMailable(new InboxCommentsActivity($this->conversation, 1, $this->owner));
     $payload = serialize($job);
     $this->conversation->messages()->delete();
@@ -248,7 +248,7 @@ test('a queued activity email whose conversation was deleted is dropped without 
         ->and(fn () => unserialize($payload))->toThrow(ModelNotFoundException::class);
 });
 
-test('a queued activity email is dropped once its recipient no longer publishes directly', function () {
+test('a queued activity email is dropped once its recipient no longer publishes directly', function (): void {
     Mail::fake();
     inboxActivityComment($this->conversation);
     $member = workspaceMember($this->workspace, 'member');
@@ -260,7 +260,7 @@ test('a queued activity email is dropped once its recipient no longer publishes 
     Mail::assertNothingQueued();
 });
 
-test('a comment stored in the same second as the email is emailed on the next run', function () {
+test('a comment stored in the same second as the email is emailed on the next run', function (): void {
     inboxActivityComment($this->conversation, ['author_platform_id' => 'did:plc:ana', 'created_at' => now()]);
     NotifyInboxActivity::execute();
     inboxActivityComment($this->conversation, ['author_platform_id' => 'did:plc:bia', 'created_at' => now()]);
@@ -271,7 +271,7 @@ test('a comment stored in the same second as the email is emailed on the next ru
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->mailable->peopleCount === 2);
 });
 
-test('a queued activity email is dropped once its recipient left the workspace', function () {
+test('a queued activity email is dropped once its recipient left the workspace', function (): void {
     Mail::fake();
     inboxActivityComment($this->conversation);
     $member = workspaceMember($this->workspace, 'member');
@@ -283,7 +283,7 @@ test('a queued activity email is dropped once its recipient left the workspace',
     Mail::assertNothingQueued();
 });
 
-test('a queued activity email is dropped once its channel is no longer an inbox network', function () {
+test('a queued activity email is dropped once its channel is no longer an inbox network', function (): void {
     Mail::fake();
     inboxActivityComment($this->conversation);
     $this->conversation->socialAccount->forceFill(['platform' => Platform::Pinterest])->save();

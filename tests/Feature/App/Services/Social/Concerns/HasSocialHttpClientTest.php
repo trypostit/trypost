@@ -6,7 +6,7 @@ use App\Services\Social\Concerns\HasSocialHttpClient;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->client = new class
     {
         use HasSocialHttpClient;
@@ -18,7 +18,7 @@ beforeEach(function () {
     };
 });
 
-it('retries on 429 responses', function () {
+it('retries on 429 responses', function (): void {
     Http::fake([
         'https://example.com/api' => Http::sequence()
             ->push('Rate limited', 429)
@@ -31,7 +31,7 @@ it('retries on 429 responses', function () {
     Http::assertSentCount(2);
 });
 
-it('does not retry on non-429 errors', function () {
+it('does not retry on non-429 errors', function (): void {
     Http::fake([
         'https://example.com/api' => Http::response('Server error', 500),
     ]);
@@ -42,7 +42,7 @@ it('does not retry on non-429 errors', function () {
     Http::assertSentCount(1);
 });
 
-it('gives up after 3 retries', function () {
+it('gives up after 3 retries', function (): void {
     Http::fake([
         'https://example.com/api' => Http::sequence()
             ->push('Rate limited', 429)
@@ -56,7 +56,7 @@ it('gives up after 3 retries', function () {
     Http::assertSentCount(3);
 });
 
-it('returns successful response normally', function () {
+it('returns successful response normally', function (): void {
     Http::fake([
         'https://example.com/api' => Http::response(['data' => 'ok'], 200),
     ]);

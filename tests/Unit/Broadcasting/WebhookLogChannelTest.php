@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Models\Webhook;
 use App\Models\Workspace;
 
-test('webhook log channel allows the account owner', function () {
+test('webhook log channel allows the account owner', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -18,7 +18,7 @@ test('webhook log channel allows the account owner', function () {
     expect((new WebhookLogChannel)->join($user, $webhook))->toBeTrue();
 });
 
-test('webhook log channel allows a workspace admin', function () {
+test('webhook log channel allows a workspace admin', function (): void {
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
     $admin = User::factory()->create(['account_id' => $owner->account_id]);
@@ -31,7 +31,7 @@ test('webhook log channel allows a workspace admin', function () {
     expect((new WebhookLogChannel)->join($admin, $webhook))->toBeTrue();
 });
 
-test('webhook log channel denies a member', function () {
+test('webhook log channel denies a member', function (): void {
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
     $member = User::factory()->create(['account_id' => $owner->account_id]);
@@ -44,7 +44,7 @@ test('webhook log channel denies a member', function () {
     expect((new WebhookLogChannel)->join($member, $webhook))->toBeFalse();
 });
 
-test('webhook log channel denies a member who needs approval', function () {
+test('webhook log channel denies a member who needs approval', function (): void {
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
     $requester = User::factory()->create(['account_id' => $owner->account_id]);
@@ -57,7 +57,7 @@ test('webhook log channel denies a member who needs approval', function () {
     expect((new WebhookLogChannel)->join($requester, $webhook))->toBeFalse();
 });
 
-test('webhook log channel denies a user from another workspace', function () {
+test('webhook log channel denies a user from another workspace', function (): void {
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
     $webhook = Webhook::factory()->create(['workspace_id' => $workspace->id]);

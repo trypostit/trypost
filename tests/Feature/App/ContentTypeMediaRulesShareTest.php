@@ -6,14 +6,14 @@ use App\Models\User;
 use App\Models\Workspace;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('inertia shares content type media rules for the frontend', function () {
+test('inertia shares content type media rules for the frontend', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.index'))
         ->assertOk()

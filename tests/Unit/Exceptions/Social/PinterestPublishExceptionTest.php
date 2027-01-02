@@ -8,14 +8,14 @@ use App\Exceptions\Social\PinterestPublishException;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Support\Facades\Http;
 
-test('HTTP 401 throws TokenExpiredException', function () {
+test('HTTP 401 throws TokenExpiredException', function (): void {
     $response = Http::response(['message' => 'Access token expired.'], 401);
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.pinterest.com/test');
 
     PinterestPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('HTTP 429 maps to RateLimit category', function () {
+test('HTTP 429 maps to RateLimit category', function (): void {
     $response = Http::response(['message' => 'Too many requests.'], 429);
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.pinterest.com/test');
 
@@ -25,7 +25,7 @@ test('HTTP 429 maps to RateLimit category', function () {
         ->and($exception->userMessage)->toBe('Rate limit exceeded. Please try again later.');
 });
 
-test('HTTP 403 maps to Permission category', function () {
+test('HTTP 403 maps to Permission category', function (): void {
     $response = Http::response(['message' => 'Forbidden.'], 403);
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.pinterest.com/test');
 
@@ -35,7 +35,7 @@ test('HTTP 403 maps to Permission category', function () {
         ->and($exception->userMessage)->toBe('Not authorized to create pins on this board.');
 });
 
-test('HTTP 404 maps to ContentPolicy category', function () {
+test('HTTP 404 maps to ContentPolicy category', function (): void {
     $response = Http::response(['code' => 2, 'message' => 'Board not found.'], 404);
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.pinterest.com/test');
 
@@ -45,7 +45,7 @@ test('HTTP 404 maps to ContentPolicy category', function () {
         ->and($exception->userMessage)->toBe('Pinterest could not find the selected board. It may have been deleted or you no longer have access to it.');
 });
 
-test('HTTP 400 with board in body maps to ContentPolicy category', function () {
+test('HTTP 400 with board in body maps to ContentPolicy category', function (): void {
     $response = Http::response(['message' => 'Invalid board_id provided.'], 400);
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.pinterest.com/test');
 
@@ -55,7 +55,7 @@ test('HTTP 400 with board in body maps to ContentPolicy category', function () {
         ->and($exception->userMessage)->toBe('Invalid board. Please select a valid board.');
 });
 
-test('processing status failed maps to MediaFormat category', function () {
+test('processing status failed maps to MediaFormat category', function (): void {
     $exception = PinterestPublishException::fromProcessingStatus('failed');
 
     expect($exception->category)->toBe(ErrorCategory::MediaFormat)
@@ -63,14 +63,14 @@ test('processing status failed maps to MediaFormat category', function () {
         ->and($exception->isNetworkRejection())->toBeTrue();
 });
 
-test('processing status unknown maps to Unknown category', function () {
+test('processing status unknown maps to Unknown category', function (): void {
     $exception = PinterestPublishException::fromProcessingStatus('pending', 'raw response');
 
     expect($exception->category)->toBe(ErrorCategory::Unknown)
         ->and($exception->isNetworkRejection())->toBeFalse();
 });
 
-test('HTTP 500 maps to ServerError category', function () {
+test('HTTP 500 maps to ServerError category', function (): void {
     $response = Http::response(['message' => 'Internal server error.'], 500);
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.pinterest.com/test');
 
@@ -80,13 +80,13 @@ test('HTTP 500 maps to ServerError category', function () {
         ->and($exception->userMessage)->toBe('Pinterest server error. Please try again.');
 });
 
-test('platform returns pinterest', function () {
+test('platform returns pinterest', function (): void {
     $exception = PinterestPublishException::fromProcessingStatus('unknown');
 
     expect($exception->platform())->toBe(Platform::Pinterest);
 });
 
-test('only a Pinterest rejection caused by the user is marked as a network rejection', function (int $status, array $body, bool $marked) {
+test('only a Pinterest rejection caused by the user is marked as a network rejection', function (int $status, array $body, bool $marked): void {
     $fakeResponse = Http::fake(['*' => Http::response($body, $status)])
         ->post(config('trypost.platforms.pinterest.api').'/pins');
 
@@ -98,7 +98,7 @@ test('only a Pinterest rejection caused by the user is marked as a network rejec
     'rate limit' => [429, ['code' => 429, 'message' => 'Too many requests'], false],
 ]);
 
-test('a refused pin fails with Pinterest\'s own message', function () {
+test('a refused pin fails with Pinterest\'s own message', function (): void {
     $fakeResponse = Http::fake(['*' => Http::response(['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 400)])
         ->post(config('trypost.platforms.pinterest.api').'/pins');
 
@@ -110,7 +110,7 @@ test('a refused pin fails with Pinterest\'s own message', function () {
         ->and($exception->isNetworkRejection())->toBeFalse();
 });
 
-test('a refused pin without a message fails with Pinterest\'s whole answer', function (array $body, string $userMessage) {
+test('a refused pin without a message fails with Pinterest\'s whole answer', function (array $body, string $userMessage): void {
     $fakeResponse = Http::fake(['*' => Http::response($body, 400)])
         ->post(config('trypost.platforms.pinterest.api').'/pins');
 

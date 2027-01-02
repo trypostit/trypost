@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('post_workspace_label', function (Blueprint $table) {
+        Schema::create('post_workspace_label', function (Blueprint $table): void {
             $table->foreignUuid('post_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('workspace_label_id')->constrained()->cascadeOnDelete();
             $table->primary(['post_id', 'workspace_label_id']);

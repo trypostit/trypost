@@ -9,11 +9,11 @@ use App\Models\SocialAccount;
 use App\Support\Inbox\ChannelOwnPosts;
 use App\Support\Inbox\PlatformIdHash;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = SocialAccount::factory()->threads()->create();
 });
 
-test('a post is the channel\'s own when TryPost has it, its analytics read it, or the inbox keeps comments under it', function () {
+test('a post is the channel\'s own when TryPost has it, its analytics read it, or the inbox keeps comments under it', function (): void {
     Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => 'posted']);
     analyticsPublicationFor($this->account, ['remote_id' => 'measured']);
     analyticsPublicationFor($this->account, ['social_account_id' => null, 'social_account_key' => fake()->uuid(), 'remote_id' => 'left-by-a-disconnect']);

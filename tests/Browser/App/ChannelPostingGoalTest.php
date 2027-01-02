@@ -148,7 +148,7 @@ function connectPostingGoalChannel(string $did = 'did:plc:goal-new', array $quer
     return [$page, SocialAccount::query()->where('platform_user_id', $did)->sole()];
 }
 
-test('a newly created channel opens the goal flow and saves the chosen goal', function () {
+test('a newly created channel opens the goal flow and saves the chosen goal', function (): void {
     [$user, $channel] = postingGoalSetup();
     $this->actingAs($user);
 
@@ -166,7 +166,7 @@ test('a newly created channel opens the goal flow and saves the chosen goal', fu
     $page->assertMissing('@goal-flow')->assertNoJavaScriptErrors();
 });
 
-test('a custom goal can be stepped or typed before generating its schedule', function () {
+test('a custom goal can be stepped or typed before generating its schedule', function (): void {
     [$user, $channel] = postingGoalSetup();
     $this->actingAs($user);
 
@@ -184,7 +184,7 @@ test('a custom goal can be stepped or typed before generating its schedule', fun
     $page->assertCount('@goal-recommended-row', 30)->assertNoJavaScriptErrors();
 });
 
-test('a phone can reach the confirmation buttons without scrolling through 140 recommended times', function () {
+test('a phone can reach the confirmation buttons without scrolling through 140 recommended times', function (): void {
     [$user] = postingGoalSetup();
     $this->actingAs($user);
 
@@ -205,7 +205,7 @@ test('a phone can reach the confirmation buttons without scrolling through 140 r
     $page->assertNoJavaScriptErrors();
 });
 
-test('customize goes to the channel settings page', function () {
+test('customize goes to the channel settings page', function (): void {
     [$user, $channel] = postingGoalSetup();
     $this->actingAs($user);
 
@@ -219,7 +219,7 @@ test('customize goes to the channel settings page', function () {
     $page->assertVisible('@channel-settings-page')->assertNoJavaScriptErrors();
 });
 
-test('the goal step matches the wide card layout with right-side radios', function () {
+test('the goal step matches the wide card layout with right-side radios', function (): void {
     [$user, $channel] = postingGoalSetup();
     $this->actingAs($user);
 
@@ -245,7 +245,7 @@ test('the goal step matches the wide card layout with right-side radios', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the goal step shows a full-width Next above the help', function () {
+test('on a phone the goal step shows a full-width Next above the help', function (): void {
     [$user, $channel] = postingGoalSetup();
     $this->actingAs($user);
 
@@ -272,7 +272,7 @@ test('on a phone the goal step shows a full-width Next above the help', function
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the recommended step stacks Done, Customize and Change goal in full width', function () {
+test('on a phone the recommended step stacks Done, Customize and Change goal in full width', function (): void {
     [$user, $channel] = postingGoalSetup();
     $user->update(['locale' => Locale::PortugueseBrazil]);
     $this->actingAs($user);
@@ -298,7 +298,7 @@ test('on a phone the recommended step stacks Done, Customize and Change goal in 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the recommended-time help opens above its trigger and links to the docs', function () {
+test('the recommended-time help opens above its trigger and links to the docs', function (): void {
     [$user, $channel] = postingGoalSetup();
     $this->actingAs($user);
 
@@ -324,7 +324,7 @@ test('the recommended-time help opens above its trigger and links to the docs', 
     $page->assertVisible('@goal-flow')->assertNoJavaScriptErrors();
 });
 
-test('the recommended step bolds the times, orders its footer and shows no success toast', function () {
+test('the recommended step bolds the times, orders its footer and shows no success toast', function (): void {
     [$user, $channel] = postingGoalSetup();
     $user->update(['time_format' => '24h']);
     $this->actingAs($user);
@@ -349,7 +349,7 @@ test('the recommended step bolds the times, orders its footer and shows no succe
     $page->assertVisible('@goal-option-3')->assertNoJavaScriptErrors();
 });
 
-test('connecting a channel fires a confetti burst that cleans up after itself', function () {
+test('connecting a channel fires a confetti burst that cleans up after itself', function (): void {
     [$user, $channel] = postingGoalSetup();
     $this->actingAs($user);
 
@@ -364,7 +364,7 @@ test('connecting a channel fires a confetti burst that cleans up after itself', 
     $page->assertVisible('@goal-flow')->assertNoJavaScriptErrors();
 });
 
-test('confetti stays off when the user prefers reduced motion', function () {
+test('confetti stays off when the user prefers reduced motion', function (): void {
     [$user, $channel] = postingGoalSetup();
     $this->actingAs($user);
 

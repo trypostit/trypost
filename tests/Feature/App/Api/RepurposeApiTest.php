@@ -21,7 +21,7 @@ use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     ['plain_token' => $this->token, 'workspace' => $this->workspace] = createApiTestToken();
@@ -44,7 +44,7 @@ function tiktokDestinationPayload(SocialAccount $account): array
     ];
 }
 
-test('a repurpose can be created, read, updated and deleted', function () {
+test('a repurpose can be created, read, updated and deleted', function (): void {
     $created = $this->withHeaders(apiHeaders($this->token))
         ->postJson(route('api.repurposes.store'), [
             'source_social_account_id' => $this->source->id,
@@ -78,7 +78,7 @@ test('a repurpose can be created, read, updated and deleted', function () {
     expect(Repurpose::count())->toBe(0);
 });
 
-test('destination meta survives a round trip through the api', function () {
+test('destination meta survives a round trip through the api', function (): void {
     $destination = tiktokDestinationPayload($this->tiktok);
 
     $id = $this->withHeaders(apiHeaders($this->token))
@@ -95,7 +95,7 @@ test('destination meta survives a round trip through the api', function () {
         ->assertJsonPath('destinations.0.meta.privacy_level', PrivacyLevel::PublicToEveryone->value);
 });
 
-test('a draft accepts a destination that is still missing its required meta', function () {
+test('a draft accepts a destination that is still missing its required meta', function (): void {
     $id = $this->withHeaders(apiHeaders($this->token))
         ->postJson(route('api.repurposes.store'), [
             'source_social_account_id' => $this->source->id,
@@ -124,7 +124,7 @@ test('a draft accepts a destination that is still missing its required meta', fu
         ->assertJsonValidationErrors('destinations');
 });
 
-test('an active repurpose cannot drop the meta its destination needs to publish', function () {
+test('an active repurpose cannot drop the meta its destination needs to publish', function (): void {
     $repurpose = Repurpose::factory()->for($this->workspace)->create([
         'source_social_account_id' => $this->source->id,
         'status' => Status::Active,
@@ -143,7 +143,7 @@ test('an active repurpose cannot drop the meta its destination needs to publish'
         ->assertJsonValidationErrors('destinations.0.meta.privacy_level');
 });
 
-test('a destination format that cannot carry a video is rejected', function () {
+test('a destination format that cannot carry a video is rejected', function (): void {
     $pinterest = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::Pinterest]);
 
     $this->withHeaders(apiHeaders($this->token))
@@ -158,7 +158,7 @@ test('a destination format that cannot carry a video is rejected', function () {
         ->assertJsonValidationErrors('destinations.0.content_type');
 });
 
-test('the index lists the workspace repurposes', function () {
+test('the index lists the workspace repurposes', function (): void {
     foreach ([SourceFormat::Reel, SourceFormat::Story] as $format) {
         Repurpose::factory()->create([
             'workspace_id' => $this->workspace->id,
@@ -175,7 +175,7 @@ test('the index lists the workspace repurposes', function () {
         ->assertJsonPath('data.0.source_account.id', $this->source->id);
 });
 
-test('the status transitions are exposed', function () {
+test('the status transitions are exposed', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -203,7 +203,7 @@ test('the status transitions are exposed', function () {
         ->assertJsonPath('status', Status::Disabled->value);
 });
 
-test('activating without a destination fails validation', function () {
+test('activating without a destination fails validation', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -214,7 +214,7 @@ test('activating without a destination fails validation', function () {
         ->assertUnprocessable();
 });
 
-test('items are paginated at the documented page size', function () {
+test('items are paginated at the documented page size', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -229,7 +229,7 @@ test('items are paginated at the documented page size', function () {
         ->assertJsonPath('meta.total', 30);
 });
 
-test('a repurpose from another workspace is not reachable', function () {
+test('a repurpose from another workspace is not reachable', function (): void {
     $stranger = Repurpose::factory()->create();
 
     $this->withHeaders(apiHeaders($this->token))
@@ -237,7 +237,7 @@ test('a repurpose from another workspace is not reachable', function () {
         ->assertNotFound();
 });
 
-test('updating a repurpose from another workspace is not found before any validation', function () {
+test('updating a repurpose from another workspace is not found before any validation', function (): void {
     $stranger = Repurpose::factory()->create();
 
     $this->withHeaders(apiHeaders($this->token))
@@ -248,7 +248,7 @@ test('updating a repurpose from another workspace is not found before any valida
         ->assertNotFound();
 });
 
-test('an account from another workspace is rejected as a source', function () {
+test('an account from another workspace is rejected as a source', function (): void {
     $stranger = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
 
     $this->withHeaders(apiHeaders($this->token))
@@ -257,7 +257,7 @@ test('an account from another workspace is rejected as a source', function () {
         ->assertJsonValidationErrors('source_social_account_id');
 });
 
-test('an account from another workspace is rejected as a destination', function () {
+test('an account from another workspace is rejected as a destination', function (): void {
     $stranger = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
 
     $this->withHeaders(apiHeaders($this->token))
@@ -269,7 +269,7 @@ test('an account from another workspace is rejected as a destination', function 
         ->assertJsonValidationErrors('destinations.0.social_account_id');
 });
 
-test('a network we cannot download from is rejected as a source', function () {
+test('a network we cannot download from is rejected as a source', function (): void {
     $tiktokSource = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::YouTube]);
 
     $this->withHeaders(apiHeaders($this->token))
@@ -278,7 +278,7 @@ test('a network we cannot download from is rejected as a source', function () {
         ->assertJsonValidationErrors('source_social_account_id');
 });
 
-test('a content type from another network is rejected for a destination', function () {
+test('a content type from another network is rejected for a destination', function (): void {
     $this->withHeaders(apiHeaders($this->token))
         ->postJson(route('api.repurposes.store'), [
             'source_social_account_id' => $this->source->id,
@@ -291,7 +291,7 @@ test('a content type from another network is rejected for a destination', functi
         ->assertJsonValidationErrors('destinations.0.content_type');
 });
 
-test('a poll is refused as the format a repurposed video publishes as', function (string $platform, ContentType $type) {
+test('a poll is refused as the format a repurposed video publishes as', function (string $platform, ContentType $type): void {
     $account = SocialAccount::factory()->for($this->workspace)->{$platform}()->create();
 
     $this->withHeaders(apiHeaders($this->token))
@@ -310,7 +310,7 @@ test('a poll is refused as the format a repurposed video publishes as', function
     'threads poll' => ['threads', ContentType::ThreadsPoll],
 ]);
 
-test('the api refuses a transition the interface would never offer', function () {
+test('the api refuses a transition the interface would never offer', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -342,7 +342,7 @@ test('the api refuses a transition the interface would never offer', function ()
         ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
 });
 
-test('the publishing mode round-trips through the api', function () {
+test('the publishing mode round-trips through the api', function (): void {
     $created = $this->withHeaders(apiHeaders($this->token))
         ->postJson(route('api.repurposes.store'), [
             'source_social_account_id' => $this->source->id,
@@ -363,7 +363,7 @@ test('the publishing mode round-trips through the api', function () {
         ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
 });
 
-test('the api exposes why a repurpose stopped and refuses to resume it while broken', function () {
+test('the api exposes why a repurpose stopped and refuses to resume it while broken', function (): void {
     $repurpose = Repurpose::factory()->for($this->workspace)->create([
         'source_social_account_id' => $this->source->id,
         'status' => Status::Paused,
@@ -384,7 +384,7 @@ test('the api exposes why a repurpose stopped and refuses to resume it while bro
         ->assertJsonValidationErrors('source_social_account_id');
 });
 
-test('the api activity list carries each replicated post status', function () {
+test('the api activity list carries each replicated post status', function (): void {
     $repurpose = Repurpose::factory()->for($this->workspace)->create([
         'source_social_account_id' => $this->source->id,
     ]);
@@ -404,7 +404,7 @@ test('the api activity list carries each replicated post status', function () {
         ->assertJsonPath('data.0.posts.0.publish_status', PublishStatus::Published->value);
 });
 
-test('the source formats a repurpose can watch are listed', function () {
+test('the source formats a repurpose can watch are listed', function (): void {
     $this->withHeaders(apiHeaders($this->token))
         ->getJson(route('api.repurpose-source-formats.index'))
         ->assertOk()
@@ -412,7 +412,7 @@ test('the source formats a repurpose can watch are listed', function () {
         ->assertJsonPath('data.0.value', SourceFormat::Reel->value);
 });
 
-test('google business is rejected as a destination', function () {
+test('google business is rejected as a destination', function (): void {
     $googleBusiness = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::GoogleBusiness]);
 
     $this->withHeaders(apiHeaders($this->token))
@@ -427,7 +427,7 @@ test('google business is rejected as a destination', function () {
         ->assertJsonValidationErrors(['destinations.0.social_account_id' => __('repurposes.errors.destination_not_supported')]);
 });
 
-test('activating returns the same body when PostHog is enabled', function () {
+test('activating returns the same body when PostHog is enabled', function (): void {
     enablePostHog();
     Queue::fake();
 

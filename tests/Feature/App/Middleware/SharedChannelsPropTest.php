@@ -8,7 +8,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('channels are shared for the current workspace with their scheduled count', function () {
+test('channels are shared for the current workspace with their scheduled count', function (): void {
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     SocialAccount::factory()->x()->create();
 
@@ -37,7 +37,7 @@ test('channels are shared for the current workspace with their scheduled count',
         );
 });
 
-test('posts from another workspace never count toward the scheduled total', function () {
+test('posts from another workspace never count toward the scheduled total', function (): void {
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $otherWorkspace = Workspace::factory()->create();
 
@@ -51,7 +51,7 @@ test('posts from another workspace never count toward the scheduled total', func
         );
 });
 
-test('channels follow the workspace order, not their creation time', function () {
+test('channels follow the workspace order, not their creation time', function (): void {
     $first = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $this->workspace->id,
         'created_at' => now()->subDay(),
@@ -70,7 +70,7 @@ test('channels follow the workspace order, not their creation time', function ()
         );
 });
 
-test('channels are empty without a current workspace', function () {
+test('channels are empty without a current workspace', function (): void {
     $user = User::factory()->create(['current_workspace_id' => null]);
 
     $this->actingAs($user)
@@ -78,7 +78,7 @@ test('channels are empty without a current workspace', function () {
         ->assertInertia(fn ($page) => $page->where('channels', []));
 });
 
-test('connectable platforms are shared once', function () {
+test('connectable platforms are shared once', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.workspace.channels'))
         ->assertInertia(fn ($page) => $page
@@ -86,7 +86,7 @@ test('connectable platforms are shared once', function () {
         );
 });
 
-test('shared channels carry their normalized time zone', function () {
+test('shared channels carry their normalized time zone', function (): void {
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id, 'timezone' => 'Europe/Warsaw']);
 
     $this->actingAs($this->user)
@@ -94,7 +94,7 @@ test('shared channels carry their normalized time zone', function () {
         ->assertInertia(fn ($page) => $page->where('channels.0.timezone', 'Europe/Warsaw'));
 });
 
-test('a shared channel stored with a legacy alias carries its canonical time zone', function () {
+test('a shared channel stored with a legacy alias carries its canonical time zone', function (): void {
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id, 'timezone' => 'Canada/East-Saskatchewan']);
 
     $this->actingAs($this->user)
@@ -102,7 +102,7 @@ test('a shared channel stored with a legacy alias carries its canonical time zon
         ->assertInertia(fn ($page) => $page->where('channels.0.timezone', 'America/Regina'));
 });
 
-test('a shared channel carries its verified badge', function () {
+test('a shared channel carries its verified badge', function (): void {
     $channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'meta' => ['x_verified_type' => 'blue']]);
 
     $this->actingAs($this->user)

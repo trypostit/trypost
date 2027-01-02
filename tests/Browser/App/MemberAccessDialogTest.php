@@ -20,7 +20,7 @@ function memberAccessOwner(): array
     return [$owner->fresh(), $workspace];
 }
 
-test('the admin switch hides the publishing choice and the invite stores both flags', function () {
+test('the admin switch hides the publishing choice and the invite stores both flags', function (): void {
     [$owner] = memberAccessOwner();
     $this->actingAs($owner);
 
@@ -54,7 +54,7 @@ test('the admin switch hides the publishing choice and the invite stores both fl
     $page->assertNoJavaScriptErrors();
 });
 
-test('editing a member saves the publishing choice and labels the member', function () {
+test('editing a member saves the publishing choice and labels the member', function (): void {
     [$owner, $workspace] = memberAccessOwner();
     $member = workspaceMember($workspace, 'member', ['name' => 'Mia Member']);
     $this->actingAs($owner);

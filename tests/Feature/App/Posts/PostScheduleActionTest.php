@@ -16,7 +16,7 @@ use App\Support\PostingSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'UTC'));
 
@@ -53,7 +53,7 @@ function scheduleActionQueued(SocialAccount $channel, User $user): Post
     return $post->refresh();
 }
 
-test('draft on a queued post unqueues it and the rest of the queue keeps its slots', function () {
+test('draft on a queued post unqueues it and the rest of the queue keeps its slots', function (): void {
     $first = scheduleActionQueued($this->channel, $this->user);
     $second = scheduleActionQueued($this->channel, $this->user);
     $freedSlot = $first->scheduled_at->toIso8601String();
@@ -72,7 +72,7 @@ test('draft on a queued post unqueues it and the rest of the queue keeps its slo
         ->and($second->fresh()->scheduled_at->toIso8601String())->toBe($secondSlot);
 });
 
-test('queue next on a draft adds it to the queue', function () {
+test('queue next on a draft adds it to the queue', function (): void {
     $draft = scheduleActionPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -88,7 +88,7 @@ test('queue next on a draft adds it to the queue', function () {
         ->and($draft->scheduled_at->toIso8601String())->toBe(CarbonImmutable::parse('2026-10-05 09:00', 'UTC')->toIso8601String());
 });
 
-test('queue next on a channel without posting times is rejected and the draft stays a draft', function () {
+test('queue next on a channel without posting times is rejected and the draft stays a draft', function (): void {
     $this->channel->update(['posting_schedule' => null]);
     $draft = scheduleActionPost($this->channel, $this->user);
 
@@ -104,7 +104,7 @@ test('queue next on a channel without posting times is rejected and the draft st
         ->and($draft->scheduled_at)->toBeNull();
 });
 
-test('queue next without posting times on the inertia path returns a session error', function () {
+test('queue next without posting times on the inertia path returns a session error', function (): void {
     $this->channel->update(['posting_schedule' => null]);
     $draft = scheduleActionPost($this->channel, $this->user);
 
@@ -116,7 +116,7 @@ test('queue next without posting times on the inertia path returns a session err
     expect($draft->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('queue top moves the last queued post to the front', function () {
+test('queue top moves the last queued post to the front', function (): void {
     $first = scheduleActionQueued($this->channel, $this->user);
     $second = scheduleActionQueued($this->channel, $this->user);
     $last = scheduleActionQueued($this->channel, $this->user);
@@ -132,7 +132,7 @@ test('queue top moves the last queued post to the front', function () {
         ->and($second->fresh()->scheduled_at->isAfter($first->fresh()->scheduled_at))->toBeTrue();
 });
 
-test('publish now dispatches the publish job', function () {
+test('publish now dispatches the publish job', function (): void {
     $draft = scheduleActionPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -144,7 +144,7 @@ test('publish now dispatches the publish job', function () {
     Queue::assertPushed(PublishPost::class, fn (PublishPost $job): bool => $job->post->is($draft));
 });
 
-test('publish now on a post without a channel is rejected', function () {
+test('publish now on a post without a channel is rejected', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -161,7 +161,7 @@ test('publish now on a post without a channel is rejected', function () {
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('a user outside the workspace cannot change a post schedule', function () {
+test('a user outside the workspace cannot change a post schedule', function (): void {
     $outsider = workspaceOutsider($this->workspace);
     $draft = scheduleActionPost($this->channel, $this->user);
 
@@ -172,7 +172,7 @@ test('a user outside the workspace cannot change a post schedule', function () {
     expect($draft->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('an unknown action is rejected', function () {
+test('an unknown action is rejected', function (): void {
     $draft = scheduleActionPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -181,7 +181,7 @@ test('an unknown action is rejected', function () {
         ->assertJsonValidationErrors('action');
 });
 
-test('a post of another workspace is not found', function () {
+test('a post of another workspace is not found', function (): void {
     $other = User::factory()->create();
     $otherWorkspace = Workspace::factory()->create(['account_id' => $other->account_id, 'user_id' => $other->id]);
     $otherChannel = SocialAccount::factory()->create(['workspace_id' => $otherWorkspace->id, 'platform' => Platform::LinkedIn]);
@@ -194,7 +194,7 @@ test('a post of another workspace is not found', function () {
     expect($post->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('publish now from any tab of the publish list goes to the queue tab', function (string $tab) {
+test('publish now from any tab of the publish list goes to the queue tab', function (string $tab): void {
     $draft = scheduleActionPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -203,7 +203,7 @@ test('publish now from any tab of the publish list goes to the queue tab', funct
         ->assertRedirect(route('app.posts.index', ['tab' => 'queue', 'tz' => 'UTC']));
 })->with(['drafts', 'sent', 'approvals', 'queue']);
 
-test('publish now from a channel page goes to that channel queue tab', function () {
+test('publish now from a channel page goes to that channel queue tab', function (): void {
     $draft = scheduleActionPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -212,7 +212,7 @@ test('publish now from a channel page goes to that channel queue tab', function 
         ->assertRedirect(route('app.channels.publish', ['account' => $this->channel, 'tab' => 'queue']));
 });
 
-test('publish now from the calendar stays on the calendar', function () {
+test('publish now from the calendar stays on the calendar', function (): void {
     $draft = scheduleActionPost($this->channel, $this->user);
     $calendar = route('app.calendar', ['view' => 'month']);
 
@@ -222,7 +222,7 @@ test('publish now from the calendar stays on the calendar', function () {
         ->assertRedirect($calendar);
 });
 
-test('a member who needs approval stays on the tab after publish now, since the post only goes to approval', function () {
+test('a member who needs approval stays on the tab after publish now, since the post only goes to approval', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('approval'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -237,7 +237,7 @@ test('a member who needs approval stays on the tab after publish now, since the 
     expect($draft->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('moving a post to drafts stays on the tab it was moved from', function () {
+test('moving a post to drafts stays on the tab it was moved from', function (): void {
     $queued = scheduleActionPost($this->channel, $this->user, ['status' => PostStatus::Scheduled, 'scheduled_at' => now()->addDay(), 'schedule_mode' => 'custom']);
     $queue = route('app.posts.index', ['tab' => 'queue']);
 
@@ -247,7 +247,7 @@ test('moving a post to drafts stays on the tab it was moved from', function () {
         ->assertRedirect($queue);
 });
 
-test('adding a draft to the queue from its card stays on the tab it was added from', function (string $action, bool $onChannelPage) {
+test('adding a draft to the queue from its card stays on the tab it was added from', function (string $action, bool $onChannelPage): void {
     $this->channel->update(['posting_schedule' => PostingSchedule::empty()->withTime(1, '10:00')]);
     $draft = scheduleActionPost($this->channel, $this->user);
     $drafts = $onChannelPage
@@ -266,7 +266,7 @@ test('adding a draft to the queue from its card stays on the tab it was added fr
     'a channel drafts tab' => true,
 ]);
 
-test('queue next toasts that the post was added, with a link to its details', function () {
+test('queue next toasts that the post was added, with a link to its details', function (): void {
     $draft = scheduleActionPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -278,7 +278,7 @@ test('queue next toasts that the post was added, with a link to its details', fu
         ]);
 });
 
-test('moving a post to drafts toasts nothing', function () {
+test('moving a post to drafts toasts nothing', function (): void {
     $queued = scheduleActionQueued($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -287,7 +287,7 @@ test('moving a post to drafts toasts nothing', function () {
         ->assertSessionMissing('flash.link');
 });
 
-test('moving a queued post to the top toasts that it went to the top, not that it was added', function () {
+test('moving a queued post to the top toasts that it went to the top, not that it was added', function (): void {
     scheduleActionQueued($this->channel, $this->user);
     $second = scheduleActionQueued($this->channel, $this->user);
 
@@ -297,7 +297,7 @@ test('moving a queued post to the top toasts that it went to the top, not that i
         ->assertSessionHas('flash.link.url', route('app.posts.index', ['post' => $second->id]));
 });
 
-test('a member who needs approval is told the queue request awaits approval', function () {
+test('a member who needs approval is told the queue request awaits approval', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $draft = scheduleActionPost($this->channel, $member);
 
@@ -307,7 +307,7 @@ test('a member who needs approval is told the queue request awaits approval', fu
         ->assertSessionHas('flash.link.url', route('app.posts.index', ['post' => $draft->id]));
 });
 
-test('the toast reaches a partial reload that does not ask for it', function () {
+test('the toast reaches a partial reload that does not ask for it', function (): void {
     $page = $this->actingAs($this->user)->get(route('app.posts.index'))->assertOk()->viewData('page');
 
     $this->withSession(['flash' => ['success' => 'Your post was added to the queue.']])

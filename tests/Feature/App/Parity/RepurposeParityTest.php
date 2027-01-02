@@ -26,13 +26,13 @@ use App\Support\Requests\Repurpose\RepurposeRequestRules;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $this->facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
 });
 
-test('a repurpose created through the api and mcp is a draft with the same source and format, and activating without destinations is refused alike', function () {
+test('a repurpose created through the api and mcp is a draft with the same source and format, and activating without destinations is refused alike', function (): void {
     $other = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
 
     auth()->forgetGuards();
@@ -73,7 +73,7 @@ test('a repurpose created through the api and mcp is a draft with the same sourc
     expect(Repurpose::query()->where('status', Status::Draft)->count())->toBe(2);
 });
 
-test('a source already used is refused by the api and mcp but the web store redirects to the existing repurpose', function () {
+test('a source already used is refused by the api and mcp but the web store redirects to the existing repurpose', function (): void {
     $existing = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -98,7 +98,7 @@ test('a source already used is refused by the api and mcp but the web store redi
     expect(Repurpose::query()->count())->toBe(1);
 });
 
-test('google business is refused as a destination by the web update, the api and mcp', function () {
+test('google business is refused as a destination by the web update, the api and mcp', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -133,7 +133,7 @@ test('google business is refused as a destination by the web update, the api and
     expect($repurpose->fresh()->destinations)->toBe([]);
 });
 
-test('updating destinations through the api and mcp stores the same destinations', function () {
+test('updating destinations through the api and mcp stores the same destinations', function (): void {
     $first = Repurpose::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'source_social_account_id' => $this->instagram->id]);
     $secondSource = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $second = Repurpose::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'source_social_account_id' => $secondSource->id]);
@@ -157,7 +157,7 @@ test('updating destinations through the api and mcp stores the same destinations
         ->and($second->fresh()->status)->toBe(Status::Draft);
 });
 
-test('activate, pause, resume, disable and delete reach the same states through every surface', function () {
+test('activate, pause, resume, disable and delete reach the same states through every surface', function (): void {
     $destinations = [['social_account_id' => $this->facebook->id, 'content_type' => ContentType::FacebookReel->value]];
     $make = fn (SocialAccount $source) => Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -196,7 +196,7 @@ test('activate, pause, resume, disable and delete reach the same states through 
     expect(Repurpose::query()->count())->toBe(0);
 });
 
-test('pausing a draft is refused with the same message on every surface', function () {
+test('pausing a draft is refused with the same message on every surface', function (): void {
     $repurpose = Repurpose::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'source_social_account_id' => $this->instagram->id]);
 
     auth()->forgetGuards();
@@ -209,7 +209,7 @@ test('pausing a draft is refused with the same message on every surface', functi
     expect($repurpose->fresh()->status)->toBe(Status::Draft);
 });
 
-test('a member who needs approval and a foreign workspace repurpose are refused on every surface', function () {
+test('a member who needs approval and a foreign workspace repurpose are refused on every surface', function (): void {
     $approval = workspaceMember($this->workspace, 'approval');
     $repurpose = Repurpose::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'source_social_account_id' => $this->instagram->id]);
     $foreign = Repurpose::factory()->create(['workspace_id' => Workspace::factory()->create()->id]);
@@ -228,7 +228,7 @@ test('a member who needs approval and a foreign workspace repurpose are refused 
     expect($repurpose->fresh()->status)->toBe(Status::Draft);
 });
 
-test('the source formats are the same list on the api and mcp and match what the web offers for an instagram source', function () {
+test('the source formats are the same list on the api and mcp and match what the web offers for an instagram source', function (): void {
     $expected = array_map(
         fn (SourceFormat $format): array => ['value' => $format->value, 'label' => $format->label()],
         SourceFormat::forPlatform($this->instagram->platform),
@@ -245,7 +245,7 @@ test('the source formats are the same list on the api and mcp and match what the
         ->assertStructuredContent(['source_formats' => $expected]);
 });
 
-test('the api and mcp list the same repurposes', function () {
+test('the api and mcp list the same repurposes', function (): void {
     $repurpose = Repurpose::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'source_social_account_id' => $this->instagram->id]);
 
     auth()->forgetGuards();
@@ -260,7 +260,7 @@ test('the api and mcp list the same repurposes', function () {
             ->etc());
 });
 
-test('showing one repurpose returns the same id, status and source on the api and mcp', function () {
+test('showing one repurpose returns the same id, status and source on the api and mcp', function (): void {
     $repurpose = Repurpose::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'source_social_account_id' => $this->instagram->id]);
 
     auth()->forgetGuards();
@@ -280,7 +280,7 @@ test('showing one repurpose returns the same id, status and source on the api an
             ->etc());
 });
 
-test('the activity items are the same on the api and mcp', function () {
+test('the activity items are the same on the api and mcp', function (): void {
     $repurpose = Repurpose::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'source_social_account_id' => $this->instagram->id]);
     $items = RepurposeItem::factory()->count(2)->create(['repurpose_id' => $repurpose->id]);
 
@@ -302,7 +302,7 @@ test('the activity items are the same on the api and mcp', function () {
         ->and(data_get($api, 'meta.per_page'))->toBe(data_get($mcp, 'per_page'));
 });
 
-test('a taken source, a source used as destination and a google business destination are refused with the same messages on the api and mcp', function () {
+test('a taken source, a source used as destination and a google business destination are refused with the same messages on the api and mcp', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -339,7 +339,7 @@ test('a taken source, a source used as destination and a google business destina
     expect(Repurpose::query()->count())->toBe(1);
 });
 
-test('the shared repurpose rules validate from an explicit workspace without a request', function () {
+test('the shared repurpose rules validate from an explicit workspace without a request', function (): void {
     $other = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
 
     expect(fn () => RepurposeRequestRules::validate(['source_social_account_id' => $other->id, 'source_format' => 'reel'], $this->workspace->id))
@@ -349,7 +349,7 @@ test('the shared repurpose rules validate from an explicit workspace without a r
         ->toThrow(ValidationException::class);
 });
 
-test('a reply media url in a repurpose destination is refused by the web update, the api and mcp', function () {
+test('a reply media url in a repurpose destination is refused by the web update, the api and mcp', function (): void {
     $x = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,

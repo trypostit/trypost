@@ -18,7 +18,7 @@ use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = SocialAccount::factory()->mastodon()->create(['platform_user_id' => '100', 'username' => 'me']);
     $this->instance = $this->account->mastodon_instance;
     $this->since = inboxDay(-30);
@@ -54,7 +54,7 @@ function mastodonFake(string $instance, array $notifications, array $ownStatuses
     ]);
 }
 
-test('poll emits the whole tree of a reply on our post', function () {
+test('poll emits the whole tree of a reply on our post', function (): void {
     $root = mastodonStatus('root', '100', null, at: inboxTime('10:00', -1)->toIso8601ZuluString('millisecond'));
     $c1 = mastodonStatus('c1', '200', 'root');
     $c2 = mastodonStatus('c2', '100', 'c1', at: inboxTime('11:00')->toIso8601ZuluString('millisecond'));
@@ -80,7 +80,7 @@ test('poll emits the whole tree of a reply on our post', function () {
         ->and(json_decode((string) $result->cursor, true))->toEqual(['notifications' => 'n9', 'statuses' => null, 'backlog' => []]);
 });
 
-test('mentions outside our posts, top-level mentions and direct messages are left out', function () {
+test('mentions outside our posts, top-level mentions and direct messages are left out', function (): void {
     $foreignRoot = mastodonStatus('froot', '300', null);
     $onForeign = mastodonStatus('f1', '200', 'froot');
     $topLevel = mastodonStatus('t1', '200', null);
@@ -99,7 +99,7 @@ test('mentions outside our posts, top-level mentions and direct messages are lef
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/statuses/d1/') || str_contains($request->url(), '/statuses/t1/'));
 });
 
-test('a poll asks only for mentions newer than the cursor', function () {
+test('a poll asks only for mentions newer than the cursor', function (): void {
     mastodonFake($this->instance, [], [], []);
 
     app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Comment, json_encode(['notifications' => 'n5', 'statuses' => 's5']), $this->since);
@@ -110,7 +110,7 @@ test('a poll asks only for mentions newer than the cursor', function () {
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/accounts/100/statuses') && str_contains($request->url(), 'min_id=s5'));
 });
 
-test('a reply keeps the parent visibility and content warning', function () {
+test('a reply keeps the parent visibility and content warning', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'root']);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
@@ -129,14 +129,14 @@ test('a reply keeps the parent visibility and content warning', function () {
         && $request->hasHeader('Idempotency-Key'));
 });
 
-test('a dead token surfaces as token expired', function () {
+test('a dead token surfaces as token expired', function (): void {
     Http::fake(["{$this->instance}/*" => Http::response(['error' => 'The access token is invalid'], 401)]);
 
     expect(fn () => app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since))
         ->toThrow(TokenExpiredException::class);
 });
 
-test('the next poll starts after the newest notification read, not the first page', function () {
+test('the next poll starts after the newest notification read, not the first page', function (): void {
     $firstPage = collect(range(80, 1))->map(fn (int $i): array => ['id' => (string) $i, 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => []])->all();
     $secondPage = collect(range(85, 81))->map(fn (int $i): array => ['id' => (string) $i, 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => []])->all();
     Http::fake([
@@ -150,7 +150,7 @@ test('the next poll starts after the newest notification read, not the first pag
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/api/v1/notifications') && str_contains($request->url(), 'min_id=80'));
 });
 
-test('a poll reads a capped number of threads and resumes the rest on the next poll', function () {
+test('a poll reads a capped number of threads and resumes the rest on the next poll', function (): void {
     $foreignRoot = mastodonStatus('froot', '300', null);
     $statuses = collect(range(1, 70))->map(fn (int $i): array => mastodonStatus("s{$i}", '100', 'froot'))->all();
     Http::fake([
@@ -172,7 +172,7 @@ test('a poll reads a capped number of threads and resumes the rest on the next p
     expect(data_get(json_decode((string) $second->cursor, true), 'backlog'))->toBe([]);
 });
 
-test('a rate limit while reading threads keeps what was read and says when to come back', function () {
+test('a rate limit while reading threads keeps what was read and says when to come back', function (): void {
     $root = mastodonStatus('root', '100', null, at: inboxTime('10:00', -1)->toIso8601ZuluString('millisecond'));
     $c1 = mastodonStatus('c1', '200', 'root');
     $c2 = mastodonStatus('c2', '200', 'other');
@@ -195,7 +195,7 @@ test('a rate limit while reading threads keeps what was read and says when to co
         ->and(json_decode((string) $result->cursor, true))->toEqual(['notifications' => 'n2', 'statuses' => null, 'backlog' => ['c2']]);
 });
 
-test('a backlog thread that is gone is dropped and the poll still advances', function () {
+test('a backlog thread that is gone is dropped and the poll still advances', function (): void {
     $root = mastodonStatus('root', '100', null, at: inboxTime('10:00', -1)->toIso8601ZuluString('millisecond'));
     $c1 = mastodonStatus('c1', '200', 'root');
     Http::fake([
@@ -216,7 +216,7 @@ test('a backlog thread that is gone is dropped and the poll still advances', fun
         ->and(json_decode((string) $result->cursor, true))->toEqual(['notifications' => 'n2', 'statuses' => null, 'backlog' => []]);
 });
 
-test('a server error while reading a thread keeps it in the backlog and the next poll recovers it', function () {
+test('a server error while reading a thread keeps it in the backlog and the next poll recovers it', function (): void {
     $root = mastodonStatus('root', '100', null, at: inboxTime('10:00', -1)->toIso8601ZuluString('millisecond'));
     $c1 = mastodonStatus('c1', '200', 'root');
     $notifications = [['id' => 'n2', 'type' => 'mention', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond'), 'status' => $c1]];
@@ -252,7 +252,7 @@ test('a server error while reading a thread keeps it in the backlog and the next
         ->and(json_decode((string) $next->cursor, true)['backlog'])->toBe([]);
 });
 
-test('a 410 thread is dropped like a 404', function () {
+test('a 410 thread is dropped like a 404', function (): void {
     Http::fake([
         "{$this->instance}/api/v1/notifications*" => Http::response([]),
         "{$this->instance}/api/v1/accounts/100/statuses*" => Http::response([]),
@@ -265,7 +265,7 @@ test('a 410 thread is dropped like a 404', function () {
         ->and(json_decode((string) $result->cursor, true)['backlog'])->toBe([]);
 });
 
-test('a dead token while reading a thread surfaces as token expired', function () {
+test('a dead token while reading a thread surfaces as token expired', function (): void {
     $c1 = mastodonStatus('c1', '200', 'root');
     Http::fake([
         "{$this->instance}/api/v1/notifications*" => Http::response([['id' => 'n2', 'type' => 'mention', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond'), 'status' => $c1]]),
@@ -277,7 +277,7 @@ test('a dead token while reading a thread surfaces as token expired', function (
         ->toThrow(TokenExpiredException::class);
 });
 
-test('a comment poll never makes more context calls than its budget', function () {
+test('a comment poll never makes more context calls than its budget', function (): void {
     $contexts = ['x' => ['ancestors' => [mastodonStatus('foreign', '300', null)], 'descendants' => []]];
     foreach (range(1, 30) as $i) {
         $contexts["c{$i}"] = ['ancestors' => [mastodonStatus("r{$i}", '100', null)], 'descendants' => []];
@@ -292,7 +292,7 @@ test('a comment poll never makes more context calls than its budget', function (
         ->and(json_decode((string) $result->cursor, true)['backlog'])->toBe(['c30']);
 });
 
-test('a first poll pages back with max_id until a page reaches the backfill start', function () {
+test('a first poll pages back with max_id until a page reaches the backfill start', function (): void {
     $page = collect(range(80, 1))->map(fn (int $i): array => ['id' => "n{$i}", 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => []])->all();
     $older = [
         ...collect(range(79, 1))->map(fn (int $i): array => ['id' => "m{$i}", 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => []])->all(),
@@ -310,7 +310,7 @@ test('a first poll pages back with max_id until a page reaches the backfill star
         ->and(json_decode((string) $result->cursor, true)['notifications'])->toBe('n80');
 });
 
-test('a reply to a direct or unknown visibility goes out public and a refused one fails', function () {
+test('a reply to a direct or unknown visibility goes out public and a refused one fails', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'root']);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
@@ -329,7 +329,7 @@ test('a reply to a direct or unknown visibility goes out public and a refused on
     Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && $request['visibility'] === 'public' && blank(data_get($request->data(), 'spoiler_text')));
 });
 
-test('a status keeps its images and videos, a GIF as a video, and drops other attachments', function () {
+test('a status keeps its images and videos, a GIF as a video, and drops other attachments', function (): void {
     $root = mastodonStatus('root', '100', null, at: inboxTime('10:00', -1)->toIso8601ZuluString('millisecond'));
     $c1 = [...mastodonStatus('c1', '200', 'root'), 'content' => '<p>First line<br>second</p><p>Next &quot;paragraph&quot;</p>', 'media_attachments' => [
         ['type' => 'image', 'url' => 'https://files.example/a.png', 'preview_url' => 'https://files.example/a-small.png'],
@@ -350,7 +350,7 @@ test('a status keeps its images and videos, a GIF as a video, and drops other at
     ])->and($result->messages[0]->body)->toBe("First line\nsecond\n\nNext \"paragraph\"");
 });
 
-test('a backlog left by a stopped poll keeps at most four hundred replies', function () {
+test('a backlog left by a stopped poll keeps at most four hundred replies', function (): void {
     $backlog = collect(range(1, 450))->map(fn (int $i): string => "b{$i}")->all();
     Http::fake([
         "{$this->instance}/api/v1/notifications*" => Http::response([]),

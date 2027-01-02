@@ -15,7 +15,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->graph = config('trypost.platforms.facebook.graph_api');
     $this->account = SocialAccount::factory()->facebook()->create(['token_expires_at' => null]);
     $this->client = new class
@@ -41,31 +41,31 @@ beforeEach(function () {
     };
 });
 
-test('code 190 is an expired token', function () {
+test('code 190 is an expired token', function (): void {
     Http::fake(["{$this->graph}/x*" => Http::response(['error' => ['code' => 190, 'message' => 'expired']], 400)]);
 
     $this->client->read($this->account, "{$this->graph}/x");
 })->throws(TokenExpiredException::class);
 
-test('a rate limit is transient', function () {
+test('a rate limit is transient', function (): void {
     Http::fake(["{$this->graph}/x*" => Http::response(['error' => ['code' => 4]], 400)]);
 
     $this->client->read($this->account, "{$this->graph}/x");
 })->throws(PlatformUnavailableException::class);
 
-test('a server error is transient', function () {
+test('a server error is transient', function (): void {
     Http::fake(["{$this->graph}/x*" => Http::response(['error' => ['code' => 2]], 500)]);
 
     $this->client->read($this->account, "{$this->graph}/x");
 })->throws(PlatformUnavailableException::class);
 
-test('a token refused without code 190 is an expired token', function () {
+test('a token refused without code 190 is an expired token', function (): void {
     Http::fake(["{$this->graph}/x*" => Http::response(['error' => ['code' => 102, 'message' => 'Session key invalid']], 401)]);
 
     $this->client->read($this->account, "{$this->graph}/x");
 })->throws(TokenExpiredException::class);
 
-test('every documented rate limit is transient', function (array $body, int $status) {
+test('every documented rate limit is transient', function (array $body, int $status): void {
     Http::fake(["{$this->graph}/x*" => Http::response($body, $status)]);
     Sleep::fake();
 
@@ -79,7 +79,7 @@ test('every documented rate limit is transient', function (array $body, int $sta
     'too many requests without a body' => [[], 429],
 ]);
 
-test('a token expired before an inbox request is refreshed first and the request carries the new one', function () {
+test('a token expired before an inbox request is refreshed first and the request carries the new one', function (): void {
     $this->account->forceFill(['token_expires_at' => now()->subMinute()])->save();
     $this->mock(ConnectionVerifier::class)->shouldReceive('refreshToken')->once()->andReturnUsing(function (SocialAccount $account): bool {
         $account->forceFill(['access_token' => 'refreshed-token'])->save();
@@ -93,7 +93,7 @@ test('a token expired before an inbox request is refreshed first and the request
     Http::assertSent(fn (Request $request): bool => $request['access_token'] === 'refreshed-token');
 });
 
-test('a token still valid is not refreshed before an inbox request', function () {
+test('a token still valid is not refreshed before an inbox request', function (): void {
     $this->mock(ConnectionVerifier::class)->shouldNotReceive('refreshToken');
     Http::fake(["{$this->graph}/x*" => Http::response(['data' => []])]);
 
@@ -102,13 +102,13 @@ test('a token still valid is not refreshed before an inbox request', function ()
     Http::assertSent(fn (Request $request): bool => $request['access_token'] === $this->account->access_token);
 });
 
-test('any other Graph error throws the network publish exception', function () {
+test('any other Graph error throws the network publish exception', function (): void {
     Http::fake(["{$this->graph}/x*" => Http::response(['error' => ['code' => 100, 'message' => 'bad']], 400)]);
 
     $this->client->read($this->account, "{$this->graph}/x");
 })->throws(FacebookPublishException::class);
 
-test('the access token goes in the query and empty parameters are dropped', function () {
+test('the access token goes in the query and empty parameters are dropped', function (): void {
     Http::fake(["{$this->graph}/x*" => Http::response(['data' => []])]);
 
     $this->client->read($this->account, "{$this->graph}/x", ['fields' => 'id', 'after' => null]);
@@ -118,7 +118,7 @@ test('the access token goes in the query and empty parameters are dropped', func
         && ! str_contains($request->url(), 'after='));
 });
 
-test('a post is sent as a form with the access token', function () {
+test('a post is sent as a form with the access token', function (): void {
     Http::fake(["{$this->graph}/x*" => Http::response(['id' => 'c9'])]);
 
     expect($this->client->write($this->account, "{$this->graph}/x", ['message' => 'hi']))->toBe(['id' => 'c9']);
@@ -129,7 +129,7 @@ test('a post is sent as a form with the access token', function () {
         && $request['access_token'] === $this->account->access_token);
 });
 
-test('an unreachable graph is transient and never carries the token', function () {
+test('an unreachable graph is transient and never carries the token', function (): void {
     Http::fake(fn () => throw new ConnectionException("cURL error 28: timed out for {$this->graph}/x?access_token=SECRET"));
 
     try {

@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/invites/{invite}', [AcceptInviteController::class, 'show'])->name('app.invites.show');
 
-Route::middleware(['guest'])->group(function () {
-    Route::middleware('registration.enabled')->group(function () {
+Route::middleware(['guest'])->group(function (): void {
+    Route::middleware('registration.enabled')->group(function (): void {
         Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
         Route::post('/register', [RegisteredUserController::class, 'store'])->name('register.store');
     });
@@ -42,7 +42,7 @@ Route::middleware(['guest'])->group(function () {
 Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
 Route::get('/auth/github/callback', [GitHubController::class, 'callback'])->name('auth.github.callback');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth'])->group(function (): void {
     Route::inertia('/login/blocked', 'app/auth/Blocked')->name('login.blocked');
 
     Route::get('/verify-email', EmailVerificationPromptController::class)->name('verification.notice');

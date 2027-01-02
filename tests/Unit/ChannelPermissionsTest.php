@@ -22,11 +22,11 @@ function xAccountGranting(?array $scopes): SocialAccount
     return SocialAccount::factory()->make(['platform' => Platform::X, 'scopes' => $scopes]);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     gateFeature(Platform::X, GatedFeature::ThreadReplies, ['tweet.moderate.write'], ['message' => 'posts.form.thread.reply_empty', 'member_message' => 'posts.form.thread.unsupported']);
 });
 
-test('a channel without the scope a feature needs is held back from it and told so', function () {
+test('a channel without the scope a feature needs is held back from it and told so', function (): void {
     $thread = ['thread_replies' => ['second']];
     $without = xAccountGranting(['tweet.write', 'tweet.read', 'users.read']);
     $with = xAccountGranting(['tweet.write', 'tweet.read', 'users.read', 'tweet.moderate.write']);
@@ -40,14 +40,14 @@ test('a channel without the scope a feature needs is held back from it and told 
         ->and(ChannelPermissions::missing($with))->toBe([]);
 });
 
-test('a post that does not use the feature is never held back by its scope', function () {
+test('a post that does not use the feature is never held back by its scope', function (): void {
     $without = xAccountGranting(['tweet.write', 'tweet.read', 'users.read']);
 
     expect(ChannelPermissions::featureBlockingPost($without, ['thread_replies' => []], ContentType::XPost, []))->toBeNull()
         ->and(ChannelPermissions::featureBlockingPost($without, null, ContentType::XPost, []))->toBeNull();
 });
 
-test('a channel lacking the publish scope is refused on the channel, with the network named', function () {
+test('a channel lacking the publish scope is refused on the channel, with the network named', function (): void {
     $account = xAccountGranting(['tweet.read', 'users.read']);
 
     expect(ChannelPermissions::featureBlockingPost($account, [], ContentType::XPost, []))
@@ -57,7 +57,7 @@ test('a channel lacking the publish scope is refused on the channel, with the ne
         ->toBe(__('channels.permissions.publish.message', ['network' => Platform::X->label()]));
 });
 
-test('without its own copy a thread refusal names the network, and publishing comes before replies', function () {
+test('without its own copy a thread refusal names the network, and publishing comes before replies', function (): void {
     gateFeature(Platform::X, GatedFeature::ThreadReplies, ['tweet.moderate.write']);
     $thread = ['thread_replies' => ['second']];
 
@@ -69,19 +69,19 @@ test('without its own copy a thread refusal names the network, and publishing co
         ->and(ChannelPermissions::featureBlockingPost(xAccountGranting(['tweet.read']), $thread, ContentType::XPost, []))->toBe(GatedFeature::Publish);
 });
 
-test('a member who cannot reconnect the channel is told who can', function () {
+test('a member who cannot reconnect the channel is told who can', function (): void {
     expect(ChannelPermissions::reconnectMessage(Platform::X, GatedFeature::Publish, canManageAccounts: false))
         ->toBe(__('channels.permissions.publish.member_message', ['network' => Platform::X->label()]));
 });
 
-test('a requirement of several scopes is lacking when any one is, and an alternative satisfies its requirement', function () {
+test('a requirement of several scopes is lacking when any one is, and an alternative satisfies its requirement', function (): void {
     $youtube = SocialAccount::factory()->make(['platform' => Platform::YouTube, 'scopes' => ['https://www.googleapis.com/auth/youtube.force-ssl']]);
 
     expect(ChannelPermissions::missingScope(xAccountGranting(['tweet.read']), GatedFeature::Followers))->toBe('users.read')
         ->and(ChannelPermissions::lacks($youtube, GatedFeature::Followers))->toBeFalse();
 });
 
-test('every analytics feature a channel lacks is listed with the insights copy', function () {
+test('every analytics feature a channel lacks is listed with the insights copy', function (): void {
     $account = xAccountGranting(['tweet.write']);
 
     expect(array_keys(ChannelPermissions::missing($account)))->toBe(['thread_replies', 'followers', 'post_insights', 'post_history'])
@@ -89,7 +89,7 @@ test('every analytics feature a channel lacks is listed with the insights copy',
         ->toBe(['message' => 'channels.permissions.insights.message', 'member_message' => 'channels.permissions.insights.member_message']);
 });
 
-test('unknown scopes, an unknown channel and a network that gates nothing hold nothing back', function () {
+test('unknown scopes, an unknown channel and a network that gates nothing hold nothing back', function (): void {
     $thread = ['thread_replies' => ['second']];
     $telegram = SocialAccount::factory()->make(['platform' => Platform::Telegram, 'scopes' => ['anything']]);
 
@@ -99,7 +99,7 @@ test('unknown scopes, an unknown channel and a network that gates nothing hold n
         ->and(ChannelPermissions::missing($telegram))->toBe([]);
 });
 
-test('a login reporting no scopes lacks every publish scope, while a stored grant that is unknown lacks none', function () {
+test('a login reporting no scopes lacks every publish scope, while a stored grant that is unknown lacks none', function (): void {
     expect(ChannelPermissions::missingFrom([], Platform::X, GatedFeature::Publish))->toBe(['tweet.write'])
         ->and(ChannelPermissions::missingFrom(['tweet.write'], Platform::X, GatedFeature::Publish))->toBe([])
         ->and(ChannelPermissions::missingFrom(['https://www.googleapis.com/auth/youtube'], Platform::YouTube, GatedFeature::Followers))->toBe([])
@@ -107,7 +107,7 @@ test('a login reporting no scopes lacks every publish scope, while a stored gran
         ->and(ChannelPermissions::missingScope(xAccountGranting(null), GatedFeature::Publish))->toBeNull();
 });
 
-test('a channel is never told to reconnect for an optional read or a scope TryPost no longer asks for', function () {
+test('a channel is never told to reconnect for an optional read or a scope TryPost no longer asks for', function (): void {
     config(['trypost.platforms.tiktok.scopes' => data_get(configWith('trypost', ['TIKTOK_SCOPES' => '']), 'platforms.tiktok.scopes')]);
     $facebook = SocialAccount::factory()->make(['platform' => Platform::Facebook, 'scopes' => ['pages_manage_posts', 'pages_read_engagement', 'pages_read_user_content', 'pages_manage_engagement']]);
     $tiktok = SocialAccount::factory()->make(['platform' => Platform::TikTok, 'scopes' => ['user.info.basic', 'video.publish']]);
@@ -121,11 +121,11 @@ test('a channel is never told to reconnect for an optional read or a scope TryPo
     expect(ChannelPermissions::missing($tiktok))->toBe([]);
 });
 
-test('a channel missing only analytics scopes is never held back from a post', function () {
+test('a channel missing only analytics scopes is never held back from a post', function (): void {
     expect(ChannelPermissions::featureBlockingPost(xAccountGranting(['tweet.write']), [], ContentType::XPost, []))->toBeNull();
 });
 
-test('a publisher refuses a feature its channel lacks as a permission, before anything goes out', function () {
+test('a publisher refuses a feature its channel lacks as a permission, before anything goes out', function (): void {
     $account = SocialAccount::factory()->x()->create(['scopes' => ['tweet.write', 'tweet.read', 'users.read']]);
     $post = Post::factory()->forAccount($account, ContentType::XPost)->create([
         'content' => 'First post',
@@ -140,7 +140,7 @@ test('a publisher refuses a feature its channel lacks as a permission, before an
     Http::assertNothingSent();
 });
 
-test('a publisher applies the standalone rule to a legacy post with no stored content type', function () {
+test('a publisher applies the standalone rule to a legacy post with no stored content type', function (): void {
     config(['trypost.platforms.x.replies.standalone_types' => [ContentType::XPost->value => 'posts.form.thread.unsupported']]);
     $account = SocialAccount::factory()->x()->create(['scopes' => ['tweet.write', 'tweet.moderate.write']]);
     $post = Post::factory()->forAccount($account, ContentType::XPost)->create([
@@ -155,7 +155,7 @@ test('a publisher applies the standalone rule to a legacy post with no stored co
     Http::assertNothingSent();
 });
 
-test('every locale names the network wherever english does', function () {
+test('every locale names the network wherever english does', function (): void {
     $english = trans('channels.permissions', locale: 'en');
 
     foreach (glob(lang_path('*'), GLOB_ONLYDIR) as $directory) {
@@ -169,14 +169,14 @@ test('every locale names the network wherever english does', function () {
     }
 });
 
-test('a post type that stands alone lists no thread replies', function () {
+test('a post type that stands alone lists no thread replies', function (): void {
     config(['trypost.platforms.x.replies.standalone_types' => [ContentType::XPoll->value => 'posts.form.thread.reply_empty']]);
 
     expect(ContentType::XPoll->takesThreadReplies(Platform::X))->toBeFalse()
         ->and(ContentType::XPost->takesThreadReplies(Platform::X))->toBeTrue();
 });
 
-test('publishing is always asked for, even when the env list leaves its scope out', function () {
+test('publishing is always asked for, even when the env list leaves its scope out', function (): void {
     config(['trypost.platforms.tiktok.scopes' => ['user.info.basic', 'video.upload']]);
     $account = SocialAccount::factory()->make(['platform' => Platform::TikTok, 'scopes' => ['user.info.basic', 'video.upload']]);
 
@@ -185,13 +185,13 @@ test('publishing is always asked for, even when the env list leaves its scope ou
         ->and(ChannelPermissions::featureBlockingPost($account, [], ContentType::TikTokVideo, []))->toBe(GatedFeature::Publish);
 });
 
-test('a publish requirement met by any of its alternatives adds nothing to the request', function () {
+test('a publish requirement met by any of its alternatives adds nothing to the request', function (): void {
     config(['trypost.platforms.mastodon.scopes' => ['read', 'write']]);
 
     expect(ChannelPermissions::requestedScopes(Platform::Mastodon))->toBe(['read', 'write']);
 });
 
-test('a feature whose scopes the connect does not ask for is off: no warning and nothing to reconnect for', function () {
+test('a feature whose scopes the connect does not ask for is off: no warning and nothing to reconnect for', function (): void {
     config(['trypost.platforms.threads.scopes' => ['threads_basic', 'threads_content_publish']]);
     $account = SocialAccount::factory()->make(['platform' => Platform::Threads, 'scopes' => ['threads_basic', 'threads_content_publish']]);
 
@@ -201,7 +201,7 @@ test('a feature whose scopes the connect does not ask for is off: no warning and
         ->and(ChannelPermissions::missing($account))->toBe([]);
 });
 
-test('replies are off on a network whose connect does not ask for their scope', function () {
+test('replies are off on a network whose connect does not ask for their scope', function (): void {
     config(['trypost.platforms.x.scopes' => ['tweet.read', 'tweet.write', 'users.read']]);
 
     expect(ThreadReplies::supports(Platform::X))->toBeFalse()
@@ -214,12 +214,12 @@ test('replies are off on a network whose connect does not ask for their scope', 
     expect(ThreadReplies::supports(Platform::X))->toBeTrue();
 });
 
-test('the facebook reel cover is on by default', function () {
+test('the facebook reel cover is on by default', function (): void {
     expect(ChannelPermissions::enabled(Platform::Facebook, GatedFeature::FacebookReelCover))->toBeTrue()
         ->and(ChannelPermissions::disabledFeatures(Platform::Facebook))->not->toContain('facebook_reel_cover');
 });
 
-test('the facebook reel cover is off when the connect does not ask for its scopes', function () {
+test('the facebook reel cover is off when the connect does not ask for its scopes', function (): void {
     config(['trypost.platforms.facebook.scopes' => ['public_profile', 'pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
     $account = SocialAccount::factory()->make(['platform' => Platform::Facebook, 'scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
 
@@ -229,7 +229,7 @@ test('the facebook reel cover is off when the connect does not ask for its scope
         ->and(ChannelPermissions::featureBlockingPost($account, [], ContentType::FacebookReel, reelWithCoverMedia()))->toBeNull();
 });
 
-test('a facebook reel with a cover needs the reel cover scopes, and nothing else does', function () {
+test('a facebook reel with a cover needs the reel cover scopes, and nothing else does', function (): void {
     $without = SocialAccount::factory()->make(['platform' => Platform::Facebook, 'scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
     $with = SocialAccount::factory()->make(['platform' => Platform::Facebook, 'scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_read_user_content', 'pages_manage_engagement']]);
 

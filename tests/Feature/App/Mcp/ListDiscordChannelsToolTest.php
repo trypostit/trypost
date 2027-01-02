@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cache::flush();
     config([
         'trypost.platforms.discord.bot_token' => 'BOTTOKEN',
@@ -25,7 +25,7 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('lists discord channels as id and name', function () {
+test('lists discord channels as id and name', function (): void {
     $account = SocialAccount::factory()->discord()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => '111222333',
@@ -46,14 +46,14 @@ test('lists discord channels as id and name', function () {
         ->tool(ListDiscordChannelsTool::class, ['account_id' => $account->id]);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('channels', 1)
                 ->where('channels.0.id', '1')
                 ->where('channels.0.name', 'general');
         });
 });
 
-test('returns an actionable error when discord is unavailable', function () {
+test('returns an actionable error when discord is unavailable', function (): void {
     $account = SocialAccount::factory()->discord()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => '111222333',
@@ -69,7 +69,7 @@ test('returns an actionable error when discord is unavailable', function () {
     $response->assertHasErrors(['Discord channel lookup failed (500).']);
 });
 
-test('rejects non-discord accounts', function () {
+test('rejects non-discord accounts', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -81,7 +81,7 @@ test('rejects non-discord accounts', function () {
     $response->assertHasErrors(['This tool only works with Discord social accounts.']);
 });
 
-test('cannot list channels for another workspace account', function () {
+test('cannot list channels for another workspace account', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->discord()->create([
         'workspace_id' => $otherWorkspace->id,

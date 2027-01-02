@@ -48,15 +48,15 @@ function stripeCustomerOwner(?string $stripeId): array
     return [$account, $owner->fresh()];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['cashier.secret' => 'sk_test_fake']);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
-test('the owner answering where they found us syncs the stripe customer', function () {
+test('the owner answering where they found us syncs the stripe customer', function (): void {
     [, $owner] = stripeCustomerOwner('cus_existing');
     $client = fakeStripeCustomerSyncClient();
 
@@ -76,7 +76,7 @@ test('the owner answering where they found us syncs the stripe customer', functi
         ]);
 });
 
-test('the sync only sends what TryPost owns on the stripe customer', function () {
+test('the sync only sends what TryPost owns on the stripe customer', function (): void {
     [, $owner] = stripeCustomerOwner('cus_existing');
     $client = fakeStripeCustomerSyncClient();
 
@@ -85,7 +85,7 @@ test('the sync only sends what TryPost owns on the stripe customer', function ()
     expect(array_keys($client->requests[0]['params']))->toEqualCanonicalizing(['name', 'email', 'metadata']);
 });
 
-test('the owner changing their email syncs the stripe customer email', function () {
+test('the owner changing their email syncs the stripe customer email', function (): void {
     [, $owner] = stripeCustomerOwner('cus_existing');
     $client = fakeStripeCustomerSyncClient();
 
@@ -95,7 +95,7 @@ test('the owner changing their email syncs the stripe customer email', function 
         ->and($client->requests[0]['params'])->toMatchArray(['email' => 'ada.king@example.test']);
 });
 
-test('a cleared answer removes its key from the stripe customer', function () {
+test('a cleared answer removes its key from the stripe customer', function (): void {
     [, $owner] = stripeCustomerOwner('cus_existing');
     $client = fakeStripeCustomerSyncClient();
     $owner->update(['utm_source' => 'newsletter']);
@@ -107,7 +107,7 @@ test('a cleared answer removes its key from the stripe customer', function () {
         ->and($client->requests[0]['params']['metadata'])->toMatchArray(['utm_source' => '']);
 });
 
-test('the sync runs on the queue as its own job', function () {
+test('the sync runs on the queue as its own job', function (): void {
     [, $owner] = stripeCustomerOwner('cus_existing');
     Bus::fake();
 
@@ -116,7 +116,7 @@ test('the sync runs on the queue as its own job', function () {
     Bus::assertDispatched(SyncStripeCustomer::class, fn (SyncStripeCustomer $job): bool => $job->userId === $owner->id);
 });
 
-test('the job skips a user who is gone or has no account', function (Closure $userId) {
+test('the job skips a user who is gone or has no account', function (Closure $userId): void {
     $client = fakeStripeCustomerSyncClient();
 
     (new SyncStripeCustomer($userId()))->handle();
@@ -127,7 +127,7 @@ test('the job skips a user who is gone or has no account', function (Closure $us
     'user without an account' => [fn (): string => User::factory()->create(['account_id' => null])->id],
 ]);
 
-test('the owner renaming themselves syncs the stripe customer name', function () {
+test('the owner renaming themselves syncs the stripe customer name', function (): void {
     [, $owner] = stripeCustomerOwner('cus_existing');
     $client = fakeStripeCustomerSyncClient();
 
@@ -137,29 +137,29 @@ test('the owner renaming themselves syncs the stripe customer name', function ()
         ->and($client->requests[0]['params'])->toMatchArray(['name' => 'Ada King']);
 });
 
-test('the stripe customer is not touched', function (Closure $update) {
+test('the stripe customer is not touched', function (Closure $update): void {
     $client = fakeStripeCustomerSyncClient();
 
     $update();
 
     expect($client->requests)->toBe([]);
 })->with([
-    'an attribute stripe does not hold changes' => [function () {
+    'an attribute stripe does not hold changes' => [function (): void {
         [, $owner] = stripeCustomerOwner('cus_existing');
         $owner->update(['timezone' => 'America/Sao_Paulo']);
     }],
-    'the account has no stripe customer yet' => [function () {
+    'the account has no stripe customer yet' => [function (): void {
         [, $owner] = stripeCustomerOwner(null);
         $owner->update(['referral_source' => ReferralSource::Google]);
     }],
-    'a member who is not the owner changes' => [function () {
+    'a member who is not the owner changes' => [function (): void {
         [$account] = stripeCustomerOwner('cus_existing');
         $member = User::factory()->create(['account_id' => $account->id, 'referral_source' => null]);
         $member->update(['referral_source' => ReferralSource::Google]);
     }],
 ]);
 
-test('a customer deleted in Stripe is reported instead of failing the job', function () {
+test('a customer deleted in Stripe is reported instead of failing the job', function (): void {
     [, $owner] = stripeCustomerOwner('cus_deleted');
     Bus::fake();
     $client = new class implements ClientInterface

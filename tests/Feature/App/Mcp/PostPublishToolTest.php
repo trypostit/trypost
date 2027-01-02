@@ -18,7 +18,7 @@ use App\Support\PostStatusRules;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -32,7 +32,7 @@ beforeEach(function () {
 
 // UpdatePostTool
 
-test('update post can change content', function () {
+test('update post can change content', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -46,14 +46,14 @@ test('update post can change content', function () {
         ]);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->where('content', 'new content')->etc();
         });
 
     expect($post->fresh()->content)->toBe('new content');
 });
 
-test('update post cannot turn a channel-less legacy draft into a channel post', function () {
+test('update post cannot turn a channel-less legacy draft into a channel post', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -71,7 +71,7 @@ test('update post cannot turn a channel-less legacy draft into a channel post', 
         ->and($post->fresh()->content_type)->toBeNull();
 });
 
-test('update post can attach labels', function () {
+test('update post can attach labels', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -88,7 +88,7 @@ test('update post can attach labels', function () {
     expect($post->fresh()->labels()->pluck('id')->all())->toBe([$label->id]);
 });
 
-test('update post 404 from another workspace', function () {
+test('update post 404 from another workspace', function (): void {
     $other = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $other->id, 'user_id' => $this->user->id]);
 
@@ -98,7 +98,7 @@ test('update post 404 from another workspace', function () {
     $response->assertHasErrors(['Post not found.']);
 });
 
-test('update post rejects posts in any terminal state', function (PostStatus $status) {
+test('update post rejects posts in any terminal state', function (PostStatus $status): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -115,7 +115,7 @@ test('update post rejects posts in any terminal state', function (PostStatus $st
     PostStatus::Publishing,
 ]);
 
-test('update post rejects the removed platforms input', function () {
+test('update post rejects the removed platforms input', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -136,7 +136,7 @@ test('update post rejects the removed platforms input', function () {
     expect($post->fresh()->content)->toBe('Kept');
 });
 
-test('update post rejects a content_type that does not match the post channel', function () {
+test('update post rejects a content_type that does not match the post channel', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -155,7 +155,7 @@ test('update post rejects a content_type that does not match the post channel', 
 
 // PublishPostTool
 
-test('publish post immediate dispatches PublishPost job', function () {
+test('publish post immediate dispatches PublishPost job', function (): void {
     Queue::fake();
     $this->freezeTime();
 
@@ -178,7 +178,7 @@ test('publish post immediate dispatches PublishPost job', function () {
     expect($post->fresh()->social_account_id)->toBe($this->socialAccount->id);
 });
 
-test('publish post scheduled does not dispatch immediately', function () {
+test('publish post scheduled does not dispatch immediately', function (): void {
     Queue::fake();
 
     $post = Post::factory()->forAccount($this->socialAccount)->create([
@@ -199,7 +199,7 @@ test('publish post scheduled does not dispatch immediately', function () {
     expect($post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('publish post fails for a post without a channel', function () {
+test('publish post fails for a post without a channel', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -212,7 +212,7 @@ test('publish post fails for a post without a channel', function () {
     $response->assertHasErrors([__('posts.errors.no_social_account')]);
 });
 
-test('publish post 404 from another workspace', function () {
+test('publish post 404 from another workspace', function (): void {
     $other = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $other->id, 'user_id' => $this->user->id]);
 
@@ -222,7 +222,7 @@ test('publish post 404 from another workspace', function () {
     $response->assertHasErrors(['Post not found.']);
 });
 
-test('publish post rejects posts already in a terminal state', function (PostStatus $status) {
+test('publish post rejects posts already in a terminal state', function (PostStatus $status): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => $status,
@@ -238,7 +238,7 @@ test('publish post rejects posts already in a terminal state', function (PostSta
     PostStatus::Publishing,
 ]);
 
-test('the edit blocked message is translated text, not a lang key', function () {
+test('the edit blocked message is translated text, not a lang key', function (): void {
     expect(PostStatusRules::editBlockedMessage())
         ->toBe(__('posts.flash.cannot_edit_finalized'))
         ->not->toBe('posts.flash.cannot_edit_finalized');

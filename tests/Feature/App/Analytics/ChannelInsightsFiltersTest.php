@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo('2026-09-30 12:00 UTC');
 
@@ -88,7 +88,7 @@ function filteredInsightsUrl(SocialAccount $account, array $query = []): string
     return route('app.channels.insights', ['account' => $account, 'range' => 'custom', 'start' => '2026-09-01', 'end' => '2026-09-30', ...$query]);
 }
 
-test('the page offers the workspace labels and only this platform post types', function () {
+test('the page offers the workspace labels and only this platform post types', function (): void {
     WorkspaceLabel::factory()->create(['workspace_id' => Workspace::factory()->create()->id]);
 
     $this->actingAs($this->user)
@@ -110,7 +110,7 @@ test('the page offers the workspace labels and only this platform post types', f
             ->etc());
 });
 
-test('a label narrows the totals, the comparison period and the post list', function () {
+test('a label narrows the totals, the comparison period and the post list', function (): void {
     $this->actingAs($this->user)
         ->get(filteredInsightsUrl($this->instagram, ['labels' => [$this->label->id]]))
         ->assertOk()
@@ -126,7 +126,7 @@ test('a label narrows the totals, the comparison period and the post list', func
             ->etc());
 });
 
-test('untagged counts posts without labels and publications made outside TryPost', function () {
+test('untagged counts posts without labels and publications made outside TryPost', function (): void {
     $this->actingAs($this->user)
         ->get(filteredInsightsUrl($this->instagram, ['untagged' => '1']))
         ->assertOk()
@@ -145,7 +145,7 @@ test('untagged counts posts without labels and publications made outside TryPost
             ->etc());
 });
 
-test('post types match TryPost posts by their content type and imported ones by their publication type', function (string $type, string $expected, int $posts, int $previous) {
+test('post types match TryPost posts by their content type and imported ones by their publication type', function (string $type, string $expected, int $posts, int $previous): void {
     $this->actingAs($this->user)
         ->get(filteredInsightsUrl($this->instagram, ['types' => [$type]]))
         ->assertOk()
@@ -162,7 +162,7 @@ test('post types match TryPost posts by their content type and imported ones by 
     'feed excludes unknown publications' => ['instagram_feed', 'feed', 1, 1],
 ]);
 
-test('labels and post types combine', function () {
+test('labels and post types combine', function (): void {
     $this->actingAs($this->user)
         ->get(filteredInsightsUrl($this->instagram, ['labels' => [$this->label->id], 'types' => ['instagram_feed', 'instagram_story']]))
         ->assertOk()
@@ -174,7 +174,7 @@ test('labels and post types combine', function () {
             ->etc());
 });
 
-test('a label of another workspace or a deleted label matches no post instead of failing', function () {
+test('a label of another workspace or a deleted label matches no post instead of failing', function (): void {
     $foreign = WorkspaceLabel::factory()->create(['workspace_id' => Workspace::factory()->create()->id]);
     $deleted = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     Post::query()->whereKey($this->reel->post_id)->sole()->labels()->attach($deleted);
@@ -196,7 +196,7 @@ test('a label of another workspace or a deleted label matches no post instead of
         ->assertSessionHasErrors('labels.0');
 });
 
-test('a post type of another platform is refused', function () {
+test('a post type of another platform is refused', function (): void {
     $this->actingAs($this->user)
         ->get(filteredInsightsUrl($this->instagram, ['types' => ['tiktok_video']]))
         ->assertSessionHasErrors('types.0');
@@ -206,7 +206,7 @@ test('a post type of another platform is refused', function () {
         ->assertSessionHasNoErrors();
 });
 
-test('the channel export honours the filters', function () {
+test('the channel export honours the filters', function (): void {
     $content = $this->actingAs($this->user)
         ->get(route('app.channels.insights.download', [
             'account' => $this->instagram,
@@ -228,7 +228,7 @@ test('the channel export honours the filters', function () {
         ->assertSessionHasErrors('types.0');
 });
 
-test('the channel export is not available for another workspace channel', function () {
+test('the channel export is not available for another workspace channel', function (): void {
     $other = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
 
     $this->actingAs($this->user)
@@ -236,7 +236,7 @@ test('the channel export is not available for another workspace channel', functi
         ->assertNotFound();
 });
 
-test('a youtube channel cannot export its insights', function (string $format) {
+test('a youtube channel cannot export its insights', function (string $format): void {
     $youtube = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
 
     $this->actingAs($this->user)
@@ -244,7 +244,7 @@ test('a youtube channel cannot export its insights', function (string $format) {
         ->assertForbidden();
 })->with(['csv', 'md']);
 
-test('the poll type counts polls made on the network that were never imported', function (string $platform, ContentType $postType, ContentType $pollType, string $filter, array $expected) {
+test('the poll type counts polls made on the network that were never imported', function (string $platform, ContentType $postType, ContentType $pollType, string $filter, array $expected): void {
     $account = SocialAccount::factory()->{$platform}()->create(['workspace_id' => $this->workspace->id]);
     $type = ['poll' => $pollType, 'post' => $postType][$filter]->value;
     $publish = function (string $key, int $daysAgo, ?ContentType $contentType = null, PublicationContentType $publicationType = PublicationContentType::Text) use ($account): array {

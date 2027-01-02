@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->ig = config('trypost.platforms.instagram.graph_api');
     $this->fb = config('trypost.platforms.instagram-facebook.graph_api');
@@ -93,12 +93,12 @@ function instagramComment(string $id, ?string $parent = null): IncomingMessage
     );
 }
 
-test('each instagram connection method has its own driver', function () {
+test('each instagram connection method has its own driver', function (): void {
     expect(app(InboxDrivers::class)->forPlatform(Platform::Instagram))->toBeInstanceOf(InstagramLoginInboxDriver::class)
         ->and(app(InboxDrivers::class)->forPlatform(Platform::InstagramFacebook))->toBeInstanceOf(InstagramFacebookInboxDriver::class);
 });
 
-test('poll reads every recent post with its replies under the top-level comment', function () {
+test('poll reads every recent post with its replies under the top-level comment', function (): void {
     Http::fake([
         "{$this->ig}/app-scoped-1/media*" => Http::response(instagramMediaPage()),
         "{$this->ig}/app-scoped-1/stories*" => Http::response(['data' => []]),
@@ -127,7 +127,7 @@ test('poll reads every recent post with its replies under the top-level comment'
         && str_contains((string) data_get($request->data(), 'fields'), 'replies.limit(50){id,text'));
 });
 
-test('a reply listed both at the top and under its comment is one outbound reply', function () {
+test('a reply listed both at the top and under its comment is one outbound reply', function (): void {
     Http::fake([
         "{$this->ig}/app-scoped-1/media*" => Http::response(instagramMediaPage()),
         "{$this->ig}/app-scoped-1/stories*" => Http::response(['data' => []]),
@@ -155,7 +155,7 @@ test('a reply listed both at the top and under its comment is one outbound reply
         ->and($reply->authorUsername)->toBe('brand');
 });
 
-test('poll follows the next comments page', function () {
+test('poll follows the next comments page', function (): void {
     Http::fake([
         "{$this->ig}/app-scoped-1/media*" => Http::response(instagramMediaPage()),
         "{$this->ig}/app-scoped-1/stories*" => Http::response(['data' => []]),
@@ -170,7 +170,7 @@ test('poll follows the next comments page', function () {
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'next-1');
 });
 
-test('poll pages the replies of a comment with more than one page of them', function () {
+test('poll pages the replies of a comment with more than one page of them', function (): void {
     Http::fake([
         "{$this->ig}/app-scoped-1/media*" => Http::response(instagramMediaPage()),
         "{$this->ig}/app-scoped-1/stories*" => Http::response(['data' => []]),
@@ -194,7 +194,7 @@ test('poll pages the replies of a comment with more than one page of them', func
         && data_get($request->data(), 'after') === 'replies-1');
 });
 
-test('a hidden comment is not a removed one', function () {
+test('a hidden comment is not a removed one', function (): void {
     Http::fake([
         "{$this->ig}/app-scoped-1/media*" => Http::response(instagramMediaPage()),
         "{$this->ig}/app-scoped-1/stories*" => Http::response(['data' => []]),
@@ -211,7 +211,7 @@ test('a hidden comment is not a removed one', function () {
         ->and($messages[0]->hidden)->toBeTrue();
 });
 
-test('a webhook comment on an unknown post checks its owner and leaves the post to its import', function () {
+test('a webhook comment on an unknown post checks its owner and leaves the post to its import', function (): void {
     Http::fake(["{$this->ig}/18000000000000001*" => Http::response(['id' => '18000000000000001', 'owner' => ['id' => '17841400000000001'], 'caption' => 'Launch day', 'permalink' => 'https://www.instagram.com/p/abc/', 'timestamp' => inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO')])]);
 
     $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(), 1760600000);
@@ -230,7 +230,7 @@ test('a webhook comment on an unknown post checks its owner and leaves the post 
     Http::assertSentCount(1);
 });
 
-test('a webhook comment never reads its post, even when the post read would fail', function () {
+test('a webhook comment never reads its post, even when the post read would fail', function (): void {
     Http::fake(["{$this->ig}/18000000000000001*" => Http::sequence()
         ->push(['id' => '18000000000000001', 'owner' => ['id' => '17841400000000001']])
         ->push(['error' => ['code' => 100]], 400)]);
@@ -243,7 +243,7 @@ test('a webhook comment never reads its post, even when the post read would fail
     Http::assertSentCount(1);
 });
 
-test('a webhook comment on a known post makes no request', function () {
+test('a webhook comment on a known post makes no request', function (): void {
     storeKnownInstagramSubject($this->account);
     Http::preventStrayRequests();
     Http::fake();
@@ -254,7 +254,7 @@ test('a webhook comment on a known post makes no request', function () {
     Http::assertNothingSent();
 });
 
-test('a webhook comment on media whose publication a disconnect left unlinked is the channel own, with no request', function () {
+test('a webhook comment on media whose publication a disconnect left unlinked is the channel own, with no request', function (): void {
     analyticsPublicationFor($this->account, ['social_account_id' => null, 'social_account_key' => fake()->uuid(), 'remote_id' => '18000000000000001']);
     Http::preventStrayRequests();
     Http::fake();
@@ -267,7 +267,7 @@ test('a webhook comment on media whose publication a disconnect left unlinked is
     Http::assertNothingSent();
 });
 
-test('a webhook reply keeps its top-level parent', function () {
+test('a webhook reply keeps its top-level parent', function (): void {
     storeKnownInstagramSubject($this->account);
 
     $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(['parent_id' => 'earlier']), 1760600000);
@@ -275,7 +275,7 @@ test('a webhook reply keeps its top-level parent', function () {
     expect($events->messages[0]->platformParentId)->toBe('earlier');
 });
 
-test('the channel\'s own comments from the webhook are outbound', function () {
+test('the channel\'s own comments from the webhook are outbound', function (): void {
     storeKnownInstagramSubject($this->account);
 
     $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(['from' => ['id' => '17841400000000001', 'username' => 'brand']]), 1760600000);
@@ -283,7 +283,7 @@ test('the channel\'s own comments from the webhook are outbound', function () {
     expect($events->messages[0]->direction)->toBe(MessageDirection::Outbound);
 });
 
-test('without a stored professional account id, a comment under the channel\'s username is outbound', function () {
+test('without a stored professional account id, a comment under the channel\'s username is outbound', function (): void {
     $this->account->forceFill(['meta' => []])->save();
     storeKnownInstagramSubject($this->account);
 
@@ -292,13 +292,13 @@ test('without a stored professional account id, a comment under the channel\'s u
     expect($events->messages[0]->direction)->toBe(MessageDirection::Outbound);
 });
 
-test('a webhook without a media id is ignored', function () {
+test('a webhook without a media id is ignored', function (): void {
     Http::preventStrayRequests();
 
     expect(app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, ['id' => 'c1', 'text' => 'x'], 1760600000)->messages)->toBe([]);
 });
 
-test('a reply to a nested reply goes to the top-level comment', function () {
+test('a reply to a nested reply goes to the top-level comment', function (): void {
     storeKnownInstagramSubject($this->account);
     $root = UpsertInboxMessage::execute($this->account, instagramComment('c1'));
     $child = UpsertInboxMessage::execute($this->account, instagramComment('c2', 'c1'));
@@ -311,7 +311,7 @@ test('a reply to a nested reply goes to the top-level comment', function () {
         ->and($root->id)->toBe($child->root_id);
 });
 
-test('facebook login reads and replies on graph.facebook.com and subscribes through the page', function () {
+test('facebook login reads and replies on graph.facebook.com and subscribes through the page', function (): void {
     $account = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create([
         'platform_user_id' => '17841400000000002',
         'token_expires_at' => null,
@@ -330,7 +330,7 @@ test('facebook login reads and replies on graph.facebook.com and subscribes thro
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->fb}/c1/replies");
 });
 
-test('instagram login subscribes to comments through /me', function () {
+test('instagram login subscribes to comments through /me', function (): void {
     Http::fake(["{$this->ig}/me/subscribed_apps" => Http::response(['success' => true])]);
 
     expect(app(InboxDrivers::class)->forAccount($this->account)->subscribeWebhooks($this->account))->toBeTrue();
@@ -340,7 +340,7 @@ test('instagram login subscribes to comments through /me', function () {
         && $request['access_token'] === $this->account->access_token);
 });
 
-test('a refused subscription throws', function (array $body, int $status) {
+test('a refused subscription throws', function (array $body, int $status): void {
     Http::fake(["{$this->ig}/me/subscribed_apps" => Http::response($body, $status)]);
 
     app(InboxDrivers::class)->forAccount($this->account)->subscribeWebhooks($this->account);
@@ -349,13 +349,13 @@ test('a refused subscription throws', function (array $body, int $status) {
     'rejected' => [['error' => ['code' => 100, 'message' => 'bad']], 400],
 ])->throws(InstagramPublishException::class);
 
-test('the reply limit is the account limit and mentions are prefilled', function () {
+test('the reply limit is the account limit and mentions are prefilled', function (): void {
     expect(app(InboxDrivers::class)->forAccount($this->account)->replyLimit($this->account)->max)->toBe($this->account->maxContentLength())
         ->and(app(InboxDrivers::class)->forAccount($this->account)->prefillsMention())->toBeTrue()
         ->and(app(InboxDrivers::class)->forAccount($this->account)->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
 });
 
-test('a channel connected through facebook shows a professional commenter picture, asked once per person', function () {
+test('a channel connected through facebook shows a professional commenter picture, asked once per person', function (): void {
     $account = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['platform_user_id' => '17841400000000002', 'username' => 'brand', 'token_expires_at' => null, 'meta' => ['page_id' => 'page-1']]);
     storeKnownInstagramSubject($account);
     Http::preventStrayRequests();
@@ -376,7 +376,7 @@ test('a channel connected through facebook shows a professional commenter pictur
     Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), 'business_discovery.username(fan.account){profile_picture_url}'));
 });
 
-test('instagram login never asks for a commenter picture', function () {
+test('instagram login never asks for a commenter picture', function (): void {
     storeKnownInstagramSubject($this->account);
     Http::preventStrayRequests();
     Http::fake();
@@ -387,7 +387,7 @@ test('instagram login never asks for a commenter picture', function () {
     Http::assertNothingSent();
 });
 
-test('poll never reads the comments of a story or of a post older than the window', function () {
+test('poll never reads the comments of a story or of a post older than the window', function (): void {
     Http::fake([
         "{$this->ig}/app-scoped-1/media*" => Http::response(['data' => [
             ['id' => 'recent', 'caption' => 'Reel', 'media_type' => 'VIDEO', 'media_product_type' => 'REELS', 'thumbnail_url' => 'https://cdn.example/reel.jpg', 'permalink' => 'https://www.instagram.com/reel/abc/', 'timestamp' => now()->subDays(2)->toIso8601String()],
@@ -406,7 +406,7 @@ test('poll never reads the comments of a story or of a post older than the windo
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/old/comments') || str_contains($request->url(), '/story/comments'));
 });
 
-test('poll reads at most ten more pages of one comment replies', function () {
+test('poll reads at most ten more pages of one comment replies', function (): void {
     $page = 0;
     Http::fake([
         "{$this->ig}/app-scoped-1/media*" => Http::response(instagramMediaPage()),
@@ -432,7 +432,7 @@ test('poll reads at most ten more pages of one comment replies', function () {
     Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'replies-10');
 });
 
-test('a webhook comment without its id or its media is ignored', function (array $overrides) {
+test('a webhook comment without its id or its media is ignored', function (array $overrides): void {
     Http::preventStrayRequests();
 
     expect(app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, array_replace(instagramWebhookValue(), $overrides), 1760600000)->messages)->toBe([]);
@@ -441,7 +441,7 @@ test('a webhook comment without its id or its media is ignored', function (array
     'no media' => [['media' => null]],
 ]);
 
-test('a commenter picture Instagram cannot answer for now is asked again next time', function () {
+test('a commenter picture Instagram cannot answer for now is asked again next time', function (): void {
     $account = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['platform_user_id' => '17841400000000002', 'username' => 'brand', 'token_expires_at' => null, 'meta' => ['page_id' => 'page-1']]);
     storeKnownInstagramSubject($account);
     Sleep::fake();

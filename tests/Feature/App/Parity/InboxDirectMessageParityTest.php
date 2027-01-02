@@ -18,7 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake();
     $this->travelTo(inboxTime('12:00'));
@@ -31,10 +31,10 @@ beforeEach(function () {
     $this->conversation = InboxConversation::query()->where('platform_conversation_id', 'igsid-1')->sole();
 });
 
-test('the three surfaces list the same direct message conversations', function () {
+test('the three surfaces list the same direct message conversations', function (): void {
     $web = [];
     $this->actingAs($this->user)->get(route('app.inbox.index', ['tab' => 'messages']))
-        ->assertInertia(function (AssertableInertia $page) use (&$web) {
+        ->assertInertia(function (AssertableInertia $page) use (&$web): void {
             $web = collect($page->toArray()['props']['conversations']['data'])->pluck('id')->all();
         });
     auth()->forgetGuards();
@@ -50,7 +50,7 @@ test('the three surfaces list the same direct message conversations', function (
         ->assertStructuredContent(parityMcpPage('conversations', $api));
 });
 
-test('the three surfaces refuse the same message', function (string $text, ?CarbonImmutable $at) {
+test('the three surfaces refuse the same message', function (string $text, ?CarbonImmutable $at): void {
     if (filled($at)) {
         $this->travelTo($at);
     }
@@ -68,7 +68,7 @@ test('the three surfaces refuse the same message', function (string $text, ?Carb
     'after the window' => ['Late', inboxTime('10:00:01', 1)],
 ]);
 
-test('the three surfaces refuse a conversation the person never wrote in', function () {
+test('the three surfaces refuse a conversation the person never wrote in', function (): void {
     UpsertInboxMessage::execute($this->conversation->socialAccount, incomingDirectMessage('echo-1', MessageDirection::Outbound, inboxTime('11:00'), participant: 'igsid-echo'));
     $echoOnly = InboxConversation::query()->where('platform_conversation_id', 'igsid-echo')->sole();
 
@@ -82,7 +82,7 @@ test('the three surfaces refuse a conversation the person never wrote in', funct
     expect(InboxMessage::query()->where('direction', 'outbound')->count())->toBe(1);
 });
 
-test('the three surfaces refuse a message on a channel that lost its direct message scopes', function () {
+test('the three surfaces refuse a message on a channel that lost its direct message scopes', function (): void {
     $account = $this->conversation->socialAccount;
     $account->update(['scopes' => ChannelPermissions::firstAlternatives(ChannelPermissions::inboxScopes($account->platform, InboxTab::Comments))]);
 
@@ -95,7 +95,7 @@ test('the three surfaces refuse a message on a channel that lost its direct mess
     expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
 });
 
-test('the three surfaces refuse a message on a channel whose connection expired, and the message says to reconnect', function (Status $status) {
+test('the three surfaces refuse a message on a channel whose connection expired, and the message says to reconnect', function (Status $status): void {
     $this->conversation->socialAccount->update(['status' => $status]);
     $refusal = __('inbox.errors.channel_disconnected', ['network' => 'Instagram']);
 
@@ -109,7 +109,7 @@ test('the three surfaces refuse a message on a channel whose connection expired,
     Queue::assertNotPushed(SendOutboundInboxMessage::class);
 })->with([Status::TokenExpired, Status::Disconnected]);
 
-test('the three surfaces and every member spend one send limit per account', function () {
+test('the three surfaces and every member spend one send limit per account', function (): void {
     config()->set('trypost.inbox.sends_per_account_per_minute', 3);
     $member = workspaceMember($this->workspace, 'admin');
     $refusal = __('inbox.errors.too_many_sends', ['seconds' => 60]);
@@ -129,7 +129,7 @@ test('the three surfaces and every member spend one send limit per account', fun
     expect(InboxMessage::query()->where('direction', 'outbound')->pluck('body')->sort()->values()->all())->toBe(['One', 'Three', 'Two']);
 });
 
-test('another account keeps its own send limit', function () {
+test('another account keeps its own send limit', function (): void {
     config()->set('trypost.inbox.sends_per_account_per_minute', 1);
     $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->conversation), ['text' => 'One'])->assertSessionHasNoErrors();
     $other = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Symfony\Component\Process\Process;
 
-test('PostHog starts on the first tracked page and sends nothing from a page the server keeps private', function () {
+test('PostHog starts on the first tracked page and sends nothing from a page the server keeps private', function (): void {
     $process = new Process(['node', base_path('tests/fixtures/posthog-harness.ts'), resource_path('js')]);
     $process->mustRun();
 

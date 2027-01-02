@@ -61,12 +61,12 @@ function createFeedsItem(RssFeed $feed, array $attributes = []): RssFeedItem
     ]);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
     Storage::fake();
 });
 
-test('a feed chip opens that feed with only its items', function () {
+test('a feed chip opens that feed with only its items', function (): void {
     [$user, $workspace] = createFeedsSetup();
     $first = createFeedsFeed($workspace);
     $second = createFeedsFeed($workspace);
@@ -88,7 +88,7 @@ test('a feed chip opens that feed with only its items', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('hovering an item reveals its actions and create post opens the composer with the imported image', function () {
+test('hovering an item reveals its actions and create post opens the composer with the imported image', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response((string) file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png'])]);
     [$user, $workspace] = createFeedsSetup();
     $feed = createFeedsFeed($workspace);
@@ -118,7 +118,7 @@ test('hovering an item reveals its actions and create post opens the composer wi
         ->and(Media::query()->count())->toBe(1);
 });
 
-test('save as idea creates an unassigned idea with the imported image and shows saved without a toast', function () {
+test('save as idea creates an unassigned idea with the imported image and shows saved without a toast', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response((string) file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png'])]);
     [$user, $workspace] = createFeedsSetup();
     $feed = createFeedsFeed($workspace);
@@ -147,7 +147,7 @@ test('save as idea creates an unassigned idea with the imported image and shows 
         ->and(collect($idea->media)->pluck('id')->all())->toBe([$copy->id]);
 });
 
-test('the scope menu renames in a dialog, moves into a collection and back, and deletes with the keyword', function () {
+test('the scope menu renames in a dialog, moves into a collection and back, and deletes with the keyword', function (): void {
     [$user, $workspace] = createFeedsSetup();
     $feed = createFeedsFeed($workspace, ['title' => 'Original']);
     $other = createFeedsFeed($workspace);
@@ -217,7 +217,7 @@ test('the scope menu renames in a dialog, moves into a collection and back, and 
         ->and(createFeedsToastCount($page))->toBe(0);
 });
 
-test('the new menu creates a collection in a dialog and cancel adds nothing', function () {
+test('the new menu creates a collection in a dialog and cancel adds nothing', function (): void {
     [$user, $workspace] = createFeedsSetup();
     createFeedsFeed($workspace);
     $this->actingAs($user);
@@ -256,7 +256,7 @@ test('the new menu creates a collection in a dialog and cancel adds nothing', fu
         ->and(createFeedsToastCount($page))->toBe(0);
 });
 
-test('a collection chip opens a dropdown of its feeds and the label opens the collection', function () {
+test('a collection chip opens a dropdown of its feeds and the label opens the collection', function (): void {
     [$user, $workspace] = createFeedsSetup();
     $collection = RssFeedCollection::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Tech']);
     $inside = createFeedsFeed($workspace, ['title' => 'Inside Feed', 'rss_feed_collection_id' => $collection->id]);
@@ -286,7 +286,7 @@ test('a collection chip opens a dropdown of its feeds and the label opens the co
     $page->assertNoJavaScriptErrors();
 });
 
-test('add feed from the collection menu lands the feed in that collection', function () {
+test('add feed from the collection menu lands the feed in that collection', function (): void {
     Queue::fake();
     Http::fake(['http://93.184.216.34/feed.xml' => Http::response(<<<'XML'
         <?xml version="1.0" encoding="UTF-8"?>
@@ -314,7 +314,7 @@ test('add feed from the collection menu lands the feed in that collection', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('explore from the collection menu adds the directory feed into that collection', function () {
+test('explore from the collection menu adds the directory feed into that collection', function (): void {
     Queue::fake();
     config()->set('trypost.rss_feeds.directory.favorites', [['name' => 'Fresh Blog', 'url' => 'http://93.184.216.34/feed.xml']]);
     Http::fake(['http://93.184.216.34/feed.xml' => Http::response(<<<'XML'
@@ -343,7 +343,7 @@ test('explore from the collection menu adds the directory feed into that collect
     $page->assertNoJavaScriptErrors();
 });
 
-test('the add dialog adds a feed, and shows blocked and duplicate errors inline', function () {
+test('the add dialog adds a feed, and shows blocked and duplicate errors inline', function (): void {
     Queue::fake();
     $rss = <<<'XML'
         <?xml version="1.0" encoding="UTF-8"?>
@@ -387,7 +387,7 @@ test('the add dialog adds a feed, and shows blocked and duplicate errors inline'
     expect(createFeedsToastCount($page))->toBe(0);
 });
 
-test('explore switches categories, adds a directory feed and offers the trash for one already added', function () {
+test('explore switches categories, adds a directory feed and offers the trash for one already added', function (): void {
     Queue::fake();
     config()->set('trypost.rss_feeds.directory.favorites', [['name' => 'Fresh Blog', 'url' => 'http://93.184.216.34/feed.xml']]);
     Http::fake(['http://93.184.216.34/feed.xml' => Http::response(<<<'XML'
@@ -436,7 +436,7 @@ test('explore switches categories, adds a directory feed and offers the trash fo
     expect(RssFeed::query()->whereKey($verge->id)->exists())->toBeFalse();
 });
 
-test('refresh inside the cooldown keeps the header and shows no toast', function () {
+test('refresh inside the cooldown keeps the header and shows no toast', function (): void {
     Queue::fake();
     [$user, $workspace] = createFeedsSetup();
     $feed = createFeedsFeed($workspace, ['last_fetched_at' => now()->subMinute(), 'last_succeeded_at' => now()->subMinute()]);
@@ -454,7 +454,7 @@ test('refresh inside the cooldown keeps the header and shows no toast', function
     Queue::assertNotPushed(FetchRssFeed::class);
 });
 
-test('explore opened from a feed keeps that feed url, stays there after a directory add and closes in place', function () {
+test('explore opened from a feed keeps that feed url, stays there after a directory add and closes in place', function (): void {
     Queue::fake();
     config()->set('trypost.rss_feeds.directory.favorites', [['name' => 'Fresh Blog', 'url' => 'http://93.184.216.34/feed.xml']]);
     Http::fake(['http://93.184.216.34/feed.xml' => Http::response(<<<'XML'
@@ -493,7 +493,7 @@ test('explore opened from a feed keeps that feed url, stays there after a direct
     $page->assertSeeIn('@feeds-scope-name', 'Scoped source')->assertNoJavaScriptErrors();
 });
 
-test('the add dialog opened from a collection keeps the collection url', function () {
+test('the add dialog opened from a collection keeps the collection url', function (): void {
     [$user, $workspace] = createFeedsSetup();
     $collection = RssFeedCollection::factory()->create(['workspace_id' => $workspace->id]);
     createFeedsFeed($workspace, ['rss_feed_collection_id' => $collection->id]);
@@ -514,7 +514,7 @@ test('the add dialog opened from a collection keeps the collection url', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('explore category tabs are a complete tabs pattern with arrow key navigation', function () {
+test('explore category tabs are a complete tabs pattern with arrow key navigation', function (): void {
     [$user] = createFeedsSetup();
     $this->actingAs($user);
 
@@ -537,7 +537,7 @@ test('explore category tabs are a complete tabs pattern with arrow key navigatio
     $page->assertNoJavaScriptErrors();
 });
 
-test('the feeds page fits a 390px viewport with scrolling chips, a usable split button and reachable item actions', function () {
+test('the feeds page fits a 390px viewport with scrolling chips, a usable split button and reachable item actions', function (): void {
     [$user, $workspace] = createFeedsSetup();
     $first = createFeedsFeed($workspace, ['title' => 'A rather long feed title number one']);
     foreach (range(2, 6) as $number) {
@@ -592,7 +592,7 @@ function assertCreateFeedsExploreClosed(mixed $page, string $path): void
         ->and($page->script('window.location.search'))->toBe('');
 }
 
-test('explore closes with the close button, escape and an outside click wherever it was opened', function () {
+test('explore closes with the close button, escape and an outside click wherever it was opened', function (): void {
     Queue::fake();
     config()->set('trypost.rss_feeds.directory.favorites', [['name' => 'Fresh Blog', 'url' => 'http://93.184.216.34/feed.xml']]);
     Http::fake(['http://93.184.216.34/feed.xml' => Http::response(<<<'XML'
@@ -635,7 +635,7 @@ test('explore closes with the close button, escape and an outside click wherever
     expect(RssFeed::query()->where('url', 'http://93.184.216.34/feed.xml')->sole()->rss_feed_collection_id)->toBe($collection->id);
 });
 
-test('closing explore keeps the item list loading further pages without duplicates', function () {
+test('closing explore keeps the item list loading further pages without duplicates', function (): void {
     [$user, $workspace] = createFeedsSetup();
     $feed = createFeedsFeed($workspace);
     foreach (range(1, 45) as $minutes) {
@@ -663,7 +663,7 @@ test('closing explore keeps the item list loading further pages without duplicat
     $page->assertVisible('@feeds-caught-up')->assertNoJavaScriptErrors();
 });
 
-test('the create tabs stay put while the chips scroll away with the feed list', function () {
+test('the create tabs stay put while the chips scroll away with the feed list', function (): void {
     [$user, $workspace] = createFeedsSetup();
     $feed = createFeedsFeed($workspace);
     foreach (range(1, 20) as $minutes) {

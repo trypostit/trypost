@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 use App\Support\Wallet\Micros;
 
-test('converts cents to micros and back', function () {
+test('converts cents to micros and back', function (): void {
     expect(Micros::fromCents(1000))->toBe(10_000_000)
         ->and(Micros::toCents(10_000_000))->toBe(1000)
         ->and(Micros::fromDollars(150))->toBe(150_000_000);
 });
 
-test('refuses to turn a fraction of a cent into cents', function () {
+test('refuses to turn a fraction of a cent into cents', function (): void {
     Micros::toCents(5000);
 })->throws(InvalidArgumentException::class);
 
-test('formats micros as dollars', function (int $micros, string $text) {
+test('formats micros as dollars', function (int $micros, string $text): void {
     expect(Micros::format($micros))->toBe($text);
 })->with(fn (): array => microsCorpus()->mapWithKeys(fn (array $row): array => [(string) $row['micros'] => [$row['micros'], $row['text']]])->all());
 
-test('formats a balance in whole cents, never more than it holds', function (int $micros, string $text) {
+test('formats a balance in whole cents, never more than it holds', function (int $micros, string $text): void {
     expect(Micros::formatBalance($micros))->toBe($text);
 })->with([
     'half a cent over' => [14_995_000, '$14.99'],
@@ -31,7 +31,7 @@ test('formats a balance in whole cents, never more than it holds', function (int
     'overdrawn' => [-5_000, '-$0.01'],
 ]);
 
-test('turns micros into the whole dollars they hold', function (int $micros, int $dollars) {
+test('turns micros into the whole dollars they hold', function (int $micros, int $dollars): void {
     expect(Micros::toWholeDollars($micros))->toBe($dollars);
 })->with([
     'whole' => [150_000_000, 150],
@@ -39,7 +39,7 @@ test('turns micros into the whole dollars they hold', function (int $micros, int
     'nothing' => [0, 0],
 ]);
 
-test('a decimal dollar amount becomes its exact micros', function (string $amount, int $micros) {
+test('a decimal dollar amount becomes its exact micros', function (string $amount, int $micros): void {
     expect(Micros::fromDecimalDollars($amount))->toBe($micros);
 })->with([
     'whole dollars' => ['5', 5_000_000],

@@ -49,7 +49,7 @@ function createIdeaEditorIdea(Workspace $workspace, User $user, array $attribute
     ]);
 }
 
-test('a label created from the idea editor is selected and saved with the idea', function () {
+test('a label created from the idea editor is selected and saved with the idea', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $this->actingAs($user);
 
@@ -83,7 +83,7 @@ test('a label created from the idea editor is selected and saved with the idea',
     $page->assertNoJavaScriptErrors();
 });
 
-test('a new idea is saved with its stage and label and the editor returns to the board', function () {
+test('a new idea is saved with its stage and label and the editor returns to the board', function (): void {
     [$user, $workspace, $stage] = createIdeaEditorSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -122,7 +122,7 @@ test('a new idea is saved with its stage and label and the editor returns to the
         ->assertNoJavaScriptErrors();
 });
 
-test('an existing idea opens in the editor and saves its changes', function () {
+test('an existing idea opens in the editor and saves its changes', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $idea = createIdeaEditorIdea($workspace, $user, ['title' => 'Old title', 'body' => 'Old body']);
     $this->actingAs($user);
@@ -201,7 +201,7 @@ function selectCreateIdeaEditorFile(mixed $page, string $name): void
     JS);
 }
 
-test('an uploaded image blocks saving until it is ready, then the idea owns it', function () {
+test('an uploaded image blocks saving until it is ready, then the idea owns it', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $this->actingAs($user);
 
@@ -249,7 +249,7 @@ test('an uploaded image blocks saving until it is ready, then the idea owns it',
     $page->assertNoJavaScriptErrors();
 });
 
-test('a failed upload blocks saving until it is removed', function () {
+test('a failed upload blocks saving until it is removed', function (): void {
     [$user] = createIdeaEditorSetup();
     $this->actingAs($user);
 
@@ -272,7 +272,7 @@ test('a failed upload blocks saving until it is removed', function () {
     expect(Idea::where('title', 'Failing upload')->exists())->toBeFalse();
 });
 
-test('a media error from the server lands on the tile it belongs to', function () {
+test('a media error from the server lands on the tile it belongs to', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $this->actingAs($user);
 
@@ -298,7 +298,7 @@ test('a media error from the server lands on the tile it belongs to', function (
     expect(Idea::where('title', 'Two pictures')->exists())->toBeFalse();
 });
 
-test('closing the editor aborts uploads in flight', function () {
+test('closing the editor aborts uploads in flight', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $this->actingAs($user);
 
@@ -319,7 +319,7 @@ test('closing the editor aborts uploads in flight', function () {
     expect(Media::where('workspace_id', $workspace->id)->exists())->toBeFalse();
 });
 
-test('the dropzone is disabled while the idea saves', function () {
+test('the dropzone is disabled while the idea saves', function (): void {
     [$user] = createIdeaEditorSetup();
     $this->actingAs($user);
 
@@ -338,7 +338,7 @@ test('the dropzone is disabled while the idea saves', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the toolbar has no add button and the dropzone opens the file dialog', function () {
+test('the toolbar has no add button and the dropzone opens the file dialog', function (): void {
     [$user] = createIdeaEditorSetup();
     $this->actingAs($user);
 
@@ -359,7 +359,7 @@ test('the toolbar has no add button and the dropzone opens the file dialog', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('the AI assistant rewrites and extends the body without a channel', function () {
+test('the AI assistant rewrites and extends the body without a channel', function (): void {
     [$user] = createIdeaEditorSetup();
     PostWritingAssistant::fake(['Sharper text']);
     $this->actingAs($user);
@@ -389,7 +389,7 @@ test('the AI assistant rewrites and extends the body without a channel', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('create post closes the editor and opens the composer with the idea', function () {
+test('create post closes the editor and opens the composer with the idea', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
     $idea = createIdeaEditorIdea($workspace, $user, ['title' => 'Greeting', 'body' => 'Hello']);
@@ -409,7 +409,7 @@ test('create post closes the editor and opens the composer with the idea', funct
     expect(Idea::whereKey($idea->id)->exists())->toBeTrue();
 });
 
-test('generate ideas shows one idea, generates again and opens it unsaved in the new idea editor', function (?array $size) {
+test('generate ideas shows one idea, generates again and opens it unsaved in the new idea editor', function (?array $size): void {
     [$user, $workspace] = createIdeaEditorSetup();
     IdeaGenerator::fake([
         ['title' => 'Behind the kiln', 'body' => 'Show the firing process.'],
@@ -496,7 +496,7 @@ test('generate ideas shows one idea, generates again and opens it unsaved in the
     'desktop' => [null],
 ]);
 
-test('generate ideas shows the payment required message inline when AI is denied', function () {
+test('generate ideas shows the payment required message inline when AI is denied', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     IdeaGenerator::fake();
     Gate::before(fn (User $user, string $ability): ?AuthResponse => $ability === 'useAi'
@@ -519,7 +519,7 @@ test('generate ideas shows the payment required message inline when AI is denied
     IdeaGenerator::assertNeverPrompted();
 });
 
-test('generate ideas shows the failure inline when the provider fails and a retry recovers', function () {
+test('generate ideas shows the failure inline when the provider fails and a retry recovers', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $attempts = 0;
     IdeaGenerator::fake(function () use (&$attempts): array {
@@ -554,7 +554,7 @@ test('generate ideas shows the failure inline when the provider fails and a retr
     expect(Idea::where('workspace_id', $workspace->id)->exists())->toBeFalse();
 });
 
-test('the editor footer renders cancel, then create post, then save', function () {
+test('the editor footer renders cancel, then create post, then save', function (): void {
     [$user] = createIdeaEditorSetup();
     $this->actingAs($user);
 
@@ -594,7 +594,7 @@ function recordCreateIdeaEditorInertiaRequests(mixed $page): void
     JS);
 }
 
-test('opening and closing an idea on the board reloads only the editor', function () {
+test('opening and closing an idea on the board reloads only the editor', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $idea = createIdeaEditorIdea($workspace, $user, ['title' => 'Board idea']);
     $this->actingAs($user);
@@ -614,7 +614,7 @@ test('opening and closing an idea on the board reloads only the editor', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('saving an idea reloads the board with the change', function () {
+test('saving an idea reloads the board with the change', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $idea = createIdeaEditorIdea($workspace, $user, ['title' => 'Before']);
     $this->actingAs($user);
@@ -633,7 +633,7 @@ test('saving an idea reloads the board with the change', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('opening and closing an idea in the gallery keeps the loaded pages', function () {
+test('opening and closing an idea in the gallery keeps the loaded pages', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $size = (int) config('app.pagination.default');
     $ideas = collect(range(1, $size + 5))->map(fn (int $i): Idea => createIdeaEditorIdea($workspace, $user, [
@@ -660,7 +660,7 @@ test('opening and closing an idea in the gallery keeps the loaded pages', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('editing an idea image swaps in the edited file and releases the original on save', function () {
+test('editing an idea image swaps in the edited file and releases the original on save', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $this->actingAs($user);
 
@@ -712,7 +712,7 @@ test('editing an idea image swaps in the edited file and releases the original o
     $page->assertNoJavaScriptErrors();
 });
 
-test('the assistant buttons only open the AI sidebar; it closes from its X', function () {
+test('the assistant buttons only open the AI sidebar; it closes from its X', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $idea = createIdeaEditorIdea($workspace, $user, ['title' => 'Saas metrics', 'body' => '']);
     $this->actingAs($user);
@@ -752,7 +752,7 @@ test('the assistant buttons only open the AI sidebar; it closes from its X', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the title and close share the first row and the stage and labels triggers share the second', function (string $locale) {
+test('on a phone the title and close share the first row and the stage and labels triggers share the second', function (string $locale): void {
     [$user] = createIdeaEditorSetup();
     $user->update(['locale' => $locale]);
     $this->actingAs($user->fresh());
@@ -780,7 +780,7 @@ test('on a phone the title and close share the first row and the stage and label
     $page->assertNoJavaScriptErrors();
 })->with(['de']);
 
-test('the generate ideas dialog keeps its footer on screen at 390px in the form and result states', function () {
+test('the generate ideas dialog keeps its footer on screen at 390px in the form and result states', function (): void {
     [$user] = createIdeaEditorSetup();
     IdeaGenerator::fake([
         ['title' => str_repeat('A very long idea title ', 6), 'body' => str_repeat('Show the whole firing process from raw clay to glazed piece. ', 30)],
@@ -817,7 +817,7 @@ test('the generate ideas dialog keeps its footer on screen at 390px in the form 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the stage picker search ignores accents and matches each word in any order', function () {
+test('the stage picker search ignores accents and matches each word in any order', function (): void {
     [$user, $workspace, $stage] = createIdeaEditorSetup();
     $stage->update(['name' => 'Revisão final']);
     $other = $workspace->ideaStages()->whereKeyNot($stage->id)->firstOrFail();
@@ -836,7 +836,7 @@ test('the stage picker search ignores accents and matches each word in any order
         ->assertNoJavaScriptErrors();
 });
 
-test('the idea editor label button shows the first two labels and counts the rest', function () {
+test('the idea editor label button shows the first two labels and counts the rest', function (): void {
     [$user, $workspace] = createIdeaEditorSetup();
     $labels = collect(['Alpha', 'Beta', 'Gamma'])
         ->map(fn (string $name) => WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => $name]));

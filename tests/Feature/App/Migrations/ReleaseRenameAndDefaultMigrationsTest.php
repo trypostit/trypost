@@ -10,7 +10,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->renameNotes = require database_path('migrations/2026_09_25_131638_rename_post_comments_to_post_notes.php');
     $this->renamePreference = require database_path('migrations/2026_09_30_183633_rename_mentioned_in_comment_to_post_note_added_on_notification_preferences_table.php');
     $this->addGroup = require database_path('migrations/2026_10_01_182550_add_post_group_id_to_posts_table.php');
@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->workspaceIds = [];
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if (Schema::hasTable('post_comments')) {
         $this->renameNotes->up();
     }
@@ -47,7 +47,7 @@ afterEach(function () {
     DB::table('accounts')->whereIn('id', $accountIds)->delete();
 });
 
-test('renaming post comments to post notes keeps every row and its values', function () {
+test('renaming post comments to post notes keeps every row and its values', function (): void {
     $workspace = Workspace::factory()->create();
     $this->workspaceIds[] = $workspace->id;
     $post = Post::factory()->create(['workspace_id' => $workspace->id, 'user_id' => $workspace->user_id]);
@@ -64,7 +64,7 @@ test('renaming post comments to post notes keeps every row and its values', func
     expect((array) DB::table('post_notes')->where('id', $note->id)->first())->toEqual($before);
 });
 
-test('renaming mentioned_in_comment to post_note_added keeps each user choice', function () {
+test('renaming mentioned_in_comment to post_note_added keeps each user choice', function (): void {
     $workspace = Workspace::factory()->create();
     $this->workspaceIds[] = $workspace->id;
     NotificationPreference::query()->where('user_id', $workspace->user_id)->delete();
@@ -76,7 +76,7 @@ test('renaming mentioned_in_comment to post_note_added keeps each user choice', 
     expect($off->fresh()->post_note_added)->toBeFalse();
 });
 
-test('existing posts get no group and the trypost origin, and keep everything else', function () {
+test('existing posts get no group and the trypost origin, and keep everything else', function (): void {
     $workspace = Workspace::factory()->create();
     $this->workspaceIds[] = $workspace->id;
     $post = Post::factory()->scheduled()->create(['workspace_id' => $workspace->id, 'user_id' => $workspace->user_id, 'content' => 'Kept caption']);

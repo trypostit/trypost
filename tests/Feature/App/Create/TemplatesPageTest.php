@@ -8,7 +8,7 @@ use App\Models\Workspace;
 use App\Support\TemplateLibrary;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $owner = User::factory()->create();
@@ -21,7 +21,7 @@ beforeEach(function () {
     subscribeAccount($owner->account);
 });
 
-test('discover is the default view with the featured band and capped rows', function () {
+test('discover is the default view with the featured band and capped rows', function (): void {
     PostTemplate::factory()->team()->count(2)->create(['workspace_id' => $this->workspace->id]);
     PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
 
@@ -43,7 +43,7 @@ test('discover is the default view with the featured band and capped rows', func
             ->missing('templates'));
 });
 
-test('filters are AND across facets and garbage values are ignored', function () {
+test('filters are AND across facets and garbage values are ignored', function (): void {
     $this->actingAs($this->alice)->get(route('app.create.templates.index', ['types' => ['tip'], 'goals' => ['education']]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -61,7 +61,7 @@ test('filters are AND across facets and garbage values are ignored', function ()
             ->has('library.rows', 8));
 });
 
-test('team view paginates newest first and search narrows it', function () {
+test('team view paginates newest first and search narrows it', function (): void {
     config(['app.pagination.default' => 2]);
 
     $old = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'title' => 'Old', 'created_at' => now()->subDays(3)]);
@@ -86,7 +86,7 @@ test('team view paginates newest first and search narrows it', function () {
     expect($old->exists)->toBeTrue();
 });
 
-test('the user template search matches the title and description but not the body', function () {
+test('the user template search matches the title and description but not the body', function (): void {
     $byTitle = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'title' => 'Zebra tips', 'description' => 'x', 'body' => 'x']);
     $byDescription = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'title' => 'One', 'description' => 'About zebra', 'body' => 'x']);
     PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'title' => 'Two', 'description' => 'x', 'body' => 'zebra only in the body']);
@@ -97,7 +97,7 @@ test('the user template search matches the title and description but not the bod
             ->where('templates.data', fn ($data) => collect($data)->pluck('id')->sort()->values()->all() === collect([$byTitle->id, $byDescription->id])->sort()->values()->all()));
 });
 
-test('non-array facets and search are ignored instead of redirecting', function () {
+test('non-array facets and search are ignored instead of redirecting', function (): void {
     $this->actingAs($this->alice)->get(route('app.create.templates.index', ['types' => 'tip', 'search' => ['x']]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -106,14 +106,14 @@ test('non-array facets and search are ignored instead of redirecting', function 
             ->has('library.results'));
 });
 
-test('the counts are skipped on partial visits that do not ask for them', function () {
+test('the counts are skipped on partial visits that do not ask for them', function (): void {
     $this->actingAs($this->alice)->get(route('app.create.templates.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('counts')
             ->reloadOnly('filters', fn (Assert $reload) => $reload->missing('counts')));
 });
 
-test('a teammate personal template never appears in the list or the counts', function () {
+test('a teammate personal template never appears in the list or the counts', function (): void {
     PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
     $bobs = PostTemplate::factory()->personal($this->bob)->create(['workspace_id' => $this->workspace->id]);
 
@@ -125,7 +125,7 @@ test('a teammate personal template never appears in the list or the counts', fun
             ->where('templates.data.0.id', $bobs->id));
 });
 
-test('the list carries what the detail and editor dialogs need', function () {
+test('the list carries what the detail and editor dialogs need', function (): void {
     $template = PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->alice)->get(route('app.create.templates.index', ['view' => 'personal']))
@@ -145,7 +145,7 @@ test('the list carries what the detail and editor dialogs need', function () {
             ->where('templates.data.0.can_change_visibility', false));
 });
 
-test('the library cards carry the resolved strings the detail dialog shows', function () {
+test('the library cards carry the resolved strings the detail dialog shows', function (): void {
     $featured = TemplateLibrary::featured()[0];
 
     $this->actingAs($this->alice)->get(route('app.create.templates.index'))
@@ -156,7 +156,7 @@ test('the library cards carry the resolved strings the detail dialog shows', fun
             ->where('library.featured.0.body', __("template_library.{$featured->key}.body")));
 });
 
-test('a user outside the workspace cannot open the templates page', function () {
+test('a user outside the workspace cannot open the templates page', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $this->actingAs($outsider)->get(route('app.create.templates.index'))->assertForbidden();

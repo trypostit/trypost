@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class]);
     $this->workspace = Workspace::factory()->create();
@@ -32,7 +32,7 @@ beforeEach(function () {
     Queue::fake([SyncInboxAccount::class]);
 });
 
-test('try again clears the kind\'s wait and error and queues its sync', function () {
+test('try again clears the kind\'s wait and error and queues its sync', function (): void {
     $this->actingAs($this->user)
         ->from(route('app.inbox.index'))
         ->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])
@@ -45,7 +45,7 @@ test('try again clears the kind\'s wait and error and queues its sync', function
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->socialAccountId === $this->account->id && $job->kind === ConversationKind::Comment && ! $job->backfill);
 });
 
-test('the api queues the same sync', function () {
+test('the api queues the same sync', function (): void {
     $api = createApiTestToken();
     $account = SocialAccount::factory()->bluesky()->create(['workspace_id' => $api['workspace']->id]);
     Cache::flush();
@@ -57,7 +57,7 @@ test('the api queues the same sync', function () {
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->socialAccountId === $account->id);
 });
 
-test('the api refuses a channel of another workspace and a kind the channel does not sync', function () {
+test('the api refuses a channel of another workspace and a kind the channel does not sync', function (): void {
     $api = createApiTestToken();
     $account = SocialAccount::factory()->bluesky()->create(['workspace_id' => $api['workspace']->id]);
     $foreign = SocialAccount::factory()->bluesky()->create();
@@ -74,7 +74,7 @@ test('the api refuses a channel of another workspace and a kind the channel does
     Queue::assertNotPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => ! $job->backfill);
 });
 
-test('a kind the channel does not sync is refused', function () {
+test('a kind the channel does not sync is refused', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'review'])
         ->assertSessionHasErrors('kind');
@@ -82,7 +82,7 @@ test('a kind the channel does not sync is refused', function () {
     Queue::assertNothingPushed();
 });
 
-test('a channel of another workspace is not found', function () {
+test('a channel of another workspace is not found', function (): void {
     $foreign = SocialAccount::factory()->bluesky()->create();
 
     $this->actingAs($this->user)->post(route('app.inbox.channel-sync.store', $foreign), ['kind' => 'comment'])->assertNotFound();
@@ -90,14 +90,14 @@ test('a channel of another workspace is not found', function () {
     Queue::assertNotPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => ! $job->backfill);
 });
 
-test('the route is refused while no network has the inbox', function () {
+test('the route is refused while no network has the inbox', function (): void {
     useInboxFeatureClass();
     setInboxNetworksEnabled(false);
 
     $this->actingAs($this->user)->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])->assertForbidden();
 });
 
-test('a member whose posts need approval cannot try again', function () {
+test('a member whose posts need approval cannot try again', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
 
     $this->actingAs($member)->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])->assertForbidden();
@@ -105,12 +105,12 @@ test('a member whose posts need approval cannot try again', function () {
     Queue::assertNothingPushed();
 });
 
-test('trying again is limited per channel', function (string $route) {
+test('trying again is limited per channel', function (string $route): void {
     expect(Route::getRoutes()->getByName($route)->gatherMiddleware())->toContain('throttle:inbox-sync')
         ->and(RateLimiter::limiter('inbox-sync'))->not->toBeNull();
 })->with(['app.inbox.channel-sync.store', 'api.inbox.channel-sync.store']);
 
-test('the seventh try in a minute is refused', function () {
+test('the seventh try in a minute is refused', function (): void {
     foreach (range(1, 6) as $attempt) {
         $this->actingAs($this->user)->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])->assertRedirect();
     }
@@ -118,7 +118,7 @@ test('the seventh try in a minute is refused', function () {
     $this->actingAs($this->user)->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])->assertTooManyRequests();
 });
 
-test('every member of the workspace spends the same tries on a channel', function () {
+test('every member of the workspace spends the same tries on a channel', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
 
     foreach (range(1, 6) as $attempt) {

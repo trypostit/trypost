@@ -23,7 +23,7 @@ use App\Support\Social\ThreadProgress;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = admin();
 });
 
@@ -35,7 +35,7 @@ function adminFailedPostOn(Platform $platform = Platform::X, array $attributes =
     return Post::factory()->forAccount($channel)->failed()->create(['user_id' => $owner->id, ...$attributes]);
 }
 
-test('lists failed posts with their channel, workspace and error, newest first', function () {
+test('lists failed posts with their channel, workspace and error, newest first', function (): void {
     $older = adminFailedPostOn(Platform::X, ['error_message' => 'Older']);
     $this->travel(1)->minute();
     $newer = adminFailedPostOn(Platform::LinkedIn, ['error_message' => 'Newer']);
@@ -57,7 +57,7 @@ test('lists failed posts with their channel, workspace and error, newest first',
         );
 });
 
-test('filters failed posts by one or more networks, every way of connecting them', function () {
+test('filters failed posts by one or more networks, every way of connecting them', function (): void {
     adminFailedPostOn(Platform::X);
     adminFailedPostOn(Platform::LinkedIn);
     adminFailedPostOn(Platform::LinkedInPage);
@@ -71,7 +71,7 @@ test('filters failed posts by one or more networks, every way of connecting them
         );
 });
 
-test('filters failed posts by error category and counts each, an uncategorized or unknown-category failure as unknown', function () {
+test('filters failed posts by error category and counts each, an uncategorized or unknown-category failure as unknown', function (): void {
     adminFailedPostOn(Platform::X, ['error_context' => ['category' => 'rate_limit']]);
     adminFailedPostOn(Platform::X, ['error_context' => ['category' => 'rate_limit']]);
     adminFailedPostOn(Platform::X, ['error_context' => ['category' => 'unknown']]);
@@ -100,7 +100,7 @@ test('filters failed posts by error category and counts each, an uncategorized o
         ->assertSessionHasErrors('categories.0');
 });
 
-test('a failed post carries its content, how it was made and its channel status', function () {
+test('a failed post carries its content, how it was made and its channel status', function (): void {
     $post = adminFailedPostOn(Platform::X, ['content' => '<p>Hello <strong>world</strong></p>']);
     $post->socialAccount->update(['status' => SocialAccountStatus::TokenExpired]);
 
@@ -114,7 +114,7 @@ test('a failed post carries its content, how it was made and its channel status'
         );
 });
 
-test('an admin retries a failed post and it is recorded', function () {
+test('an admin retries a failed post and it is recorded', function (): void {
     Queue::fake();
     $post = adminFailedPostOn();
 
@@ -128,7 +128,7 @@ test('an admin retries a failed post and it is recorded', function () {
         ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($post)->sole()->event)->toBe('post.retried');
 });
 
-test('a post that is no longer failed is not retried twice', function () {
+test('a post that is no longer failed is not retried twice', function (): void {
     Queue::fake();
     $post = adminFailedPostOn();
 
@@ -141,7 +141,7 @@ test('a post that is no longer failed is not retried twice', function () {
     expect(Activity::query()->inLog(RecordAction::LOG)->forSubject($post)->count())->toBe(1);
 });
 
-test('an instagram post whose first comment may be live needs the admin to confirm', function () {
+test('an instagram post whose first comment may be live needs the admin to confirm', function (): void {
     Queue::fake();
     $post = adminFailedPostOn(Platform::Instagram, ['error_context' => [
         PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true,
@@ -161,7 +161,7 @@ test('an instagram post whose first comment may be live needs the admin to confi
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
-test('an x post whose create may be live needs the admin to confirm, and the retry sends it again', function () {
+test('an x post whose create may be live needs the admin to confirm, and the retry sends it again', function (): void {
     Queue::fake();
     $post = adminFailedPostOn(Platform::X, ['error_context' => [
         PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root-hash'],
@@ -182,7 +182,7 @@ test('an x post whose create may be live needs the admin to confirm, and the ret
         ->and(data_get($post->fresh()->error_context, [PublishCheckpoint::X_CREATE_PENDING, 'confirmed_missing']))->toBeTrue();
 });
 
-test('an x retry whose charge cannot be marked confirmed missing leaves the post failed', function () {
+test('an x retry whose charge cannot be marked confirmed missing leaves the post failed', function (): void {
     Queue::fake();
     $post = adminFailedPostOn(Platform::X, ['error_context' => [
         PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'root-hash', 'key' => 'x-post:1:0:root-hash'],
@@ -195,7 +195,7 @@ test('an x retry whose charge cannot be marked confirmed missing leaves the post
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('a retry holding the same error context with its keys in another order still goes out', function () {
+test('a retry holding the same error context with its keys in another order still goes out', function (): void {
     Queue::fake();
     $post = adminFailedPostOn(Platform::LinkedIn, ['error_context' => ['category' => 'server_error', 'http_status' => 500]]);
     $post->error_context = ['http_status' => 500, 'category' => 'server_error'];
@@ -205,7 +205,7 @@ test('a retry holding the same error context with its keys in another order stil
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
-test('a pinterest post whose pin may be live needs the admin to confirm', function () {
+test('a pinterest post whose pin may be live needs the admin to confirm', function (): void {
     Queue::fake();
     $post = adminFailedPostOn(Platform::Pinterest, ['error_context' => [PublishCheckpoint::PINTEREST_PIN_PENDING => true]]);
 
@@ -227,7 +227,7 @@ test('a pinterest post whose pin may be live needs the admin to confirm', functi
     expect($post->fresh()->error_context)->toBeNull();
 });
 
-test('a user who is not an admin cannot list or retry', function () {
+test('a user who is not an admin cannot list or retry', function (): void {
     $user = User::factory()->create();
     $post = adminFailedPostOn();
 
@@ -235,7 +235,7 @@ test('a user who is not an admin cannot list or retry', function () {
     $this->actingAs($user)->post(route('admin.posts.retry.store', $post))->assertForbidden();
 });
 
-test('an instagram post whose first comment may be live while the post is not cannot be retried', function () {
+test('an instagram post whose first comment may be live while the post is not cannot be retried', function (): void {
     Queue::fake();
     $post = adminFailedPostOn(Platform::Instagram, ['error_context' => [
         PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true,
@@ -250,7 +250,7 @@ test('an instagram post whose first comment may be live while the post is not ca
         ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($post)->exists())->toBeFalse();
 });
 
-test('a post whose account owner is blocked is not retried', function () {
+test('a post whose account owner is blocked is not retried', function (): void {
     Queue::fake();
     $post = adminFailedPostOn();
     $post->user->forceFill(['blocked_at' => now(), 'blocked_reason' => 'Spam'])->save();
@@ -264,7 +264,7 @@ test('a post whose account owner is blocked is not retried', function () {
         ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($post)->exists())->toBeFalse();
 });
 
-test('a post that changed while the retry was prepared is not retried', function () {
+test('a post that changed while the retry was prepared is not retried', function (): void {
     Queue::fake();
     $post = adminFailedPostOn(Platform::X, ['error_context' => ['category' => 'rate_limit']]);
     $stale = $post->fresh();
@@ -280,7 +280,7 @@ test('a post that changed while the retry was prepared is not retried', function
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('an x retry that loses the race never moves the charge past the resend of the retry that won', function () {
+test('an x retry that loses the race never moves the charge past the resend of the retry that won', function (): void {
     Queue::fake();
     $this->freezeSecond();
     $marker = ['segment' => 0, 'hash' => 'root-hash', 'key' => 'x-post:1:0:root-hash'];
@@ -300,7 +300,7 @@ test('an x retry that loses the race never moves the charge past the resend of t
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('a failed post is offered for retry only while its account owner is not blocked', function () {
+test('a failed post is offered for retry only while its account owner is not blocked', function (): void {
     $post = adminFailedPostOn();
 
     $this->actingAs($this->admin)

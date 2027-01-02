@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Uri;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->user = User::factory()->create([]);
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -39,7 +39,7 @@ beforeEach(function () {
 });
 
 // Index tests
-test('schedule routes keep list and calendar as separate pages', function () {
+test('schedule routes keep list and calendar as separate pages', function (): void {
     expect(route('app.posts.index', absolute: false))->toBe('/schedule')
         ->and(route('app.calendar', ['view' => 'month'], absolute: false))->toBe('/schedule/calendar/month');
 
@@ -55,13 +55,13 @@ test('schedule routes keep list and calendar as separate pages', function () {
             ->where('view', 'month'));
 });
 
-test('posts index requires authentication', function () {
+test('posts index requires authentication', function (): void {
     $response = $this->get(route('app.posts.index'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('posts index shows posts for current workspace', function () {
+test('posts index shows posts for current workspace', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -78,7 +78,7 @@ test('posts index shows posts for current workspace', function () {
     );
 });
 
-test('posts index exposes note counts and opens a note on an existing post', function () {
+test('posts index exposes note counts and opens a note on an existing post', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -102,7 +102,7 @@ test('posts index exposes note counts and opens a note on an existing post', fun
         );
 });
 
-test('posts index exposes workspace labels for filter dropdown', function () {
+test('posts index exposes workspace labels for filter dropdown', function (): void {
     WorkspaceLabel::factory()->count(3)->create(['workspace_id' => $this->workspace->id]);
     WorkspaceLabel::factory()->create(); // belongs to a different workspace; must not leak.
 
@@ -115,7 +115,7 @@ test('posts index exposes workspace labels for filter dropdown', function () {
     );
 });
 
-test('posts index filters posts by a single label id', function () {
+test('posts index filters posts by a single label id', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $taggedPost = Post::factory()->create([
@@ -141,7 +141,7 @@ test('posts index filters posts by a single label id', function () {
     );
 });
 
-test('posts index filters posts by multiple labels (OR semantics)', function () {
+test('posts index filters posts by multiple labels (OR semantics)', function (): void {
     $marketing = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $sales = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $unrelated = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -175,7 +175,7 @@ test('posts index filters posts by multiple labels (OR semantics)', function () 
     );
 });
 
-test('posts index ignores blank label query params', function () {
+test('posts index ignores blank label query params', function (): void {
     Post::factory()->count(2)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -192,7 +192,7 @@ test('posts index ignores blank label query params', function () {
     );
 });
 
-test('posts index exposes each workspace channel separately for filtering', function () {
+test('posts index exposes each workspace channel separately for filtering', function (): void {
     $firstInstagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $secondInstagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     SocialAccount::factory()->instagram()->create();
@@ -207,7 +207,7 @@ test('posts index exposes each workspace channel separately for filtering', func
             ->where('filters.channels', []));
 });
 
-test('posts index filters individual accounts', function () {
+test('posts index filters individual accounts', function (): void {
     $firstInstagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $secondInstagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $sharedPost = Post::factory()->forAccount($firstInstagram)->instagram()->published()->create([
@@ -232,7 +232,7 @@ test('posts index filters individual accounts', function () {
                 ->where('posts.data.0.social_account_id', $firstInstagram->id)));
 });
 
-test('posts index combines selected channels with OR semantics', function () {
+test('posts index combines selected channels with OR semantics', function (): void {
     $firstInstagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $secondInstagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $thirdInstagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
@@ -250,7 +250,7 @@ test('posts index combines selected channels with OR semantics', function () {
                 ->has('posts.data', 2)));
 });
 
-test('posts index does not accept a channel from another workspace', function () {
+test('posts index does not accept a channel from another workspace', function (): void {
     $otherAccount = SocialAccount::factory()->instagram()->create();
     Post::factory()->forAccount($this->socialAccount)->create(['user_id' => $this->user->id]);
 
@@ -263,7 +263,7 @@ test('posts index does not accept a channel from another workspace', function ()
                 ->has('posts.data', 0)));
 });
 
-test('posts index redirects to create workspace if no workspace', function () {
+test('posts index redirects to create workspace if no workspace', function (): void {
     $this->user->update(['current_workspace_id' => null]);
 
     $response = $this->actingAs($this->user)->get(route('app.posts.index'));
@@ -272,13 +272,13 @@ test('posts index redirects to create workspace if no workspace', function () {
 });
 
 // Calendar tests
-test('calendar requires authentication', function () {
+test('calendar requires authentication', function (): void {
     $response = $this->get(route('app.calendar'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('calendar shows posts for current week', function () {
+test('calendar shows posts for current week', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.calendar'));
 
     $response->assertOk();
@@ -291,7 +291,7 @@ test('calendar shows posts for current week', function () {
     );
 });
 
-test('calendar supports month view', function () {
+test('calendar supports month view', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.calendar', ['view' => 'month']));
 
     $response->assertOk();
@@ -300,7 +300,7 @@ test('calendar supports month view', function () {
     );
 });
 
-test('calendar payload exposes post content for rendering', function () {
+test('calendar payload exposes post content for rendering', function (): void {
     $scheduledAt = now('UTC')->startOfWeek()->addDays(2)->setTime(12, 0);
 
     Post::factory()->create([
@@ -321,7 +321,7 @@ test('calendar payload exposes post content for rendering', function () {
     );
 });
 
-test('calendar does not include unscheduled drafts', function () {
+test('calendar does not include unscheduled drafts', function (): void {
     $scheduledAt = now('UTC')->startOfWeek()->addDays(2)->setTime(12, 0);
 
     Post::factory()->create([
@@ -351,7 +351,7 @@ test('calendar does not include unscheduled drafts', function () {
         );
 });
 
-test('legacy calendar compose link opens the global composer without a query URL', function () {
+test('legacy calendar compose link opens the global composer without a query URL', function (): void {
     $date = now()->addDay()->format('Y-m-d');
 
     $this->actingAs($this->user)
@@ -361,27 +361,27 @@ test('legacy calendar compose link opens the global composer without a query URL
 });
 
 // Create tests
-test('create requires authentication', function () {
+test('create requires authentication', function (): void {
     $response = $this->get(route('app.posts.create'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('legacy create route opens the global composer on a clean posts URL', function () {
+test('legacy create route opens the global composer on a clean posts URL', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.posts.create'));
 
     $response->assertRedirect(route('app.posts.index'))
         ->assertSessionHas('flash.openPostComposer.assistant', false);
 });
 
-test('create forwards date query param to the composer', function () {
+test('create forwards date query param to the composer', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.posts.create', ['date' => '2026-06-01']));
 
     $response->assertRedirect(route('app.posts.index'))
         ->assertSessionHas('flash.openPostComposer.date', '2026-06-01');
 });
 
-test('create redirects to workspaces.create when user has no workspace', function () {
+test('create redirects to workspaces.create when user has no workspace', function (): void {
     $newUser = User::factory()->create();
 
     $response = $this->actingAs($newUser)->get(route('app.posts.create'));
@@ -390,13 +390,13 @@ test('create redirects to workspaces.create when user has no workspace', functio
 });
 
 // Store tests
-test('store post requires authentication', function () {
+test('store post requires authentication', function (): void {
     $response = $this->post(route('app.posts.store'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('store post redirects to accounts if no social accounts connected', function () {
+test('store post redirects to accounts if no social accounts connected', function (): void {
     $accountId = $this->socialAccount->id;
     $this->socialAccount->delete();
 
@@ -412,21 +412,21 @@ test('store post redirects to accounts if no social accounts connected', functio
     $response->assertRedirect(route('app.workspace.channels'));
 });
 
-test('opening the composer creates no draft', function () {
+test('opening the composer creates no draft', function (): void {
     $this->actingAs($this->user)->get(route('app.posts.create'))
         ->assertRedirect(route('app.posts.index'));
 
     expect(Post::where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('composer taken slots are loaded on demand for a channel of the current workspace', function () {
+test('composer taken slots are loaded on demand for a channel of the current workspace', function (): void {
     $this->actingAs($this->user)
         ->getJson(route('app.posts.composer.taken-slots', ['account' => $this->socialAccount, 'from' => now()->toIso8601String(), 'to' => now()->addDay()->toIso8601String()]))
         ->assertOk()
         ->assertExactJson(['takenSlots' => []]);
 });
 
-test('composer data tells whether each channel has posting times', function () {
+test('composer data tells whether each channel has posting times', function (): void {
     $scheduled = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::X,
@@ -442,7 +442,7 @@ test('composer data tells whether each channel has posting times', function () {
         ->and($accounts[$this->socialAccount->id]['has_posting_schedule'])->toBeFalse();
 });
 
-test('posts list and calendar expose the schedule mode', function () {
+test('posts list and calendar expose the schedule mode', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -470,7 +470,7 @@ test('posts list and calendar expose the schedule mode', function () {
         );
 });
 
-test('posts tabs filter independently and expose counts', function () {
+test('posts tabs filter independently and expose counts', function (): void {
     Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'status' => PostStatus::Draft]);
     Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'status' => PostStatus::Scheduled]);
     Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'status' => PostStatus::Published]);
@@ -487,7 +487,7 @@ test('posts tabs filter independently and expose counts', function () {
                 ->has('posts.data', 1)));
 });
 
-test('store post creates one independent draft per selected account', function () {
+test('store post creates one independent draft per selected account', function (): void {
     $accounts = collect([$this->socialAccount])->concat(
         SocialAccount::factory()->count(3)->create([
             'workspace_id' => $this->workspace->id,
@@ -517,7 +517,7 @@ test('store post creates one independent draft per selected account', function (
     }
 });
 
-test('store post schedules each selected account independently', function () {
+test('store post schedules each selected account independently', function (): void {
     $other = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -540,7 +540,7 @@ test('store post schedules each selected account independently', function () {
     expect(Post::where('workspace_id', $this->workspace->id)->pluck('scheduled_at')->unique())->toHaveCount(1);
 });
 
-test('saving a zero-target legacy draft creates independent posts and removes the empty draft', function () {
+test('saving a zero-target legacy draft creates independent posts and removes the empty draft', function (): void {
     $legacy = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -567,7 +567,7 @@ test('saving a zero-target legacy draft creates independent posts and removes th
         ->and(Post::where('workspace_id', $this->workspace->id)->where('content', 'Recovered caption')->count())->toBe(2);
 });
 
-test('a draft whose channel is gone opens in the composer and is recovered onto a new channel', function () {
+test('a draft whose channel is gone opens in the composer and is recovered onto a new channel', function (): void {
     $orphaned = Post::factory()->forAccount($this->socialAccount)->create(['user_id' => $this->user->id, 'status' => PostStatus::Draft, 'content' => 'Lost channel']);
     $orphaned->forceFill(['social_account_id' => null])->save();
 
@@ -586,7 +586,7 @@ test('a draft whose channel is gone opens in the composer and is recovered onto 
         ->and(Post::where('workspace_id', $this->workspace->id)->where('content', 'Lost channel')->sole()->social_account_id)->toBe($this->socialAccount->id);
 });
 
-test('store post rejects invalid schedule format', function () {
+test('store post rejects invalid schedule format', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.posts.store'), ['status' => 'scheduled', 'scheduled_at' => 'not-a-date', 'destinations' => [[
             'social_account_id' => $this->socialAccount->id,
@@ -598,7 +598,7 @@ test('store post rejects invalid schedule format', function () {
 });
 
 // Edit tests
-test('edit post requires authentication', function () {
+test('edit post requires authentication', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -609,7 +609,7 @@ test('edit post requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('edit post opens its account in the composer', function () {
+test('edit post opens its account in the composer', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -629,7 +629,7 @@ test('edit post opens its account in the composer', function () {
         );
 });
 
-test('edit does not open the composer for a scheduled post whose channel is gone', function () {
+test('edit does not open the composer for a scheduled post whose channel is gone', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -644,7 +644,7 @@ test('edit does not open the composer for a scheduled post whose channel is gone
         ->assertRedirect(route('app.posts.index', ['post' => $post->id]));
 });
 
-test('edit exposes null scheduled_at for an unscheduled draft', function () {
+test('edit exposes null scheduled_at for an unscheduled draft', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -661,7 +661,7 @@ test('edit exposes null scheduled_at for an unscheduled draft', function () {
         );
 });
 
-test('edit post returns 404 for post from different workspace', function () {
+test('edit post returns 404 for post from different workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $post = Post::factory()->create([
         'workspace_id' => $otherWorkspace->id,
@@ -673,7 +673,7 @@ test('edit post returns 404 for post from different workspace', function () {
     $response->assertNotFound();
 });
 
-test('edit redirects to the post details for non-editable statuses', function () {
+test('edit redirects to the post details for non-editable statuses', function (): void {
     foreach ([PostStatus::Published, PostStatus::Publishing, PostStatus::Failed] as $status) {
         $post = Post::factory()->forAccount($this->socialAccount)->create([
             'workspace_id' => $this->workspace->id,
@@ -687,7 +687,7 @@ test('edit redirects to the post details for non-editable statuses', function ()
     }
 });
 
-test('edit allows draft and scheduled posts', function () {
+test('edit allows draft and scheduled posts', function (): void {
     foreach ([PostStatus::Draft, PostStatus::Scheduled] as $status) {
         $post = Post::factory()->forAccount($this->socialAccount)->create([
             'workspace_id' => $this->workspace->id,
@@ -701,7 +701,7 @@ test('edit allows draft and scheduled posts', function () {
     }
 });
 
-test('edit opens the note an email links to and ignores the old comments tab', function () {
+test('edit opens the note an email links to and ignores the old comments tab', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -718,7 +718,7 @@ test('edit opens the note an email links to and ignores the old comments tab', f
 });
 
 // Update tests
-test('update post requires authentication', function () {
+test('update post requires authentication', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -729,7 +729,7 @@ test('update post requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('update post saves changes', function () {
+test('update post saves changes', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -751,7 +751,7 @@ test('update post saves changes', function () {
     expect($post->content_type)->toBe(ContentType::LinkedInPost);
 });
 
-test('update post cannot update published posts', function () {
+test('update post cannot update published posts', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -767,7 +767,7 @@ test('update post cannot update published posts', function () {
     $response->assertRedirect();
 });
 
-test('cannot re-publish a failed post', function () {
+test('cannot re-publish a failed post', function (): void {
     Bus::fake();
 
     $post = Post::factory()->forAccount($this->socialAccount)->create([
@@ -790,7 +790,7 @@ test('cannot re-publish a failed post', function () {
     Bus::assertNotDispatched(PublishPost::class);
 });
 
-test('cannot update a post in publishing state', function () {
+test('cannot update a post in publishing state', function (): void {
     Bus::fake();
 
     $post = Post::factory()->forAccount($this->socialAccount)->create([
@@ -813,7 +813,7 @@ test('cannot update a post in publishing state', function () {
     Bus::assertNotDispatched(PublishPost::class);
 });
 
-test('cannot update a published post', function () {
+test('cannot update a published post', function (): void {
     Bus::fake();
 
     $post = Post::factory()->forAccount($this->socialAccount)->create([
@@ -836,7 +836,7 @@ test('cannot update a published post', function () {
     Bus::assertNotDispatched(PublishPost::class);
 });
 
-test('publish now updates scheduled_at to current time', function () {
+test('publish now updates scheduled_at to current time', function (): void {
     Mail::fake();
     $this->freezeTime();
 
@@ -860,7 +860,7 @@ test('publish now updates scheduled_at to current time', function () {
     expect($post->scheduled_at->toDateTimeString())->toBe(now()->toDateTimeString());
 });
 
-test('publish now is allowed when the draft has no scheduled_at', function () {
+test('publish now is allowed when the draft has no scheduled_at', function (): void {
     Bus::fake();
     $this->freezeTime();
 
@@ -884,7 +884,7 @@ test('publish now is allowed when the draft has no scheduled_at', function () {
     Bus::assertDispatched(PublishPost::class);
 });
 
-test('update rejects scheduled status without a future scheduled_at', function (?string $existingScheduledAt) {
+test('update rejects scheduled status without a future scheduled_at', function (?string $existingScheduledAt): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -916,7 +916,7 @@ test('update rejects scheduled status without a future scheduled_at', function (
     'past schedule' => [now()->subDay()->toDateTimeString()],
 ]);
 
-test('update accepts scheduled status reusing an existing future scheduled_at', function () {
+test('update accepts scheduled status reusing an existing future scheduled_at', function (): void {
     $scheduledAt = now()->addDay()->startOfSecond();
 
     $post = Post::factory()->forAccount($this->socialAccount)->create([
@@ -938,7 +938,7 @@ test('update accepts scheduled status reusing an existing future scheduled_at', 
         ->and($post->scheduled_at->toDateTimeString())->toBe($scheduledAt->toDateTimeString());
 });
 
-test('update schedules an unscheduled draft with an explicit future scheduled_at', function () {
+test('update schedules an unscheduled draft with an explicit future scheduled_at', function (): void {
     $scheduledAt = now()->addDay()->startOfSecond();
 
     $post = Post::factory()->forAccount($this->socialAccount)->create([
@@ -961,7 +961,7 @@ test('update schedules an unscheduled draft with an explicit future scheduled_at
         ->and($post->scheduled_at->toDateTimeString())->toBe($scheduledAt->toDateTimeString());
 });
 
-test('update keeps an unscheduled draft when saving as draft without scheduled_at', function () {
+test('update keeps an unscheduled draft when saving as draft without scheduled_at', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -983,7 +983,7 @@ test('update keeps an unscheduled draft when saving as draft without scheduled_a
 });
 
 // Destroy tests
-test('destroy post requires authentication', function () {
+test('destroy post requires authentication', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -994,7 +994,7 @@ test('destroy post requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('destroy keeps a post that already went out or failed', function (PostStatus $status) {
+test('destroy keeps a post that already went out or failed', function (PostStatus $status): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1013,7 +1013,7 @@ test('destroy keeps a post that already went out or failed', function (PostStatu
     'failed' => [PostStatus::Failed],
 ]);
 
-test('destroy post deletes the post and redirects to posts index', function () {
+test('destroy post deletes the post and redirects to posts index', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1026,7 +1026,7 @@ test('destroy post deletes the post and redirects to posts index', function () {
     expect(Post::find($post->id))->toBeNull();
 });
 
-test('destroy never sends the browser to another host named in the referer path', function () {
+test('destroy never sends the browser to another host named in the referer path', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1040,7 +1040,7 @@ test('destroy never sends the browser to another host named in the referer path'
     expect(Post::find($post->id))->toBeNull();
 });
 
-test('destroy with a referer that cannot be read deletes the post and returns home', function (string $referer) {
+test('destroy with a referer that cannot be read deletes the post and returns home', function (string $referer): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1057,7 +1057,7 @@ test('destroy with a referer that cannot be read deletes the post and returns ho
     'a page of the app the URI parser refuses' => 'https://user@:pass@app.trypost.test/schedule',
 ]);
 
-test('destroy without a referer returns home, not to the last page loaded in full', function () {
+test('destroy without a referer returns home, not to the last page loaded in full', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1071,7 +1071,7 @@ test('destroy without a referer returns home, not to the last page loaded in ful
     expect(Post::find($post->id))->toBeNull();
 });
 
-test('destroy returns to the page it came from even when its query names a route parameter', function () {
+test('destroy returns to the page it came from even when its query names a route parameter', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1083,7 +1083,7 @@ test('destroy returns to the page it came from even when its query names a route
         ->assertRedirect(route('app.calendar', ['view' => 'week']));
 });
 
-test('destroy keeps a query key named like an optional route parameter in the query, where the page reads it', function () {
+test('destroy keeps a query key named like an optional route parameter in the query, where the page reads it', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1095,7 +1095,7 @@ test('destroy keeps a query key named like an optional route parameter in the qu
         ->assertRedirect((string) Uri::of(route('app.calendar', ['week' => '2026-10-26']))->withQuery(['view' => 'month']));
 });
 
-test('destroy ignores a numeric query key of the page it returns to', function () {
+test('destroy ignores a numeric query key of the page it returns to', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1107,7 +1107,7 @@ test('destroy ignores a numeric query key of the page it returns to', function (
         ->assertRedirect(route('app.calendar', ['week' => '2026-10-26']));
 });
 
-test('destroy returns to a page whose query has a form-encoded space with the same value', function () {
+test('destroy returns to a page whose query has a form-encoded space with the same value', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1119,7 +1119,7 @@ test('destroy returns to a page whose query has a form-encoded space with the sa
         ->assertRedirect(route('app.calendar', ['view' => 'week', 'search' => 'foo bar']));
 });
 
-test('destroy post with redirect param redirects to calendar', function () {
+test('destroy post with redirect param redirects to calendar', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1132,7 +1132,7 @@ test('destroy post with redirect param redirects to calendar', function () {
     expect(Post::find($post->id))->toBeNull();
 });
 
-test('destroy post with redirect param redirects to specified route', function () {
+test('destroy post with redirect param redirects to specified route', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1145,7 +1145,7 @@ test('destroy post with redirect param redirects to specified route', function (
     expect(Post::find($post->id))->toBeNull();
 });
 
-test('destroy post returns 404 for post from different workspace', function () {
+test('destroy post returns 404 for post from different workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $post = Post::factory()->create([
         'workspace_id' => $otherWorkspace->id,
@@ -1158,7 +1158,7 @@ test('destroy post returns 404 for post from different workspace', function () {
 });
 
 // Label tests
-test('edit post includes workspace labels', function () {
+test('edit post includes workspace labels', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1181,7 +1181,7 @@ test('edit post includes workspace labels', function () {
     );
 });
 
-test('update post can attach labels', function () {
+test('update post can attach labels', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1205,7 +1205,7 @@ test('update post can attach labels', function () {
     expect($post->labels->first()->id)->toBe($label->id);
 });
 
-test('update post can detach labels', function () {
+test('update post can detach labels', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1230,7 +1230,7 @@ test('update post can detach labels', function () {
     expect($post->labels)->toHaveCount(0);
 });
 
-test('update post can sync multiple labels', function () {
+test('update post can sync multiple labels', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1258,11 +1258,11 @@ test('update post can sync multiple labels', function () {
     expect($post->labels->pluck('id')->toArray())->toEqualCanonicalizing([$label2->id, $label3->id]);
 });
 
-test('the standalone post page no longer exists', function () {
+test('the standalone post page no longer exists', function (): void {
     expect(Route::has('app.posts.show'))->toBeFalse();
 });
 
-test('the post details deep link opens a published post on the sent tab', function () {
+test('the post details deep link opens a published post on the sent tab', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1292,7 +1292,7 @@ test('the post details deep link opens a published post on the sent tab', functi
         );
 });
 
-test('post details respect the channel page scope while the all channels list keeps its filters', function () {
+test('post details respect the channel page scope while the all channels list keeps its filters', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->published()->create(['user_id' => $this->user->id]);
     $otherChannel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
     $this->actingAs($this->user);
@@ -1308,7 +1308,7 @@ test('post details respect the channel page scope while the all channels list ke
         ->assertInertia(fn ($page) => $page->where('openPostDetails', null)->has('posts.data', 0));
 });
 
-test('the post details deep link exposes the content type of the post', function () {
+test('the post details deep link exposes the content type of the post', function (): void {
     $facebookAccount = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -1331,7 +1331,7 @@ test('the post details deep link exposes the content type of the post', function
         );
 });
 
-test('the post details deep link picks the tab of the post status', function (PostStatus $status, string $tab) {
+test('the post details deep link picks the tab of the post status', function (PostStatus $status, string $tab): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1351,7 +1351,7 @@ test('the post details deep link picks the tab of the post status', function (Po
     'failed' => [PostStatus::Failed, 'sent'],
 ]);
 
-test('a scheduled legacy post without an enabled account opens in the post details', function () {
+test('a scheduled legacy post without an enabled account opens in the post details', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1363,7 +1363,7 @@ test('a scheduled legacy post without an enabled account opens in the post detai
         ->assertRedirect(route('app.posts.index', ['post' => $post->id]));
 });
 
-test('destroy blocks published posts', function () {
+test('destroy blocks published posts', function (): void {
     foreach ([PostStatus::Publishing, PostStatus::Published] as $status) {
         $post = Post::factory()->create([
             'workspace_id' => $this->workspace->id,
@@ -1379,7 +1379,7 @@ test('destroy blocks published posts', function () {
     }
 });
 
-test('the post details deep link does not expose a post from another workspace', function () {
+test('the post details deep link does not expose a post from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $post = Post::factory()->published()->create([
         'workspace_id' => $otherWorkspace->id,
@@ -1392,7 +1392,7 @@ test('the post details deep link does not expose a post from another workspace',
         ->assertInertia(fn ($page) => $page->where('openPostDetails', null)->where('hasData', false)->has('posts.data', 0));
 });
 
-test('update post goes back to the queue after publishing without opening the post details', function () {
+test('update post goes back to the queue after publishing without opening the post details', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1409,7 +1409,7 @@ test('update post goes back to the queue after publishing without opening the po
     $response->assertRedirect(route('app.posts.index', ['tab' => 'queue']));
 });
 
-test('update post rejects scheduling youtube short with image', function () {
+test('update post rejects scheduling youtube short with image', function (): void {
     $youtubeAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::YouTube,
@@ -1440,7 +1440,7 @@ test('update post rejects scheduling youtube short with image', function () {
     $response->assertSessionHasErrors('content_type');
 });
 
-test('update post rejects scheduling instagram reel with no media', function () {
+test('update post rejects scheduling instagram reel with no media', function (): void {
     $instagramAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -1462,7 +1462,7 @@ test('update post rejects scheduling instagram reel with no media', function () 
     $response->assertSessionHasErrors('content_type');
 });
 
-test('update post no longer stores an aspect_ratio meta for facebook or instagram', function (Platform $platform, ContentType $contentType, string $ratio) {
+test('update post no longer stores an aspect_ratio meta for facebook or instagram', function (Platform $platform, ContentType $contentType, string $ratio): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => $platform,
@@ -1490,7 +1490,7 @@ test('update post no longer stores an aspect_ratio meta for facebook or instagra
     'facebook 16:9' => [Platform::Facebook, ContentType::FacebookPost, '16:9'],
 ]);
 
-test('scheduling without content_type per platform fails', function () {
+test('scheduling without content_type per platform fails', function (): void {
     $youtubeAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::YouTube,
@@ -1511,7 +1511,7 @@ test('scheduling without content_type per platform fails', function () {
     $response->assertSessionHasErrors('content_type');
 });
 
-test('draft post does not enforce media-vs-content-type compatibility', function () {
+test('draft post does not enforce media-vs-content-type compatibility', function (): void {
     $youtubeAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::YouTube,
@@ -1540,7 +1540,7 @@ test('draft post does not enforce media-vs-content-type compatibility', function
     $response->assertSessionDoesntHaveErrors('content_type');
 });
 
-test('update post validates label_ids exist', function () {
+test('update post validates label_ids exist', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1556,7 +1556,7 @@ test('update post validates label_ids exist', function () {
     $response->assertSessionHasErrors('label_ids.0');
 });
 
-test('update post rejects a deleted label', function () {
+test('update post rejects a deleted label', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -1575,7 +1575,7 @@ test('update post rejects a deleted label', function () {
 });
 
 // Member authorization tests
-test('member can view posts index', function () {
+test('member can view posts index', function (): void {
     $member = User::factory()->create([
         'account_id' => $this->workspace->account_id,
     ]);
@@ -1587,7 +1587,7 @@ test('member can view posts index', function () {
     $response->assertOk();
 });
 
-test('member can create post', function () {
+test('member can create post', function (): void {
     $member = User::factory()->create([
         'account_id' => $this->workspace->account_id,
     ]);
@@ -1599,7 +1599,7 @@ test('member can create post', function () {
     $response->assertRedirect();
 });
 
-test('the editor receives the tld list only with the wallet on', function (bool $walletEnabled) {
+test('the editor receives the tld list only with the wallet on', function (bool $walletEnabled): void {
     config()->set('trypost.wallet.enabled', $walletEnabled);
     subscribeAccount($this->user->account);
 
@@ -1621,7 +1621,7 @@ test('the editor receives the tld list only with the wallet on', function (bool 
     'wallet off' => [false],
 ]);
 
-test('composer data carries each channel posting schedule', function () {
+test('composer data carries each channel posting schedule', function (): void {
     $scheduled = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::X,
@@ -1637,7 +1637,7 @@ test('composer data carries each channel posting schedule', function () {
         ->and($accounts[$this->socialAccount->id]['posting_schedule'])->toEqual($this->socialAccount->fresh()->posting_schedule?->toArray());
 });
 
-test('composer data lists the instants already scheduled on each channel', function () {
+test('composer data lists the instants already scheduled on each channel', function (): void {
     $other = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     $taken = Post::factory()->forAccount($this->socialAccount)->scheduled()->create([
         'workspace_id' => $this->workspace->id,
@@ -1659,7 +1659,7 @@ test('composer data lists the instants already scheduled on each channel', funct
         ->and($takenSlotsOn($other))->toBe([]);
 });
 
-test('channel filters do not carry posting schedules', function () {
+test('channel filters do not carry posting schedules', function (): void {
     $this->socialAccount->update(['posting_schedule' => PostingSchedule::empty()->withTime(1, '09:00')]);
 
     $this->actingAs($this->user)
@@ -1670,7 +1670,7 @@ test('channel filters do not carry posting schedules', function () {
             ->missing('filterAccounts.0.posting_schedule'));
 });
 
-test('composer data tells each channel time zone', function () {
+test('composer data tells each channel time zone', function (): void {
     $tokyo = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::X,
@@ -1698,7 +1698,7 @@ function draftTabPost(mixed $test, array $attributes = []): Post
     return $post;
 }
 
-test('saving a draft from the editor on the publish list goes to the drafts tab', function (string $from) {
+test('saving a draft from the editor on the publish list goes to the drafts tab', function (string $from): void {
     $post = draftTabPost($this);
 
     $this->actingAs($this->user)
@@ -1711,7 +1711,7 @@ test('saving a draft from the editor on the publish list goes to the drafts tab'
         ->assertRedirect(route('app.posts.index', ['tab' => 'drafts']));
 })->with(['queue', 'drafts', 'sent']);
 
-test('moving a scheduled post to drafts from the editor goes to the drafts tab', function () {
+test('moving a scheduled post to drafts from the editor goes to the drafts tab', function (): void {
     $post = draftTabPost($this, ['status' => PostStatus::Scheduled, 'scheduled_at' => now()->addDay()]);
 
     $this->actingAs($this->user)
@@ -1726,7 +1726,7 @@ test('moving a scheduled post to drafts from the editor goes to the drafts tab',
     expect($post->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('saving a draft from a channel page goes to that channel drafts tab', function () {
+test('saving a draft from a channel page goes to that channel drafts tab', function (): void {
     $post = draftTabPost($this);
 
     $this->actingAs($this->user)
@@ -1739,7 +1739,7 @@ test('saving a draft from a channel page goes to that channel drafts tab', funct
         ->assertRedirect(route('app.channels.publish', ['account' => $this->socialAccount, 'tab' => 'drafts']));
 });
 
-test('saving a draft from the calendar stays on the calendar', function () {
+test('saving a draft from the calendar stays on the calendar', function (): void {
     $post = draftTabPost($this);
     $calendar = route('app.calendar', ['view' => 'month']);
 
@@ -1753,7 +1753,7 @@ test('saving a draft from the calendar stays on the calendar', function () {
         ->assertRedirect($calendar);
 });
 
-test('a new draft from the publish list goes to the drafts tab', function (string $from) {
+test('a new draft from the publish list goes to the drafts tab', function (string $from): void {
     $this->actingAs($this->user)->from($from)->post(route('app.posts.store'), [
         'status' => 'draft',
         'content' => 'New draft',
@@ -1763,7 +1763,7 @@ test('a new draft from the publish list goes to the drafts tab', function (strin
     'the queue tab' => fn () => route('app.posts.index', ['tab' => 'queue', 'compose' => 1]),
 ]);
 
-test('a post saved with no page to return to lands on the app home', function () {
+test('a post saved with no page to return to lands on the app home', function (): void {
     $this->actingAs($this->user)->post(route('app.posts.store'), [
         'status' => 'draft',
         'content' => 'New draft',
@@ -1771,7 +1771,7 @@ test('a post saved with no page to return to lands on the app home', function ()
     ])->assertRedirect(route('app.home'));
 });
 
-test('every way of scheduling from the editor lands on the queue tab', function (array $schedule) {
+test('every way of scheduling from the editor lands on the queue tab', function (array $schedule): void {
     $this->socialAccount->update(['posting_schedule' => PostingSchedule::empty()->withTime(1, '10:00')]);
 
     $this->actingAs($this->user)
@@ -1791,7 +1791,7 @@ test('every way of scheduling from the editor lands on the queue tab', function 
     'custom time' => [['status' => 'scheduled', 'scheduled_at' => '2037-01-01T10:00:00Z']],
 ]);
 
-test('scheduling an existing post from the editor lands on the queue tab', function () {
+test('scheduling an existing post from the editor lands on the queue tab', function (): void {
     $post = draftTabPost($this);
 
     $this->actingAs($this->user)

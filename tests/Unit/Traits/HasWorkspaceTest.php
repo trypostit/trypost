@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Models\Workspace;
 
-test('user can get workspaces they belong to', function () {
+test('user can get workspaces they belong to', function (): void {
     $user = User::factory()->create();
     $workspace1 = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace2 = Workspace::factory()->create(['user_id' => $user->id]);
@@ -18,7 +18,7 @@ test('user can get workspaces they belong to', function () {
     expect($user->workspaces->pluck('id')->toArray())->toContain($workspace1->id, $workspace2->id);
 });
 
-test('user can get workspaces as member', function () {
+test('user can get workspaces as member', function (): void {
     $owner = User::factory()->create();
     $member = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
@@ -28,7 +28,7 @@ test('user can get workspaces as member', function () {
     expect($member->workspaces->first()->id)->toBe($workspace->id);
 });
 
-test('user can get current workspace', function () {
+test('user can get current workspace', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -36,7 +36,7 @@ test('user can get current workspace', function () {
     expect($user->currentWorkspace->id)->toBe($workspace->id);
 });
 
-test('user can switch workspace', function () {
+test('user can switch workspace', function (): void {
     $user = User::factory()->create();
     $workspace1 = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace2 = Workspace::factory()->create(['user_id' => $user->id]);
@@ -47,7 +47,7 @@ test('user can switch workspace', function () {
     expect($user->fresh()->current_workspace_id)->toBe($workspace2->id);
 });
 
-test('user belongs to member workspace on the same account', function () {
+test('user belongs to member workspace on the same account', function (): void {
     $owner = User::factory()->create();
     $member = User::factory()->create();
     $member->update(['account_id' => $owner->account_id]);
@@ -60,7 +60,7 @@ test('user belongs to member workspace on the same account', function () {
     expect($member->belongsToWorkspace($workspace))->toBeTrue();
 });
 
-test('user does not belong to a workspace on another account even with a pivot', function () {
+test('user does not belong to a workspace on another account even with a pivot', function (): void {
     $owner = User::factory()->create();
     $member = User::factory()->create();
     $workspace = Workspace::factory()->create([
@@ -73,7 +73,7 @@ test('user does not belong to a workspace on another account even with a pivot',
     expect($member->belongsToWorkspace($workspace))->toBeFalse();
 });
 
-test('user belongs to owned workspace', function () {
+test('user belongs to owned workspace', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
@@ -81,7 +81,7 @@ test('user belongs to owned workspace', function () {
     expect($user->belongsToWorkspace($workspace))->toBeTrue();
 });
 
-test('accountWorkspaces excludes memberships on other accounts', function () {
+test('accountWorkspaces excludes memberships on other accounts', function (): void {
     $sharedOwner = User::factory()->create();
     $user = User::factory()->create();
     $personalAccountId = $user->account_id;
@@ -103,7 +103,7 @@ test('accountWorkspaces excludes memberships on other accounts', function () {
         ->toEqualCanonicalizing([$sharedWorkspace->id]);
 });
 
-test('user does not belong to other workspace', function () {
+test('user does not belong to other workspace', function (): void {
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $otherUser->id]);
@@ -111,7 +111,7 @@ test('user does not belong to other workspace', function () {
     expect($user->belongsToWorkspace($workspace))->toBeFalse();
 });
 
-test('user can get owned workspaces count', function () {
+test('user can get owned workspaces count', function (): void {
     $user = User::factory()->create();
     $workspaces = Workspace::factory()->count(3)->create(['user_id' => $user->id]);
 

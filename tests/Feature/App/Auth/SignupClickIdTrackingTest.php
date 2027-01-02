@@ -12,7 +12,7 @@ beforeEach(fn () => config([
     'trypost.github_auth_enabled' => true,
 ]));
 
-test('email registration saves ad click ids from the register page query string', function () {
+test('email registration saves ad click ids from the register page query string', function (): void {
     $clickIds = [
         'gclid' => 'gclid-value',
         'fbclid' => 'fbclid-value',
@@ -38,7 +38,7 @@ test('email registration saves ad click ids from the register page query string'
     ]);
 });
 
-test('email registration without click ids saves null columns', function () {
+test('email registration without click ids saves null columns', function (): void {
     $this->post(route('register.store'), [
         'name' => 'No Click User',
         'email' => 'no-click@example.com',
@@ -57,7 +57,7 @@ test('email registration without click ids saves null columns', function () {
     ]);
 });
 
-test('click id values longer than 255 characters are stored in full, unlike utm parameters', function () {
+test('click id values longer than 255 characters are stored in full, unlike utm parameters', function (): void {
     $longValue = str_repeat('a', 300);
 
     $this->get(route('register', ['gclid' => $longValue]));
@@ -74,7 +74,7 @@ test('click id values longer than 255 characters are stored in full, unlike utm 
     expect($user->gclid)->toBe($longValue);
 });
 
-test('google registration saves ad click ids captured before the oauth round-trip', function () {
+test('google registration saves ad click ids captured before the oauth round-trip', function (): void {
     $clickIds = ['gclid' => 'g-click', 'fbclid' => 'fb-click'];
 
     $this->get(route('auth.google.redirect', $clickIds));
@@ -100,7 +100,7 @@ test('google registration saves ad click ids captured before the oauth round-tri
     ]);
 });
 
-test('github registration saves ad click ids captured before the oauth round-trip', function () {
+test('github registration saves ad click ids captured before the oauth round-trip', function (): void {
     $clickIds = ['li_fat_id' => 'li-click', 'ttclid' => 'tt-click'];
 
     $this->get(route('auth.github.redirect', $clickIds));
@@ -129,7 +129,7 @@ test('github registration saves ad click ids captured before the oauth round-tri
     ]);
 });
 
-test('existing google user login consumes the click id session so it does not leak to a later signup', function () {
+test('existing google user login consumes the click id session so it does not leak to a later signup', function (): void {
     User::factory()->create([
         'email' => 'existing-click@example.com',
         'google_id' => 'g-existing-click',
@@ -155,7 +155,7 @@ test('existing google user login consumes the click id session so it does not le
     expect(session()->get('attribution_parameters'))->toBeNull();
 });
 
-test('existing github user login consumes the click id session so it does not leak to a later signup', function () {
+test('existing github user login consumes the click id session so it does not leak to a later signup', function (): void {
     User::factory()->create([
         'email' => 'existing-gh-click@example.com',
         'github_id' => 'gh-existing-click',
@@ -184,7 +184,7 @@ test('existing github user login consumes the click id session so it does not le
     expect(session()->get('attribution_parameters'))->toBeNull();
 });
 
-test('an empty query string value is treated the same as an absent one, not stored as an empty string', function () {
+test('an empty query string value is treated the same as an absent one, not stored as an empty string', function (): void {
     // Some ad/email templates always append every tracking key, leaving
     // unfilled slots blank (?utm_source=&gclid=) instead of omitting them.
     $this->get(route('register', ['utm_source' => '', 'gclid' => '']));
@@ -203,7 +203,7 @@ test('an empty query string value is treated the same as an absent one, not stor
     ]);
 });
 
-test('click ids and utm parameters are both saved when present together', function () {
+test('click ids and utm parameters are both saved when present together', function (): void {
     $this->get(route('register', [
         'utm_source' => 'google',
         'gclid' => 'mixed-click',

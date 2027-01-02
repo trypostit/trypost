@@ -5,14 +5,14 @@ declare(strict_types=1);
 use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $result = createApiTestToken();
     $this->user = $result['user'];
     $this->workspace = $result['workspace'];
     $this->plainToken = $result['plain_token'];
 });
 
-it('lists social accounts', function () {
+it('lists social accounts', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -33,7 +33,7 @@ it('lists social accounts', function () {
     ]);
 });
 
-it('does not expose tokens in social accounts list', function () {
+it('does not expose tokens in social accounts list', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -49,13 +49,13 @@ it('does not expose tokens in social accounts list', function () {
     $response->assertJsonMissing(['refresh_token']);
 });
 
-it('requires authentication to list social accounts', function () {
+it('requires authentication to list social accounts', function (): void {
     $response = $this->getJson(route('api.social-accounts.index'));
 
     $response->assertUnauthorized();
 });
 
-it('returns empty list when no social accounts', function () {
+it('returns empty list when no social accounts', function (): void {
     $response = $this->getJson(route('api.social-accounts.index'), [
         'Authorization' => "Bearer {$this->plainToken}",
     ]);

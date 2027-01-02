@@ -15,11 +15,11 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Bus::fake();
 });
 
-test('bluesky pages repository records and hydrates public counts in batches', function () {
+test('bluesky pages repository records and hydrates public counts in batches', function (): void {
     $pds = 'https://pds.example';
     $appView = config('trypost.platforms.bluesky.public_appview');
     $uri = 'at://did:plc:alice/app.bsky.feed.post/post-1';
@@ -81,7 +81,7 @@ test('bluesky pages repository records and hydrates public counts in batches', f
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/app.bsky.feed.getPosts'));
 });
 
-test('bluesky reads the repository newest first and stops at the cutoff without losing newer records', function () {
+test('bluesky reads the repository newest first and stops at the cutoff without losing newer records', function (): void {
     $pds = 'https://pds.example';
     $record = fn (string $id, string $createdAt): array => [
         'uri' => "at://did:plc:alice/app.bsky.feed.post/{$id}",
@@ -112,7 +112,7 @@ test('bluesky reads the repository newest first and stops at the cutoff without 
     Http::assertNotSent(fn (Request $request): bool => isset($request['reverse']));
 });
 
-test('bluesky respects the twenty five uri hydration limit', function () {
+test('bluesky respects the twenty five uri hydration limit', function (): void {
     $records = collect(range(1, 26))->map(fn (int $number): array => [
         'uri' => "at://did:plc:alice/app.bsky.feed.post/post-{$number}",
         'cid' => "cid-{$number}",
@@ -152,7 +152,7 @@ test('bluesky respects the twenty five uri hydration limit', function () {
         ->and(count($hydrationRequests[1][0]['uris']))->toBe(1);
 });
 
-test('mastodon pages account statuses with authenticated private history', function () {
+test('mastodon pages account statuses with authenticated private history', function (): void {
     Http::fake(['*' => Http::response([
         [
             'id' => 'status-2',
@@ -196,7 +196,7 @@ test('mastodon pages account statuses with authenticated private history', funct
         && $request->hasHeader('Authorization', 'Bearer '.$account->access_token));
 });
 
-test('mastodon imports public history as partial when private history is unavailable', function (array $granted, array $requested) {
+test('mastodon imports public history as partial when private history is unavailable', function (array $granted, array $requested): void {
     Http::fake(['*' => Http::response([])]);
     config(['trypost.platforms.mastodon.scopes' => $requested]);
     $account = SocialAccount::factory()->mastodon()->create([
@@ -221,7 +221,7 @@ test('mastodon imports public history as partial when private history is unavail
     'scope disabled with an older grant' => [['read', 'write'], ['read:accounts', 'write:statuses', 'write:media']],
 ]);
 
-test('mastodon parent read scope authorizes complete private history', function () {
+test('mastodon parent read scope authorizes complete private history', function (): void {
     Http::fake(['*' => Http::response([])]);
     $account = SocialAccount::factory()->mastodon()->create([
         'platform_user_id' => '42',
@@ -239,7 +239,7 @@ test('mastodon parent read scope authorizes complete private history', function 
     Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer '.$account->access_token));
 });
 
-test('publication collector factory supports open networks', function (Platform $platform, string $collector) {
+test('publication collector factory supports open networks', function (Platform $platform, string $collector): void {
     $account = SocialAccount::factory()->create(['platform' => $platform]);
 
     expect(app(PublicationHistoryCollectorFactory::class)->for($account))->toBeInstanceOf($collector);
@@ -248,7 +248,7 @@ test('publication collector factory supports open networks', function (Platform 
     [Platform::Mastodon, MastodonPublicationCollector::class],
 ]);
 
-test('bluesky tracks a post, never a reply, so a thread is its root', function () {
+test('bluesky tracks a post, never a reply, so a thread is its root', function (): void {
     $pds = 'https://pds.example';
     $record = fn (string $id, ?array $reply = null): array => [
         'uri' => "at://did:plc:alice/app.bsky.feed.post/{$id}",
@@ -279,7 +279,7 @@ test('bluesky tracks a post, never a reply, so a thread is its root', function (
         && str_contains(urldecode($request->url()), 'thread-reply'));
 });
 
-test('mastodon tracks a status, never a reply, so a thread is its root', function () {
+test('mastodon tracks a status, never a reply, so a thread is its root', function (): void {
     Http::fake(['*' => Http::response([
         ['id' => 'thread-reply', 'created_at' => '2026-09-20T12:01:00Z', 'content' => '<p>2/2</p>', 'in_reply_to_id' => 'thread-root', 'media_attachments' => []],
         ['id' => 'thread-root', 'created_at' => '2026-09-20T12:00:00Z', 'content' => '<p>1/2</p>', 'in_reply_to_id' => null, 'media_attachments' => []],
@@ -295,7 +295,7 @@ test('mastodon tracks a status, never a reply, so a thread is its root', functio
     expect(collect($page->publications)->pluck('providerPostId')->all())->toBe(['thread-root']);
 });
 
-test('bluesky stops at the cutoff even when the older records are replies', function () {
+test('bluesky stops at the cutoff even when the older records are replies', function (): void {
     $pds = 'https://pds.example';
     $root = ['uri' => 'at://did:plc:alice/app.bsky.feed.post/root', 'cid' => 'cid-root'];
     Http::fake([
@@ -336,7 +336,7 @@ function plainApiCollector(): AbstractApiPublicationCollector
     };
 }
 
-test('a collector read sends only the filled query parameters, keeping zero and false', function () {
+test('a collector read sends only the filled query parameters, keeping zero and false', function (): void {
     Http::fake(['https://api.example/*' => Http::response([])]);
 
     plainApiCollector()->read('https://api.example/items', [
@@ -352,7 +352,7 @@ test('a collector read sends only the filled query parameters, keeping zero and 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.example/items?zero=0&off=0&limit=20');
 });
 
-test('a collector read without a filled query parameter keeps the query its url carries', function () {
+test('a collector read without a filled query parameter keeps the query its url carries', function (): void {
     Http::fake(['https://api.example/*' => Http::response([])]);
 
     plainApiCollector()->read('https://api.example/items?id%5B%5D=1&id%5B%5D=2', ['none' => null, 'empty' => '']);

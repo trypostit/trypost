@@ -7,7 +7,7 @@ use App\Models\Invite;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => true]);
 
     $this->account = Account::factory()->create();
@@ -25,7 +25,7 @@ beforeEach(function () {
     ]);
 });
 
-test('register page receives the invite id', function () {
+test('register page receives the invite id', function (): void {
     $this->get(route('register', [
         'email' => 'invitee@example.com',
         'invite' => $this->invite->id,
@@ -37,7 +37,7 @@ test('register page receives the invite id', function () {
         );
 });
 
-test('invite registration rejects a different email than the invite', function () {
+test('invite registration rejects a different email than the invite', function (): void {
     $this->post(route('register.store'), [
         'name' => 'Invitee',
         'email' => 'other@example.com',
@@ -50,7 +50,7 @@ test('invite registration rejects a different email than the invite', function (
     expect(User::where('email', 'other@example.com')->exists())->toBeFalse();
 });
 
-test('invite registration allows the invited email', function () {
+test('invite registration allows the invited email', function (): void {
     $this->post(route('register.store'), [
         'name' => 'Invitee',
         'email' => 'invitee@example.com',

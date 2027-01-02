@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'America/Sao_Paulo'));
 
@@ -76,7 +76,7 @@ function postQueueSlot(Post $post, string $timezone = 'America/Sao_Paulo'): stri
     return $post->refresh()->scheduled_at->setTimezone($timezone)->format('D H:i');
 }
 
-test('storing with queue next gives each channel its own first slot', function () {
+test('storing with queue next gives each channel its own first slot', function (): void {
     $other = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -100,7 +100,7 @@ test('storing with queue next gives each channel its own first slot', function (
         ->and(postQueueSlot($posts[$other->id], 'UTC'))->toBe('Tue 10:00');
 });
 
-test('storing back to back on one channel takes distinct ordered slots', function () {
+test('storing back to back on one channel takes distinct ordered slots', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
 
@@ -108,7 +108,7 @@ test('storing back to back on one channel takes distinct ordered slots', functio
         ->and(postQueueSlot($second))->toBe('Wed 09:00');
 });
 
-test('storing with queue top takes the first slot and shifts the others', function () {
+test('storing with queue top takes the first slot and shifts the others', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
     $top = postQueueStore($this, $this->channel, 'top');
@@ -118,7 +118,7 @@ test('storing with queue top takes the first slot and shifts the others', functi
         ->and(postQueueSlot($second))->toBe('Fri 09:00');
 });
 
-test('storing with queue and scheduled_at is rejected', function () {
+test('storing with queue and scheduled_at is rejected', function (): void {
     $this->actingAs($this->user)->from(route('app.posts.index'))
         ->postJson(route('app.posts.store'), postQueuePayload([$this->channel], [
             'scheduled_at' => now()->addDay()->toIso8601String(),
@@ -129,14 +129,14 @@ test('storing with queue and scheduled_at is rejected', function () {
     expect(Post::count())->toBe(0);
 });
 
-test('storing with queue on a draft is rejected', function () {
+test('storing with queue on a draft is rejected', function (): void {
     $this->actingAs($this->user)->from(route('app.posts.index'))
         ->postJson(route('app.posts.store'), postQueuePayload([$this->channel], ['status' => 'draft']))
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['queue']);
 });
 
-test('storing with queue for a channel without slots is rejected on that destination', function () {
+test('storing with queue for a channel without slots is rejected on that destination', function (): void {
     $empty = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -151,7 +151,7 @@ test('storing with queue for a channel without slots is rejected on that destina
     expect(Post::count())->toBe(0);
 });
 
-test('storing with scheduled_at and no queue makes a custom post', function () {
+test('storing with scheduled_at and no queue makes a custom post', function (): void {
     $this->actingAs($this->user)->from(route('app.posts.index'))
         ->post(route('app.posts.store'), postQueuePayload([$this->channel], [
             'queue' => null,
@@ -165,7 +165,7 @@ test('storing with scheduled_at and no queue makes a custom post', function () {
         ->and($post->scheduled_at->equalTo(now()->addDays(2)->startOfSecond()))->toBeTrue();
 });
 
-test('storing a draft leaves the schedule mode empty', function () {
+test('storing a draft leaves the schedule mode empty', function (): void {
     $this->actingAs($this->user)->from(route('app.posts.index'))
         ->post(route('app.posts.store'), postQueuePayload([$this->channel], ['status' => 'draft', 'queue' => null]))
         ->assertSessionHasNoErrors();
@@ -173,7 +173,7 @@ test('storing a draft leaves the schedule mode empty', function () {
     expect(Post::sole()->schedule_mode)->toBeNull();
 });
 
-test('updating only the content of a queued post keeps every slot', function () {
+test('updating only the content of a queued post keeps every slot', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
 
@@ -189,7 +189,7 @@ test('updating only the content of a queued post keeps every slot', function () 
         ->and(postQueueSlot($second))->toBe('Wed 09:00');
 });
 
-test('giving a queued post a custom time pins it and the others keep their slots', function () {
+test('giving a queued post a custom time pins it and the others keep their slots', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
     $custom = CarbonImmutable::parse('2026-10-10 15:30', 'America/Sao_Paulo');
@@ -210,7 +210,7 @@ test('giving a queued post a custom time pins it and the others keep their slots
         ->and(postQueueSlot($second))->toBe('Wed 09:00');
 });
 
-test('moving a queued post to draft clears its mode and leaves its slot free', function () {
+test('moving a queued post to draft clears its mode and leaves its slot free', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
 
@@ -225,7 +225,7 @@ test('moving a queued post to draft clears its mode and leaves its slot free', f
         ->and(postQueueSlot($second))->toBe('Wed 09:00');
 });
 
-test('publishing a queued post now leaves the others in their slots', function () {
+test('publishing a queued post now leaves the others in their slots', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
 
@@ -238,7 +238,7 @@ test('publishing a queued post now leaves the others in their slots', function (
     Queue::assertPushed(PublishPost::class);
 });
 
-test('adding a draft to the queue puts it at the end', function () {
+test('adding a draft to the queue puts it at the end', function (): void {
     $first = postQueueStore($this, $this->channel);
 
     $this->actingAs($this->user)->from(route('app.posts.index'))
@@ -258,7 +258,7 @@ test('adding a draft to the queue puts it at the end', function () {
         ->and(postQueueSlot($first))->toBe('Mon 09:00');
 });
 
-test('updating with queue is rejected when the channel has no slots', function () {
+test('updating with queue is rejected when the channel has no slots', function (): void {
     $this->channel->update(['posting_schedule' => null]);
     $this->actingAs($this->user)->from(route('app.posts.index'))
         ->post(route('app.posts.store'), postQueuePayload([$this->channel], ['status' => 'draft', 'queue' => null]));
@@ -272,7 +272,7 @@ test('updating with queue is rejected when the channel has no slots', function (
     expect($draft->refresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('updating with queue and scheduled_at is rejected', function () {
+test('updating with queue and scheduled_at is rejected', function (): void {
     $post = postQueueStore($this, $this->channel);
 
     $this->actingAs($this->user)->from(route('app.posts.index'))
@@ -286,7 +286,7 @@ test('updating with queue and scheduled_at is rejected', function () {
         ->assertJsonValidationErrors(['queue']);
 });
 
-test('deleting a queued post leaves its slot free and the others in place', function () {
+test('deleting a queued post leaves its slot free and the others in place', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
     $third = postQueueStore($this, $this->channel);
@@ -302,7 +302,7 @@ test('deleting a queued post leaves its slot free and the others in place', func
     expect(postQueueSlot($next))->toBe('Mon 09:00');
 });
 
-test('queue top shifts only the run of queued posts up to the first gap', function () {
+test('queue top shifts only the run of queued posts up to the first gap', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
     $third = postQueueStore($this, $this->channel);
@@ -317,7 +317,7 @@ test('queue top shifts only the run of queued posts up to the first gap', functi
         ->and($fourth->refresh()->scheduled_at->setTimezone('America/Sao_Paulo')->format('Y-m-d H:i'))->toBe('2026-10-12 09:00');
 });
 
-test('changing the posting schedule reassigns the queued posts', function () {
+test('changing the posting schedule reassigns the queued posts', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
 
@@ -333,7 +333,7 @@ test('changing the posting schedule reassigns the queued posts', function () {
         ->and(postQueueSlot($second))->toBe('Thu 11:00');
 });
 
-test('a schedule change keeps posts whose slot still exists and re-places only the others', function () {
+test('a schedule change keeps posts whose slot still exists and re-places only the others', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
 
@@ -350,7 +350,7 @@ test('a schedule change keeps posts whose slot still exists and re-places only t
         ->and($first->schedule_mode)->toBe(ScheduleMode::Queue);
 });
 
-test('a time zone change keeps the local clock time of every queued post', function () {
+test('a time zone change keeps the local clock time of every queued post', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
     $third = postQueueStore($this, $this->channel);
@@ -368,7 +368,7 @@ test('a time zone change keeps the local clock time of every queued post', funct
         ->and($third->refresh()->scheduled_at->setTimezone('America/New_York')->format('Y-m-d H:i'))->toBe('2026-10-09 09:00');
 });
 
-test('a time zone change keeps each local clock time even when the old instant is another slot', function () {
+test('a time zone change keeps each local clock time even when the old instant is another slot', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-04 08:00', 'America/Sao_Paulo'));
     $this->channel->update(['posting_schedule' => PostingSchedule::empty()->withTime(1, '09:00')->withTime(1, '12:00')->withTime(3, '09:00')->withTime(3, '12:00')]);
 
@@ -385,7 +385,7 @@ test('a time zone change keeps each local clock time even when the old instant i
     expect(array_map(fn (Post $post): string => postQueueSlot($post, 'UTC'), $posts))->toBe(['Mon 09:00', 'Mon 12:00', 'Wed 09:00']);
 });
 
-test('a time zone change keeps the local clock time of hourly slots', function () {
+test('a time zone change keeps the local clock time of hourly slots', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-04 08:00', 'America/Sao_Paulo'));
     $schedule = PostingSchedule::empty();
 
@@ -407,7 +407,7 @@ test('a time zone change keeps the local clock time of hourly slots', function (
     expect(array_map(fn (Post $post): string => postQueueSlot($post, 'UTC'), $posts))->toBe(['Mon 09:00', 'Mon 10:00', 'Mon 11:00', 'Mon 12:00']);
 });
 
-test('a time zone change keeps the local clock time of a pending approval slot holder', function () {
+test('a time zone change keeps the local clock time of a pending approval slot holder', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-04 08:00', 'America/Sao_Paulo'));
     $requester = workspaceMember($this->workspace, 'approval');
 
@@ -430,7 +430,7 @@ test('a time zone change keeps the local clock time of a pending approval slot h
         ->and(postQueueSlot($queued, 'UTC'))->toBe('Wed 09:00');
 });
 
-test('a time zone change moves a pending holder to the first free slot when its local slot is taken', function () {
+test('a time zone change moves a pending holder to the first free slot when its local slot is taken', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-04 08:00', 'America/Sao_Paulo'));
     $requester = workspaceMember($this->workspace, 'approval');
 
@@ -450,7 +450,7 @@ test('a time zone change moves a pending holder to the first free slot when its 
     expect(postQueueSlot($holder, 'UTC'))->toBe('Wed 09:00');
 });
 
-test('a time zone change with no slot left turns a pending holder custom at its time', function () {
+test('a time zone change with no slot left turns a pending holder custom at its time', function (): void {
     $this->travelTo(CarbonImmutable::parse('2037-12-27 08:00', 'America/Sao_Paulo'));
     $requester = workspaceMember($this->workspace, 'approval');
 
@@ -483,7 +483,7 @@ function postQueueStoreAtSlot(object $test, User $user, SocialAccount $channel, 
         ->post(route('app.posts.store'), postQueuePayload([$channel], ['queue' => null, 'scheduled_at' => $at, 'queue_slot' => $at]));
 }
 
-test('storing at a free posting slot places the post in that slot as a queue post', function () {
+test('storing at a free posting slot places the post in that slot as a queue post', function (): void {
     postQueueStoreAtSlot($this, $this->user, $this->channel, CarbonImmutable::parse('2026-10-07 09:00', 'America/Sao_Paulo'))
         ->assertSessionHasNoErrors();
 
@@ -495,7 +495,7 @@ test('storing at a free posting slot places the post in that slot as a queue pos
         ->and(postQueueSlot($next))->toBe('Mon 09:00');
 });
 
-test('storing at a posting slot taken meanwhile fails without double booking', function () {
+test('storing at a posting slot taken meanwhile fails without double booking', function (): void {
     postQueueStore($this, $this->channel);
 
     postQueueStoreAtSlot($this, $this->user, $this->channel, CarbonImmutable::parse('2026-10-05 09:00', 'America/Sao_Paulo'))
@@ -504,14 +504,14 @@ test('storing at a posting slot taken meanwhile fails without double booking', f
     expect(Post::query()->count())->toBe(1);
 });
 
-test('storing at an instant that is not a posting slot fails', function () {
+test('storing at an instant that is not a posting slot fails', function (): void {
     postQueueStoreAtSlot($this, $this->user, $this->channel, CarbonImmutable::parse('2026-10-06 09:00', 'America/Sao_Paulo'))
         ->assertSessionHasErrors('queue_slot');
 
     expect(Post::query()->count())->toBe(0);
 });
 
-test('a member who needs approval storing at a posting slot reserves it while pending', function () {
+test('a member who needs approval storing at a posting slot reserves it while pending', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
 
     postQueueStoreAtSlot($this, $requester, $this->channel, CarbonImmutable::parse('2026-10-05 09:00', 'America/Sao_Paulo'))
@@ -526,7 +526,7 @@ test('a member who needs approval storing at a posting slot reserves it while pe
         ->and(postQueueSlot($next))->toBe('Wed 09:00');
 });
 
-test('clearing the posting schedule turns queued posts custom at their times', function () {
+test('clearing the posting schedule turns queued posts custom at their times', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
 
@@ -544,7 +544,7 @@ test('clearing the posting schedule turns queued posts custom at their times', f
         ->and(postQueueSlot($second))->toBe('Wed 09:00');
 });
 
-test('generating a posting schedule reflows the queue', function () {
+test('generating a posting schedule reflows the queue', function (): void {
     $post = postQueueStore($this, $this->channel);
 
     $this->actingAs($this->user)->from(route('app.posts.index'))
@@ -558,7 +558,7 @@ test('generating a posting schedule reflows the queue', function () {
         ->and($post->schedule_mode)->toBe(ScheduleMode::Queue);
 });
 
-test('copying a posting schedule reflows the queue', function () {
+test('copying a posting schedule reflows the queue', function (): void {
     $post = postQueueStore($this, $this->channel);
     $source = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -573,7 +573,7 @@ test('copying a posting schedule reflows the queue', function () {
     expect(postQueueSlot($post))->toBe('Sat 07:15');
 });
 
-test('a due queued post is published and a failed one is never reflowed', function () {
+test('a due queued post is published and a failed one is never reflowed', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
     $firstSlot = $first->refresh()->scheduled_at;
@@ -592,7 +592,7 @@ test('a due queued post is published and a failed one is never reflowed', functi
         ->and(postQueueSlot($second))->toBe('Wed 09:00');
 });
 
-test('re-sending queue next on a queued post keeps its slot', function () {
+test('re-sending queue next on a queued post keeps its slot', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
 
@@ -606,7 +606,7 @@ test('re-sending queue next on a queued post keeps its slot', function () {
         ->and(postQueueSlot($second))->toBe('Wed 09:00');
 });
 
-test('queue top on a queued post moves it to the top', function () {
+test('queue top on a queued post moves it to the top', function (): void {
     $first = postQueueStore($this, $this->channel);
     $second = postQueueStore($this, $this->channel);
     $third = postQueueStore($this, $this->channel);
@@ -620,7 +620,7 @@ test('queue top on a queued post moves it to the top', function () {
         ->and(postQueueSlot($third))->toBe('Fri 09:00');
 });
 
-test('recovering an empty legacy draft into the queue gives it a slot', function () {
+test('recovering an empty legacy draft into the queue gives it a slot', function (): void {
     $existing = postQueueStore($this, $this->channel);
     $legacy = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -641,7 +641,7 @@ test('recovering an empty legacy draft into the queue gives it a slot', function
         ->and(postQueueSlot($existing))->toBe('Mon 09:00');
 });
 
-test('enqueueing rolls back when the channel has no slot left', function () {
+test('enqueueing rolls back when the channel has no slot left', function (): void {
     DB::table('social_accounts')->where('id', $this->channel->id)->update(['posting_schedule' => null]);
 
     expect(fn () => ReflowChannelQueue::withLock([$this->channel->id], fn () => DB::transaction(
@@ -662,7 +662,7 @@ test('enqueueing rolls back when the channel has no slot left', function () {
     expect(Post::count())->toBe(0);
 });
 
-test('a member who needs approval editing a queued post without queue keeps its slot reserved', function () {
+test('a member who needs approval editing a queued post without queue keeps its slot reserved', function (): void {
     $queued = postQueueStore($this, $this->channel);
     $requester = workspaceMember($this->workspace, 'approval');
 
@@ -685,7 +685,7 @@ test('a member who needs approval editing a queued post without queue keeps its 
         ->and(postQueueSlot($next))->toBe('Wed 09:00');
 });
 
-test('storing into the queue toasts that the posts were added, with a link to the first one', function () {
+test('storing into the queue toasts that the posts were added, with a link to the first one', function (): void {
     $post = postQueueStore($this, $this->channel);
 
     expect(session('flash.success'))->toBe(trans_choice('posts.composer.queue.added', 1, ['count' => 1]))
@@ -695,14 +695,14 @@ test('storing into the queue toasts that the posts were added, with a link to th
         ]);
 });
 
-test('storing a draft toasts nothing', function () {
+test('storing a draft toasts nothing', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.posts.store'), postQueuePayload([$this->channel], ['status' => 'draft']))
         ->assertSessionMissing('flash.success')
         ->assertSessionMissing('flash.link');
 });
 
-test('a member who needs approval is told the queue request awaits approval, not that it was added', function () {
+test('a member who needs approval is told the queue request awaits approval, not that it was added', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
 
     $this->actingAs($member)
@@ -711,7 +711,7 @@ test('a member who needs approval is told the queue request awaits approval, not
         ->assertSessionHas('flash.success', __('posts.approvals.requested'));
 });
 
-test('storing into the queue for several channels says how many were added and links the first one', function () {
+test('storing into the queue for several channels says how many were added and links the first one', function (): void {
     $other = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,

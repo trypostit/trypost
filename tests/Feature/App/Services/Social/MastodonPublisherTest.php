@@ -21,7 +21,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -42,7 +42,7 @@ beforeEach(function () {
     $this->publisher = new MastodonPublisher;
 });
 
-test('mastodon publisher can publish text-only post', function () {
+test('mastodon publisher can publish text-only post', function (): void {
     Http::fake([
         'https://mastodon.social/api/v1/statuses' => Http::response([
             'id' => '109876543210',
@@ -66,7 +66,7 @@ test('mastodon publisher can publish text-only post', function () {
     });
 });
 
-test('mastodon publisher works with custom instance', function () {
+test('mastodon publisher works with custom instance', function (): void {
     $this->socialAccount->update([
         'meta' => [
             'instance' => 'https://techhub.social',
@@ -91,7 +91,7 @@ test('mastodon publisher works with custom instance', function () {
     });
 });
 
-test('mastodon publisher uploads media', function () {
+test('mastodon publisher uploads media', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -132,7 +132,7 @@ test('mastodon publisher uploads media', function () {
         && data_get($request->data(), 'media_ids') === ['media-123']);
 });
 
-test('a dropped mastodon media download waits for the publish retry ladder', function () {
+test('a dropped mastodon media download waits for the publish retry ladder', function (): void {
     $this->post->update([
         'media' => [
             ['id' => 'test-media-id', 'path' => 'media/2026-01/test-image.jpg', 'url' => 'https://example.com/media/2026-01/test-image.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'test.jpg'],
@@ -150,7 +150,7 @@ test('a dropped mastodon media download waits for the publish retry ladder', fun
     Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/api/v1/'));
 });
 
-test('mastodon publisher sends capped alt text as media description', function () {
+test('mastodon publisher sends capped alt text as media description', function (): void {
     // Minimal 1x1 JPEG bytes so mime_content_type() detects image/jpeg
     $minimalJpeg = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
         ."\xFF\xDB\x00\x43\x00\x08\x06\x06\x07\x06\x05\x08\x07\x07\x07\x09\x09\x08\x0A\x0C"
@@ -224,7 +224,7 @@ test('mastodon publisher sends capped alt text as media description', function (
     @unlink($optimizedFile);
 });
 
-test('mastodon publisher sends no description part when image has no alt text', function () {
+test('mastodon publisher sends no description part when image has no alt text', function (): void {
     // Minimal 1x1 JPEG bytes so mime_content_type() detects image/jpeg
     $minimalJpeg = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
         ."\xFF\xDB\x00\x43\x00\x08\x06\x06\x07\x06\x05\x08\x07\x07\x07\x09\x09\x08\x0A\x0C"
@@ -289,7 +289,7 @@ test('mastodon publisher sends no description part when image has no alt text', 
     @unlink($optimizedFile);
 });
 
-test('mastodon publisher sends the alt text of a video as its media description', function () {
+test('mastodon publisher sends the alt text of a video as its media description', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -335,7 +335,7 @@ test('mastodon publisher sends the alt text of a video as its media description'
     });
 });
 
-test('mastodon publisher includes media ids in post', function () {
+test('mastodon publisher includes media ids in post', function (): void {
     Http::fake([
         'https://mastodon.social/api/v1/statuses' => Http::response([
             'id' => '109876543210',
@@ -351,7 +351,7 @@ test('mastodon publisher includes media ids in post', function () {
     });
 });
 
-test('mastodon publisher throws exception on api error', function () {
+test('mastodon publisher throws exception on api error', function (): void {
     Http::fake([
         'https://mastodon.social/api/v1/statuses' => Http::response([
             'error' => 'Validation failed: Text can\'t be blank',
@@ -362,7 +362,7 @@ test('mastodon publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('mastodon publisher throws token expired exception on auth error', function () {
+test('mastodon publisher throws token expired exception on auth error', function (): void {
     Http::fake([
         'https://mastodon.social/api/v1/statuses' => Http::response([
             'error' => 'The access token is invalid',
@@ -373,7 +373,7 @@ test('mastodon publisher throws token expired exception on auth error', function
         ->toThrow(TokenExpiredException::class);
 });
 
-test('mastodon publisher throws permission exception on forbidden', function () {
+test('mastodon publisher throws permission exception on forbidden', function (): void {
     Http::fake([
         'https://mastodon.social/api/v1/statuses' => Http::response([
             'error' => 'This action is not allowed',
@@ -384,7 +384,7 @@ test('mastodon publisher throws permission exception on forbidden', function () 
         ->toThrow(MastodonPublishException::class);
 });
 
-test('mastodon publisher limits media to 4', function () {
+test('mastodon publisher limits media to 4', function (): void {
     $mediaItems = [];
     for ($i = 0; $i < 6; $i++) {
         $mediaItems[] = [
@@ -426,7 +426,7 @@ test('mastodon publisher limits media to 4', function () {
         && count(data_get($request->data(), 'media_ids', [])) === 4);
 });
 
-test('mastodon publisher handles empty content', function () {
+test('mastodon publisher handles empty content', function (): void {
     $this->post->update(['content' => '']);
 
     Http::fake([
@@ -445,7 +445,7 @@ test('mastodon publisher handles empty content', function () {
     });
 });
 
-test('mastodon publisher uses bearer token authentication', function () {
+test('mastodon publisher uses bearer token authentication', function (): void {
     Http::fake([
         'https://mastodon.social/api/v1/statuses' => Http::response([
             'id' => '109876543210',
@@ -461,7 +461,7 @@ test('mastodon publisher uses bearer token authentication', function () {
     });
 });
 
-test('mastodon publisher optimizes images before upload', function () {
+test('mastodon publisher optimizes images before upload', function (): void {
     // Create a temp file with a valid JPEG so mime_content_type() detects image/jpeg
     $optimizedFile = tempnam(sys_get_temp_dir(), 'masto_opt_');
     file_put_contents($optimizedFile, str_repeat('x', 1024));
@@ -519,7 +519,7 @@ test('mastodon publisher optimizes images before upload', function () {
     @unlink($optimizedFile);
 });
 
-test('mastodon publisher retries a media upload server error before creating the status', function () {
+test('mastodon publisher retries a media upload server error before creating the status', function (): void {
     $mockOptimizer = Mockery::mock(MediaOptimizer::class);
     $mockOptimizer->shouldReceive('optimizeImage')->andReturnUsing(function (string $tempFile) {
         $optimized = tempnam(sys_get_temp_dir(), 'masto_opt_');
@@ -549,7 +549,7 @@ test('mastodon publisher retries a media upload server error before creating the
     Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/api/v1/statuses'));
 });
 
-test('mastodon publisher fails with Mastodon\'s message when it refuses the media', function () {
+test('mastodon publisher fails with Mastodon\'s message when it refuses the media', function (): void {
     $mockOptimizer = Mockery::mock(MediaOptimizer::class);
     $mockOptimizer->shouldReceive('optimizeImage')->andReturnUsing(function (string $tempFile) {
         $optimized = tempnam(sys_get_temp_dir(), 'masto_opt_');
@@ -579,7 +579,7 @@ test('mastodon publisher fails with Mastodon\'s message when it refuses the medi
     Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/api/v1/statuses'));
 });
 
-test('mastodon publisher fails instead of posting without the media it could not download', function () {
+test('mastodon publisher fails instead of posting without the media it could not download', function (): void {
     $this->post->update(['media' => [[
         'id' => 'test-media-missing',
         'path' => 'media/2026-01/missing.jpg',
@@ -599,7 +599,7 @@ test('mastodon publisher fails instead of posting without the media it could not
     Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/api/v1/'));
 });
 
-test('mastodon publisher defaults to mastodon.social if no instance in meta', function () {
+test('mastodon publisher defaults to mastodon.social if no instance in meta', function (): void {
     $this->socialAccount->update(['meta' => []]);
 
     Http::fake([
@@ -616,7 +616,7 @@ test('mastodon publisher defaults to mastodon.social if no instance in meta', fu
     });
 });
 
-test('mastodon publisher keeps links intact', function () {
+test('mastodon publisher keeps links intact', function (): void {
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 
@@ -631,7 +631,7 @@ test('mastodon publisher keeps links intact', function () {
         && $request['status'] === 'New post: https://acme.com/blog');
 });
 
-test('mastodon content warning reaches the status payload', function () {
+test('mastodon content warning reaches the status payload', function (): void {
     $this->post->update(['meta' => ['visibility' => 'public', 'spoiler_text' => 'Spoilers for episode 3']]);
     Http::fake(['https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1', 'url' => 'https://mastodon.social/@t/1'])]);
 
@@ -644,7 +644,7 @@ test('mastodon content warning reaches the status payload', function () {
     ]);
 });
 
-test('a mastodon post goes out with its visibility, and every reply repeats it', function () {
+test('a mastodon post goes out with its visibility, and every reply repeats it', function (): void {
     $this->post->update(['meta' => ['visibility' => 'unlisted', 'thread_replies' => ['Two']]]);
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
@@ -657,7 +657,7 @@ test('a mastodon post goes out with its visibility, and every reply repeats it',
     Http::assertSent(fn ($request): bool => $request->data() === ['status' => 'Two', 'visibility' => 'unlisted', 'in_reply_to_id' => '1']);
 });
 
-test('a mastodon poll goes out with its visibility', function () {
+test('a mastodon poll goes out with its visibility', function (): void {
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::MastodonPoll,
@@ -670,7 +670,7 @@ test('a mastodon poll goes out with its visibility', function () {
     Http::assertSent(fn ($request): bool => $request['visibility'] === 'private' && filled($request['poll']));
 });
 
-test('a mastodon post without a visibility fails before calling mastodon', function (array $meta) {
+test('a mastodon post without a visibility fails before calling mastodon', function (array $meta): void {
     $this->post->update(['meta' => $meta]);
     Http::fake();
 
@@ -683,7 +683,7 @@ test('a mastodon post without a visibility fails before calling mastodon', funct
     'direct' => [['visibility' => 'direct']],
 ]);
 
-test('a public mastodon post keeps the idempotency key it had before visibility was chosen', function () {
+test('a public mastodon post keeps the idempotency key it had before visibility was chosen', function (): void {
     Http::fake(['https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1', 'url' => 'https://mastodon.social/@t/1'])]);
 
     $this->publisher->publish($this->post->fresh());
@@ -691,7 +691,7 @@ test('a public mastodon post keeps the idempotency key it had before visibility 
     Http::assertSent(fn ($request): bool => $request->header('Idempotency-Key') === ["{$this->post->id}:".ThreadProgress::hash('Hello from Mastodon!')]);
 });
 
-test('changing the mastodon visibility gives the post a new idempotency key', function () {
+test('changing the mastodon visibility gives the post a new idempotency key', function (): void {
     $this->post->update(['meta' => ['visibility' => 'unlisted']]);
     Http::fake(['https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1', 'url' => 'https://mastodon.social/@t/1'])]);
 
@@ -700,7 +700,7 @@ test('changing the mastodon visibility gives the post a new idempotency key', fu
     Http::assertSent(fn ($request): bool => $request->header('Idempotency-Key') === ["{$this->post->id}:".ThreadProgress::hash('Hello from Mastodon!', visibility: 'unlisted')]);
 });
 
-test('mastodon trims unicode space padding from the content warning like the composer does', function () {
+test('mastodon trims unicode space padding from the content warning like the composer does', function (): void {
     $this->post->update(['meta' => ['visibility' => 'public', 'spoiler_text' => "\u{3000}\u{200B}Spoilers\u{00A0}"]]);
     Http::fake(['https://mastodon.social/api/v1/statuses' => Http::response(['id' => '1', 'url' => 'https://mastodon.social/@t/1'])]);
 
@@ -709,7 +709,7 @@ test('mastodon trims unicode space padding from the content warning like the com
     Http::assertSent(fn ($request): bool => data_get($request->data(), 'spoiler_text') === 'Spoilers');
 });
 
-test('mastodon refuses a post whose content and content warning exceed the limit before any request', function () {
+test('mastodon refuses a post whose content and content warning exceed the limit before any request', function (): void {
     $limit = Platform::Mastodon->maxContentLength();
     $this->post->update(['content' => str_repeat('b', $limit - 9)]);
     $this->post->update(['meta' => ['visibility' => 'public', 'spoiler_text' => str_repeat('a', 10)]]);
@@ -722,7 +722,7 @@ test('mastodon refuses a post whose content and content warning exceed the limit
     Http::assertNothingSent();
 });
 
-test('mastodon publisher sends plain text for a post and a reply that still hold editor html', function () {
+test('mastodon publisher sends plain text for a post and a reply that still hold editor html', function (): void {
     $this->post->update([
         'content' => '<p>Teste TryPost <strong>negrito</strong> e <em>itálico</em></p><p>Segunda linha #teste https://example.com</p>',
         'meta' => ['visibility' => 'public', 'thread_replies' => ['<p>Reply <strong>two</strong></p>', ['text' => '<p>Reply <em>three</em></p>', 'media' => []]]],
@@ -740,7 +740,7 @@ test('mastodon publisher sends plain text for a post and a reply that still hold
     Http::assertSent(fn ($request): bool => $request['status'] === 'Reply three' && $request['in_reply_to_id'] === '2');
 });
 
-test('a mastodon thread chains each reply to the previous one with the root content warning', function () {
+test('a mastodon thread chains each reply to the previous one with the root content warning', function (): void {
     $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => ['Two', 'Three'], 'spoiler_text' => 'CW']]);
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
@@ -765,7 +765,7 @@ test('a mastodon thread chains each reply to the previous one with the root cont
     ] && $request->header('Idempotency-Key') === ["{$this->post->id}:2:".ThreadProgress::hash('Three')]);
 });
 
-test('an unlisted mastodon thread sends the visibility and the content warning on every reply', function () {
+test('an unlisted mastodon thread sends the visibility and the content warning on every reply', function (): void {
     $this->post->update(['meta' => ['visibility' => 'unlisted', 'thread_replies' => ['Two'], 'spoiler_text' => 'CW']]);
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
@@ -782,7 +782,7 @@ test('an unlisted mastodon thread sends the visibility and the content warning o
     ]);
 });
 
-test('a private mastodon thread resumed after a failed reply keeps its root and stays private', function () {
+test('a private mastodon thread resumed after a failed reply keeps its root and stays private', function (): void {
     $this->post->update(['meta' => ['visibility' => 'private', 'thread_replies' => ['Two', 'Three']]]);
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
@@ -804,7 +804,7 @@ test('a private mastodon thread resumed after a failed reply keeps its root and 
         ]);
 });
 
-test('a mastodon thread attaches each reply media to that reply only', function () {
+test('a mastodon thread attaches each reply media to that reply only', function (): void {
     $image = ['id' => 'reply-image', 'path' => 'media/2026-01/photo.jpg', 'url' => 'https://example.com/media/2026-01/photo.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'photo.jpg'];
     $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [['text' => 'Two', 'media' => [$image]], 'Three']]]);
     $instance = data_get($this->socialAccount->meta, 'instance');
@@ -836,7 +836,7 @@ test('a mastodon thread attaches each reply media to that reply only', function 
     Http::assertSent(fn ($request): bool => $request->data() === ['status' => 'Three', 'visibility' => 'public', 'in_reply_to_id' => '2']);
 });
 
-test('a mastodon thread with a reply over the limit fails before posting anything', function () {
+test('a mastodon thread with a reply over the limit fails before posting anything', function (): void {
     $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [str_repeat('a', 495)], 'spoiler_text' => 'Ten chars!']]);
     Http::fake();
 
@@ -846,7 +846,7 @@ test('a mastodon thread with a reply over the limit fails before posting anythin
     Http::assertNothingSent();
 });
 
-test('a mastodon poll sends its choices, length in seconds and switches instead of media', function () {
+test('a mastodon poll sends its choices, length in seconds and switches instead of media', function (): void {
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::MastodonPoll,
@@ -864,7 +864,7 @@ test('a mastodon poll sends its choices, length in seconds and switches instead 
     ]);
 });
 
-test('a mastodon poll that cannot go fails before calling mastodon', function (array $changes, string $message) {
+test('a mastodon poll that cannot go fails before calling mastodon', function (array $changes, string $message): void {
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::MastodonPoll,
@@ -882,7 +882,7 @@ test('a mastodon poll that cannot go fails before calling mastodon', function (a
     'no question' => [['content' => ''], 'posts.form.poll.question_required'],
 ]);
 
-test('a mastodon thread reply can be a poll, chained under the post before it', function () {
+test('a mastodon thread reply can be a poll, chained under the post before it', function (): void {
     $poll = ['options' => ['Yes', 'No'], 'duration_minutes' => 60, 'hide_totals' => true];
     $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [['text' => 'Which one?', 'poll' => $poll]]]]);
     $instance = data_get($this->socialAccount->meta, 'instance');
@@ -901,7 +901,7 @@ test('a mastodon thread reply can be a poll, chained under the post before it', 
     ] && $request->header('Idempotency-Key') === ["{$this->post->id}:1:".ThreadProgress::hash('Which one?', poll: $poll)]);
 });
 
-test('a mastodon poll changed before a retry gets a new idempotency key', function () {
+test('a mastodon poll changed before a retry gets a new idempotency key', function (): void {
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::response(['id' => '1', 'url' => "{$instance}/@t/1"])]);
     $this->post->update(['content' => 'Tabs or spaces?', 'content_type' => ContentType::MastodonPoll, 'meta' => ['visibility' => 'public', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]]]);
@@ -916,7 +916,7 @@ test('a mastodon poll changed before a retry gets a new idempotency key', functi
         ->and($keys->first())->not->toBe("{$this->post->id}:".ThreadProgress::hash('Tabs or spaces?'));
 });
 
-test('a plain mastodon post keeps the idempotency key it had before polls', function () {
+test('a plain mastodon post keeps the idempotency key it had before polls', function (): void {
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::response(['id' => '1', 'url' => "{$instance}/@t/1"])]);
 
@@ -925,7 +925,7 @@ test('a plain mastodon post keeps the idempotency key it had before polls', func
     Http::assertSent(fn ($request): bool => $request->header('Idempotency-Key') === ["{$this->post->id}:".ThreadProgress::hash('Hello from Mastodon!')]);
 });
 
-test('a mastodon reply poll that cannot go fails before posting anything', function (array $reply, string $message) {
+test('a mastodon reply poll that cannot go fails before posting anything', function (array $reply, string $message): void {
     $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [$reply]]]);
     Http::fake();
 
@@ -938,7 +938,7 @@ test('a mastodon reply poll that cannot go fails before posting anything', funct
     'no question' => [['text' => '', 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]], 'posts.form.poll.question_required'],
 ]);
 
-test('a mastodon reply poll with media is refused at publish and never sent', function () {
+test('a mastodon reply poll with media is refused at publish and never sent', function (): void {
     $this->post->update(['meta' => ['visibility' => 'public', 'thread_replies' => [[
         'text' => 'Which one?',
         'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60],
@@ -952,7 +952,7 @@ test('a mastodon reply poll with media is refused at publish and never sent', fu
     Http::assertNothingSent();
 });
 
-test('a mastodon reply poll changed before a retry is sent again under a new idempotency key, its post resumed and a plain reply keeping its text hash', function () {
+test('a mastodon reply poll changed before a retry is sent again under a new idempotency key, its post resumed and a plain reply keeping its text hash', function (): void {
     $instance = data_get($this->socialAccount->meta, 'instance');
     Http::fake(["{$instance}/api/v1/statuses" => Http::sequence()
         ->push(['id' => '1', 'url' => "{$instance}/@t/1"])
@@ -980,7 +980,7 @@ test('a mastodon reply poll changed before a retry is sent again under a new ide
         ->and($keys->get(1))->not->toBe($keys->get(3));
 });
 
-test('a mastodon poll with a content warning sends both', function () {
+test('a mastodon poll with a content warning sends both', function (): void {
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::MastodonPoll,
@@ -995,7 +995,7 @@ test('a mastodon poll with a content warning sends both', function () {
         && data_get($request->data(), 'poll') === ['options' => ['Tabs', 'Spaces'], 'expires_in' => 3600, 'multiple' => false, 'hide_totals' => false]);
 });
 
-test('a mastodon poll followed by plain replies chains them without a poll', function () {
+test('a mastodon poll followed by plain replies chains them without a poll', function (): void {
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::MastodonPoll,

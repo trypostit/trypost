@@ -17,7 +17,7 @@ use App\Support\Repurpose\SourceIsNotADestination;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
 
     ['plain_token' => $token, 'workspace' => $this->workspace] = createApiTestToken();
 
@@ -37,7 +37,7 @@ function selfDestination(SocialAccount $account): array
     ];
 }
 
-test('the source cannot be a destination of itself on any surface', function () {
+test('the source cannot be a destination of itself on any surface', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -75,7 +75,7 @@ test('the source cannot be a destination of itself on any surface', function () 
     expect($repurpose->fresh()->destinations)->toBe([]);
 });
 
-test('a source and format already watched is refused on any surface', function () {
+test('a source and format already watched is refused on any surface', function (): void {
     Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->other->id,
@@ -114,7 +114,7 @@ test('a source and format already watched is refused on any surface', function (
     expect($mine->fresh()->source_social_account_id)->toBe($this->source->id);
 });
 
-test('keeping the same source on an update is not read as a clash with itself', function () {
+test('keeping the same source on an update is not read as a clash with itself', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -129,7 +129,7 @@ test('keeping the same source on an update is not read as a clash with itself', 
         ->assertSessionHasNoErrors();
 });
 
-test('a race past the validation still reads as a message, never as a constraint', function () {
+test('a race past the validation still reads as a message, never as a constraint', function (): void {
     Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->other->id,
@@ -151,7 +151,7 @@ test('a race past the validation still reads as a message, never as a constraint
     ]))->toThrow(ValidationException::class, __('repurposes.errors.source_already_used'));
 });
 
-test('the helper itself refuses a source and format already watched', function () {
+test('the helper itself refuses a source and format already watched', function (): void {
     Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->other->id,
@@ -166,7 +166,7 @@ test('the helper itself refuses a source and format already watched', function (
     expect(true)->toBeTrue();
 });
 
-test('the helper lets a repurpose keep the pair it already holds', function () {
+test('the helper lets a repurpose keep the pair it already holds', function (): void {
     $mine = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->other->id,
@@ -178,7 +178,7 @@ test('the helper lets a repurpose keep the pair it already holds', function () {
     expect(true)->toBeTrue();
 });
 
-test('the helper itself refuses the source as its own destination', function () {
+test('the helper itself refuses the source as its own destination', function (): void {
     $destinations = [
         ['social_account_id' => $this->other->id],
         ['social_account_id' => $this->source->id],

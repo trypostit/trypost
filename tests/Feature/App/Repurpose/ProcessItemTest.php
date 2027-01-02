@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -85,7 +85,7 @@ function processItem(RepurposeItem $item, string $caption = 'My caption'): void
         ->handle(app(MediaAttacher::class), app(CaptionAdapter::class));
 }
 
-test('it creates one post per destination and publishes each', function () {
+test('it creates one post per destination and publishes each', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -111,7 +111,7 @@ test('it creates one post per destination and publishes each', function () {
     Bus::assertNotDispatched(PublishPost::class);
 });
 
-test('the video is downloaded once and every post owns its own copy', function () {
+test('the video is downloaded once and every post owns its own copy', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -128,7 +128,7 @@ test('the video is downloaded once and every post owns its own copy', function (
         ->and($paths->unique())->toHaveCount(2);
 });
 
-test('destination meta is carried onto the post', function () {
+test('destination meta is carried onto the post', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -144,7 +144,7 @@ test('destination meta is carried onto the post', function () {
     expect($tiktokPost->meta)->toEqual(['privacy_level' => PrivacyLevel::PublicToEveryone->value]);
 });
 
-test('a mastodon destination carries its visibility onto the post', function () {
+test('a mastodon destination carries its visibility onto the post', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
     $item = repurposeWithTwoDestinations();
@@ -159,7 +159,7 @@ test('a mastodon destination carries its visibility onto the post', function () 
         ->toEqual(['visibility' => 'unlisted']);
 });
 
-test('a destination stored with null meta creates its post with empty meta', function () {
+test('a destination stored with null meta creates its post with empty meta', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -179,7 +179,7 @@ test('a destination stored with null meta creates its post with empty meta', fun
         ->and($youtubePost->meta)->toBe([]);
 });
 
-test('a caption over a destination limit is shortened for that post only', function () {
+test('a caption over a destination limit is shortened for that post only', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -221,7 +221,7 @@ function repurposedCaption(RepurposeItem $item): string
     return Post::query()->where('repurpose_item_id', $item->id)->sole()->content;
 }
 
-test('an x account with long posts keeps a caption longer than 280 characters', function () {
+test('an x account with long posts keeps a caption longer than 280 characters', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -234,7 +234,7 @@ test('an x account with long posts keeps a caption longer than 280 characters', 
     expect(repurposedCaption($item))->toBe($caption);
 });
 
-test('a mastodon caption leaves room for the content warning', function () {
+test('a mastodon caption leaves room for the content warning', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -250,7 +250,7 @@ test('a mastodon caption leaves room for the content warning', function () {
         ->and(mb_strlen($caption) + Platform::Mastodon->reservedLength(['spoiler_text' => $warning]))->toBeLessThanOrEqual($account->maxContentLength());
 });
 
-test('a discord destination stores the channel name from the cached list, not the one it was saved with', function () {
+test('a discord destination stores the channel name from the cached list, not the one it was saved with', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
     $this->mock(DiscordClient::class, function (MockInterface $client): void {
@@ -267,7 +267,7 @@ test('a discord destination stores the channel name from the cached list, not th
         ->toEqual(['channel_id' => '111', 'channel_name' => 'general']);
 });
 
-test('a failed download throws so the job retries, leaving no post behind', function () {
+test('a failed download throws so the job retries, leaving no post behind', function (): void {
     Bus::fake([PublishPost::class]);
     Http::fake([REPURPOSE_VIDEO_URL => Http::response('', 404)]);
 
@@ -282,7 +282,7 @@ test('a failed download throws so the job retries, leaving no post behind', func
     Bus::assertNotDispatched(PublishPost::class);
 });
 
-test('a download that never recovers ends as failed once the tries run out', function () {
+test('a download that never recovers ends as failed once the tries run out', function (): void {
     Bus::fake([PublishPost::class]);
     Http::fake([REPURPOSE_VIDEO_URL => Http::response('', 404)]);
 
@@ -300,7 +300,7 @@ test('a download that never recovers ends as failed once the tries run out', fun
         ->and($item->fresh()->error)->toContain('Could not download');
 });
 
-test('a retried download that succeeds publishes normally', function () {
+test('a retried download that succeeds publishes normally', function (): void {
     Bus::fake([PublishPost::class]);
     Http::fake([
         REPURPOSE_VIDEO_URL => Http::sequence()
@@ -319,7 +319,7 @@ test('a retried download that succeeds publishes normally', function () {
         ->and(Post::where('repurpose_item_id', $item->id)->count())->toBe(2);
 });
 
-test('running the job twice creates no extra posts', function () {
+test('running the job twice creates no extra posts', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -331,7 +331,7 @@ test('running the job twice creates no extra posts', function () {
     expect(Post::where('repurpose_item_id', $item->id)->count())->toBe(2);
 });
 
-test('an interrupted attempt does not leave draft posts behind', function () {
+test('an interrupted attempt does not leave draft posts behind', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -351,7 +351,7 @@ test('an interrupted attempt does not leave draft posts behind', function () {
         ->and($posts->every(fn (Post $post) => $post->status === PostStatus::Scheduled))->toBeTrue();
 });
 
-test('it still replicates when the repurpose creator is gone', function () {
+test('it still replicates when the repurpose creator is gone', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -364,7 +364,7 @@ test('it still replicates when the repurpose creator is gone', function () {
         ->and(Post::where('repurpose_item_id', $item->id)->count())->toBe(2);
 });
 
-test('a retry never destroys posts that are already publishing', function () {
+test('a retry never destroys posts that are already publishing', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -384,7 +384,7 @@ test('a retry never destroys posts that are already publishing', function () {
     Bus::assertNotDispatched(PublishPost::class);
 });
 
-test('a caption survives characters the sanitizer would treat as markup', function () {
+test('a caption survives characters the sanitizer would treat as markup', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -398,7 +398,7 @@ test('a caption survives characters the sanitizer would treat as markup', functi
         ->toContain('link na bio');
 });
 
-test('a destination pointing outside the workspace is skipped, never published to', function () {
+test('a destination pointing outside the workspace is skipped, never published to', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -419,7 +419,7 @@ test('a destination pointing outside the workspace is skipped, never published t
     expect(Post::where('repurpose_item_id', $item->id)->count())->toBe(2);
 });
 
-test('the scheduler claims the repurposed posts, so nothing is dispatched twice', function () {
+test('the scheduler claims the repurposed posts, so nothing is dispatched twice', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -436,7 +436,7 @@ test('the scheduler claims the repurposed posts, so nothing is dispatched twice'
     Bus::assertDispatchedTimes(PublishPost::class, 2);
 });
 
-test('scheduling the posts announces the status change like any other post', function () {
+test('scheduling the posts announces the status change like any other post', function (): void {
     Event::fake([PostStatusChanged::class]);
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
@@ -448,7 +448,7 @@ test('scheduling the posts announces the status change like any other post', fun
     Event::assertDispatchedTimes(PostStatusChanged::class, 2);
 });
 
-test('a repurpose set to draft creates the posts and stops there', function () {
+test('a repurpose set to draft creates the posts and stops there', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -473,7 +473,7 @@ test('a repurpose set to draft creates the posts and stops there', function () {
     Bus::assertNotDispatched(PublishPost::class);
 });
 
-test('a draft run is not repeated when the job runs again', function () {
+test('a draft run is not repeated when the job runs again', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -488,7 +488,7 @@ test('a draft run is not repeated when the job runs again', function () {
         ->and($item->fresh()->status)->toBe(ItemStatus::Drafted);
 });
 
-test('an item with no usable destination records why', function () {
+test('an item with no usable destination records why', function (): void {
     Storage::fake();
 
     $workspace = Workspace::factory()->create();
@@ -516,7 +516,7 @@ test('an item with no usable destination records why', function () {
         ->and($item->fresh()->reason)->toBe(ItemReason::NoUsableDestinations);
 });
 
-test('an item already in flight still runs after its repurpose is paused', function () {
+test('an item already in flight still runs after its repurpose is paused', function (): void {
     $item = repurposeWithTwoDestinations();
     $item->repurpose->update([
         'publish_mode' => PublishMode::Draft,
@@ -532,7 +532,7 @@ test('an item already in flight still runs after its repurpose is paused', funct
     expect($item->fresh()->status)->toBe(ItemStatus::Drafted);
 });
 
-test('an exhausted publish-mode item leaves no orphan drafts behind', function () {
+test('an exhausted publish-mode item leaves no orphan drafts behind', function (): void {
     $item = repurposeWithTwoDestinations();
 
     $post = Post::factory()->create([
@@ -548,7 +548,7 @@ test('an exhausted publish-mode item leaves no orphan drafts behind', function (
         ->and($item->fresh()->status)->toBe(ItemStatus::Failed);
 });
 
-test('an exhausted draft-mode item keeps its drafts but does not call the run a success', function () {
+test('an exhausted draft-mode item keeps its drafts but does not call the run a success', function (): void {
     $item = repurposeWithTwoDestinations();
     $item->repurpose->update(['publish_mode' => PublishMode::Draft]);
 
@@ -566,7 +566,7 @@ test('an exhausted draft-mode item keeps its drafts but does not call the run a 
         ->and($item->fresh()->error)->toContain('gave up');
 });
 
-test('a draft-mode retry deletes the leftover draft of a run that died halfway, with its media file, and rebuilds the drafts', function () {
+test('a draft-mode retry deletes the leftover draft of a run that died halfway, with its media file, and rebuilds the drafts', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -601,7 +601,7 @@ test('a draft-mode retry deletes the leftover draft of a run that died halfway, 
     }
 });
 
-test('a run that fails while creating the posts leaves no post, row or file behind', function () {
+test('a run that fails while creating the posts leaves no post, row or file behind', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -626,7 +626,7 @@ test('a run that fails while creating the posts leaves no post, row or file behi
         ->and($item->fresh()->status)->toBe(ItemStatus::Published);
 });
 
-test('three destinations download the video once and end with one row and path per post', function () {
+test('three destinations download the video once and end with one row and path per post', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 
@@ -655,7 +655,7 @@ test('three destinations download the video once and end with one row and path p
         ->toBe([$moved->id]);
 });
 
-test('the stored error never carries the signed source url', function () {
+test('the stored error never carries the signed source url', function (): void {
     $item = repurposeWithTwoDestinations();
 
     $message = 'cURL error 28: Operation timed out for '.REPURPOSE_VIDEO_URL.'?oh=SECRETSIG&oe=68B0';
@@ -666,7 +666,7 @@ test('the stored error never carries the signed source url', function () {
     expect($item->fresh()->error)->not->toContain('SECRETSIG');
 });
 
-test('a redelivered job does not replicate an item that was skipped', function () {
+test('a redelivered job does not replicate an item that was skipped', function (): void {
     $item = repurposeWithTwoDestinations();
     fakeVideoDownload();
 
@@ -680,7 +680,7 @@ test('a redelivered job does not replicate an item that was skipped', function (
         ->and($item->fresh()->reason)->toBe(ItemReason::PublishedViaTrypost);
 });
 
-test('repurpose auto-posts of a requester wait for approval', function () {
+test('repurpose auto-posts of a requester wait for approval', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
     $item = repurposeWithTwoDestinations();
@@ -698,7 +698,7 @@ test('repurpose auto-posts of a requester wait for approval', function () {
     Bus::assertNotDispatched(PublishPost::class);
 });
 
-test('a requester repurpose run emails each approver once with every post, never the creator', function () {
+test('a requester repurpose run emails each approver once with every post, never the creator', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class, SendNotification::class]);
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
@@ -726,7 +726,7 @@ test('a requester repurpose run emails each approver once with every post, never
     expect(Post::whereIn('id', $postIds)->pluck('approval_requested_by')->unique()->values()->all())->toBe([$requester->id]);
 });
 
-test('a retry after the approval request was lost still emails the approvers', function () {
+test('a retry after the approval request was lost still emails the approvers', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
     $item = repurposeWithTwoDestinations();
@@ -749,7 +749,7 @@ test('a retry after the approval request was lost still emails the approvers', f
         ->map(fn (SendNotification $job): string => $job->mailable->postId)->unique()->sort()->values()->all())->toBe($postIds);
 });
 
-test('a requester repurpose in draft mode sends no approval email', function () {
+test('a requester repurpose in draft mode sends no approval email', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class, SendNotification::class]);
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
@@ -765,7 +765,7 @@ test('a requester repurpose in draft mode sends no approval email', function () 
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('a stored google business destination is skipped quietly', function () {
+test('a stored google business destination is skipped quietly', function (): void {
     Bus::fake([PublishPost::class]);
     fakeVideoDownload();
 

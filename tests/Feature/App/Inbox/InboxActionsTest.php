@@ -62,14 +62,14 @@ use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create();
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
     $this->user = $this->conversation->workspace->owner;
 });
 
-test('replying stores a sending message and queues it', function () {
+test('replying stores a sending message and queues it', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
 
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, '  thanks!  ');
@@ -82,7 +82,7 @@ test('replying stores a sending message and queues it', function () {
     Queue::assertPushed(SendOutboundInboxMessage::class);
 });
 
-test('a reply stores no picture and shows the channel\'s current one', function () {
+test('a reply stores no picture and shows the channel\'s current one', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $account = $this->comment->socialAccount;
     $account->forceFill(['avatar_url' => 'social-accounts/me.jpg'])->save();
@@ -98,7 +98,7 @@ test('a reply stores no picture and shows the channel\'s current one', function 
     expect($avatar())->toBe(Storage::url('social-accounts/new.jpg'));
 });
 
-test('a reply the channel wrote on the network stores no picture either', function () {
+test('a reply the channel wrote on the network stores no picture either', function (): void {
     UpsertInboxMessage::execute($this->comment->socialAccount, new IncomingMessage(
         kind: ConversationKind::Comment,
         subject: IncomingSubject::named($this->conversation->platform_conversation_id),
@@ -122,11 +122,11 @@ test('a reply the channel wrote on the network stores no picture either', functi
         ->and(data_get(InboxMessageResource::make($reply)->toArray(request()), 'author.avatar_url'))->toBe($this->comment->socialAccount->avatar_url);
 });
 
-test('an empty or too long reply is refused', function (string $text) {
+test('an empty or too long reply is refused', function (string $text): void {
     ReplyToInboxMessage::execute($this->comment, $this->user, $text);
 })->with([' ', str_repeat('a', 301)])->throws(ValidationException::class);
 
-test('a sent reply gets its id and answers the comment', function () {
+test('a sent reply gets its id and answers the comment', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->once()
@@ -141,7 +141,7 @@ test('a sent reply gets its id and answers the comment', function () {
         ->and($this->conversation->fresh()->open_count)->toBe(0);
 });
 
-test('an echo that lands first is merged into one message', function () {
+test('an echo that lands first is merged into one message', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     $echo = InboxMessage::factory()->for($this->conversation, 'conversation')->outbound()->create([
@@ -156,7 +156,7 @@ test('an echo that lands first is merged into one message', function () {
         ->and($echo->fresh()->sent_by_user_id)->toBe($this->user->id);
 });
 
-test('an echo inserted while the reply is being saved is merged', function () {
+test('an echo inserted while the reply is being saved is merged', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->andReturn(new SentMessage('at://me/r2', null, CarbonImmutable::now()));
@@ -188,7 +188,7 @@ test('an echo inserted while the reply is being saved is merged', function () {
         ->and($this->conversation->fresh()->open_count)->toBe(0);
 });
 
-test('a failed reply is marked failed with a readable error', function () {
+test('a failed reply is marked failed with a readable error', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->andThrow(new RuntimeException('boom'));
@@ -200,7 +200,7 @@ test('a failed reply is marked failed with a readable error', function () {
         ->and($this->comment->fresh()->answered_at)->toBeNull();
 });
 
-test('resolving resolves nothing on a network whose inbox is disabled', function () {
+test('resolving resolves nothing on a network whose inbox is disabled', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->conversation->workspace_id])->id]);
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->create();
     enableInboxOnlyFor(Platform::Mastodon);
@@ -209,7 +209,7 @@ test('resolving resolves nothing on a network whose inbox is disabled', function
         ->and($comment->fresh()->resolved_at)->toBeNull();
 });
 
-test('resolving the conversation resolves its open messages and undo reopens one', function () {
+test('resolving the conversation resolves its open messages and undo reopens one', function (): void {
     InboxMessage::factory()->for($this->conversation, 'conversation')->create();
 
     $count = ResolveInboxMessages::conversation($this->user, $this->conversation);
@@ -221,7 +221,7 @@ test('resolving the conversation resolves its open messages and undo reopens one
     expect($this->conversation->fresh()->open_count)->toBe(1);
 });
 
-test('resolving older messages leaves recent ones open', function () {
+test('resolving older messages leaves recent ones open', function (): void {
     $this->comment->update(['platform_created_at' => now()->subMonths(2)]);
     $recent = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subDay()]);
 
@@ -231,7 +231,7 @@ test('resolving older messages leaves recent ones open', function () {
         ->and($recent->fresh()->resolved_at)->toBeNull();
 });
 
-test('a member who needs approval cannot reply or resolve but can view', function () {
+test('a member who needs approval cannot reply or resolve but can view', function (): void {
     $member = workspaceMember($this->conversation->workspace, 'approval');
 
     expect($member->can('view', $this->conversation))->toBeTrue()
@@ -239,21 +239,21 @@ test('a member who needs approval cannot reply or resolve but can view', functio
         ->and($member->can('resolve', $this->comment))->toBeFalse();
 });
 
-test('an outsider cannot view, reply or resolve', function () {
+test('an outsider cannot view, reply or resolve', function (): void {
     $outsider = workspaceOutsider($this->conversation->workspace);
 
     expect($outsider->can('view', $this->conversation))->toBeFalse()
         ->and($outsider->can('reply', $this->comment))->toBeFalse();
 });
 
-test('a member who publishes directly can reply and resolve', function () {
+test('a member who publishes directly can reply and resolve', function (): void {
     $member = workspaceMember($this->conversation->workspace);
 
     expect($member->can('reply', $this->comment))->toBeTrue()
         ->and($member->can('resolve', $this->comment))->toBeTrue();
 });
 
-test('retrying a failed reply sends the same row again', function () {
+test('retrying a failed reply sends the same row again', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->comment->id,
@@ -271,7 +271,7 @@ test('retrying a failed reply sends the same row again', function () {
     Queue::assertPushed(SendOutboundInboxMessage::class, fn (SendOutboundInboxMessage $job) => $job->messageId === $failed->id);
 });
 
-test('only a failed reply can be retried', function (string $state) {
+test('only a failed reply can be retried', function (string $state): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $message = match ($state) {
         'inbound' => $this->comment,
@@ -283,7 +283,7 @@ test('only a failed reply can be retried', function (string $state) {
     Queue::assertNothingPushed();
 })->with(['inbound', 'sending', 'sent']);
 
-test('a reply job that dies while sending marks the reply failed', function () {
+test('a reply job that dies while sending marks the reply failed', function (): void {
     Event::fake([InboxUpdated::class]);
     $reply = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->comment->id,
@@ -298,7 +298,7 @@ test('a reply job that dies while sending marks the reply failed', function () {
     Event::assertDispatched(InboxUpdated::class);
 });
 
-test('a reply job that fails after sending leaves the sent reply alone', function () {
+test('a reply job that fails after sending leaves the sent reply alone', function (): void {
     $reply = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id]);
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->failed(new RuntimeException('late'));
@@ -307,12 +307,12 @@ test('a reply job that fails after sending leaves the sent reply alone', functio
         ->and($reply->fresh()->delivery_error)->toBeNull();
 });
 
-test('the reply job outlives the network budget and the inbox supervisor outlives the job', function () {
+test('the reply job outlives the network budget and the inbox supervisor outlives the job', function (): void {
     expect((new SendOutboundInboxMessage('id', OutboundMessageKind::Reply))->timeout)->toBeGreaterThanOrEqual(150)
         ->and(config('horizon.defaults.inbox.timeout'))->toBeGreaterThan((new SendOutboundInboxMessage('id', OutboundMessageKind::Reply))->timeout);
 });
 
-test('a failed reply error is shown in the viewer locale', function () {
+test('a failed reply error is shown in the viewer locale', function (): void {
     $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->comment->id,
         'delivery_status' => DeliveryStatus::Failed,
@@ -326,7 +326,7 @@ test('a failed reply error is shown in the viewer locale', function () {
         ->and($payload['delivery_error'])->not->toBe(__('inbox.errors.delivery_failed', ['network' => 'Bluesky'], 'en'));
 });
 
-test('resolving a thread resolves the comment and its open replies', function () {
+test('resolving a thread resolves the comment and its open replies', function (): void {
     $ours = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'root_id' => $this->comment->id]);
     $nested = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['parent_id' => $ours->id, 'root_id' => $this->comment->id]);
     $other = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
@@ -346,7 +346,7 @@ test('resolving a thread resolves the comment and its open replies', function ()
         ->and($this->conversation->fresh()->open_count)->toBe(3);
 });
 
-test('resolving a thread from one of its replies resolves the whole tree', function () {
+test('resolving a thread from one of its replies resolves the whole tree', function (): void {
     $nested = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'root_id' => $this->comment->id]);
 
     ResolveInboxMessages::thread($this->user, $nested);
@@ -355,7 +355,7 @@ test('resolving a thread from one of its replies resolves the whole tree', funct
         ->and($nested->fresh()->resolved_at)->not->toBeNull();
 });
 
-test('resolving older messages respects the channel', function () {
+test('resolving older messages respects the channel', function (): void {
     $this->comment->update(['platform_created_at' => now()->subMonths(2)]);
     $elsewhere = InboxMessage::factory()->create(['platform_created_at' => now()->subMonths(2)]);
     $elsewhere->conversation->update(['workspace_id' => $this->conversation->workspace_id]);
@@ -367,7 +367,7 @@ test('resolving older messages respects the channel', function () {
         ->and($elsewhere->fresh()->resolved_at)->toBeNull();
 });
 
-test('a bulk resolve broadcasts once for the workspace', function () {
+test('a bulk resolve broadcasts once for the workspace', function (): void {
     Event::fake([InboxUpdated::class, InboxWorkspaceUpdated::class]);
     $second = InboxConversation::factory()->create(['workspace_id' => $this->conversation->workspace_id, 'social_account_id' => $this->conversation->social_account_id]);
     InboxMessage::factory()->for($second, 'conversation')->create();
@@ -379,7 +379,7 @@ test('a bulk resolve broadcasts once for the workspace', function () {
     Event::assertDispatched(InboxWorkspaceUpdated::class, fn (InboxWorkspaceUpdated $event): bool => $event->workspaceId === $this->conversation->workspace_id);
 });
 
-test('resolving recounts under a lock inside a transaction', function () {
+test('resolving recounts under a lock inside a transaction', function (): void {
     $statements = [];
     DB::listen(function (QueryExecuted $query) use (&$statements): void {
         $statements[] = [DB::transactionLevel(), $query->sql];
@@ -394,7 +394,7 @@ test('resolving recounts under a lock inside a transaction', function () {
         ->and($updates->every(fn (array $statement): bool => $statement[0] > 0))->toBeTrue();
 });
 
-test('a reply is refused for a parent that cannot be answered', function (string $state) {
+test('a reply is refused for a parent that cannot be answered', function (string $state): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $parent = match ($state) {
         'outbound' => InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id]),
@@ -406,7 +406,7 @@ test('a reply is refused for a parent that cannot be answered', function (string
     Queue::assertNothingPushed();
 })->with(['outbound', 'removed', 'unsent']);
 
-test('a reply from the inbox is sent through the network driver and its echo merges into the same row', function (string $state, array $attributes, string $subjectId, string $commentId, Closure $fakeReply, string $sentId, Closure $echo) {
+test('a reply from the inbox is sent through the network driver and its echo merges into the same row', function (string $state, array $attributes, string $subjectId, string $commentId, Closure $fakeReply, string $sentId, Closure $echo): void {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $account = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, ...$attributes]);
@@ -478,7 +478,7 @@ test('a reply from the inbox is sent through the network driver and its echo mer
         ['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)],
         'root-1',
         'reply-1',
-        function () {
+        function (): void {
             $graph = config('trypost.platforms.threads.graph_api');
             Http::fake([
                 "{$graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000]]]]),
@@ -493,12 +493,12 @@ test('a reply from the inbox is sent through the network driver and its echo mer
     ],
 ]);
 
-test('replies and direct messages go out on their own queue, read before the polls', function () {
+test('replies and direct messages go out on their own queue, read before the polls', function (): void {
     expect((new SendOutboundInboxMessage('message-id', OutboundMessageKind::Reply))->queue)->toBe('inbox-outbound')
         ->and(config('horizon.defaults.inbox.queue'))->toBe(['inbox-outbound', 'inbox']);
 });
 
-test('a failed reply is reported with its access token redacted', function () {
+test('a failed reply is reported with its access token redacted', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
@@ -511,7 +511,7 @@ test('a failed reply is reported with its access token redacted', function () {
     Exceptions::assertNotReported(fn (RuntimeException $exception): bool => str_contains($exception->getMessage(), 'secret-token'));
 });
 
-test('resolving all or older messages never touches another workspace', function (ResolveScope $scope) {
+test('resolving all or older messages never touches another workspace', function (ResolveScope $scope): void {
     $this->comment->update(['platform_created_at' => now()->subMonths(2)]);
     $foreign = InboxMessage::factory()->create(['platform_created_at' => now()->subMonths(2)]);
     RecountInboxConversation::execute($foreign->conversation);
@@ -526,7 +526,7 @@ test('resolving all or older messages never touches another workspace', function
         ->and($foreign->conversation->fresh()->open_count)->toBe(1);
 })->with([ResolveScope::All, ResolveScope::Older]);
 
-test('a message arriving while a bulk resolve runs stays open and counted', function () {
+test('a message arriving while a bulk resolve runs stays open and counted', function (): void {
     $late = null;
     DB::listen(function (QueryExecuted $query) use (&$late): void {
         if ($late === null && str_starts_with(strtolower($query->sql), 'select') && str_contains($query->sql, 'inbox_messages')) {
@@ -544,7 +544,7 @@ test('a message arriving while a bulk resolve runs stays open and counted', func
         ->and($late->conversation->fresh()->open_count)->toBe(1);
 });
 
-test('a reply removed on the network answers nothing', function () {
+test('a reply removed on the network answers nothing', function (): void {
     $removed = InboxMessage::factory()->for($this->conversation, 'conversation')->outbound()->create([
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
@@ -594,7 +594,7 @@ function neverSentConnectionException(): ConnectionException
     return new ConnectionException($previous->getMessage(), 0, $previous);
 }
 
-test('a reply the network may have received is unconfirmed and never offered again', function (Closure $answer) {
+test('a reply the network may have received is unconfirmed and never offered again', function (Closure $answer): void {
     $reply = createInstagramInboxReply($this);
     Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => $answer]);
 
@@ -613,7 +613,7 @@ test('a reply the network may have received is unconfirmed and never offered aga
     'a success without an id' => [fn () => fn () => Http::response([])],
 ]);
 
-test('a reply the network refused or never received can be tried again', function (Closure $answer) {
+test('a reply the network refused or never received can be tried again', function (Closure $answer): void {
     $reply = createInstagramInboxReply($this);
     Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => $answer]);
 
@@ -629,7 +629,7 @@ test('a reply the network refused or never received can be tried again', functio
     'never sent' => [fn () => fn () => throw neverSentConnectionException()],
 ]);
 
-test('a reply the network took but TryPost could not store is unconfirmed', function () {
+test('a reply the network took but TryPost could not store is unconfirmed', function (): void {
     $reply = createInstagramInboxReply($this);
     Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => Http::response(['id' => 'c9'])]);
     $failed = false;
@@ -647,7 +647,7 @@ test('a reply the network took but TryPost could not store is unconfirmed', func
         ->and($reply->fresh()->canRetry())->toBeFalse();
 });
 
-test('a Threads reply whose publish gets no answer is unconfirmed', function () {
+test('a Threads reply whose publish gets no answer is unconfirmed', function (): void {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
@@ -667,7 +667,7 @@ test('a Threads reply whose publish gets no answer is unconfirmed', function () 
         ->and($reply->fresh()->canRetry())->toBeFalse();
 });
 
-test('a queued reply is not sent once its account loses the inbox', function () {
+test('a queued reply is not sent once its account loses the inbox', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     defineInboxFlag(false);
@@ -679,7 +679,7 @@ test('a queued reply is not sent once its account loses the inbox', function () 
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed);
 });
 
-test('a reply the network cannot take for now fails without being reported', function (Closure $exception) {
+test('a reply the network cannot take for now fails without being reported', function (Closure $exception): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
@@ -696,7 +696,7 @@ test('a reply the network cannot take for now fails without being reported', fun
     'rate limited' => [fn () => new BlueskyPublishException('Slow down.', ErrorCategory::RateLimit)],
 ]);
 
-test('a reply refused for an expired token marks the channel and is not reported', function () {
+test('a reply refused for an expired token marks the channel and is not reported', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
@@ -710,7 +710,7 @@ test('a reply refused for an expired token marks the channel and is not reported
     Exceptions::assertNothingReported();
 });
 
-test('a reply job for a message no longer sending does nothing', function (string $state) {
+test('a reply job for a message no longer sending does nothing', function (string $state): void {
     Event::fake([InboxUpdated::class]);
     $reply = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->comment->id,
@@ -726,7 +726,7 @@ test('a reply job for a message no longer sending does nothing', function (strin
     Event::assertNotDispatched(InboxUpdated::class);
 })->with([DeliveryStatus::Sent->value, DeliveryStatus::Failed->value]);
 
-test('a reply whose channel or comment is gone fails quietly', function (string $gone) {
+test('a reply whose channel or comment is gone fails quietly', function (string $gone): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
@@ -743,7 +743,7 @@ test('a reply whose channel or comment is gone fails quietly', function (string 
     Exceptions::assertNothingReported();
 })->with(['channel', 'comment']);
 
-test('a duplicate id with no echo to merge leaves the reply failed', function () {
+test('a duplicate id with no echo to merge leaves the reply failed', function (): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
@@ -762,7 +762,7 @@ test('a duplicate id with no echo to merge leaves the reply failed', function ()
     Exceptions::assertReported(UniqueConstraintViolationException::class);
 });
 
-test('a Threads reply that may have gone out is unconfirmed whatever stopped it', function (array $container, Closure $publish) {
+test('a Threads reply that may have gone out is unconfirmed whatever stopped it', function (array $container, Closure $publish): void {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
@@ -786,7 +786,7 @@ test('a Threads reply that may have gone out is unconfirmed whatever stopped it'
     'Threads answers the publish with a server error' => [['status' => 'FINISHED'], fn () => Http::response(['error' => ['message' => 'Unknown error', 'code' => 2]], 500)],
 ]);
 
-test('a Threads reply the network refuses can be tried again', function () {
+test('a Threads reply the network refuses can be tried again', function (): void {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
@@ -806,7 +806,7 @@ test('a Threads reply the network refuses can be tried again', function () {
         ->and($reply->fresh()->canRetry())->toBeTrue();
 });
 
-test('a Threads reply whose container fails before it is published can be sent again', function (Closure $container) {
+test('a Threads reply whose container fails before it is published can be sent again', function (Closure $container): void {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
@@ -831,7 +831,7 @@ test('a Threads reply whose container fails before it is published can be sent a
     'Threads no longer has the container' => [fn () => Http::response(['error' => ['message' => 'Media not found', 'code' => 24, 'error_subcode' => 4279009]], 400)],
 ]);
 
-test('a Bluesky reply ends unconfirmed when its record may exist and retryable when Bluesky refuses it', function (Closure $createRecord, DeliveryError $error, bool $retryable) {
+test('a Bluesky reply ends unconfirmed when its record may exist and retryable when Bluesky refuses it', function (Closure $createRecord, DeliveryError $error, bool $retryable): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $account = $this->conversation->socialAccount;
     $account->update(['token_expires_at' => now()->addDay()]);
@@ -849,7 +849,7 @@ test('a Bluesky reply ends unconfirmed when its record may exist and retryable w
     'Bluesky refuses the record' => [fn () => Http::response(['error' => 'InvalidRequest', 'message' => 'Record/text must not be longer than 300 graphemes'], 400), DeliveryError::Failed, true],
 ]);
 
-test('a reply whose token refresh fails before it is sent can be tried again', function (Closure $refresh) {
+test('a reply whose token refresh fails before it is sent can be tried again', function (Closure $refresh): void {
     Queue::fake([SendOutboundInboxMessage::class]);
     $account = $this->conversation->socialAccount;
     $account->update(['token_expires_at' => now()->subMinute()]);
@@ -871,7 +871,7 @@ test('a reply whose token refresh fails before it is sent can be tried again', f
     'the request times out' => [fn () => throw new ConnectionException('cURL error 28: Operation timed out')],
 ]);
 
-test('a Threads reply whose attempted mark cannot be saved sends nothing and can be tried again', function () {
+test('a Threads reply whose attempted mark cannot be saved sends nothing and can be tried again', function (): void {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);

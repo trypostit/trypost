@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Support\Hashtags;
 
-test('counts hashtags the way instagram links them', function (string $text, int $expected) {
+test('counts hashtags the way instagram links them', function (string $text, int $expected): void {
     expect(Hashtags::count($text))->toBe($expected);
 })->with([
     'none' => ['Plain caption', 0],
@@ -18,7 +18,7 @@ test('counts hashtags the way instagram links them', function (string $text, int
     'start of text' => ['#first word', 1],
 ]);
 
-test('keeps only the first hashtags up to the limit', function (string $text, int $limit, string $expected) {
+test('keeps only the first hashtags up to the limit', function (string $text, int $limit, string $expected): void {
     expect(Hashtags::keepFirst($text, $limit))->toBe($expected);
 })->with([
     'under the limit' => ['Launch #a #b', 5, 'Launch #a #b'],

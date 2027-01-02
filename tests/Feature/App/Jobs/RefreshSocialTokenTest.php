@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->owner = User::factory()->create();
@@ -32,7 +32,7 @@ beforeEach(function () {
     ]);
 });
 
-test('refresh job routes through refreshToken, never the billed verify endpoint', function () {
+test('refresh job routes through refreshToken, never the billed verify endpoint', function (): void {
     $verifier = mock(ConnectionVerifier::class);
     $verifier->shouldReceive('refreshToken')->once()->with(
         Mockery::on(fn ($account) => $account->id === $this->account->id)
@@ -43,7 +43,7 @@ test('refresh job routes through refreshToken, never the billed verify endpoint'
     (new RefreshSocialToken($this->account))->handle($verifier);
 });
 
-test('proactive refresh rotates the X refresh token without disconnecting the account', function () {
+test('proactive refresh rotates the X refresh token without disconnecting the account', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response([
             'access_token' => 'rotated-access-token',
@@ -66,7 +66,7 @@ test('proactive refresh rotates the X refresh token without disconnecting the ac
     expect($this->account->fresh()->status)->toBe(Status::Connected);
 });
 
-test('proactive refresh EXTENDS a still-valid Instagram token (extension-model platform)', function () {
+test('proactive refresh EXTENDS a still-valid Instagram token (extension-model platform)', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -90,7 +90,7 @@ test('proactive refresh EXTENDS a still-valid Instagram token (extension-model p
     expect($account->fresh()->access_token)->toBe('extended-ig-token');
 });
 
-test('proactive refresh EXTENDS a still-valid Threads token (extension-model platform)', function () {
+test('proactive refresh EXTENDS a still-valid Threads token (extension-model platform)', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Threads,
@@ -112,7 +112,7 @@ test('proactive refresh EXTENDS a still-valid Threads token (extension-model pla
     expect($account->fresh()->access_token)->toBe('extended-threads-token');
 });
 
-test('proactive refresh does NOT disconnect Instagram on a Meta rate-limit (400 OAuthException code 4)', function () {
+test('proactive refresh does NOT disconnect Instagram on a Meta rate-limit (400 OAuthException code 4)', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -134,7 +134,7 @@ test('proactive refresh does NOT disconnect Instagram on a Meta rate-limit (400 
     expect($account->fresh()->access_token)->toBe('valid-ig-token');
 });
 
-test('refresh job marks account as TokenExpired when refresh_token is rejected', function () {
+test('refresh job marks account as TokenExpired when refresh_token is rejected', function (): void {
     Queue::fake();
 
     $verifier = mock(ConnectionVerifier::class);
@@ -156,7 +156,7 @@ test('refresh job marks account as TokenExpired when refresh_token is rejected',
     Queue::assertPushed(SendNotification::class);
 });
 
-test('refresh job logs warning on non-token errors and leaves status alone', function () {
+test('refresh job logs warning on non-token errors and leaves status alone', function (): void {
     Log::shouldReceive('warning')->once()->withArgs(function ($message, $context) {
         return $message === 'Proactive token refresh failed'
             && $context['account_id'] === $this->account->id
@@ -172,7 +172,7 @@ test('refresh job logs warning on non-token errors and leaves status alone', fun
     expect($this->account->fresh()->status)->toBe(Status::Connected);
 });
 
-test('refresh job does NOT mark account expired when platform is unavailable', function () {
+test('refresh job does NOT mark account expired when platform is unavailable', function (): void {
     Queue::fake();
 
     Log::shouldReceive('warning')->once()->withArgs(function ($message, $context) {
@@ -193,7 +193,7 @@ test('refresh job does NOT mark account expired when platform is unavailable', f
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('proactive refresh renews a still-valid X token without spending a billed user read', function () {
+test('proactive refresh renews a still-valid X token without spending a billed user read', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/users/me*' => Http::response(['data' => ['id' => '123']], 200),
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response([
@@ -219,7 +219,7 @@ test('proactive refresh renews a still-valid X token without spending a billed u
     expect($this->account->fresh()->token_expires_at->isAfter(now()->addHour()))->toBeTrue();
 });
 
-test('a successful refresh stamps last_verified_at so other jobs can skip verifying', function () {
+test('a successful refresh stamps last_verified_at so other jobs can skip verifying', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response([
             'access_token' => 'rotated-access-token',
@@ -238,7 +238,7 @@ test('a successful refresh stamps last_verified_at so other jobs can skip verify
     expect($this->account->fresh()->last_verified_at)->not->toBeNull();
 });
 
-test('a rejected refresh does not disconnect an account whose access token still works', function () {
+test('a rejected refresh does not disconnect an account whose access token still works', function (): void {
     Queue::fake();
 
     Http::fake([
@@ -265,7 +265,7 @@ test('a rejected refresh does not disconnect an account whose access token still
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('an account with no refresh token stays connected while its access token works', function () {
+test('an account with no refresh token stays connected while its access token works', function (): void {
     Queue::fake();
 
     Http::fake([
@@ -284,7 +284,7 @@ test('an account with no refresh token stays connected while its access token wo
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('a rejected refresh DOES disconnect once the access token is dead too', function () {
+test('a rejected refresh DOES disconnect once the access token is dead too', function (): void {
     Queue::fake();
 
     Http::fake([
@@ -309,7 +309,7 @@ test('a rejected refresh DOES disconnect once the access token is dead too', fun
     expect($this->account->fresh()->status)->toBe(Status::TokenExpired);
 });
 
-test('lock skipped by a concurrent refresh does not record a verification', function () {
+test('lock skipped by a concurrent refresh does not record a verification', function (): void {
     Http::fake([config('trypost.platforms.x.api').'/*' => Http::response([], 200)]);
 
     $this->account->update([
@@ -327,7 +327,7 @@ test('lock skipped by a concurrent refresh does not record a verification', func
     expect($this->account->fresh()->last_verified_at)->toBeNull();
 });
 
-test('a platform with nothing to refresh is never recorded as verified', function () {
+test('a platform with nothing to refresh is never recorded as verified', function (): void {
     $account = SocialAccount::factory()->mastodon()->create([
         'workspace_id' => $this->workspace->id,
         'status' => Status::Connected,
@@ -339,7 +339,7 @@ test('a platform with nothing to refresh is never recorded as verified', functio
     expect($account->fresh()->last_verified_at)->toBeNull();
 });
 
-test('a refresh whose follow-up verify fails is not recorded as a verification', function () {
+test('a refresh whose follow-up verify fails is not recorded as a verification', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response([
             'access_token' => 'fresh-but-rejected',
@@ -365,7 +365,7 @@ test('a refresh whose follow-up verify fails is not recorded as a verification',
     expect($this->account->fresh()->last_verified_at)->toBeNull();
 });
 
-test('a refresh that returns an empty access token is not recorded as a verification', function () {
+test('a refresh that returns an empty access token is not recorded as a verification', function (): void {
     // TokenRefreshClient classifies on HTTP status alone and never inspects the
     // body, so a 200 carrying an empty token is stored as-is.
     Http::fake([
@@ -386,7 +386,7 @@ test('a refresh that returns an empty access token is not recorded as a verifica
     expect($this->account->fresh()->last_verified_at)->toBeNull();
 });
 
-test('a rejected refresh is not re-sent before the access token is checked', function () {
+test('a rejected refresh is not re-sent before the access token is checked', function (): void {
     Queue::fake();
 
     Http::fake([
@@ -413,7 +413,7 @@ test('a rejected refresh is not re-sent before the access token is checked', fun
     expect($refreshCalls)->toBe(1);
 });
 
-test('a refresh lost to a concurrent one falls back to the token that won', function () {
+test('a refresh lost to a concurrent one falls back to the token that won', function (): void {
     Queue::fake();
 
     $api = config('trypost.platforms.x.api');
@@ -452,7 +452,7 @@ test('a refresh lost to a concurrent one falls back to the token that won', func
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('the refresh lock outlives the slowest refresh a provider can make us wait', function () {
+test('the refresh lock outlives the slowest refresh a provider can make us wait', function (): void {
     // Bluesky refreshes with two sequential calls (refreshSession, then the
     // createSession re-auth). If the lock expires first, a second process
     // refreshes with the same single-use refresh_token and one of the two is
@@ -463,7 +463,7 @@ test('the refresh lock outlives the slowest refresh a provider can make us wait'
     expect(ConnectionVerifier::REFRESH_LOCK_SECONDS)->toBeGreaterThan($worstCaseSeconds);
 });
 
-test('a rejected Instagram extension disconnects loudly instead of waiting for the token to die', function () {
+test('a rejected Instagram extension disconnects loudly instead of waiting for the token to die', function (): void {
     Queue::fake();
 
     $account = SocialAccount::factory()->create([
@@ -490,7 +490,7 @@ test('a rejected Instagram extension disconnects loudly instead of waiting for t
     Queue::assertPushed(SendNotification::class);
 });
 
-test('the job survives the account being deleted while it is in flight', function () {
+test('the job survives the account being deleted while it is in flight', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response(['error' => 'invalid_grant'], 400),
     ]);
@@ -512,7 +512,7 @@ test('the job survives the account being deleted while it is in flight', functio
     Http::assertSent(fn ($request) => str_contains($request->url(), '/oauth2/token'));
 });
 
-test('a 200 without a token leaves the working credential intact', function () {
+test('a 200 without a token leaves the working credential intact', function (): void {
     Queue::fake();
 
     Http::fake([
@@ -540,7 +540,7 @@ test('a 200 without a token leaves the working credential intact', function () {
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('refreshToken reports false for a platform with nothing to refresh', function () {
+test('refreshToken reports false for a platform with nothing to refresh', function (): void {
     $account = SocialAccount::factory()->mastodon()->create([
         'workspace_id' => $this->workspace->id,
         'status' => Status::Connected,
@@ -549,7 +549,7 @@ test('refreshToken reports false for a platform with nothing to refresh', functi
     expect(app(ConnectionVerifier::class)->refreshToken($account))->toBeFalse();
 });
 
-test('every platform that claims a refresh flow actually performs one', function () {
+test('every platform that claims a refresh flow actually performs one', function (): void {
     $verifier = app(ConnectionVerifier::class);
     $checked = 0;
 
@@ -596,7 +596,7 @@ test('every platform that claims a refresh flow actually performs one', function
     expect($checked)->toBeGreaterThan(0);
 });
 
-test('no platform lets a tokenless 200 destroy the credential it already had', function () {
+test('no platform lets a tokenless 200 destroy the credential it already had', function (): void {
     Queue::fake();
 
     $verifier = app(ConnectionVerifier::class);
@@ -642,7 +642,7 @@ test('no platform lets a tokenless 200 destroy the credential it already had', f
     expect($checked)->toBeGreaterThan(0);
 });
 
-test('a platform outage never disconnects, not even once the token has expired', function () {
+test('a platform outage never disconnects, not even once the token has expired', function (): void {
     Queue::fake();
 
     $verifier = mock(ConnectionVerifier::class);
@@ -663,7 +663,7 @@ test('a platform outage never disconnects, not even once the token has expired',
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('a platform outage on a live token stays quiet and retries', function () {
+test('a platform outage on a live token stays quiet and retries', function (): void {
     Queue::fake();
 
     $verifier = mock(ConnectionVerifier::class);
@@ -680,7 +680,7 @@ test('a platform outage on a live token stays quiet and retries', function () {
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('a failure the fallback cannot attribute to the token surfaces instead of passing as healthy', function () {
+test('a failure the fallback cannot attribute to the token surfaces instead of passing as healthy', function (): void {
     Queue::fake();
 
     $verifier = mock(ConnectionVerifier::class);
@@ -701,7 +701,7 @@ test('a failure the fallback cannot attribute to the token surfaces instead of p
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('a null refresh_token in a 200 does not wipe the one we already had', function () {
+test('a null refresh_token in a 200 does not wipe the one we already had', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response([
             'access_token' => 'fresh-access-token',
@@ -723,7 +723,7 @@ test('a null refresh_token in a 200 does not wipe the one we already had', funct
     expect($this->account->fresh()->refresh_token)->toBe('the-refresh-token-that-still-works');
 });
 
-test('a refresh already in flight on a dead token is transient, not something to publish through', function () {
+test('a refresh already in flight on a dead token is transient, not something to publish through', function (): void {
     $this->account->update(['token_expires_at' => now()->subMinutes(5)]);
 
     Cache::lock("token_refresh:{$this->account->id}", 120)->get();
@@ -736,7 +736,7 @@ test('a refresh already in flight on a dead token is transient, not something to
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('a billed fallback check counts as a verification like any other', function () {
+test('a billed fallback check counts as a verification like any other', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response(['error' => 'invalid_grant'], 400),
         config('trypost.platforms.x.api').'/users/me*' => Http::response(['data' => ['id' => '123']], 200),

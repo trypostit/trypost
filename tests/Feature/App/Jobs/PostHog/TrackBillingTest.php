@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
     config(['trypost.self_hosted' => false]);
 
@@ -37,13 +37,13 @@ beforeEach(function () {
     ];
 });
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     $job = new TrackBilling((string) $this->account->id, BillingEvent::Updated, $this->payload);
 
     expect($job->queue)->toBe('posthog');
 });
 
-test('handle captures event on the owner profile with account group attached', function () {
+test('handle captures event on the owner profile with account group attached', function (): void {
     Queue::fake();
 
     (new TrackBilling((string) $this->account->id, BillingEvent::Updated, $this->payload))
@@ -59,7 +59,7 @@ test('handle captures event on the owner profile with account group attached', f
     });
 });
 
-test('handle updates the account group with the current subscription state', function () {
+test('handle updates the account group with the current subscription state', function (): void {
     Queue::fake();
 
     (new TrackBilling((string) $this->account->id, BillingEvent::Updated, $this->payload))
@@ -75,7 +75,7 @@ test('handle updates the account group with the current subscription state', fun
     });
 });
 
-test('subscription creation sets the offer slug on the account group', function () {
+test('subscription creation sets the offer slug on the account group', function (): void {
     $this->payload['data']['object']['metadata'] = ['trypost_offer_slug' => 'bf26'];
     Queue::fake();
 
@@ -86,7 +86,7 @@ test('subscription creation sets the offer slug on the account group', function 
         && $job->payload['properties']['offer'] === 'bf26');
 });
 
-test('subscription creation clears a previous offer when the new subscription has none', function () {
+test('subscription creation clears a previous offer when the new subscription has none', function (): void {
     Queue::fake();
 
     (new TrackBilling((string) $this->account->id, BillingEvent::Created, $this->payload))
@@ -97,7 +97,7 @@ test('subscription creation clears a previous offer when the new subscription ha
         && $job->payload['properties']['offer'] === null);
 });
 
-test('subscription cancellation updates the account group after Cashier marks it ended', function () {
+test('subscription cancellation updates the account group after Cashier marks it ended', function (): void {
     $this->account->subscription()->markAsCanceled();
     $this->payload['data']['object']['status'] = 'canceled';
     Queue::fake();
@@ -112,7 +112,7 @@ test('subscription cancellation updates the account group after Cashier marks it
     });
 });
 
-test('scheduled cancellation is canceled while access remains active during the grace period', function () {
+test('scheduled cancellation is canceled while access remains active during the grace period', function (): void {
     $this->account->subscription()->update(['ends_at' => now()->addWeek()]);
     Queue::fake();
 
@@ -126,7 +126,7 @@ test('scheduled cancellation is canceled while access remains active during the 
     });
 });
 
-test('updated event carries the scheduled cancellation', function () {
+test('updated event carries the scheduled cancellation', function (): void {
     $cancelAt = now()->addWeek()->startOfSecond();
     $this->payload['data']['object']['cancel_at_period_end'] = true;
     $this->payload['data']['object']['cancel_at'] = $cancelAt->timestamp;
@@ -143,7 +143,7 @@ test('updated event carries the scheduled cancellation', function () {
     });
 });
 
-test('account group exposes cancel_at_period_end and cancel_at from the stored subscription', function () {
+test('account group exposes cancel_at_period_end and cancel_at from the stored subscription', function (): void {
     $cancelAt = now()->addWeek()->startOfSecond();
     $this->account->subscriptions()->update(['ends_at' => $cancelAt]);
     $this->payload['data']['object']['cancel_at_period_end'] = false;
@@ -160,7 +160,7 @@ test('account group exposes cancel_at_period_end and cancel_at from the stored s
     });
 });
 
-test('cancelled event carries reason and feedback', function () {
+test('cancelled event carries reason and feedback', function (): void {
     $this->payload['data']['object']['status'] = 'canceled';
     $this->payload['data']['object']['cancellation_details'] = [
         'reason' => 'cancellation_requested',
@@ -178,7 +178,7 @@ test('cancelled event carries reason and feedback', function () {
     });
 });
 
-test('a stale scheduled cancellation in the payload does not reach the group', function () {
+test('a stale scheduled cancellation in the payload does not reach the group', function (): void {
     $this->payload['data']['object']['cancel_at_period_end'] = true;
     $this->payload['data']['object']['cancel_at'] = now()->addWeek()->timestamp;
     Queue::fake();
@@ -197,7 +197,7 @@ test('a stale scheduled cancellation in the payload does not reach the group', f
     });
 });
 
-test('resuming a scheduled cancellation clears cancel_at on the group', function () {
+test('resuming a scheduled cancellation clears cancel_at on the group', function (): void {
     $this->payload['data']['object']['cancel_at_period_end'] = false;
     $this->payload['data']['object']['cancel_at'] = null;
     Queue::fake();
@@ -213,7 +213,7 @@ test('resuming a scheduled cancellation clears cancel_at on the group', function
     });
 });
 
-test('handle does not forward persona — it is already an identified person property', function () {
+test('handle does not forward persona — it is already an identified person property', function (): void {
     $this->user->update(['persona' => Persona::Agency->value]);
     Queue::fake();
 
@@ -226,7 +226,7 @@ test('handle does not forward persona — it is already an identified person pro
     );
 });
 
-test('handle forwards previousPlan as a property when supplied', function () {
+test('handle forwards previousPlan as a property when supplied', function (): void {
     Queue::fake();
 
     (new TrackBilling((string) $this->account->id, BillingEvent::Updated, $this->payload, 'Starter'))
@@ -238,7 +238,7 @@ test('handle forwards previousPlan as a property when supplied', function () {
     });
 });
 
-test('handle dispatches SyncUser for the account owner', function () {
+test('handle dispatches SyncUser for the account owner', function (): void {
     Bus::fake([SyncUser::class]);
 
     (new TrackBilling((string) $this->account->id, BillingEvent::Cancelled, $this->payload))
@@ -250,7 +250,7 @@ test('handle dispatches SyncUser for the account owner', function () {
     );
 });
 
-test('handle returns silently when account does not exist', function () {
+test('handle returns silently when account does not exist', function (): void {
     Queue::fake();
     Bus::fake([SyncUser::class]);
 
@@ -261,7 +261,7 @@ test('handle returns silently when account does not exist', function () {
     Bus::assertNotDispatched(SyncUser::class);
 });
 
-test('handle returns silently when account has no owner', function () {
+test('handle returns silently when account has no owner', function (): void {
     $this->account->update(['owner_id' => null]);
     Queue::fake();
     Bus::fake([SyncUser::class]);
@@ -273,7 +273,7 @@ test('handle returns silently when account has no owner', function () {
     Bus::assertNotDispatched(SyncUser::class);
 });
 
-test('handle does not push a PostHog network call when api key is unset', function () {
+test('handle does not push a PostHog network call when api key is unset', function (): void {
     config(['services.posthog.api_key' => null]);
     Queue::fake();
 
@@ -285,7 +285,7 @@ test('handle does not push a PostHog network call when api key is unset', functi
     Queue::assertNotPushed(SendEvent::class);
 });
 
-test('handle does not push a PostHog network call when disabled in production', function () {
+test('handle does not push a PostHog network call when disabled in production', function (): void {
     app()->detectEnvironment(fn () => 'production');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
     Queue::fake();
@@ -298,7 +298,7 @@ test('handle does not push a PostHog network call when disabled in production', 
     Bus::assertNotDispatched(SyncUser::class);
 });
 
-test('handle logs locally but still does not push a PostHog network call in the local environment when disabled', function () {
+test('handle logs locally but still does not push a PostHog network call in the local environment when disabled', function (): void {
     app()->detectEnvironment(fn () => 'local');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
     Queue::fake();

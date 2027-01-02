@@ -13,7 +13,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
 });
@@ -59,7 +59,7 @@ function cannedResponsesOutboundCount(): int
     return InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->count();
 }
 
-test('the settings page starts empty and creates, searches, edits and deletes canned responses', function (int $width, int $height) {
+test('the settings page starts empty and creates, searches, edits and deletes canned responses', function (int $width, int $height): void {
     [$user] = cannedResponsesOwnerAndWorkspace();
     connectAiTo($user);
     $this->actingAs($user);
@@ -154,7 +154,7 @@ test('the settings page starts empty and creates, searches, edits and deletes ca
     'mobile' => [390, 844],
 ]);
 
-test('the settings sidebar lists canned responses only for members who can reply in the inbox', function () {
+test('the settings sidebar lists canned responses only for members who can reply in the inbox', function (): void {
     [$user, $workspace] = cannedResponsesOwnerAndWorkspace();
     connectAiTo($user);
     $this->actingAs($user);
@@ -174,7 +174,7 @@ test('the settings sidebar lists canned responses only for members who can reply
     $page->assertMissing('@settings-nav-canned-responses')->assertNoJavaScriptErrors();
 });
 
-test('the comment reply box inserts a canned response at the caret with the commenter filled in', function (int $width, int $height) {
+test('the comment reply box inserts a canned response at the caret with the commenter filled in', function (int $width, int $height): void {
     [$user, $conversation] = cannedResponsesOwnerWithComment();
     $thanks = InboxCannedResponse::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name} ({name}, {username})!', 'created_at' => now()]);
     $refunds = InboxCannedResponse::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Refunds', 'content' => 'Refunds take a week.', 'created_at' => now()->subMinute()]);
@@ -223,7 +223,7 @@ test('the comment reply box inserts a canned response at the caret with the comm
     'mobile' => [390, 844],
 ]);
 
-test('Enter on a canned response inserts it without sending, and Escape closes the picker', function () {
+test('Enter on a canned response inserts it without sending, and Escape closes the picker', function (): void {
     [$user, $conversation] = cannedResponsesOwnerWithComment();
     $thanks = InboxCannedResponse::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name}!']);
     connectAiTo($user);
@@ -249,7 +249,7 @@ test('Enter on a canned response inserts it without sending, and Escape closes t
     $page->assertMissing('@inbox-outbound-message')->assertNoJavaScriptErrors();
 });
 
-test('the picker starts empty, creates a canned response inline and links to settings', function (int $width, int $height) {
+test('the picker starts empty, creates a canned response inline and links to settings', function (int $width, int $height): void {
     [$user] = cannedResponsesOwnerWithComment();
     connectAiTo($user);
     $this->actingAs($user);
@@ -295,7 +295,7 @@ test('the picker starts empty, creates a canned response inline and links to set
     'mobile' => [390, 844],
 ]);
 
-test('a canned response created in the picker and deleted in settings is gone from the picker', function () {
+test('a canned response created in the picker and deleted in settings is gone from the picker', function (): void {
     [$user] = cannedResponsesOwnerWithComment();
     connectAiTo($user);
     $this->actingAs($user);
@@ -331,7 +331,7 @@ test('a canned response created in the picker and deleted in settings is gone fr
         ->assertNoJavaScriptErrors();
 });
 
-test('the direct message composer inserts a canned response with the participant filled in', function (int $width, int $height) {
+test('the direct message composer inserts a canned response with the participant filled in', function (int $width, int $height): void {
     $account = SocialAccount::factory()->instagram()->create([
         'username' => 'brand',
         'token_expires_at' => null,
@@ -377,7 +377,7 @@ test('the direct message composer inserts a canned response with the participant
     'mobile' => [390, 844],
 ]);
 
-test('a member who needs approval sees no canned responses page', function () {
+test('a member who needs approval sees no canned responses page', function (): void {
     [, $workspace] = cannedResponsesOwnerAndWorkspace();
     $member = workspaceMember($workspace, 'approval');
     connectAiTo($member);
@@ -388,7 +388,7 @@ test('a member who needs approval sees no canned responses page', function () {
     $page->assertMissing('@create-canned-response-button')->assertMissing('@canned-responses-empty');
 });
 
-test('a canned response the picker could not save says so and stays on the form', function () {
+test('a canned response the picker could not save says so and stays on the form', function (): void {
     [$user] = cannedResponsesOwnerWithComment();
     connectAiTo($user);
     $this->actingAs($user);
@@ -423,7 +423,7 @@ test('a canned response the picker could not save says so and stays on the form'
     expect(InboxCannedResponse::query()->exists())->toBeFalse();
 });
 
-test('a canned response past its limits cannot be saved and marks what is too long', function () {
+test('a canned response past its limits cannot be saved and marks what is too long', function (): void {
     [$user] = cannedResponsesOwnerAndWorkspace();
     connectAiTo($user);
     $this->actingAs($user);
@@ -456,7 +456,7 @@ test('a canned response past its limits cannot be saved and marks what is too lo
     expect(InboxCannedResponse::query()->count())->toBe(0);
 });
 
-test('the reply field draws a tag under each variable it fills and follows edits', function () {
+test('the reply field draws a tag under each variable it fills and follows edits', function (): void {
     [$user] = cannedResponsesOwnerAndWorkspace();
     connectAiTo($user);
     $this->actingAs($user);
@@ -480,7 +480,7 @@ test('the reply field draws a tag under each variable it fills and follows edits
     $page->assertNoJavaScriptErrors();
 });
 
-test('the settings list and the reply box picker draw each variable of a saved reply as a tag', function () {
+test('the settings list and the reply box picker draw each variable of a saved reply as a tag', function (): void {
     [$user, $conversation] = cannedResponsesOwnerWithComment();
     $thanks = InboxCannedResponse::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name}, see {foo} and {username}!']);
     connectAiTo($user);
@@ -500,7 +500,7 @@ test('the settings list and the reply box picker draw each variable of a saved r
     $page->assertNoJavaScriptErrors();
 });
 
-test('a variable in the reply field is deleted, crossed and typed around as one block', function () {
+test('a variable in the reply field is deleted, crossed and typed around as one block', function (): void {
     [$user] = cannedResponsesOwnerAndWorkspace();
     connectAiTo($user);
     $this->actingAs($user);

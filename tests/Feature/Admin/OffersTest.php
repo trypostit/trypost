@@ -26,7 +26,7 @@ use Stripe\ApiRequestor;
 use Stripe\Exception\ApiConnectionException;
 use Stripe\HttpClient\ClientInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('cashier.secret', 'sk_test_fake');
     $this->admin = admin(['timezone' => 'UTC']);
     adminFakeStripeCoupons(['REAL'], [
@@ -36,7 +36,7 @@ beforeEach(function () {
     ]);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
@@ -105,7 +105,7 @@ function adminOfferForm(array $overrides = []): array
     ];
 }
 
-test('lists every offer with its redemptions and the locales its copy is missing in', function () {
+test('lists every offer with its redemptions and the locales its copy is missing in', function (): void {
     Offer::factory()->create(['slug' => 'fm1']);
     Offer::factory()->create(['slug' => 'no-copy-yet']);
 
@@ -120,7 +120,7 @@ test('lists every offer with its redemptions and the locales its copy is missing
         );
 });
 
-test('an admin creates an offer whose coupon exists in Stripe, and it is recorded', function () {
+test('an admin creates an offer whose coupon exists in Stripe, and it is recorded', function (): void {
     $this->actingAs($this->admin)
         ->from(route('admin.billing.offers.index'))
         ->post(route('admin.billing.offers.store'), adminOfferForm())
@@ -134,7 +134,7 @@ test('an admin creates an offer whose coupon exists in Stripe, and it is recorde
         ->and(Activity::query()->inLog(RecordAction::LOG)->where('event', 'offer.created')->exists())->toBeTrue();
 });
 
-test('every offer action goes back to the tab it was sent from', function (string $action) {
+test('every offer action goes back to the tab it was sent from', function (string $action): void {
     $tab = route('admin.billing.offers.index', ['tab' => 'scheduled']);
     $offer = Offer::factory()->create(['slug' => 'tabbed', 'stripe_coupon_id' => 'REAL', 'starts_at' => now()->addDays(3)]);
     $admin = $this->actingAs($this->admin)->from($tab);
@@ -149,7 +149,7 @@ test('every offer action goes back to the tab it was sent from', function (strin
     $response->assertSessionHasNoErrors()->assertRedirect($tab);
 })->with(['create', 'edit', 'end', 'delete']);
 
-test('an offer is refused when its coupon is not in Stripe, or when its parts do not go together', function (array $overrides, string $field) {
+test('an offer is refused when its coupon is not in Stripe, or when its parts do not go together', function (array $overrides, string $field): void {
     $this->actingAs($this->admin)
         ->post(route('admin.billing.offers.store'), adminOfferForm($overrides))
         ->assertSessionHasErrors($field);
@@ -164,7 +164,7 @@ test('an offer is refused when its coupon is not in Stripe, or when its parts do
     'nothing to give' => [['stripe_coupon_id' => null], 'stripe_coupon_id'],
 ]);
 
-test('saving an offer without touching its dates keeps their exact moment', function () {
+test('saving an offer without touching its dates keeps their exact moment', function (): void {
     $startsAt = CarbonImmutable::now('UTC')->startOfDay()->addHours(15);
     $offer = Offer::factory()->create(['slug' => 'kept', 'stripe_coupon_id' => 'REAL', 'starts_at' => $startsAt]);
 
@@ -178,7 +178,7 @@ test('saving an offer without touching its dates keeps their exact moment', func
         ->and($offer->slug)->toBe('kept');
 });
 
-test('an admin ends an offer now, and deletes only one nobody claimed', function () {
+test('an admin ends an offer now, and deletes only one nobody claimed', function (): void {
     $this->freezeSecond();
     $redeemed = Offer::factory()->create(['slug' => 'used']);
     $user = User::factory()->create();
@@ -198,7 +198,7 @@ test('an admin ends an offer now, and deletes only one nobody claimed', function
     expect(Offer::query()->whereKey($unused->id)->exists())->toBeFalse();
 });
 
-test('a user who is not an admin cannot see or change offers', function () {
+test('a user who is not an admin cannot see or change offers', function (): void {
     $offer = Offer::factory()->create();
     $this->actingAs(User::factory()->create());
 
@@ -209,7 +209,7 @@ test('a user who is not an admin cannot see or change offers', function () {
     $this->post(route('admin.billing.offers.end.store', $offer))->assertForbidden();
 });
 
-test('an offer can be set to start or end by the end of 2037 only', function (array $overrides, string $field) {
+test('an offer can be set to start or end by the end of 2037 only', function (array $overrides, string $field): void {
     $this->actingAs($this->admin)
         ->post(route('admin.billing.offers.store'), adminOfferForm($overrides))
         ->assertSessionHasErrors($field);
@@ -220,13 +220,13 @@ test('an offer can be set to start or end by the end of 2037 only', function (ar
     'an end in 2038' => [['ends_at' => CarbonImmutable::parse('2037-12-31')->addDay()->toDateString()], 'ends_at'],
 ]);
 
-test('an offer whose end comes before its start is refused', function () {
+test('an offer whose end comes before its start is refused', function (): void {
     $this->actingAs($this->admin)
         ->post(route('admin.billing.offers.store'), adminOfferForm(['ends_at' => CarbonImmutable::now('UTC')->subDay()->toDateString()]))
         ->assertSessionHasErrors('ends_at');
 });
 
-test('an offer reusing a slug is refused', function () {
+test('an offer reusing a slug is refused', function (): void {
     Offer::factory()->create(['slug' => 'spring-sale']);
 
     $this->actingAs($this->admin)
@@ -236,7 +236,7 @@ test('an offer reusing a slug is refused', function () {
     expect(Offer::query()->where('slug', 'spring-sale')->count())->toBe(1);
 });
 
-test('a trial without a card saves', function () {
+test('a trial without a card saves', function (): void {
     $this->actingAs($this->admin)
         ->post(route('admin.billing.offers.store'), adminOfferForm(['stripe_coupon_id' => null, 'trial_days' => 7, 'requires_card' => false]))
         ->assertSessionHasNoErrors();
@@ -248,7 +248,7 @@ test('a trial without a card saves', function () {
         ->and($offer->startsWithoutCard())->toBeTrue();
 });
 
-test('an offer that only shows the promotion code field saves', function () {
+test('an offer that only shows the promotion code field saves', function (): void {
     $this->actingAs($this->admin)
         ->post(route('admin.billing.offers.store'), adminOfferForm(['stripe_coupon_id' => null, 'allow_promotion_codes' => true]))
         ->assertSessionHasNoErrors();
@@ -259,7 +259,7 @@ test('an offer that only shows the promotion code field saves', function () {
         ->and($offer->stripe_coupon_id)->toBeNull();
 });
 
-test('a coupon cannot be checked while Stripe is unreachable', function () {
+test('a coupon cannot be checked while Stripe is unreachable', function (): void {
     ApiRequestor::setHttpClient(new class implements ClientInterface
     {
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
@@ -273,7 +273,7 @@ test('a coupon cannot be checked while Stripe is unreachable', function () {
         ->assertSessionHasErrors(['stripe_coupon_id' => "Couldn't reach Stripe to check this coupon. Try again."]);
 });
 
-test('an offer whose coupon Stripe has since turned off can still be edited, but cannot switch to another turned-off coupon', function () {
+test('an offer whose coupon Stripe has since turned off can still be edited, but cannot switch to another turned-off coupon', function (): void {
     $offer = Offer::factory()->create(['slug' => 'aging', 'stripe_coupon_id' => 'EXPIRED', 'trial_days' => null]);
 
     $this->actingAs($this->admin)
@@ -288,7 +288,7 @@ test('an offer whose coupon Stripe has since turned off can still be edited, but
         ->assertSessionHasErrors('stripe_coupon_id');
 });
 
-test('editing an offer records what changed', function () {
+test('editing an offer records what changed', function (): void {
     $offer = Offer::factory()->create(['slug' => 'kept', 'stripe_coupon_id' => 'REAL', 'max_redemptions' => null]);
 
     $this->actingAs($this->admin)
@@ -299,7 +299,7 @@ test('editing an offer records what changed', function () {
     expect($activity->getProperty('changes'))->toHaveKey('max_redemptions', 10);
 });
 
-test('ending an offer records it and nobody can find it any more', function () {
+test('ending an offer records it and nobody can find it any more', function (): void {
     $offer = Offer::factory()->create(['slug' => 'ending']);
 
     expect(Offer::findAvailable('ending'))->not->toBeNull();
@@ -310,7 +310,7 @@ test('ending an offer records it and nobody can find it any more', function () {
         ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($offer)->where('event', 'offer.ended')->exists())->toBeTrue();
 });
 
-test('ending an offer that already ended keeps its end', function () {
+test('ending an offer that already ended keeps its end', function (): void {
     $endedAt = now()->subDays(3)->startOfSecond();
     $offer = Offer::factory()->create(['slug' => 'over', 'ends_at' => $endedAt]);
 
@@ -321,7 +321,7 @@ test('ending an offer that already ended keeps its end', function () {
         ->and(Activity::query()->forSubject($offer)->exists())->toBeFalse();
 });
 
-test('deleting an offer nobody claimed records it', function () {
+test('deleting an offer nobody claimed records it', function (): void {
     $offer = Offer::factory()->create(['slug' => 'unclaimed']);
 
     $this->actingAs($this->admin)->delete(route('admin.billing.offers.destroy', $offer))->assertRedirect();
@@ -330,7 +330,7 @@ test('deleting an offer nobody claimed records it', function () {
         ->and(Activity::query()->inLog(RecordAction::LOG)->where('event', 'offer.deleted')->sole()->getProperty('slug'))->toBe('unclaimed');
 });
 
-test('an offer whose parts do not go together is refused, created or edited', function (string $action, array $overrides, string $field, string $message) {
+test('an offer whose parts do not go together is refused, created or edited', function (string $action, array $overrides, string $field, string $message): void {
     $this->actingAs($this->admin);
 
     adminSendOfferForm($action, $overrides)->assertSessionHasErrors([$field => $message]);
@@ -343,7 +343,7 @@ test('an offer whose parts do not go together is refused, created or edited', fu
     'the promotion code field on a trial without a card' => [['stripe_coupon_id' => null, 'trial_days' => 7, 'requires_card' => false, 'allow_promotion_codes' => true], 'allow_promotion_codes', 'A trial without a card never opens Stripe, so it has no promotion code field.'],
 ]);
 
-test('a trial without a card of one day saves, created or edited', function (string $action) {
+test('a trial without a card of one day saves, created or edited', function (string $action): void {
     $this->actingAs($this->admin);
 
     adminSendOfferForm($action, ['stripe_coupon_id' => null, 'trial_days' => 1, 'requires_card' => false])->assertSessionHasNoErrors();
@@ -351,7 +351,7 @@ test('a trial without a card of one day saves, created or edited', function (str
     expect(Offer::query()->where('slug', 'spring-sale')->sole()->startsWithoutCard())->toBeTrue();
 })->with(['create', 'update']);
 
-test('ending a scheduled offer starts and ends it now, so it never ran', function () {
+test('ending a scheduled offer starts and ends it now, so it never ran', function (): void {
     $this->freezeSecond();
     $offer = Offer::factory()->create(['slug' => 'later', 'starts_at' => now()->addDays(3), 'ends_at' => now()->addDays(10)]);
 
@@ -366,7 +366,7 @@ test('ending a scheduled offer starts and ends it now, so it never ran', functio
         ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($offer)->where('event', 'offer.ended')->exists())->toBeTrue();
 });
 
-test('an offer is scheduled, live, full or ended, and the list sends its state', function (Closure $makeOffer, OfferState $state) {
+test('an offer is scheduled, live, full or ended, and the list sends its state', function (Closure $makeOffer, OfferState $state): void {
     $this->freezeSecond();
     $offer = $makeOffer();
 
@@ -385,7 +385,7 @@ test('an offer is scheduled, live, full or ended, and the list sends its state',
     'ended and full' => [fn (): Offer => adminOfferRedeemedBy(Offer::factory()->create(['starts_at' => now()->subDays(2), 'ends_at' => now()->subDay(), 'max_redemptions' => 1]), 1), OfferState::Ended],
 ]);
 
-test('the list says which offers can still end or be deleted, and which give a trial', function (Closure $makeOffer, array $expected) {
+test('the list says which offers can still end or be deleted, and which give a trial', function (Closure $makeOffer, array $expected): void {
     $makeOffer();
 
     $this->actingAs($this->admin)
@@ -413,7 +413,7 @@ function adminOfferRedeemedBy(Offer $offer, int $accounts): Offer
     return $offer;
 }
 
-test('an admin\'s days are whole days of their own zone, and read back as the same days', function () {
+test('an admin\'s days are whole days of their own zone, and read back as the same days', function (): void {
     $this->admin->update(['timezone' => 'America/Sao_Paulo']);
     $firstDay = now('America/Sao_Paulo')->addDays(2)->startOfDay();
     $lastDay = $firstDay->addDays(5);
@@ -435,7 +435,7 @@ test('an admin\'s days are whole days of their own zone, and read back as the sa
         );
 });
 
-test('editing keeps the end\'s exact moment on the same day and moves it to the end of another day', function () {
+test('editing keeps the end\'s exact moment on the same day and moves it to the end of another day', function (): void {
     $this->admin->update(['timezone' => 'America/Sao_Paulo']);
     $startsAt = now('America/Sao_Paulo')->startOfDay();
     $endsAt = $startsAt->addDays(10)->addHours(15);
@@ -456,7 +456,7 @@ test('editing keeps the end\'s exact moment on the same day and moves it to the 
     expect($offer->refresh()->ends_at->equalTo($otherDay->endOfDay()->startOfSecond()))->toBeTrue();
 });
 
-test('deleting re-checks the claims itself, so an offer claimed since the request stays', function () {
+test('deleting re-checks the claims itself, so an offer claimed since the request stays', function (): void {
     $offer = Offer::factory()->create(['slug' => 'raced']);
     User::factory()->create()->account->offers()->attach($offer->id, ['claimed_at' => now()]);
 
@@ -467,7 +467,7 @@ test('deleting re-checks the claims itself, so an offer claimed since the reques
         ->and(Activity::query()->forSubject($offer)->exists())->toBeFalse();
 });
 
-test('deleting locks the offer before re-checking its claims', function () {
+test('deleting locks the offer before re-checking its claims', function (): void {
     $offer = Offer::factory()->create(['slug' => 'locked']);
     $statements = collect();
     DB::listen(fn (QueryExecuted $query) => $statements->push(Str::lower($query->sql)));
@@ -478,7 +478,7 @@ test('deleting locks the offer before re-checking its claims', function () {
         ->and(Offer::query()->whereKey($offer->id)->exists())->toBeFalse();
 });
 
-test('a coupon passes only when Stripe has it', function (string $coupon, ?string $message) {
+test('a coupon passes only when Stripe has it', function (string $coupon, ?string $message): void {
     $validator = Validator::make(['coupon' => $coupon], ['coupon' => [new StripeCouponExists]]);
 
     expect($validator->errors()->first('coupon'))->toBe((string) $message);
@@ -490,7 +490,7 @@ test('a coupon passes only when Stripe has it', function (string $coupon, ?strin
     'a coupon with an end date' => ['DATED', 'The offer sets its own dates and places: use a coupon without an end date or a redemption limit.'],
 ]);
 
-test('a coupon fails while Stripe is unreachable', function () {
+test('a coupon fails while Stripe is unreachable', function (): void {
     ApiRequestor::setHttpClient(new class implements ClientInterface
     {
         public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null): array
@@ -504,7 +504,7 @@ test('a coupon fails while Stripe is unreachable', function () {
     expect($validator->errors()->first('coupon'))->toBe("Couldn't reach Stripe to check this coupon. Try again.");
 });
 
-test('an offer showing its banner also needs its name and headline in every locale', function () {
+test('an offer showing its banner also needs its name and headline in every locale', function (): void {
     $everyLocale = collect(Locale::cases())->map(fn (Locale $locale): string => $locale->value)->all();
 
     expect(OfferCopy::missingLocales(Offer::factory()->make(['slug' => 'ft7d', 'show_banner' => false])))->toBe([])
@@ -512,7 +512,7 @@ test('an offer showing its banner also needs its name and headline in every loca
         ->and(OfferCopy::missingLocales(Offer::factory()->make(['slug' => 'fm1', 'show_banner' => true])))->toBe([]);
 });
 
-test('the offers are listed the latest start first, each with its claims and redemptions counted', function () {
+test('the offers are listed the latest start first, each with its claims and redemptions counted', function (): void {
     $earlier = Offer::factory()->create(['slug' => 'earlier', 'starts_at' => now()->subDays(10)]);
     $later = adminOfferRedeemedBy(Offer::factory()->create(['slug' => 'later', 'starts_at' => now()->subDay()]), 2);
     User::factory()->create()->account->offers()->attach($later->id, ['claimed_at' => now()]);
@@ -532,7 +532,7 @@ test('the offers are listed the latest start first, each with its claims and red
         );
 });
 
-test('marking an offer as the default takes the flag off the previous one, and both changes are recorded', function () {
+test('marking an offer as the default takes the flag off the previous one, and both changes are recorded', function (): void {
     $previous = Offer::factory()->asDefault()->create(['slug' => 'previous', 'stripe_coupon_id' => 'REAL']);
     $offer = Offer::factory()->create(['slug' => 'next', 'stripe_coupon_id' => 'REAL']);
 
@@ -548,7 +548,7 @@ test('marking an offer as the default takes the flag off the previous one, and b
         ->and($changes($previous))->toHaveKey('is_default');
 });
 
-test('creating an offer as the default takes the flag off the previous one', function () {
+test('creating an offer as the default takes the flag off the previous one', function (): void {
     Offer::factory()->asDefault()->create(['slug' => 'previous']);
 
     $this->actingAs($this->admin)
@@ -558,7 +558,7 @@ test('creating an offer as the default takes the flag off the previous one', fun
     expect(Offer::query()->default()->sole()->slug)->toBe('spring-sale');
 });
 
-test('turning the default off leaves no default', function () {
+test('turning the default off leaves no default', function (): void {
     $offer = Offer::factory()->asDefault()->create(['stripe_coupon_id' => 'REAL']);
 
     $this->actingAs($this->admin)
@@ -568,13 +568,13 @@ test('turning the default off leaves no default', function () {
     expect(Offer::query()->default()->exists())->toBeFalse();
 });
 
-test('an offer must say whether it is the default', function () {
+test('an offer must say whether it is the default', function (): void {
     $this->actingAs($this->admin)
         ->post(route('admin.billing.offers.store'), Arr::except(adminOfferForm(), 'is_default'))
         ->assertSessionHasErrors('is_default');
 });
 
-test('the list says which offer is the default', function () {
+test('the list says which offer is the default', function (): void {
     Offer::factory()->asDefault()->create(['slug' => 'fm1']);
 
     $this->actingAs($this->admin)
@@ -582,7 +582,7 @@ test('the list says which offer is the default', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('offers.0.is_default', true));
 });
 
-test('saving another offer that is not the default leaves the default alone', function () {
+test('saving another offer that is not the default leaves the default alone', function (): void {
     $default = Offer::factory()->asDefault()->create(['slug' => 'fm1', 'stripe_coupon_id' => 'REAL']);
     $other = Offer::factory()->create(['slug' => 'other', 'stripe_coupon_id' => 'REAL']);
 
@@ -597,7 +597,7 @@ test('saving another offer that is not the default leaves the default alone', fu
         ->and(Activity::query()->inLog(RecordAction::LOG)->forSubject($default)->exists())->toBeFalse();
 });
 
-test('editing the default offer keeps it the default and records no flag change', function () {
+test('editing the default offer keeps it the default and records no flag change', function (): void {
     $offer = Offer::factory()->asDefault()->create(['stripe_coupon_id' => 'REAL']);
 
     $this->actingAs($this->admin)
@@ -611,7 +611,7 @@ test('editing the default offer keeps it the default and records no flag change'
         ->and($activity->getProperty('changes'))->not->toHaveKey('is_default');
 });
 
-test('marking an offer as the default locks every offer first, so two admins never race for the flag', function () {
+test('marking an offer as the default locks every offer first, so two admins never race for the flag', function (): void {
     Offer::factory()->asDefault()->create(['slug' => 'previous']);
     $offer = Offer::factory()->create(['slug' => 'next', 'stripe_coupon_id' => 'REAL']);
     $statements = collect();
@@ -624,7 +624,7 @@ test('marking an offer as the default locks every offer first, so two admins nev
     expect($statements->contains(fn (string $sql): bool => Str::contains($sql, 'offers') && Str::endsWith($sql, 'for update') && ! Str::contains($sql, ['is_default', 'where'])))->toBeTrue();
 });
 
-test('a save that fails after taking the flag leaves the previous default in place', function () {
+test('a save that fails after taking the flag leaves the previous default in place', function (): void {
     $previous = Offer::factory()->asDefault()->create(['slug' => 'previous']);
     $offer = Offer::factory()->create(['slug' => 'next', 'stripe_coupon_id' => 'REAL']);
     $this->mock(RecordAction::class)
@@ -643,7 +643,7 @@ test('a save that fails after taking the flag leaves the previous default in pla
     expect(Offer::query()->default()->sole()->is($previous))->toBeTrue();
 });
 
-test('an offer edit must say whether it is the default, so a form without the field never takes the flag away', function () {
+test('an offer edit must say whether it is the default, so a form without the field never takes the flag away', function (): void {
     $offer = Offer::factory()->asDefault()->create(['stripe_coupon_id' => 'REAL']);
 
     $this->actingAs($this->admin)
@@ -653,7 +653,7 @@ test('an offer edit must say whether it is the default, so a form without the fi
     expect($offer->refresh()->is_default)->toBeTrue();
 });
 
-test('an offer default flag must be a boolean', function () {
+test('an offer default flag must be a boolean', function (): void {
     $this->actingAs($this->admin)
         ->post(route('admin.billing.offers.store'), adminOfferForm(['is_default' => 'yes']))
         ->assertSessionHasErrors('is_default');

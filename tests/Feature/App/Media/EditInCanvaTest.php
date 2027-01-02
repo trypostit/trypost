@@ -23,7 +23,7 @@ const EDIT_IN_CANVA_NONCE = 'edit-canva-nonce-0123456789';
 
 const EDIT_IN_CANVA_DESIGN = 'DAF-canva-design';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     Storage::fake();
 
@@ -113,7 +113,7 @@ function editInCanvaRedirect(mixed $response): array
     return ['location' => $location, 'correlation' => (string) data_get($query, 'correlation_state')];
 }
 
-test('editing a Canva media fetches a fresh edit url and remembers which media the return replaces', function (bool $owned) {
+test('editing a Canva media fetches a fresh edit url and remembers which media the return replaces', function (bool $owned): void {
     editInCanvaFakeApi($this->signingJwk);
     MediaSourceConnection::factory()->for($this->user)->create(['access_token' => 'stored-token']);
     $post = $owned ? Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]) : null;
@@ -138,7 +138,7 @@ test('editing a Canva media fetches a fresh edit url and remembers which media t
     Http::assertNotSent(fn (Request $request): bool => $request->url() === editInCanvaApi('/designs') && $request->method() === 'POST');
 })->with(['owned by a post' => [true], 'temporary upload' => [false]]);
 
-test('a teammate can reopen a Canva media another member brought into the workspace', function () {
+test('a teammate can reopen a Canva media another member brought into the workspace', function (): void {
     editInCanvaFakeApi($this->signingJwk);
     $teammate = User::factory()->create(['account_id' => $this->account->id]);
     $this->workspace->members()->attach($teammate->id, membershipPivot('member'));
@@ -158,7 +158,7 @@ test('a teammate can reopen a Canva media another member brought into the worksp
         && $request->hasHeader('Authorization', 'Bearer teammate-token'));
 });
 
-test('a refused edit renders the edit error in the popup instead of redirecting', function (string $case) {
+test('a refused edit renders the edit error in the popup instead of redirecting', function (string $case): void {
     editInCanvaFakeApi($this->signingJwk);
     MediaSourceConnection::factory()->for($this->user)->create();
     $otherWorkspace = Workspace::factory()->create(['account_id' => $this->account->id, 'user_id' => $this->user->id]);
@@ -184,7 +184,7 @@ test('a refused edit renders the edit error in the popup instead of redirecting'
     Http::assertNothingSent();
 })->with(['another workspace', 'no design id', 'empty design id', 'unknown media']);
 
-test('editing needs a nonce, createPost and Canva enabled', function () {
+test('editing needs a nonce, createPost and Canva enabled', function (): void {
     editInCanvaFakeApi($this->signingJwk);
     $media = editInCanvaMedia($this->workspace);
 
@@ -209,7 +209,7 @@ test('editing needs a nonce, createPost and Canva enabled', function () {
         ->assertNotFound();
 });
 
-test('a design this Canva account cannot open renders the edit error in the popup', function (int $status, string $code) {
+test('a design this Canva account cannot open renders the edit error in the popup', function (int $status, string $code): void {
     editInCanvaFakeApi($this->signingJwk, [
         editInCanvaApi('/designs/'.EDIT_IN_CANVA_DESIGN) => Http::response(['code' => $code, 'message' => 'nope'], $status),
     ]);
@@ -230,7 +230,7 @@ test('a design this Canva account cannot open renders the edit error in the popu
     'not found' => [404, 'design_not_found'],
 ]);
 
-test('without a connection, editing signs in first and then reopens the same design', function () {
+test('without a connection, editing signs in first and then reopens the same design', function (): void {
     editInCanvaFakeApi($this->signingJwk);
     $media = editInCanvaMedia($this->workspace);
 
@@ -259,7 +259,7 @@ test('without a connection, editing signs in first and then reopens the same des
     Http::assertNotSent(fn (Request $request): bool => $request->url() === editInCanvaApi('/designs') && $request->method() === 'POST');
 });
 
-test('a callback whose design cannot be opened renders the edit error', function () {
+test('a callback whose design cannot be opened renders the edit error', function (): void {
     editInCanvaFakeApi($this->signingJwk, [
         editInCanvaApi('/designs/'.EDIT_IN_CANVA_DESIGN) => Http::response(['code' => 'permission_denied'], 403),
     ]);
@@ -296,7 +296,7 @@ function editInCanvaOpenAndReturn(object $test, Media $media): string
     ], $test->signingPem, 'RS256', 'edit-kid');
 }
 
-test('the return of an edit carries the replaced media to the popup, the status and the fallback', function () {
+test('the return of an edit carries the replaced media to the popup, the status and the fallback', function (): void {
     editInCanvaFakeApi($this->signingJwk);
     $connection = MediaSourceConnection::factory()->for($this->user)->create();
     $media = editInCanvaMedia($this->workspace);
@@ -307,7 +307,7 @@ test('the return of an edit carries the replaced media to the popup, the status 
     $this->actingAs($this->user)
         ->get(route('app.integrations.canva.return', ['correlation_jwt' => $jwt]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use (&$importId, $media) {
+        ->assertInertia(function (AssertableInertia $page) use (&$importId, $media): void {
             $page->component('app/integrations/MediaSourcePopup')
                 ->where('success', true)
                 ->where('nonce', EDIT_IN_CANVA_NONCE)
@@ -340,7 +340,7 @@ test('the return of an edit carries the replaced media to the popup, the status 
         ->assertExactJson(['import_id' => $importId, 'replaces' => $media->id]);
 });
 
-test('a return whose replaced media left the workspace is refused and queues nothing', function () {
+test('a return whose replaced media left the workspace is refused and queues nothing', function (): void {
     editInCanvaFakeApi($this->signingJwk);
     MediaSourceConnection::factory()->for($this->user)->create();
     $media = editInCanvaMedia($this->workspace);

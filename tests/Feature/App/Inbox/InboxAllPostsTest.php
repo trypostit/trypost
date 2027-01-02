@@ -17,7 +17,7 @@ use App\Models\SocialAccount;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->account = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
@@ -41,7 +41,7 @@ function allPostsRows(array $filters = []): array
         ->all();
 }
 
-test('all posts lists the published posts without comments next to the commented ones', function () {
+test('all posts lists the published posts without comments next to the commented ones', function (): void {
     expect(allPostsRows())->toBe([
         ['id' => $this->conversation->id, 'post_id' => $this->commented->id],
         ['id' => null, 'post_id' => $this->quiet->id],
@@ -56,13 +56,13 @@ test('all posts lists the published posts without comments next to the commented
         ->and($quiet->social_account_id)->toBe($this->account->id);
 });
 
-test('without all posts the list keeps to posts with comments', function () {
+test('without all posts the list keeps to posts with comments', function (): void {
     $ids = collect(ListInboxConversations::paginate($this->workspace, inboxFilters([]), InboxTab::Comments->conversationKinds(), page: null)->items())->pluck('id')->all();
 
     expect($ids)->toBe([$this->conversation->id]);
 });
 
-test('all posts sorts a post without comments by its publish time among the conversations', function () {
+test('all posts sorts a post without comments by its publish time among the conversations', function (): void {
     $this->conversation->update(['last_message_at' => now()->subDays(3)]);
 
     expect(allPostsRows(['sort' => 'newest'])[0]['post_id'])->toBe($this->quiet->id)
@@ -70,7 +70,7 @@ test('all posts sorts a post without comments by its publish time among the conv
         ->and(allPostsRows()[0]['post_id'])->toBe($this->commented->id);
 });
 
-test('all posts lists the open conversations newest first, whatever their open count, before the rest', function () {
+test('all posts lists the open conversations newest first, whatever their open count, before the rest', function (): void {
     $busier = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     InboxMessage::factory()->count(11)->for($busier, 'conversation')->create();
     RecountInboxConversation::execute($busier);
@@ -84,7 +84,7 @@ test('all posts lists the open conversations newest first, whatever their open c
     ]);
 });
 
-test('all posts keeps the conversations of posts TryPost does not know', function () {
+test('all posts keeps the conversations of posts TryPost does not know', function (): void {
     $unlinked = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'last_message_at' => now()->subDays(5)]);
     InboxMessage::factory()->for($unlinked, 'conversation')->create();
     RecountInboxConversation::execute($unlinked);
@@ -92,7 +92,7 @@ test('all posts keeps the conversations of posts TryPost does not know', functio
     expect(allPostsRows())->toContain(['id' => $unlinked->id, 'post_id' => null]);
 });
 
-test('all posts honours the channel and date range filters', function () {
+test('all posts honours the channel and date range filters', function (): void {
     $other = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
     $elsewhere = Post::factory()->forAccount($other)->published()->create();
     $old = Post::factory()->forAccount($this->account)->published()->create(['published_at' => now()->subDays(20)]);
@@ -107,17 +107,17 @@ test('all posts honours the channel and date range filters', function () {
         ->and($week)->toContain($this->quiet->id, $this->commented->id);
 });
 
-test('an old post with recent comments stays in the range', function () {
+test('an old post with recent comments stays in the range', function (): void {
     $this->commented->forceFill(['published_at' => now()->subMonths(2)])->save();
 
     expect(array_column(allPostsRows(['range' => InboxDateRange::Last7Days->value]), 'post_id'))->toContain($this->commented->id);
 });
 
-test('the status filter keeps to the conversations and still adds the posts without comments', function () {
+test('the status filter keeps to the conversations and still adds the posts without comments', function (): void {
     expect(allPostsRows(['status' => 'answered']))->toBe([['id' => null, 'post_id' => $this->quiet->id]]);
 });
 
-test('all posts leaves out drafts, other workspaces and channels without comments', function () {
+test('all posts leaves out drafts, other workspaces and channels without comments', function (): void {
     Post::factory()->forAccount($this->account)->draft()->create();
     Post::factory()->forAccount($this->account)->scheduled()->create();
     Post::factory()->forAccount(SocialAccount::factory()->bluesky()->create())->published()->create();
@@ -127,14 +127,14 @@ test('all posts leaves out drafts, other workspaces and channels without comment
     expect(array_column(allPostsRows(), 'post_id'))->toBe([$this->commented->id, $this->quiet->id]);
 });
 
-test('all posts leaves out a network whose comments are off, and never opens its post', function () {
+test('all posts leaves out a network whose comments are off, and never opens its post', function (): void {
     enableInboxOnlyFor(Platform::Bluesky, InboxTab::Messages);
 
     expect(array_column(allPostsRows(), 'post_id'))->toBe([])
         ->and(ListInboxPosts::forPost($this->workspace, $this->quiet->id))->toBeNull();
 });
 
-test('all posts pages with the app page size in a fixed number of queries', function () {
+test('all posts pages with the app page size in a fixed number of queries', function (): void {
     foreach (range(1, 4) as $index) {
         $post = Post::factory()->forAccount($this->account)->published()->create(['published_at' => now()->subHours($index)]);
         InboxConversation::factory()->linkedTo($post)->create();
@@ -162,7 +162,7 @@ test('all posts pages with the app page size in a fixed number of queries', func
         ->and($queriesFor(10))->toBeLessThanOrEqual(9);
 });
 
-test('the by post page lists every post and opens one without comments', function () {
+test('the by post page lists every post and opens one without comments', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.index', ['posts' => 'all', 'post' => $this->quiet->id]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->component('app/inbox/Index', false)
@@ -178,13 +178,13 @@ test('the by post page lists every post and opens one without comments', functio
             ->where('isConversationOpened', true));
 });
 
-test('picking a post that has comments opens its conversation', function () {
+test('picking a post that has comments opens its conversation', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.index', ['posts' => 'all', 'post' => $this->commented->id]))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('conversation.id', $this->conversation->id)
             ->has('conversationMessages.data', 1));
 });
 
-test('a post of another workspace is never opened', function () {
+test('a post of another workspace is never opened', function (): void {
     $foreign = Post::factory()->forAccount(SocialAccount::factory()->bluesky()->create())->published()->create();
 
     $this->actingAs($this->user)->get(route('app.inbox.index', ['posts' => 'all', 'post' => $foreign->id]))
@@ -192,19 +192,19 @@ test('a post of another workspace is never opened', function () {
             ->where('isConversationOpened', false));
 });
 
-test('the list view ignores all posts and keeps to commented posts', function () {
+test('the list view ignores all posts and keeps to commented posts', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.list.index', ['posts' => 'all']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.posts', 'commented'));
 });
 
-test('an unknown posts value is refused on web, api and mcp', function () {
+test('an unknown posts value is refused on web, api and mcp', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.index', ['posts' => 'bogus']))->assertSessionHasErrors('posts');
     auth()->forgetGuards();
     $this->withHeaders(parityApi($this->token))->getJson(route('api.inbox.conversations.index', ['posts' => 'bogus']))->assertUnprocessable();
     TryPostServer::actingAs($this->user)->tool(ListInboxConversationsTool::class, ['posts' => 'bogus'])->assertHasErrors();
 });
 
-test('all posts returns the same rows on the api and mcp', function () {
+test('all posts returns the same rows on the api and mcp', function (): void {
     $api = $this->withHeaders(parityApi($this->token))->getJson(route('api.inbox.conversations.index', ['posts' => 'all']))
         ->assertOk()
         ->assertJsonPath('data.0.id', $this->conversation->id)

@@ -54,7 +54,7 @@ function isXMediaUploadStatusRequest(Request $request): bool
         || filled(data_get($request->data(), 'media_id'));
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -75,7 +75,7 @@ beforeEach(function () {
     $this->publisher = new XPublisher;
 });
 
-test('x publisher can publish text-only post', function () {
+test('x publisher can publish text-only post', function (): void {
     Http::fake([
         'https://api.x.com/2/tweets' => Http::response([
             'data' => [
@@ -98,7 +98,7 @@ test('x publisher can publish text-only post', function () {
     });
 });
 
-test('x publisher does NOT rotate the token when it is only expiring soon but still valid', function () {
+test('x publisher does NOT rotate the token when it is only expiring soon but still valid', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->addMinutes(5),
         'refresh_token' => 'original-refresh-token',
@@ -123,7 +123,7 @@ test('x publisher does NOT rotate the token when it is only expiring soon but st
     expect($this->socialAccount->refresh_token)->toBe('original-refresh-token');
 });
 
-test('x publisher uses bearer token authentication', function () {
+test('x publisher uses bearer token authentication', function (): void {
     Http::fake([
         'https://api.x.com/2/tweets' => Http::response([
             'data' => [
@@ -140,7 +140,7 @@ test('x publisher uses bearer token authentication', function () {
     });
 });
 
-test('x publisher throws exception on api error', function () {
+test('x publisher throws exception on api error', function (): void {
     Http::fake([
         'https://api.x.com/2/tweets' => Http::response([
             'detail' => 'You are not allowed to create a Tweet with duplicate content.',
@@ -154,7 +154,7 @@ test('x publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('x publisher throws token expired exception on auth error', function () {
+test('x publisher throws token expired exception on auth error', function (): void {
     Http::fake([
         'https://api.x.com/2/tweets' => Http::response([
             'title' => 'Unauthorized',
@@ -167,7 +167,7 @@ test('x publisher throws token expired exception on auth error', function () {
         ->toThrow(TokenExpiredException::class);
 });
 
-test('x publisher refreshes token when expired', function () {
+test('x publisher refreshes token when expired', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     Http::fake([
@@ -200,7 +200,7 @@ test('x publisher refreshes token when expired', function () {
     expect($this->socialAccount->access_token)->toBe('new-access-token');
 });
 
-test('x publisher includes media ids in post when media uploaded', function () {
+test('x publisher includes media ids in post when media uploaded', function (): void {
     // Note: This test verifies the post structure when media IDs are present
     // Actual media upload requires file_get_contents which needs real files
     Http::fake([
@@ -218,21 +218,21 @@ test('x publisher includes media ids in post when media uploaded', function () {
     });
 });
 
-test('x publisher throws exception with empty content and no media', function () {
+test('x publisher throws exception with empty content and no media', function (): void {
     $this->post->update(['content' => '']);
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'X posts require either text or media');
 });
 
-test('x publisher throws exception with null content and no media', function () {
+test('x publisher throws exception with null content and no media', function (): void {
     $this->post->update(['content' => null]);
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'X posts require either text or media');
 });
 
-test('x publisher throws exception when no refresh token available', function () {
+test('x publisher throws exception when no refresh token available', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => null,
@@ -242,7 +242,7 @@ test('x publisher throws exception when no refresh token available', function ()
         ->toThrow(TokenExpiredException::class, 'No refresh token available for X account');
 });
 
-test('x publisher throws TokenExpiredException when refresh_token is rejected by X', function () {
+test('x publisher throws TokenExpiredException when refresh_token is rejected by X', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     Http::fake([
@@ -256,7 +256,7 @@ test('x publisher throws TokenExpiredException when refresh_token is rejected by
         ->toThrow(TokenExpiredException::class, 'Value passed for the token was invalid.');
 });
 
-test('x publisher handles gif upload with processing', function () {
+test('x publisher handles gif upload with processing', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -347,7 +347,7 @@ test('x publisher handles gif upload with processing', function () {
     });
 });
 
-test('x publisher recovers a missing mime type from the downloaded bytes', function () {
+test('x publisher recovers a missing mime type from the downloaded bytes', function (): void {
     $this->post->update([
         'media' => [
             ['url' => 'https://cdn.example.com/listing'],
@@ -387,7 +387,7 @@ test('x publisher recovers a missing mime type from the downloaded bytes', funct
     Http::assertSent(fn ($request) => str_contains($request->url(), '/media/upload'));
 });
 
-test('a dropped media download keeps the media x already has for the retry', function () {
+test('a dropped media download keeps the media x already has for the retry', function (): void {
     $this->post->update([
         'media' => [
             ['id' => 'm1', 'url' => 'https://cdn.example.com/one.png', 'mime_type' => 'image/png'],
@@ -422,7 +422,7 @@ test('a dropped media download keeps the media x already has for the retry', fun
     Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/2/tweets'));
 });
 
-test('x publisher sends image alt text to the media metadata endpoint', function () {
+test('x publisher sends image alt text to the media metadata endpoint', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -479,7 +479,7 @@ test('x publisher sends image alt text to the media metadata endpoint', function
     });
 });
 
-test('x publisher truncates alt text to the platform max length', function () {
+test('x publisher truncates alt text to the platform max length', function (): void {
     $longAlt = str_repeat('a', 1200);
 
     $this->post->update([
@@ -537,7 +537,7 @@ test('x publisher truncates alt text to the platform max length', function () {
     });
 });
 
-test('x publisher does not call media metadata when no alt text is set', function () {
+test('x publisher does not call media metadata when no alt text is set', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -582,7 +582,7 @@ test('x publisher does not call media metadata when no alt text is set', functio
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media/metadata'));
 });
 
-test('x publisher still posts the tweet when the alt text metadata call fails', function () {
+test('x publisher still posts the tweet when the alt text metadata call fails', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -633,7 +633,7 @@ test('x publisher still posts the tweet when the alt text metadata call fails', 
     Http::assertSent(fn ($request) => str_contains($request->url(), '/2/tweets'));
 });
 
-test('x publisher does not send alt text metadata for a video even if it carries alt text', function () {
+test('x publisher does not send alt text metadata for a video even if it carries alt text', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -679,7 +679,7 @@ test('x publisher does not send alt text metadata for a video even if it carries
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media/metadata'));
 });
 
-test('x publisher uploads video via chunked upload', function () {
+test('x publisher uploads video via chunked upload', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -746,7 +746,7 @@ test('x publisher uploads video via chunked upload', function () {
     });
 });
 
-test('x publisher sends JSON object bodies for chunked upload initialize and finalize', function () {
+test('x publisher sends JSON object bodies for chunked upload initialize and finalize', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -812,7 +812,7 @@ test('x publisher sends JSON object bodies for chunked upload initialize and fin
     });
 });
 
-test('x publisher uploads a large video in sequential 1MB segments', function () {
+test('x publisher uploads a large video in sequential 1MB segments', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -861,7 +861,7 @@ test('x publisher uploads a large video in sequential 1MB segments', function ()
     expect($appendCount)->toBeGreaterThan(1);
 });
 
-test('x publisher fails cleanly when media cannot be downloaded', function () {
+test('x publisher fails cleanly when media cannot be downloaded', function (): void {
     $this->post->update([
         'media' => [
             ['url' => 'https://cdn.example.com/listing', 'mime_type' => 'image/jpeg'],
@@ -874,7 +874,7 @@ test('x publisher fails cleanly when media cannot be downloaded', function () {
         ->toThrow(XPublishException::class, __('posts.errors.media_unavailable', ['platform' => Platform::X->label()]));
 });
 
-test('x publisher uses simple upload for small images and skips chunked finalize', function () {
+test('x publisher uses simple upload for small images and skips chunked finalize', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -922,7 +922,7 @@ test('x publisher uses simple upload for small images and skips chunked finalize
         && ! str_contains($request->url(), '/initialize'));
 });
 
-test('x publisher fails instead of posting without the image when the simple upload returns no media id', function () {
+test('x publisher fails instead of posting without the image when the simple upload returns no media id', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -971,7 +971,7 @@ test('x publisher fails instead of posting without the image when the simple upl
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/2/tweets'));
 });
 
-test('x publisher uses chunked upload for images larger than 5MB', function () {
+test('x publisher uses chunked upload for images larger than 5MB', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1030,7 +1030,7 @@ test('x publisher uses chunked upload for images larger than 5MB', function () {
         && $request->body() === '{}');
 });
 
-test('x publisher keeps tweet_video category for videos larger than 15MB', function () {
+test('x publisher keeps tweet_video category for videos larger than 15MB', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1081,7 +1081,7 @@ test('x publisher keeps tweet_video category for videos larger than 15MB', funct
     });
 });
 
-test('x publisher fails when chunked finalize is rejected by X', function () {
+test('x publisher fails when chunked finalize is rejected by X', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1121,7 +1121,7 @@ test('x publisher fails when chunked finalize is rejected by X', function () {
         ->toThrow(XPublishException::class, 'Invalid request. Check your post content.');
 });
 
-test('x publisher fails when append is rejected by X', function () {
+test('x publisher fails when append is rejected by X', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1156,7 +1156,7 @@ test('x publisher fails when append is rejected by X', function () {
         ->toThrow(XPublishException::class);
 });
 
-test('x publisher fails when media processing reports failed', function () {
+test('x publisher fails when media processing reports failed', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1207,7 +1207,7 @@ test('x publisher fails when media processing reports failed', function () {
         ->toThrow(XPublishException::class, 'X could not process the uploaded media');
 });
 
-test('x publisher reschedules media still processing with its media id as a checkpoint', function () {
+test('x publisher reschedules media still processing with its media id as a checkpoint', function (): void {
     Sleep::fake();
 
     $this->post->update([
@@ -1267,7 +1267,7 @@ test('x publisher reschedules media still processing with its media id as a chec
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/2/tweets'));
 });
 
-test('x publisher never waits longer than thirty seconds between media status checks', function () {
+test('x publisher never waits longer than thirty seconds between media status checks', function (): void {
     Sleep::fake();
 
     $this->post->update([
@@ -1310,7 +1310,7 @@ test('x publisher never waits longer than thirty seconds between media status ch
     Sleep::assertSleptTimes(20);
 });
 
-test('x publisher fails once instead of rescheduling when no status check ever succeeds', function () {
+test('x publisher fails once instead of rescheduling when no status check ever succeeds', function (): void {
     Sleep::fake();
 
     $this->post->update([
@@ -1356,7 +1356,7 @@ test('x publisher fails once instead of rescheduling when no status check ever s
         ->toThrow(XPublishException::class, 'X media processing timed out. Please try again.');
 });
 
-test('x publisher resumes checkpointed media without uploading it again', function () {
+test('x publisher resumes checkpointed media without uploading it again', function (): void {
     Sleep::fake();
 
     $this->post->update([
@@ -1396,7 +1396,7 @@ test('x publisher resumes checkpointed media without uploading it again', functi
         && data_get($request->data(), 'media.media_ids') === ['media_ready']);
 });
 
-test('x status connection failures reschedule and resume the uploaded media', function (bool $checkpointed, int $failedCheck) {
+test('x status connection failures reschedule and resume the uploaded media', function (bool $checkpointed, int $failedCheck): void {
     Sleep::fake();
     Queue::fake();
     $this->post->update([
@@ -1458,7 +1458,7 @@ test('x status connection failures reschedule and resume the uploaded media', fu
     'first poll after upload' => [false, 1],
 ]);
 
-test('x publisher uploads again when a checkpointed media id is no longer known to X', function (int $status) {
+test('x publisher uploads again when a checkpointed media id is no longer known to X', function (int $status): void {
     Sleep::fake();
 
     $this->post->update([
@@ -1511,7 +1511,7 @@ test('x publisher uploads again when a checkpointed media id is no longer known 
         && data_get($request->data(), 'media.media_ids') === ['media_fresh']);
 })->with([400, 404]);
 
-test('x publisher fails when tweet rejects invalid media ids', function () {
+test('x publisher fails when tweet rejects invalid media ids', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1562,7 +1562,7 @@ test('x publisher fails when tweet rejects invalid media ids', function () {
         ->toThrow(XPublishException::class, 'Invalid request. Check your post content.');
 });
 
-test('x publisher sends the tweet with its links as written', function () {
+test('x publisher sends the tweet with its links as written', function (): void {
     $this->post->update(['content' => 'New post: https://trypost.it/blog']);
 
     Http::fake([
@@ -1575,7 +1575,7 @@ test('x publisher sends the tweet with its links as written', function () {
         && $request['text'] === 'New post: https://trypost.it/blog');
 });
 
-test('x publisher measures a link at its written length', function () {
+test('x publisher measures a link at its written length', function (): void {
     $this->post->update(['content' => str_repeat('a', 271).' acme.com']);
 
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '1']], 200)]);
@@ -1585,7 +1585,7 @@ test('x publisher measures a link at its written length', function () {
     Http::assertSent(fn ($request) => mb_strlen($request['text']) === 280);
 });
 
-test('x publisher rejects a post whose written link makes it too long', function () {
+test('x publisher rejects a post whose written link makes it too long', function (): void {
     $this->post->update(['content' => str_repeat('a', 273).' https://acme.com/x']);
 
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '1']], 200)]);
@@ -1598,7 +1598,7 @@ test('x publisher rejects a post whose written link makes it too long', function
     Http::assertNothingSent();
 });
 
-test('x publisher does not count html markup toward the character limit', function () {
+test('x publisher does not count html markup toward the character limit', function (): void {
     $this->post->update(['content' => '<p>'.str_repeat('a', 275).'</p>']);
 
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '1']], 200)]);
@@ -1608,7 +1608,7 @@ test('x publisher does not count html markup toward the character limit', functi
     Http::assertSent(fn ($request) => mb_strlen($request['text']) === 275);
 });
 
-test('an x thread posts each reply under the previous one', function () {
+test('an x thread posts each reply under the previous one', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['Second', 'Third']]]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::sequence()
         ->push(['data' => ['id' => '100']], 201)
@@ -1622,7 +1622,7 @@ test('an x thread posts each reply under the previous one', function () {
     Http::assertSent(fn (Request $request): bool => $request->data() === ['text' => 'Third', 'reply' => ['in_reply_to_tweet_id' => '101']]);
 });
 
-test('an x thread uploads each reply media with that reply only', function () {
+test('an x thread uploads each reply media with that reply only', function (): void {
     $image = ['id' => 'reply-image', 'path' => 'media/2026-01/photo.jpg', 'url' => 'https://example.com/media/2026-01/photo.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'photo.jpg'];
     $this->post->update(['meta' => ['thread_replies' => [['text' => '', 'media' => [$image]], ['text' => 'Third', 'media' => []]]]]);
 
@@ -1656,7 +1656,7 @@ test('an x thread uploads each reply media with that reply only', function () {
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/2/tweets') && $request->data() === ['text' => 'Third', 'reply' => ['in_reply_to_tweet_id' => '101']]);
 });
 
-test('a retried x thread resumes after the live segments instead of re-posting the root', function () {
+test('a retried x thread resumes after the live segments instead of re-posting the root', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['Second']]]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::sequence()
         ->push(['data' => ['id' => '100']], 201)
@@ -1671,7 +1671,7 @@ test('a retried x thread resumes after the live segments instead of re-posting t
     Http::assertSentCount(3);
 });
 
-test('an x reply over the account limit is rejected before anything is posted', function () {
+test('an x reply over the account limit is rejected before anything is posted', function (): void {
     $this->post->update(['meta' => ['thread_replies' => [str_repeat('a', 281)]]]);
     Http::fake();
 
@@ -1680,7 +1680,7 @@ test('an x reply over the account limit is rejected before anything is posted', 
     Http::assertNothingSent();
 });
 
-test('an x account with long posts may thread replies past 280 characters', function () {
+test('an x account with long posts may thread replies past 280 characters', function (): void {
     $this->socialAccount->update(['meta' => [...(array) $this->socialAccount->meta, 'x_subscription_type' => 'Premium']]);
     $this->post->update(['meta' => ['thread_replies' => [str_repeat('a', 400)]]]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::sequence()
@@ -1692,7 +1692,7 @@ test('an x account with long posts may thread replies past 280 characters', func
     expect($result['thread_reply_ids'])->toBe(['101']);
 });
 
-test('an x post marked as ai generated discloses it with made_with_ai', function (mixed $flag, bool $sent) {
+test('an x post marked as ai generated discloses it with made_with_ai', function (mixed $flag, bool $sent): void {
     $this->post->update(['meta' => ['is_ai_generated' => $flag]]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '100']], 201)]);
 
@@ -1706,7 +1706,7 @@ test('an x post marked as ai generated discloses it with made_with_ai', function
     'not marked' => [false, false],
 ]);
 
-test('x publisher never uploads checkpointed media again when the status check fails for another reason', function (int $status, string $exception) {
+test('x publisher never uploads checkpointed media again when the status check fails for another reason', function (int $status, string $exception): void {
     Sleep::fake();
 
     $this->post->update([
@@ -1777,7 +1777,7 @@ function fakeXVideoUploadStuckWith(array $statusProcessingInfo): void
     });
 }
 
-test('x publisher reads processing_info only under data in the status response', function () {
+test('x publisher reads processing_info only under data in the status response', function (): void {
     Sleep::fake();
 
     $this->post->update([
@@ -1824,7 +1824,7 @@ test('x publisher reads processing_info only under data in the status response',
         ->and(Http::recorded(fn (Request $request): bool => isXMediaUploadStatusRequest($request)))->toHaveCount(1);
 });
 
-test('x publisher reschedules media still processing under its own retry policy', function () {
+test('x publisher reschedules media still processing under its own retry policy', function (): void {
     Sleep::fake();
 
     $this->post->update([
@@ -1846,7 +1846,7 @@ test('x publisher reschedules media still processing under its own retry policy'
         });
 });
 
-test('x publisher keeps the media uploaded before the one still processing in the checkpoint', function () {
+test('x publisher keeps the media uploaded before the one still processing in the checkpoint', function (): void {
     Sleep::fake();
 
     $this->post->update([
@@ -1890,7 +1890,7 @@ test('x publisher keeps the media uploaded before the one still processing in th
         });
 });
 
-test('x publisher treats a processing state that is not a string as unknown', function () {
+test('x publisher treats a processing state that is not a string as unknown', function (): void {
     Sleep::fake();
 
     $this->post->update([
@@ -1909,7 +1909,7 @@ test('x publisher treats a processing state that is not a string as unknown', fu
         ->toThrow(XPublishException::class, 'X media processing timed out. Please try again.');
 });
 
-test('x publisher fails on a v1-shaped upload response without data.id', function (string $mimeType, string $url, string $uploadPath) {
+test('x publisher fails on a v1-shaped upload response without data.id', function (string $mimeType, string $url, string $uploadPath): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media',
@@ -1956,7 +1956,7 @@ function xPollMeta(array $overrides = []): array
     return ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440, ...$overrides]];
 }
 
-test('x publisher publishes an x poll with its choices and length', function () {
+test('x publisher publishes an x poll with its choices and length', function (): void {
     $this->post->update(['content' => 'Pick one', 'content_type' => ContentType::XPoll, 'meta' => xPollMeta()]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '100']], 201)]);
 
@@ -1965,7 +1965,7 @@ test('x publisher publishes an x poll with its choices and length', function () 
     Http::assertSent(fn (Request $request): bool => $request->data() === ['text' => 'Pick one', 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440]]);
 });
 
-test('x publisher publishes an x post whose text is 0', function () {
+test('x publisher publishes an x post whose text is 0', function (): void {
     $this->post->update(['content' => '0']);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '100']], 201)]);
 
@@ -1974,7 +1974,7 @@ test('x publisher publishes an x post whose text is 0', function () {
     Http::assertSent(fn (Request $request): bool => $request->data() === ['text' => '0']);
 });
 
-test('x publisher sends no poll for an x post carrying a stale poll', function () {
+test('x publisher sends no poll for an x post carrying a stale poll', function (): void {
     $this->post->update(['meta' => xPollMeta()]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '100']], 201)]);
 
@@ -1983,7 +1983,7 @@ test('x publisher sends no poll for an x post carrying a stale poll', function (
     Http::assertSent(fn (Request $request): bool => $request->data() === ['text' => 'Hello from X!']);
 });
 
-test('an x poll root starts a thread whose replies carry no poll', function () {
+test('an x poll root starts a thread whose replies carry no poll', function (): void {
     $this->post->update(['content_type' => ContentType::XPoll, 'meta' => [...xPollMeta(), 'thread_replies' => ['Second']]]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::sequence()
         ->push(['data' => ['id' => '100']], 201)
@@ -1995,7 +1995,7 @@ test('an x poll root starts a thread whose replies carry no poll', function () {
     Http::assertSentCount(2);
 });
 
-test('a retry after the x poll went live does not post it again', function () {
+test('a retry after the x poll went live does not post it again', function (): void {
     $this->post->update(['content_type' => ContentType::XPoll, 'meta' => [...xPollMeta(), 'thread_replies' => ['Second']]]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::sequence()
         ->push(['data' => ['id' => '100']], 201)
@@ -2010,7 +2010,7 @@ test('a retry after the x poll went live does not post it again', function () {
     expect(Http::recorded(fn (Request $request): bool => Arr::has($request->data(), 'poll')))->toHaveCount(1);
 });
 
-test('x publisher refuses to publish an x poll with media', function () {
+test('x publisher refuses to publish an x poll with media', function (): void {
     $this->post->update([
         'content_type' => ContentType::XPoll,
         'meta' => xPollMeta(),
@@ -2024,7 +2024,7 @@ test('x publisher refuses to publish an x poll with media', function () {
     Http::assertNothingSent();
 });
 
-test('x publisher refuses to publish an x poll without two choices', function () {
+test('x publisher refuses to publish an x poll without two choices', function (): void {
     $this->post->update(['content_type' => ContentType::XPoll, 'meta' => xPollMeta(['options' => ['Yes', '  ']])]);
     Http::fake();
 
@@ -2034,7 +2034,7 @@ test('x publisher refuses to publish an x poll without two choices', function ()
     Http::assertNothingSent();
 });
 
-test('x publisher asks for the question of an x poll without text', function () {
+test('x publisher asks for the question of an x poll without text', function (): void {
     $this->post->update(['content' => '', 'content_type' => ContentType::XPoll, 'meta' => xPollMeta()]);
     Http::fake();
 
@@ -2044,7 +2044,7 @@ test('x publisher asks for the question of an x poll without text', function () 
     Http::assertNothingSent();
 });
 
-test('x publisher refuses to publish an x poll without a length', function () {
+test('x publisher refuses to publish an x poll without a length', function (): void {
     $this->post->update(['content_type' => ContentType::XPoll, 'meta' => ['poll' => ['options' => ['Yes', 'No']]]]);
     Http::fake();
 
@@ -2054,7 +2054,7 @@ test('x publisher refuses to publish an x poll without a length', function () {
     Http::assertNothingSent();
 });
 
-test('publishing a scheduled x poll sends its poll and ends published', function () {
+test('publishing a scheduled x poll sends its poll and ends published', function (): void {
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
     $this->post->update([
         'content' => 'Pick one',
@@ -2074,7 +2074,7 @@ test('publishing a scheduled x poll sends its poll and ends published', function
         ->platform_post_id->toBe('100');
 });
 
-test('x publisher discloses an ai-generated x poll', function () {
+test('x publisher discloses an ai-generated x poll', function (): void {
     $this->post->update(['content' => 'Pick one', 'content_type' => ContentType::XPoll, 'meta' => [...xPollMeta(), 'is_ai_generated' => true]]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '100']], 201)]);
 
@@ -2083,7 +2083,7 @@ test('x publisher discloses an ai-generated x poll', function () {
     Http::assertSent(fn (Request $request): bool => $request->data() === ['text' => 'Pick one', 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440], 'made_with_ai' => true]);
 });
 
-test('a thread reply poll is sent on its reply with its choices and length', function () {
+test('a thread reply poll is sent on its reply with its choices and length', function (): void {
     $this->post->update(['meta' => ['thread_replies' => [['text' => 'Tabs or spaces?', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]]]]]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::sequence()
         ->push(['data' => ['id' => '100']], 201)
@@ -2096,7 +2096,7 @@ test('a thread reply poll is sent on its reply with its choices and length', fun
     expect($result['thread_reply_ids'])->toBe(['101']);
 });
 
-test('a poll on the post and polls on its replies are each sent on their own tweet', function () {
+test('a poll on the post and polls on its replies are each sent on their own tweet', function (): void {
     $this->post->update(['content' => 'Pick one', 'content_type' => ContentType::XPoll, 'meta' => [...xPollMeta(), 'thread_replies' => [
         ['text' => 'And on Fridays?', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 120]],
         ['text' => 'Thanks for voting!'],
@@ -2113,7 +2113,7 @@ test('a poll on the post and polls on its replies are each sent on their own twe
     Http::assertSent(fn (Request $request): bool => $request->data() === ['text' => 'Thanks for voting!', 'reply' => ['in_reply_to_tweet_id' => '101']]);
 });
 
-test('a retry after a thread reply poll went live does not post it again', function () {
+test('a retry after a thread reply poll went live does not post it again', function (): void {
     $this->post->update(['meta' => ['thread_replies' => [
         ['text' => 'Tabs or spaces?', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]],
         ['text' => 'Last one'],
@@ -2131,7 +2131,7 @@ test('a retry after a thread reply poll went live does not post it again', funct
     expect(Http::recorded(fn (Request $request): bool => Arr::has($request->data(), 'poll')))->toHaveCount(1);
 });
 
-test('x publisher refuses a thread reply poll without its question before posting anything', function () {
+test('x publisher refuses a thread reply poll without its question before posting anything', function (): void {
     $this->post->update(['meta' => ['thread_replies' => [['text' => '', 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]]]]]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '100']], 201)]);
 
@@ -2140,7 +2140,7 @@ test('x publisher refuses a thread reply poll without its question before postin
     Http::assertNothingSent();
 });
 
-test('x publisher refuses a reply poll question over 280 characters on a long post account before posting anything', function () {
+test('x publisher refuses a reply poll question over 280 characters on a long post account before posting anything', function (): void {
     $this->socialAccount->update(['meta' => ['x_subscription_type' => 'Premium']]);
     $this->post->update(['content' => 'Pick one', 'meta' => ['thread_replies' => [
         ['text' => Str::repeat('a', XPoll::QUESTION_MAX_LENGTH + 1), 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]],
@@ -2151,7 +2151,7 @@ test('x publisher refuses a reply poll question over 280 characters on a long po
     Http::assertNothingSent();
 });
 
-test('x publisher refuses a reply poll carrying media before posting anything', function () {
+test('x publisher refuses a reply poll carrying media before posting anything', function (): void {
     $this->post->update(['content' => 'Pick one', 'meta' => ['thread_replies' => [[
         'text' => 'Tabs or spaces?',
         'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60],
@@ -2164,7 +2164,7 @@ test('x publisher refuses a reply poll carrying media before posting anything', 
     Http::assertNothingSent();
 });
 
-test('x publisher refuses a poll with repeated choices before calling x', function (array $meta) {
+test('x publisher refuses a poll with repeated choices before calling x', function (array $meta): void {
     $this->post->update(['content' => 'Pick one', ...$meta]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => ['id' => '100']], 201)]);
 

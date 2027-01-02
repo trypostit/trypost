@@ -15,7 +15,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
@@ -40,7 +40,7 @@ function importedActionPost(SocialAccount $account): Post
     return Post::query()->imported()->sole();
 }
 
-test('an imported post opens in its read only post details', function () {
+test('an imported post opens in its read only post details', function (): void {
     $post = importedActionPost($this->account);
 
     $this->actingAs($this->user)
@@ -58,7 +58,7 @@ test('an imported post opens in its read only post details', function () {
         );
 });
 
-test('a deleted imported post is never imported again', function () {
+test('a deleted imported post is never imported again', function (): void {
     $post = importedActionPost($this->account);
     $publication = AnalyticsPublication::query()->where('remote_id', 'ig-actions')->sole();
 
@@ -70,7 +70,7 @@ test('a deleted imported post is never imported again', function () {
         ->and(Post::query()->imported()->count())->toBe(0);
 });
 
-test('a deleted trypost post is never imported back', function () {
+test('a deleted trypost post is never imported back', function (): void {
     $post = Post::factory()->forAccount($this->account)->instagram()->published()->create([
         'platform_post_id' => 'ig-trypost',
     ]);
@@ -92,7 +92,7 @@ test('a deleted trypost post is never imported back', function () {
         ->and(Post::query()->count())->toBe(0);
 });
 
-test('deleting an imported post does not dispatch PostDeleted', function () {
+test('deleting an imported post does not dispatch PostDeleted', function (): void {
     $post = importedActionPost($this->account);
     Event::fake([PostDeleted::class]);
 
@@ -101,7 +101,7 @@ test('deleting an imported post does not dispatch PostDeleted', function () {
     Event::assertNotDispatched(PostDeleted::class);
 });
 
-test('deleting a trypost post still dispatches PostDeleted', function () {
+test('deleting a trypost post still dispatches PostDeleted', function (): void {
     $post = Post::factory()->published()->create(['workspace_id' => $this->workspace->id]);
     Event::fake([PostDeleted::class]);
 

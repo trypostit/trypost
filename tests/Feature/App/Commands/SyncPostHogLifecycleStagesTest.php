@@ -19,7 +19,7 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config([
         'services.posthog.enabled' => true,
         'services.posthog.api_key' => 'phc_test_key',
@@ -47,7 +47,7 @@ function pushedLifecycleCaptures(): array
         && in_array($job->payload['event'], $lifecycleEvents, true))->all();
 }
 
-test('first run sets properties without capturing events', function () {
+test('first run sets properties without capturing events', function (): void {
     $this->freezeTime();
     Queue::fake([SendEvent::class]);
     $this->account->forceFill(['lifecycle_stage' => null, 'lifecycle_stage_changed_at' => null])->saveQuietly();
@@ -72,7 +72,7 @@ test('first run sets properties without capturing events', function () {
         && data_get($job->payload, 'properties.lifecycle_stage') === LifecycleStage::Active->value);
 });
 
-test('stage change captures previous and new stage', function () {
+test('stage change captures previous and new stage', function (): void {
     Queue::fake([SendEvent::class]);
     $this->account->forceFill(['lifecycle_stage' => LifecycleStage::Onboarding])->saveQuietly();
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -91,7 +91,7 @@ test('stage change captures previous and new stage', function () {
         && $job->payload['event'] === ActivationEvent::Reached->value);
 });
 
-test('first publish captures activation.reached once', function () {
+test('first publish captures activation.reached once', function (): void {
     Queue::fake([SendEvent::class]);
     $this->account->forceFill(['lifecycle_stage' => LifecycleStage::Connected])->saveQuietly();
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -108,7 +108,7 @@ test('first publish captures activation.reached once', function () {
         ->and($this->account->lifecycle_stage)->toBe(LifecycleStage::Active);
 });
 
-test('activation keeps the first published post when the account already has an activation date', function () {
+test('activation keeps the first published post when the account already has an activation date', function (): void {
     Bus::fake([TrackLifecycleChange::class]);
     $activatedAt = now()->subDays(40)->startOfSecond();
     $this->account->forceFill(['lifecycle_stage' => LifecycleStage::Active, 'activated_at' => $activatedAt])->saveQuietly();
@@ -121,7 +121,7 @@ test('activation keeps the first published post when the account already has an 
     Bus::assertNotDispatched(TrackLifecycleChange::class, fn (TrackLifecycleChange $job): bool => $job->accountId === (string) $this->account->id);
 });
 
-test('a new account that publishes before its first sync captures its activation and stage change', function () {
+test('a new account that publishes before its first sync captures its activation and stage change', function (): void {
     Queue::fake([SendEvent::class]);
     $owner = CreateUser::execute([
         'name' => 'Jane Doe',
@@ -144,7 +144,7 @@ test('a new account that publishes before its first sync captures its activation
         ]);
 });
 
-test('the lifecycle write does not move the account updated_at', function () {
+test('the lifecycle write does not move the account updated_at', function (): void {
     Bus::fake([TrackLifecycleChange::class]);
     $updatedAt = now()->subWeek()->startOfSecond();
     $this->account->forceFill(['updated_at' => $updatedAt])->saveQuietly();
@@ -157,7 +157,7 @@ test('the lifecycle write does not move the account updated_at', function () {
         ->and($this->account->updated_at?->toIso8601String())->toBe($updatedAt->toIso8601String());
 });
 
-test('unchanged stage dispatches nothing', function () {
+test('unchanged stage dispatches nothing', function (): void {
     Bus::fake([TrackLifecycleChange::class]);
     $changedAt = now()->subWeek()->startOfSecond();
     $this->account->forceFill([
@@ -171,7 +171,7 @@ test('unchanged stage dispatches nothing', function () {
     Bus::assertNotDispatched(TrackLifecycleChange::class, fn (TrackLifecycleChange $job): bool => $job->accountId === (string) $this->account->id);
 });
 
-test('imported network posts do not activate', function () {
+test('imported network posts do not activate', function (): void {
     Bus::fake([TrackLifecycleChange::class]);
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
     Post::factory()->forAccount($channel)->imported()->create();
@@ -188,7 +188,7 @@ test('imported network posts do not activate', function () {
         && $job->activatedNow === false);
 });
 
-test('a disconnected channel leaves onboarding and other accounts posts do not count', function () {
+test('a disconnected channel leaves onboarding and other accounts posts do not count', function (): void {
     Bus::fake([TrackLifecycleChange::class]);
     SocialAccount::factory()->disconnected()->create(['workspace_id' => $this->workspace->id]);
     Post::factory()->published()->create();
@@ -198,7 +198,7 @@ test('a disconnected channel leaves onboarding and other accounts posts do not c
     expect($this->account->refresh()->lifecycle_stage)->toBe(LifecycleStage::Connected);
 });
 
-test('an account that lost access after paying is churned', function () {
+test('an account that lost access after paying is churned', function (): void {
     Bus::fake([TrackLifecycleChange::class]);
     $this->account->forceFill(['first_paid_at' => now()->subMonth()])->save();
     $this->account->subscriptions()->update(['stripe_status' => 'canceled', 'ends_at' => now()->subDay()]);
@@ -208,7 +208,7 @@ test('an account that lost access after paying is churned', function () {
     expect($this->account->refresh()->lifecycle_stage)->toBe(LifecycleStage::Churned);
 });
 
-test('command writes nothing when PostHog is disabled', function () {
+test('command writes nothing when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     Bus::fake([TrackLifecycleChange::class]);
 
@@ -218,7 +218,7 @@ test('command writes nothing when PostHog is disabled', function () {
     Bus::assertNotDispatched(TrackLifecycleChange::class);
 });
 
-test('command is scheduled hourly', function () {
+test('command is scheduled hourly', function (): void {
     $event = scheduledEvent('posthog:sync-lifecycle-stages');
 
     expect($event)->not->toBeNull()
@@ -228,7 +228,7 @@ test('command is scheduled hourly', function () {
         ->and((new SyncPostHogLifecycleStages)->getName())->toBe('posthog:sync-lifecycle-stages');
 });
 
-test('the schedule only runs the command when PostHog is enabled', function () {
+test('the schedule only runs the command when PostHog is enabled', function (): void {
     $event = scheduledEvent('posthog:sync-lifecycle-stages');
 
     expect($event->filtersPass(app()))->toBeTrue();
@@ -238,7 +238,7 @@ test('the schedule only runs the command when PostHog is enabled', function () {
     expect($event->filtersPass(app()))->toBeFalse();
 });
 
-test('an account whose only channel expired is not onboarding', function () {
+test('an account whose only channel expired is not onboarding', function (): void {
     Queue::fake([SendEvent::class]);
     $this->account->forceFill(['lifecycle_stage' => LifecycleStage::Active])->saveQuietly();
     $channel = SocialAccount::factory()->tokenExpired()->create(['workspace_id' => $this->workspace->id]);
@@ -249,7 +249,7 @@ test('an account whose only channel expired is not onboarding', function () {
     expect($this->account->refresh()->lifecycle_stage)->toBe(LifecycleStage::Active);
 });
 
-test('a stage going backwards captures the previous stage', function () {
+test('a stage going backwards captures the previous stage', function (): void {
     Queue::fake([SendEvent::class]);
     $this->account->forceFill(['lifecycle_stage' => LifecycleStage::Active, 'activated_at' => now()->subMonths(2)])->saveQuietly();
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -264,7 +264,7 @@ test('a stage going backwards captures the previous stage', function () {
         && data_get($job->payload, 'properties.stage') === LifecycleStage::Dormant->value);
 });
 
-test('an account whose change cannot be queued keeps its stage and the run goes on', function () {
+test('an account whose change cannot be queued keeps its stage and the run goes on', function (): void {
     Queue::fake([SendEvent::class]);
     $this->account->forceFill(['lifecycle_stage' => LifecycleStage::Onboarding])->saveQuietly();
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);

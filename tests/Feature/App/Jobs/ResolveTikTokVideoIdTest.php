@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-10-10 12:00:00', 'UTC'));
 
@@ -52,7 +52,7 @@ function resolveTikTokVideoId(Post $post): void
     app()->call([new ResolveTikTokVideoId($post), 'handle']);
 }
 
-test('the video id TikTok reports replaces the publish id on the post and its analytics publication', function () {
+test('the video id TikTok reports replaces the publish id on the post and its analytics publication', function (): void {
     $post = awaitingTikTokPost();
     $publication = app(SyncTryPostPublication::class)->handle($post);
 
@@ -72,7 +72,7 @@ test('the video id TikTok reports replaces the publish id on the post and its an
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/video/list/'));
 });
 
-test('a post TikTok has not reported yet keeps its publish id and records the check', function () {
+test('a post TikTok has not reported yet keeps its publish id and records the check', function (): void {
     $post = awaitingTikTokPost();
 
     Http::fake([$this->statusUrl => Http::response([
@@ -90,7 +90,7 @@ test('a post TikTok has not reported yet keeps its publish id and records the ch
     Http::assertSentCount(1);
 });
 
-test('a video held by another post is logged once a day, records the check and leaves the post as it is', function () {
+test('a video held by another post is logged once a day, records the check and leaves the post as it is', function (): void {
     Log::spy();
     $post = awaitingTikTokPost(['published_at' => now()->subMinutes(30)]);
     app(SyncTryPostPublication::class)->handle($post);
@@ -117,7 +117,7 @@ test('a video held by another post is logged once a day, records the check and l
     Queue::assertNotPushed(ResolveTikTokVideoId::class);
 });
 
-test('posts that cannot get a video id are never sent to TikTok', function (array $attributes) {
+test('posts that cannot get a video id are never sent to TikTok', function (array $attributes): void {
     Http::fake();
 
     resolveTikTokVideoId(awaitingTikTokPost($attributes));
@@ -131,7 +131,7 @@ test('posts that cannot get a video id are never sent to TikTok', function (arra
     'imported' => [['origin' => Origin::Network]],
 ]);
 
-test('a post on a channel that is not connected is never sent to TikTok', function (Status $status) {
+test('a post on a channel that is not connected is never sent to TikTok', function (Status $status): void {
     $post = awaitingTikTokPost();
     $this->account->update(['status' => $status]);
     Http::fake();
@@ -141,7 +141,7 @@ test('a post on a channel that is not connected is never sent to TikTok', functi
     Http::assertNothingSent();
 })->with([Status::Disconnected, Status::TokenExpired]);
 
-test('a video discovered at the same moment leaves the post for the next check', function () {
+test('a video discovered at the same moment leaves the post for the next check', function (): void {
     $post = awaitingTikTokPost();
     $assignVideoId = Mockery::mock(AssignTikTokVideoId::class);
     $assignVideoId->shouldReceive('handle')->once()->andThrow(new UniqueConstraintViolationException('pgsql', 'insert', [], new PDOException('duplicate key value')));
@@ -159,7 +159,7 @@ test('a video discovered at the same moment leaves the post for the next check',
         ->last_reconciled_at->not->toBeNull();
 });
 
-test('a post deleted before its check runs drops the job without failing it', function () {
+test('a post deleted before its check runs drops the job without failing it', function (): void {
     $post = awaitingTikTokPost();
     $job = new ResolveTikTokVideoId($post);
     $post->delete();
@@ -172,7 +172,7 @@ test('a post deleted before its check runs drops the job without failing it', fu
     Http::assertNothingSent();
 });
 
-test('the sweep asks again for a new post on every run, then hourly, then daily, for a month', function (int $publishedMinutesAgo, ?int $checkedMinutesAgo, bool $dispatched) {
+test('the sweep asks again for a new post on every run, then hourly, then daily, for a month', function (int $publishedMinutesAgo, ?int $checkedMinutesAgo, bool $dispatched): void {
     $post = awaitingTikTokPost(['published_at' => now()->subMinutes($publishedMinutesAgo)]);
     $post->forceFill([
         'last_reconciled_at' => transform($checkedMinutesAgo, fn (int $minutes): CarbonImmutable => now()->subMinutes($minutes)),
@@ -194,7 +194,7 @@ test('the sweep asks again for a new post on every run, then hourly, then daily,
     'past the month' => [31 * 1440, null, false],
 ]);
 
-test('the sweep skips posts that already have their video id or never get one', function (array $attributes) {
+test('the sweep skips posts that already have their video id or never get one', function (array $attributes): void {
     awaitingTikTokPost($attributes);
 
     $this->artisan(ResolveTikTokVideoIds::class)->assertSuccessful();
@@ -209,7 +209,7 @@ test('the sweep skips posts that already have their video id or never get one', 
     'publish retrying' => [['publish_status' => PublishStatus::Retrying]],
 ]);
 
-test('a post is checked once while its check is already queued', function () {
+test('a post is checked once while its check is already queued', function (): void {
     $post = awaitingTikTokPost();
 
     ResolveTikTokVideoId::dispatch($post)->delay(now()->addSeconds(ResolveTikTokVideoId::FIRST_CHECK_AFTER_SECONDS));
@@ -218,7 +218,7 @@ test('a post is checked once while its check is already queued', function () {
     Queue::assertPushed(ResolveTikTokVideoId::class, 1);
 });
 
-test('the sweep queues the check on the TikTok queue', function () {
+test('the sweep queues the check on the TikTok queue', function (): void {
     awaitingTikTokPost();
 
     $this->artisan(ResolveTikTokVideoIds::class)->assertSuccessful();
@@ -226,7 +226,7 @@ test('the sweep queues the check on the TikTok queue', function () {
     Queue::assertPushedOn(Platform::TikTok->queue(), ResolveTikTokVideoId::class);
 });
 
-test('the sweep skips posts whose channel is not connected', function (Status $status) {
+test('the sweep skips posts whose channel is not connected', function (Status $status): void {
     awaitingTikTokPost();
     $this->account->update(['status' => $status]);
 
@@ -235,7 +235,7 @@ test('the sweep skips posts whose channel is not connected', function (Status $s
     Queue::assertNotPushed(ResolveTikTokVideoId::class);
 })->with([Status::Disconnected, Status::TokenExpired]);
 
-test('the sweep runs every fifteen minutes on one server', function () {
+test('the sweep runs every fifteen minutes on one server', function (): void {
     $event = collect(app(Schedule::class)->events())
         ->sole(fn (Event $event): bool => str_contains((string) $event->command, 'social:resolve-tiktok-video-ids'));
 
@@ -249,7 +249,7 @@ test('the sweep runs every fifteen minutes on one server', function () {
         ->and($event->withoutOverlapping)->toBeTrue();
 });
 
-test('a sweep with no post waiting for its video id sends nothing to TikTok', function () {
+test('a sweep with no post waiting for its video id sends nothing to TikTok', function (): void {
     awaitingTikTokPost(['platform_post_id' => '7694860629638940686']);
     Http::fake();
 

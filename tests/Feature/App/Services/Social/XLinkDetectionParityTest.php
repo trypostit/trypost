@@ -7,7 +7,7 @@ use App\Support\LinkTlds;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 
-test('the typescript link detector agrees with the php one on every corpus entry', function () {
+test('the typescript link detector agrees with the php one on every corpus entry', function (): void {
     $corpus = File::json(base_path('tests/fixtures/x-link-corpus.json'), JSON_THROW_ON_ERROR);
 
     $sanitizer = new ContentSanitizer;

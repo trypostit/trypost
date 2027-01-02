@@ -8,7 +8,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $result = createApiTestToken();
@@ -19,7 +19,7 @@ beforeEach(function () {
 
 afterEach(fn () => HeicConverter::flush());
 
-test('an upload returns a temporary token that expires after the retention', function () {
+test('an upload returns a temporary token that expires after the retention', function (): void {
     $response = $this->withHeaders($this->headers)
         ->post(route('api.uploads.create'), ['media' => UploadedFile::fake()->image('shot.png', 40, 40)])
         ->assertCreated()
@@ -36,11 +36,11 @@ test('an upload returns a temporary token that expires after the retention', fun
     Storage::assertExists($media->path);
 });
 
-test('an upload needs an api key', function () {
+test('an upload needs an api key', function (): void {
     $this->postJson(route('api.uploads.create'), [])->assertUnauthorized();
 });
 
-test('an unsupported file is refused', function () {
+test('an unsupported file is refused', function (): void {
     $this->withHeaders($this->headers)
         ->post(route('api.uploads.create'), ['media' => UploadedFile::fake()->createWithContent('run.exe', 'MZ binary')])
         ->assertUnprocessable()
@@ -49,7 +49,7 @@ test('an unsupported file is refused', function () {
     expect(Media::query()->count())->toBe(0);
 });
 
-test('a heic upload is refused with the unavailable message when conversion is off', function () {
+test('a heic upload is refused with the unavailable message when conversion is off', function (): void {
     config(['trypost.media.heic_conversion' => false]);
     HeicConverter::flush();
 
@@ -59,7 +59,7 @@ test('a heic upload is refused with the unavailable message when conversion is o
         ->assertJsonPath('errors.media.0', __('posts.composer.upload_errors.heic_unavailable'));
 });
 
-test('an upload over the image cap is refused', function () {
+test('an upload over the image cap is refused', function (): void {
     config(['trypost.media.max_size_mb.image' => 1]);
 
     $this->withHeaders($this->headers)

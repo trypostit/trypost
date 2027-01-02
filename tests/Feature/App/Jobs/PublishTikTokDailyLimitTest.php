@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Mail::fake();
     Sleep::fake(syncWithCarbon: true);
     Event::fake([PostStatusUpdated::class]);
@@ -96,7 +96,7 @@ function expectTikTokNetworkQuotaFailure(Post $post): void
         ->and($post->isFailedForDailyLimit())->toBeTrue();
 }
 
-test('a TikTok init refused for the daily posting cap fails at once as a network quota failure', function () {
+test('a TikTok init refused for the daily posting cap fails at once as a network quota failure', function (): void {
     fakeTikTokPublishes($this->api, [[['error' => ['code' => 'spam_risk_too_many_posts', 'message' => 'Too many posts']], Response::HTTP_FORBIDDEN]], []);
     $post = tiktokDailyLimitPost($this);
 
@@ -107,7 +107,7 @@ test('a TikTok init refused for the daily posting cap fails at once as a network
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->type === Type::PostFailed);
 });
 
-test('a TikTok publish that ends refused for the daily posting cap is unlocked, not counted, and Publish now starts a new publish', function () {
+test('a TikTok publish that ends refused for the daily posting cap is unlocked, not counted, and Publish now starts a new publish', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     fakeTikTokPublishes($this->api, [
         [['data' => ['publish_id' => 'pub_dead']], Response::HTTP_OK],
@@ -140,7 +140,7 @@ test('a TikTok publish that ends refused for the daily posting cap is unlocked, 
         ->and(Http::recorded(fn (Request $request): bool => data_get($request->data(), 'publish_id') === 'pub_dead'))->toHaveCount(1);
 });
 
-test('TikTok pending share cap still waits for a limit retry', function () {
+test('TikTok pending share cap still waits for a limit retry', function (): void {
     fakeTikTokPublishes($this->api, [[['error' => ['code' => 'spam_risk_too_many_pending_share', 'message' => 'Too many pending']], Response::HTTP_FORBIDDEN]], []);
     $post = tiktokDailyLimitPost($this);
 
@@ -153,7 +153,7 @@ test('TikTok pending share cap still waits for a limit retry', function () {
         ->and(data_get($waiting->error_context, LimitRetryPolicy::ATTEMPTS_KEY))->toBe(1);
 });
 
-test('admin publishing stats leave out a TikTok daily posting cap failure', function () {
+test('admin publishing stats leave out a TikTok daily posting cap failure', function (): void {
     fakeTikTokPublishes($this->api, [[['error' => ['code' => 'spam_risk_too_many_posts', 'message' => 'Too many posts']], Response::HTTP_FORBIDDEN]], []);
     $post = tiktokDailyLimitPost($this);
 

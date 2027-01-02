@@ -8,7 +8,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(now('UTC')->startOfDay()->addHours(12));
     Queue::fake();
     setInboxNetworksEnabled(true);
@@ -31,7 +31,7 @@ function seedScoredComments(InboxConversation $conversation): void
     RecountInboxConversation::execute($conversation);
 }
 
-test('the comment score sits next to the title, colored by its level, and opens its breakdown inside the viewport', function (int $width) {
+test('the comment score sits next to the title, colored by its level, and opens its breakdown inside the viewport', function (int $width): void {
     seedScoredComments($this->conversation);
 
     $page = visit(route('app.inbox.index'))->resize($width, 900);
@@ -63,7 +63,7 @@ test('the comment score sits next to the title, colored by its level, and opens 
         ->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
-test('the popover names the channel picked in the filter or whose own inbox this is', function (string $route) {
+test('the popover names the channel picked in the filter or whose own inbox this is', function (string $route): void {
     seedScoredComments($this->conversation);
     $account = $this->conversation->socialAccount;
 
@@ -76,7 +76,7 @@ test('the popover names the channel picked in the filter or whose own inbox this
         ->assertNoJavaScriptErrors();
 })->with(['filter', 'channel page']);
 
-test('a low score keeps the chip in the brand color and points the scale at the start', function () {
+test('a low score keeps the chip in the brand color and points the scale at the start', function (): void {
     InboxMessage::factory()->for($this->conversation, 'conversation')->count(10)->create(['platform_created_at' => now()->subMinutes(30)]);
     RecountInboxConversation::execute($this->conversation);
 
@@ -90,7 +90,7 @@ test('a low score keeps the chip in the brand color and points the scale at the 
         ->assertNoJavaScriptErrors();
 });
 
-test('the popover names the selected channels when several are filtered', function () {
+test('the popover names the selected channels when several are filtered', function (): void {
     seedScoredComments($this->conversation);
     $other = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->conversation->workspace_id]);
     seedScoredComments(InboxConversation::factory()->create(['social_account_id' => $other->id]));
@@ -103,7 +103,7 @@ test('the popover names the selected channels when several are filtered', functi
     $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_selected'))->assertNoJavaScriptErrors();
 });
 
-test('without comments this week the chip stays and says the score shows up with the first comment', function () {
+test('without comments this week the chip stays and says the score shows up with the first comment', function (): void {
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subDays(10)]);
     RecountInboxConversation::execute($this->conversation);
 
@@ -120,7 +120,7 @@ test('without comments this week the chip stays and says the score shows up with
         ->assertNoJavaScriptErrors();
 });
 
-test('the score shows a placeholder while it loads', function () {
+test('the score shows a placeholder while it loads', function (): void {
     seedScoredComments($this->conversation);
 
     $page = visit(route('app.inbox.list.index'))->resize(1280, 900);

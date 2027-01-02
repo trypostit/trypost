@@ -95,7 +95,7 @@ function composerQueueOpenWith(mixed $page, SocialAccount $channel): void
         ->fill("@composer-caption-{$channel->id}", 'Queued from the composer');
 }
 
-test('a channel with slots defaults to the queue and takes its first slot', function () {
+test('a channel with slots defaults to the queue and takes its first slot', function (): void {
     [$user, $workspace] = composerQueueWorkspace();
     $channel = composerQueueChannel($workspace, composerQueueSchedule());
     $this->actingAs($user);
@@ -127,7 +127,7 @@ test('a channel with slots defaults to the queue and takes its first slot', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('the default posting action preference picks the composer initial mode', function (DefaultPostAction $action, string $mode) {
+test('the default posting action preference picks the composer initial mode', function (DefaultPostAction $action, string $mode): void {
     [$user, $workspace] = composerQueueWorkspace();
     $user->update(['default_post_action' => $action]);
     $channel = composerQueueChannel($workspace, composerQueueSchedule());
@@ -146,7 +146,7 @@ test('the default posting action preference picks the composer initial mode', fu
     'set date and time' => [DefaultPostAction::Custom, 'custom'],
 ]);
 
-test('a queue default falls back when the channel has no posting times', function () {
+test('a queue default falls back when the channel has no posting times', function (): void {
     [$user, $workspace] = composerQueueWorkspace();
     $user->update(['default_post_action' => DefaultPostAction::Top]);
     $channel = composerQueueChannel($workspace, null);
@@ -161,7 +161,7 @@ test('a queue default falls back when the channel has no posting times', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('rapid star clicks keep only the last default posting action', function () {
+test('rapid star clicks keep only the last default posting action', function (): void {
     [$user, $workspace] = composerQueueWorkspace();
     $channel = composerQueueChannel($workspace, composerQueueSchedule());
     $this->actingAs($user);
@@ -203,7 +203,7 @@ test('rapid star clicks keep only the last default posting action', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the star saves the default posting action without selecting the option', function () {
+test('the star saves the default posting action without selecting the option', function (): void {
     [$user, $workspace] = composerQueueWorkspace();
     $channel = composerQueueChannel($workspace, composerQueueSchedule());
     $this->actingAs($user);
@@ -239,7 +239,7 @@ test('the star saves the default posting action without selecting the option', f
         ->assertNoJavaScriptErrors();
 });
 
-test('prioritize puts the new post first and moves the queued one back', function () {
+test('prioritize puts the new post first and moves the queued one back', function (): void {
     [$user, $workspace] = composerQueueWorkspace();
     $channel = composerQueueChannel($workspace, composerQueueSchedule());
     $existing = composerQueueSeedPost($user, $workspace, $channel);
@@ -269,7 +269,7 @@ test('prioritize puts the new post first and moves the queued one back', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('editing a queued post to a custom time switches its marker to custom', function () {
+test('editing a queued post to a custom time switches its marker to custom', function (): void {
     [$user, $workspace] = composerQueueWorkspace();
     $channel = composerQueueChannel($workspace, composerQueueSchedule());
     $queued = composerQueueSeedPost($user, $workspace, $channel);
@@ -296,7 +296,7 @@ test('editing a queued post to a custom time switches its marker to custom', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('recovering an empty-target draft into the queue confirms it with a toast', function () {
+test('recovering an empty-target draft into the queue confirms it with a toast', function (): void {
     [$user, $workspace] = composerQueueWorkspace();
     $channel = composerQueueChannel($workspace, composerQueueSchedule());
     $legacy = Post::factory()->create([
@@ -369,7 +369,7 @@ function composerScheduleExpectedLabel(string $day, string $time, string $userTi
     return $date->format($date->year === now($userTimezone)->year ? 'M j' : 'M j, Y').", {$time}";
 }
 
-test('the schedule trigger points up and its icon follows the selected mode', function () {
+test('the schedule trigger points up and its icon follows the selected mode', function (): void {
     [$user, $workspace] = composerQueueWorkspace();
     $channel = composerQueueChannel($workspace, composerQueueSchedule());
     $this->actingAs($user);
@@ -398,7 +398,7 @@ test('the schedule trigger points up and its icon follows the selected mode', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('picking a day and typing a time schedules a custom date with the user time format', function () {
+test('picking a day and typing a time schedules a custom date with the user time format', function (): void {
     [$user, $workspace] = composerQueueWorkspace();
     composerQueueChannel($workspace, composerQueueSchedule());
     $user->update(['time_format' => TimeFormat::TwelveHour, 'timezone' => 'Asia/Tokyo']);
@@ -419,7 +419,7 @@ test('picking a day and typing a time schedules a custom date with the user time
     $page->assertNoJavaScriptErrors();
 });
 
-test('the picker calendar starts the week on the user preference', function (WeekStart $weekStart, string $firstWeekday, int $dayOfWeek) {
+test('the picker calendar starts the week on the user preference', function (WeekStart $weekStart, string $firstWeekday, int $dayOfWeek): void {
     [$user, $workspace] = composerQueueWorkspace();
     composerQueueChannel($workspace, composerQueueSchedule());
     $user->update(['week_starts_on' => $weekStart]);
@@ -438,7 +438,7 @@ test('the picker calendar starts the week on the user preference', function (Wee
     'monday' => [WeekStart::Monday, 'M', 1],
 ]);
 
-test('the added-to-queue toast opens the new post details in the queue', function () {
+test('the added-to-queue toast opens the new post details in the queue', function (): void {
     [$user, $workspace] = composerQueueWorkspace();
     $channel = composerQueueChannel($workspace, composerQueueSchedule());
     $this->actingAs($user);

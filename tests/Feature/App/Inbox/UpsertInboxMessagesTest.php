@@ -17,12 +17,12 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me']);
     Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => 'root1']);
 });
 
-test('a batch broadcasts once per touched conversation, in time order', function () {
+test('a batch broadcasts once per touched conversation, in time order', function (): void {
     $account = $this->account;
     Event::fake([InboxUpdated::class]);
 
@@ -36,7 +36,7 @@ test('a batch broadcasts once per touched conversation, in time order', function
     Event::assertDispatchedTimes(InboxUpdated::class, 1);
 });
 
-test('a batch recounts each conversation it touched once, not once per message', function () {
+test('a batch recounts each conversation it touched once, not once per message', function (): void {
     $comments = collect(range(1, 5))->map(fn (int $minute): IncomingMessage => incomingComment("c{$minute}", at: inboxTime('10:00')->addMinutes($minute)))->all();
     $recounts = collect();
     DB::listen(function (QueryExecuted $query) use ($recounts): void {
@@ -54,7 +54,7 @@ test('a batch recounts each conversation it touched once, not once per message',
         ->and($conversation->last_message_at->equalTo(inboxTime('10:05')))->toBeTrue();
 });
 
-test('a batch that fails on one message still recounts the conversations of the messages it stored', function () {
+test('a batch that fails on one message still recounts the conversations of the messages it stored', function (): void {
     InboxMessage::creating(function (InboxMessage $message): void {
         if ($message->platform_message_id === 'c2') {
             throw new RuntimeException('Storing failed.');
@@ -72,7 +72,7 @@ test('a batch that fails on one message still recounts the conversations of the 
         ->and($conversation->last_message_at->equalTo(inboxTime('10:01')))->toBeTrue();
 });
 
-test('replaying the same batch broadcasts nothing', function () {
+test('replaying the same batch broadcasts nothing', function (): void {
     $account = $this->account;
     UpsertInboxMessages::execute($account, [incomingComment('c1')]);
     Event::fake([InboxUpdated::class]);
@@ -83,7 +83,7 @@ test('replaying the same batch broadcasts nothing', function () {
     Event::assertNotDispatched(InboxUpdated::class);
 });
 
-test('an empty batch touches nothing', function () {
+test('an empty batch touches nothing', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     Event::fake([InboxUpdated::class]);
 
@@ -93,7 +93,7 @@ test('an empty batch touches nothing', function () {
     Event::assertNotDispatched(InboxUpdated::class);
 });
 
-test('a message read without an id is skipped instead of merged into another', function () {
+test('a message read without an id is skipped instead of merged into another', function (): void {
     $account = $this->account;
 
     UpsertInboxMessages::execute($account, [incomingComment(''), incomingComment(''), incomingComment('c1')]);
@@ -101,7 +101,7 @@ test('a message read without an id is skipped instead of merged into another', f
     expect(InboxMessage::query()->pluck('platform_message_id')->all())->toBe(['c1']);
 });
 
-test('a reply whose own subject has no post joins its parent stored under a post instead of waiting', function () {
+test('a reply whose own subject has no post joins its parent stored under a post instead of waiting', function (): void {
     Queue::fake([ImportInboxPost::class]);
     UpsertInboxMessages::execute($this->account, [incomingComment('c1')]);
     $reply = new IncomingMessage(...[
@@ -118,7 +118,7 @@ test('a reply whose own subject has no post joins its parent stored under a post
     Queue::assertNotPushed(ImportInboxPost::class);
 });
 
-test('a later delivery without the text, the link or the author keeps what is stored', function () {
+test('a later delivery without the text, the link or the author keeps what is stored', function (): void {
     UpsertInboxMessages::execute($this->account, [new IncomingMessage(...[
         ...get_object_vars(incomingComment('c1')),
         'platformUrl' => 'https://bsky.app/profile/fan/post/c1',
@@ -143,7 +143,7 @@ test('a later delivery without the text, the link or the author keeps what is st
         ->and($message->author_username)->toBe('fan.bsky.social');
 });
 
-test('a comment read again with another time keeps the time it was first stored with', function () {
+test('a comment read again with another time keeps the time it was first stored with', function (): void {
     UpsertInboxMessages::execute($this->account, [incomingComment('c1', at: inboxTime('10:00'))]);
     UpsertInboxMessages::execute($this->account, [incomingComment('c1', at: inboxTime('12:00'))]);
 

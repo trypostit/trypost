@@ -51,7 +51,7 @@ function composerPreviewImages(int $count, string $name = 'slide', int $height =
     ])->all();
 }
 
-test('the preview panel lists one labelled card per network and renders each network chrome', function () {
+test('the preview panel lists one labelled card per network and renders each network chrome', function (): void {
     Http::fake();
     [$user] = composerPreviewWorkspace();
     $this->actingAs($user);
@@ -109,7 +109,7 @@ test('the preview panel lists one labelled card per network and renders each net
     $page->assertNoJavaScriptErrors();
 });
 
-test('a pdf preview crops the browser viewer frame around the page', function () {
+test('a pdf preview crops the browser viewer frame around the page', function (): void {
     Http::fake();
     [$user] = composerPreviewWorkspace();
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
@@ -145,7 +145,7 @@ test('a pdf preview crops the browser viewer frame around the page', function ()
     $page->assertNoJavaScriptErrors();
 });
 
-test('the x preview lays two images side by side and three as one tall image beside two', function (int $count) {
+test('the x preview lays two images side by side and three as one tall image beside two', function (int $count): void {
     Http::fake();
     [$user, $accounts] = composerPreviewWorkspace();
     $media = collect(range(1, $count))->map(fn (int $index): array => [
@@ -185,7 +185,7 @@ test('the x preview lays two images side by side and three as one tall image bes
     $page->assertNoJavaScriptErrors();
 })->with([2, 3]);
 
-test('the instagram carousel preview keeps three full dots that follow the slide both ways, shrinking the ones beside them', function () {
+test('the instagram carousel preview keeps three full dots that follow the slide both ways, shrinking the ones beside them', function (): void {
     Http::fake();
     [$user, $accounts] = composerPreviewWorkspace();
     $post = Post::factory()->forAccount($accounts['instagram'])->create(['user_id' => $user->id, 'content' => 'Carousel', 'media' => composerPreviewImages(14)]);
@@ -224,7 +224,7 @@ test('the instagram carousel preview keeps three full dots that follow the slide
     $page->assertNoJavaScriptErrors();
 });
 
-test('an instagram carousel of five keeps every dot full and one of six starts shrinking them', function (int $count, array $sizes) {
+test('an instagram carousel of five keeps every dot full and one of six starts shrinking them', function (int $count, array $sizes): void {
     Http::fake();
     [$user, $accounts] = composerPreviewWorkspace();
     $post = Post::factory()->forAccount($accounts['instagram'])->create(['user_id' => $user->id, 'content' => 'Carousel', 'media' => composerPreviewImages($count)]);
@@ -242,7 +242,7 @@ test('an instagram carousel of five keeps every dot full and one of six starts s
     'six' => [6, ['full', 'full', 'full', 'medium', 'small']],
 ]);
 
-test('the pinterest preview floats its dots over the bottom of the image and a dot opens its slide', function () {
+test('the pinterest preview floats its dots over the bottom of the image and a dot opens its slide', function (): void {
     Http::fake();
     [$user] = composerPreviewWorkspace();
     $pinterest = SocialAccount::factory()->pinterest()->create(['workspace_id' => $user->current_workspace_id]);
@@ -266,7 +266,7 @@ test('the pinterest preview floats its dots over the bottom of the image and a d
     $page->assertNoJavaScriptErrors();
 });
 
-test('the tiktok photo preview walks through the photos with five dots at most', function () {
+test('the tiktok photo preview walks through the photos with five dots at most', function (): void {
     Http::fake();
     [$user, $accounts] = composerPreviewWorkspace();
     $post = Post::factory()->forAccount($accounts['tiktok'])->create(['user_id' => $user->id, 'content' => 'Photos', 'content_type' => 'tiktok_photo', 'media' => composerPreviewImages(12, 'photo', 1920)]);
@@ -295,7 +295,7 @@ test('the tiktok photo preview walks through the photos with five dots at most',
     $page->assertNoJavaScriptErrors();
 });
 
-test('a tiktok video preview has no arrows and no dots', function () {
+test('a tiktok video preview has no arrows and no dots', function (): void {
     Http::fake();
     [$user, $accounts] = composerPreviewWorkspace();
     $video = [
@@ -319,7 +319,7 @@ test('a tiktok video preview has no arrows and no dots', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the composer never grays out or fades the youtube logo and the empty youtube preview shows the official logo', function () {
+test('the composer never grays out or fades the youtube logo and the empty youtube preview shows the official logo', function (): void {
     Http::fake();
     [$user] = composerPreviewWorkspace();
     $this->actingAs($user);
@@ -350,7 +350,7 @@ test('the composer never grays out or fades the youtube logo and the empty youtu
     $page->assertNoJavaScriptErrors();
 });
 
-test('a network logo keeps its own styles and title to itself', function () {
+test('a network logo keeps its own styles and title to itself', function (): void {
     Http::fake();
     [$user] = composerPreviewWorkspace();
     $this->actingAs($user);

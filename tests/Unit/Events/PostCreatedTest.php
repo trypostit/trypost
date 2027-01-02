@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Broadcasting\PrivateChannel;
 
-test('event broadcasts on the workspace channel', function () {
+test('event broadcasts on the workspace channel', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $post = Post::factory()->create([
@@ -24,7 +24,7 @@ test('event broadcasts on the workspace channel', function () {
     expect($channels[0]->name)->toBe("private-workspace.{$workspace->id}");
 });
 
-test('event broadcasts with the post id', function () {
+test('event broadcasts with the post id', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $post = Post::factory()->create([
@@ -37,7 +37,7 @@ test('event broadcasts with the post id', function () {
     expect($event->broadcastWith())->toBe(['post_id' => $post->id]);
 });
 
-test('event broadcasts as a stable name', function () {
+test('event broadcasts as a stable name', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $post = Post::factory()->create([

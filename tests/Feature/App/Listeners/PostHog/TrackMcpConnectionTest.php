@@ -17,7 +17,7 @@ use Laravel\Passport\Events\AccessTokenCreated;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake();
 
@@ -47,7 +47,7 @@ function mcpConnectedEvents(): array
         ->all();
 }
 
-test('an AI app finishing the OAuth authorization records an MCP connection', function (string $clientName, string $client) {
+test('an AI app finishing the OAuth authorization records an MCP connection', function (string $clientName, string $client): void {
     issueMcpToken($this, 'authorization_code', $clientName);
 
     $events = mcpConnectedEvents();
@@ -66,20 +66,20 @@ test('an AI app finishing the OAuth authorization records an MCP connection', fu
     'another app' => ['Cursor', 'other'],
 ]);
 
-test('no MCP connection is recorded', function (Closure $issue) {
+test('no MCP connection is recorded', function (Closure $issue): void {
     $issue($this);
 
     expect(mcpConnectedEvents())->toBe([]);
 })->with([
     'a refreshed token' => [fn (object $test) => issueMcpToken($test, 'refresh_token')],
     'a token without the MCP scope' => [fn (object $test) => issueMcpToken($test, 'authorization_code', scopes: [])],
-    'PostHog is off' => [function (object $test) {
+    'PostHog is off' => [function (object $test): void {
         config(['services.posthog.enabled' => false]);
         issueMcpToken($test, 'authorization_code');
     }],
 ]);
 
-test('the token repository records the connection when it stores an authorization code token', function () {
+test('the token repository records the connection when it stores an authorization code token', function (): void {
     $clientId = mcpOauthClient('Claude');
     $authCodeId = Str::random(80);
     $tokenId = Str::random(80);
@@ -124,7 +124,7 @@ test('the token repository records the connection when it stores an authorizatio
         ->and(data_get($events[0]->payload, 'properties.workspace_id'))->toBe($this->workspace->id);
 });
 
-test('a failure while recording the connection never breaks the token request', function () {
+test('a failure while recording the connection never breaks the token request', function (): void {
     $clientId = mcpOauthClient('Claude');
     $token = mcpAccessToken($this->user, $clientId, $this->workspace);
     $this->mock(PostHogService::class)->shouldReceive('capture')->once()->andThrow(new RuntimeException('PostHog is down'));

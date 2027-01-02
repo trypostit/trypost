@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('tiktok english strings match the wording the app reviewer expects', function () {
+test('tiktok english strings match the wording the app reviewer expects', function (): void {
     expect(__('posts.form.tiktok.privacy_placeholder', [], 'en'))
         ->toBe('Select who can view this post');
 

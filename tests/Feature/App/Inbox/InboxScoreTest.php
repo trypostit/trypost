@@ -15,7 +15,7 @@ use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('15:00', 2));
     $this->conversation = InboxConversation::factory()->create();
@@ -33,7 +33,7 @@ beforeEach(function () {
     };
 });
 
-test('without comments in the last 7 days there is no score', function () {
+test('without comments in the last 7 days there is no score', function (): void {
     ($this->comment)(inboxTime('12:00', -6), inboxTime('12:30', -6));
 
     expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT))->toMatchArray([
@@ -47,7 +47,7 @@ test('without comments in the last 7 days there is no score', function () {
     ]);
 });
 
-test('a few comments cap the response rate', function (int $comments, int $cap) {
+test('a few comments cap the response rate', function (int $comments, int $cap): void {
     foreach (range(1, $comments) as $index) {
         ($this->comment)(inboxTime('10:00', 2), inboxTime('10:30', 2));
     }
@@ -66,7 +66,7 @@ test('a few comments cap the response rate', function (int $comments, int $cap) 
     'ten comments' => [10, 100],
 ]);
 
-test('the response rate counts answered comments, not resolved ones', function () {
+test('the response rate counts answered comments, not resolved ones', function (): void {
     foreach (range(1, 7) as $index) {
         ($this->comment)(inboxTime('10:00', 2), inboxTime('11:00', 2));
     }
@@ -87,7 +87,7 @@ test('the response rate counts answered comments, not resolved ones', function (
     ]);
 });
 
-test('response speed is full within 2 hours and falls to nothing at 48 hours', function (int $seconds, float $expected) {
+test('response speed is full within 2 hours and falls to nothing at 48 hours', function (int $seconds, float $expected): void {
     expect(CalculateInboxScore::speedOf($seconds))->toEqualWithDelta($expected, 0.001);
 })->with([
     'instant' => [0, 100.0],
@@ -97,7 +97,7 @@ test('response speed is full within 2 hours and falls to nothing at 48 hours', f
     'three days' => [72 * 3600, 0.0],
 ]);
 
-test('response speed averages the first reply of every answered comment', function () {
+test('response speed averages the first reply of every answered comment', function (): void {
     ($this->comment)(inboxTime('10:00'), inboxTime('11:00'));
     ($this->comment)(inboxTime('10:00'), inboxTime('11:00', 1));
     ($this->comment)(inboxTime('10:00', -3), inboxTime('10:00'));
@@ -106,7 +106,7 @@ test('response speed averages the first reply of every answered comment', functi
     expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['response_speed'])->toBe(50);
 });
 
-test('consistency is the share of days with comments that got a reply that day', function () {
+test('consistency is the share of days with comments that got a reply that day', function (): void {
     ($this->comment)(inboxTime('09:00', -4), inboxTime('10:00', -4));
     ($this->comment)(inboxTime('09:00', -3), inboxTime('10:00', -2));
     ($this->comment)(inboxTime('09:00', -1));
@@ -119,7 +119,7 @@ test('consistency is the share of days with comments that got a reply that day',
         ->and($score['answered_count'])->toBe(3);
 });
 
-test('reviews count while mentions, direct messages, our own messages and removed comments do not', function () {
+test('reviews count while mentions, direct messages, our own messages and removed comments do not', function (): void {
     $review = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
     $mention = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Mention]);
     $direct = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::DirectMessage]);
@@ -137,7 +137,7 @@ test('reviews count while mentions, direct messages, our own messages and remove
     ]);
 });
 
-test('the score keeps to the picked channels and to the workspace', function () {
+test('the score keeps to the picked channels and to the workspace', function (): void {
     $other = InboxConversation::factory()->create([
         'social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id])->id,
     ]);
@@ -150,7 +150,7 @@ test('the score keeps to the picked channels and to the workspace', function () 
         ->and(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::only([$other->social_account_id]), InboxDateRange::DEFAULT))->toMatchArray(['comments_count' => 1, 'answered_count' => 0]);
 });
 
-test('the window is the last 7 days of the user\'s time zone', function () {
+test('the window is the last 7 days of the user\'s time zone', function (): void {
     ($this->comment)(inboxTime('02:00', -4), inboxTime('02:30', -4));
 
     expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['comments_count'])->toBe(1);
@@ -164,7 +164,7 @@ test('the window is the last 7 days of the user\'s time zone', function () {
     ]);
 });
 
-test('consistency follows the days of the user\'s time zone', function () {
+test('consistency follows the days of the user\'s time zone', function (): void {
     ($this->comment)(inboxTime('23:00', 1), inboxTime('01:00', 2));
 
     expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['consistency'])->toBe(0);
@@ -174,7 +174,7 @@ test('consistency follows the days of the user\'s time zone', function () {
     expect(CalculateInboxScore::execute($this->workspace, $this->user->fresh(), ChannelSelection::every(), InboxDateRange::DEFAULT)['consistency'])->toBe(100);
 });
 
-test('the cached score is read again once the inbox changes', function (Closure $change) {
+test('the cached score is read again once the inbox changes', function (Closure $change): void {
     ($this->comment)(inboxTime('10:00', 2));
 
     expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::DEFAULT)['answered_count'])->toBe(0);
@@ -191,7 +191,7 @@ test('the cached score is read again once the inbox changes', function (Closure 
     'the whole workspace' => [fn () => InboxWorkspaceUpdated::dispatch($this->workspace->id)],
 ]);
 
-test('the cached score of one channel or zone is never served for another', function () {
+test('the cached score of one channel or zone is never served for another', function (): void {
     $other = InboxConversation::factory()->create(['social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id])->id]);
     ($this->comment)(inboxTime('10:00', 2), inboxTime('10:05', 2));
     ($this->comment)(inboxTime('10:00', 2), null, $other);
@@ -205,21 +205,21 @@ test('the cached score of one channel or zone is never served for another', func
     expect(CalculateInboxScore::cached($this->workspace, $this->user->fresh(), ChannelSelection::only([$this->account->id]), InboxDateRange::DEFAULT)['timezone'])->toBe('Pacific/Kiritimati');
 });
 
-test('a longer period scores the comments the last 7 days leave out', function () {
+test('a longer period scores the comments the last 7 days leave out', function (): void {
     ($this->comment)(inboxTime('10:00', -18), inboxTime('10:30', -18));
 
     expect(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::Last7Days))->toMatchArray(['score' => null, 'comments_count' => 0, 'range' => '7d', 'window_days' => 7])
         ->and(CalculateInboxScore::execute($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::Last30Days))->toMatchArray(['comments_count' => 1, 'answered_count' => 1, 'consistency' => 100, 'range' => '30d', 'window_days' => 30]);
 });
 
-test('the cached score of one period is never served for another', function () {
+test('the cached score of one period is never served for another', function (): void {
     ($this->comment)(inboxTime('10:00', -18));
 
     expect(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::Last7Days)['comments_count'])->toBe(0)
         ->and(CalculateInboxScore::cached($this->workspace, $this->user, ChannelSelection::every(), InboxDateRange::Last30Days)['comments_count'])->toBe(1);
 });
 
-test('the inbox page defers the score of the channels in the filter', function () {
+test('the inbox page defers the score of the channels in the filter', function (): void {
     ($this->comment)(inboxTime('10:00', 2), inboxTime('10:05', 2));
     $other = InboxConversation::factory()->create([
         'social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id])->id,
@@ -244,7 +244,7 @@ test('the inbox page defers the score of the channels in the filter', function (
                 ->where('inboxScore.score', 0)));
 });
 
-test('the api returns the score and refuses a channel of another workspace', function () {
+test('the api returns the score and refuses a channel of another workspace', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $user->update(['timezone' => 'UTC']);
     $conversation = InboxConversation::factory()->create([

@@ -20,7 +20,7 @@ use Laravel\Cashier\Payment;
 use Stripe\PaymentIntent as StripePaymentIntent;
 use Stripe\Subscription as StripeSubscription;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->owner = User::factory()->create();
@@ -62,7 +62,7 @@ function finishOnePage(User $user, bool $confirmed = false, string $id = 'p-new'
         ]);
 }
 
-test('a channel within the included ones connects without touching Stripe', function () {
+test('a channel within the included ones connects without touching Stripe', function (): void {
     chargedChannelsAccount(Slug::Channels, 4, quantity: 5);
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
@@ -72,7 +72,7 @@ test('a channel within the included ones connects without touching Stripe', func
     expect($this->workspace->socialAccounts()->count())->toBe(5);
 });
 
-test('a channel past the subscription is charged without asking', function () {
+test('a channel past the subscription is charged without asking', function (): void {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
@@ -83,7 +83,7 @@ test('a channel past the subscription is charged without asking', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(6);
 });
 
-test('a legacy account at its cap is asked to move to the per-channel plan', function () {
+test('a legacy account at its cap is asked to move to the per-channel plan', function (): void {
     chargedChannelsAccount(Slug::Socials, 30);
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
@@ -91,7 +91,7 @@ test('a legacy account at its cap is asked to move to the per-channel plan', fun
     finishOnePage($this->owner)->assertInertiaFlash('channelCharge', ['channels' => 31]);
 });
 
-test('a legacy account confirming its 31st channel moves for all 31', function () {
+test('a legacy account confirming its 31st channel moves for all 31', function (): void {
     chargedChannelsAccount(Slug::Socials, 30);
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
@@ -102,7 +102,7 @@ test('a legacy account confirming its 31st channel moves for all 31', function (
     expect($this->workspace->socialAccounts()->count())->toBe(31);
 });
 
-test('a refused card connects nothing', function () {
+test('a refused card connects nothing', function (): void {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::chargeRefused(
@@ -114,7 +114,7 @@ test('a refused card connects nothing', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(5);
 });
 
-test('a member adds a channel past the subscription too', function () {
+test('a member adds a channel past the subscription too', function (): void {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     $member = User::factory()->create(['account_id' => $this->account->id]);
     $this->workspace->members()->attach($member->id, membershipPivot('admin'));
@@ -128,7 +128,7 @@ test('a member adds a channel past the subscription too', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(6);
 });
 
-test('a member at a legacy cap is told the owner has to move the plan', function () {
+test('a member at a legacy cap is told the owner has to move the plan', function (): void {
     chargedChannelsAccount(Slug::Socials, 30);
     $member = User::factory()->create(['account_id' => $this->account->id]);
     $this->workspace->members()->attach($member->id, membershipPivot('admin'));
@@ -142,7 +142,7 @@ test('a member at a legacy cap is told the owner has to move the plan', function
     expect($this->workspace->socialAccounts()->count())->toBe(30);
 });
 
-test('an account without a subscription has to subscribe past the included channels', function () {
+test('an account without a subscription has to subscribe past the included channels', function (): void {
     SocialAccount::factory()->count(5)->create(['workspace_id' => $this->workspace->id]);
     offerOnePage();
 
@@ -151,7 +151,7 @@ test('an account without a subscription has to subscribe past the included chann
     expect($this->workspace->socialAccounts()->count())->toBe(5);
 });
 
-test('a past due account cannot add a paid channel', function () {
+test('a past due account cannot add a paid channel', function (): void {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5, status: StripeSubscription::STATUS_PAST_DUE);
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
@@ -159,7 +159,7 @@ test('a past due account cannot add a paid channel', function () {
     finishOnePage($this->owner, confirmed: true)->assertSessionHasErrors(['confirm_charge' => __('billing.channels.errors.past_due')]);
 });
 
-test('reconnecting a channel never asks to pay', function () {
+test('reconnecting a channel never asks to pay', function (): void {
     chargedChannelsAccount(Slug::Socials, 30);
     $existing = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $this->workspace->id,
@@ -176,7 +176,7 @@ test('reconnecting a channel never asks to pay', function () {
         ->and($existing->fresh()->access_token)->toBe('page-token');
 });
 
-test('telegram issues a code past the subscription and charges when it links', function () {
+test('telegram issues a code past the subscription and charges when it links', function (): void {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
@@ -186,7 +186,7 @@ test('telegram issues a code past the subscription and charges when it links', f
         ->assertJsonStructure(['code', 'nonce']);
 });
 
-test('telegram on a legacy cap needs the move confirmed before issuing its code', function () {
+test('telegram on a legacy cap needs the move confirmed before issuing its code', function (): void {
     chargedChannelsAccount(Slug::Socials, 30);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
@@ -196,7 +196,7 @@ test('telegram on a legacy cap needs the move confirmed before issuing its code'
         ->assertExactJson(['charge' => ['channels' => 31]]);
 });
 
-test('telegram on a legacy cap moves the plan on the channels it has once confirmed, and charges the new one when it links', function () {
+test('telegram on a legacy cap moves the plan on the channels it has once confirmed, and charges the new one when it links', function (): void {
     Queue::fake([ShrinkChannelQuantity::class]);
     chargedChannelsAccount(Slug::Socials, 30);
     $applyChannelCount = $this->mock(ApplyChannelCount::class);
@@ -210,7 +210,7 @@ test('telegram on a legacy cap moves the plan on the channels it has once confir
     Queue::assertNotPushed(ShrinkChannelQuantity::class);
 });
 
-test('telegram on a legacy cap whose card is declined on the move issues no code and gives nothing back', function () {
+test('telegram on a legacy cap whose card is declined on the move issues no code and gives nothing back', function (): void {
     Queue::fake([ShrinkChannelQuantity::class]);
     chargedChannelsAccount(Slug::Socials, 30);
     $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->once()->andThrow(ChannelChargeRefused::chargeRefused());
@@ -224,7 +224,7 @@ test('telegram on a legacy cap whose card is declined on the move issues no code
     Queue::assertNotPushed(ShrinkChannelQuantity::class);
 });
 
-test('reconnecting telegram never asks to pay', function () {
+test('reconnecting telegram never asks to pay', function (): void {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     $telegram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Telegram]);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
@@ -234,7 +234,7 @@ test('reconnecting telegram never asks to pay', function () {
         ->assertOk();
 });
 
-test('reconnecting an Instagram card through the other login is not charged as a new channel', function () {
+test('reconnecting an Instagram card through the other login is not charged as a new channel', function (): void {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 6);
     $instagram = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -289,7 +289,7 @@ function offerPages(array $ids): void
     ));
 }
 
-test('telegram refuses a code before issuing it when the channel cannot be added', function (Closure $setUp, Closure $actor, string $message) {
+test('telegram refuses a code before issuing it when the channel cannot be added', function (Closure $setUp, Closure $actor, string $message): void {
     $setUp();
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
@@ -320,7 +320,7 @@ test('telegram refuses a code before issuing it when the channel cannot be added
     ],
 ]);
 
-test('an admin impersonating the owner never adds a paid channel', function () {
+test('an admin impersonating the owner never adds a paid channel', function (): void {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     offerOnePage();
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
@@ -333,7 +333,7 @@ test('an admin impersonating the owner never adds a paid channel', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(5);
 });
 
-test('picking several new pages charges each of them at once', function () {
+test('picking several new pages charges each of them at once', function (): void {
     chargedChannelsAccount(Slug::Channels, 5, quantity: 5);
     offerPages(['p-1', 'p-2', 'p-3']);
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
@@ -349,7 +349,7 @@ test('picking several new pages charges each of them at once', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(8);
 });
 
-test('a self-hosted install connects past any plan without charging', function (?Slug $slug) {
+test('a self-hosted install connects past any plan without charging', function (?Slug $slug): void {
     config(['trypost.self_hosted' => true]);
     $this->account->update(['plan_id' => Plan::where('slug', $slug)->value('id')]);
     SocialAccount::factory()->count(35)->create(['workspace_id' => $this->workspace->id]);
@@ -365,7 +365,7 @@ test('a self-hosted install connects past any plan without charging', function (
     'the per-channel plan' => [Slug::Channels],
 ]);
 
-test('a self-hosted install issues the telegram code past any plan without asking', function () {
+test('a self-hosted install issues the telegram code past any plan without asking', function (): void {
     config(['trypost.self_hosted' => true]);
     $this->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
     SocialAccount::factory()->count(30)->create(['workspace_id' => $this->workspace->id]);
