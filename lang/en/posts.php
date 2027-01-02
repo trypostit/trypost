@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube failed while finishing the upload. Check your channel before trying again: the video may already be there.',
+            'account_suspended' => 'YouTube suspended this account. Open YouTube to read the notice and appeal it.',
         ],
         'google_business' => [
             'no_location' => 'This Google Business account has no location configured. Please reconnect it.',

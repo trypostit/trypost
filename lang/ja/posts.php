@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTubeでアップロードの完了中にエラーが発生しました。再試行する前にチャンネルを確認してください。動画がすでに公開されている可能性があります。',
+            'account_suspended' => 'YouTubeがこのアカウントを停止しました。YouTubeを開いて通知を確認し、異議を申し立ててください。',
         ],
         'google_business' => [
             'no_location' => 'この Google Business アカウントには店舗が設定されていません。再接続してください。',

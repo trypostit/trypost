@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube 在完成上传时失败。重试前请先检查你的频道：视频可能已经在那里了。',
+            'account_suspended' => 'YouTube 已暂停此账号。打开 YouTube 查看通知并申诉。',
         ],
         'google_business' => [
             'no_location' => '此 Google Business 账号尚未配置地点。请重新连接。',

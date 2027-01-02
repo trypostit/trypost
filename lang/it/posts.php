@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube non è riuscito a completare il caricamento. Controlla il tuo canale prima di riprovare: il video potrebbe essere già lì.',
+            'account_suspended' => 'YouTube ha sospeso questo account. Apri YouTube per leggere l\'avviso e presentare ricorso.',
         ],
         'google_business' => [
             'no_location' => 'Questo account Google Business non ha una sede configurata. Ricollegalo.',

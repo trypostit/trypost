@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube에서 업로드를 마무리하지 못했습니다. 다시 시도하기 전에 채널을 확인하세요. 동영상이 이미 올라가 있을 수 있습니다.',
+            'account_suspended' => 'YouTube에서 이 계정을 정지했습니다. YouTube를 열어 안내를 확인하고 이의를 제기하세요.',
         ],
         'google_business' => [
             'no_location' => '이 Google Business 계정에 설정된 위치가 없습니다. 다시 연결하세요.',

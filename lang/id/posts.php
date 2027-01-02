@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube gagal saat menyelesaikan unggahan. Periksa channel kamu sebelum mencoba lagi: videonya mungkin sudah ada di sana.',
+            'account_suspended' => 'YouTube menangguhkan akun ini. Buka YouTube untuk membaca pemberitahuan dan mengajukan banding.',
         ],
         'google_business' => [
             'no_location' => 'Akun Google Business ini belum punya lokasi. Hubungkan kembali.',

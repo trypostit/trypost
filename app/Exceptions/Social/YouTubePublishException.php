@@ -25,11 +25,12 @@ class YouTubePublishException extends SocialPublishException
     private const array RETRYABLE_SERVER_STATUSES = [500, 502, 503, 504];
 
     /**
-     * Reasons YouTube documents as caused by the user's title, description
-     * or channel limits. Metadata we build or never send (category, tags,
-     * publishAt, recording details, game rating, filename, media body), the
-     * license and privacy values we send, an undescribed `forbidden`,
-     * failedPrecondition and the project quota and rate limits stay reported.
+     * Reasons YouTube documents as caused by the user's title, description,
+     * channel limits or a suspended account. Metadata we build or never send
+     * (category, tags, publishAt, recording details, game rating, filename,
+     * media body), the license and privacy values we send, an undescribed
+     * `forbidden`, failedPrecondition and the project quota and rate limits
+     * stay reported.
      *
      * @var list<string>
      */
@@ -38,6 +39,7 @@ class YouTubePublishException extends SocialPublishException
         'invalidDescription',
         'uploadLimitExceeded',
         'uploadRateLimitExceeded',
+        'authenticatedUserAccountSuspended',
     ];
 
     public static function fromApiResponse(mixed $response): static
@@ -143,6 +145,7 @@ class YouTubePublishException extends SocialPublishException
             'quotaExceeded' => ['YouTube API quota exceeded. Try again later.', ErrorCategory::RateLimit],
             'rateLimitExceeded', 'userRateLimitExceeded', 'uploadRateLimitExceeded' => ['YouTube rate limit exceeded. Try again later.', ErrorCategory::RateLimit],
             'forbidden' => ["You don't have permission to upload to this channel.", ErrorCategory::Permission],
+            'authenticatedUserAccountSuspended' => [__('posts.errors.youtube.account_suspended'), ErrorCategory::Permission],
             'forbiddenLicenseSetting' => ['Invalid video license setting.', ErrorCategory::Permission],
             'forbiddenPrivacySetting' => ['Invalid video privacy setting.', ErrorCategory::Permission],
             default => [$providerMessage ?? __('posts.errors.unrecognized_error', ['platform' => Platform::YouTube->label()]), ErrorCategory::Unknown],
