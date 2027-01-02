@@ -127,6 +127,40 @@ test('unknown code maps to Unknown category with error message', function () {
         ->and($exception->userMessage)->toBe('An unexpected error occurred.');
 });
 
+test('code 368 subcode 4854002 maps to Permission and keeps the identity confirmation message', function () {
+    $response = Http::response([
+        'error' => [
+            'message' => 'Confirm your identity before you can publish as this Page. Open the Facebook app on your phone and follow the instructions.',
+            'type' => 'OAuthException',
+            'code' => 368,
+            'error_subcode' => 4854002,
+        ],
+    ], 400);
+
+    $fakeResponse = Http::fake(['*' => $response])->post('https://graph.facebook.com/test');
+
+    $exception = FacebookPublishException::fromApiResponse($fakeResponse);
+
+    expect($exception->category)->toBe(ErrorCategory::Permission)
+        ->and($exception->userMessage)->toBe('Confirm your identity before you can publish as this Page. Open the Facebook app on your phone and follow the instructions.')
+        ->and($exception->platformErrorCode)->toBe('368')
+        ->and($exception->platformErrorSubcode)->toBe('4854002')
+        ->and($exception->isNetworkRejection())->toBeTrue();
+});
+
+test('code 368 without the identity confirmation subcode stays Unknown', function (array $error) {
+    $fakeResponse = Http::fake(['*' => Http::response(['error' => $error], 400)])
+        ->post('https://graph.facebook.com/test');
+
+    $exception = FacebookPublishException::fromApiResponse($fakeResponse);
+
+    expect($exception->category)->toBe(ErrorCategory::Unknown)
+        ->and($exception->isNetworkRejection())->toBeFalse();
+})->with([
+    'policy block without a subcode' => [['message' => 'Temporarily blocked for policies violations', 'code' => 368]],
+    'policy block with another subcode' => [['message' => 'Temporarily blocked for policies violations', 'code' => 368, 'error_subcode' => 1404078]],
+]);
+
 test('code 200 keeps the facebook-url subcode', function () {
     $response = Http::response([
         'error' => [
