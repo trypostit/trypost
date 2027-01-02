@@ -48,6 +48,30 @@ class BlueskyPublisher
     /** Wall-clock budget (seconds) for the whole upload+poll+retry flow before media preparation fails. */
     private const VIDEO_PROCESSING_BUDGET = 420;
 
+    /** The app.bsky.richtext.facet lexicon limits a tag in both; a longer one refuses the whole record. */
+    private const MAX_TAG_GRAPHEMES = 64;
+
+    private const MAX_TAG_BYTES = 640;
+
+    /** A link written without its scheme (medium.com/@name), told apart from a handle or tag before a slash. */
+    private const BARE_LINK_PATTERN = '/(?<![\p{L}\p{N}@#＃._-])(?:[a-z0-9-]+\.)+[a-z]{2,}[\/?#]\S*/iu';
+
+    /**
+     * `@` after a letter or digit, or after one and `_`, `+` or `-`, belongs to an email address. Scripts written
+     * without spaces are left out, so a mention glued to Japanese text still counts. The closing lookahead refuses
+     * the user part of a fediverse address (@john.me@mastodon.social).
+     */
+    private const MENTION_PATTERN = '/(?<![\p{Latin}\p{Cyrillic}\p{Greek}\p{N}])(?<![\p{Latin}\p{Cyrillic}\p{Greek}]\p{M})(?<![\p{L}\p{N}][_+-])'
+        .'@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?'
+        .'(?!([a-zA-Z0-9.-]*[a-zA-Z0-9])?@)/u';
+
+    /**
+     * `_` and `-` join a tag, any other punctuation or an invisible separator ends it, and digits alone are not one.
+     * `#` before U+FE0F or U+20E3 is the keycap emoji.
+     */
+    private const HASHTAG_PATTERN = '/[#＃](?![\x{FE0F}\x{20E3}])(?=[\p{Nd}_-]*[^\p{Nd}\s\p{P}\x{200B}\x{200E}\x{200F}\x{2060}\x{FEFF}])'
+        .'((?:[^\s\p{P}\x{200B}\x{200E}\x{200F}\x{2060}\x{FEFF}]|[_-])+)(?<![_-])/u';
+
     private const JOB_STATE_COMPLETED = 'JOB_STATE_COMPLETED';
 
     private const JOB_STATE_FAILED = 'JOB_STATE_FAILED';
@@ -812,10 +836,12 @@ class BlueskyPublisher
             ];
         }
 
+        $textOutsideLinks = $this->blankOutLinks($text);
+
         // Parse mentions (@handle.bsky.social)
         preg_match_all(
-            '/@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?/u',
-            $text,
+            self::MENTION_PATTERN,
+            $textOutsideLinks,
             $mentionMatches,
             PREG_OFFSET_CAPTURE
         );
@@ -854,17 +880,21 @@ class BlueskyPublisher
 
         // Parse hashtags (#tag)
         preg_match_all(
-            '/#[^\s\p{P}]+/u',
-            $text,
+            self::HASHTAG_PATTERN,
+            $textOutsideLinks,
             $hashtagMatches,
             PREG_OFFSET_CAPTURE
         );
 
-        foreach ($hashtagMatches[0] as $match) {
-            $hashtag = $match[0];
-            $tag = substr($hashtag, 1); // Remove #
+        foreach ($hashtagMatches[0] as $index => $match) {
+            $tag = $hashtagMatches[1][$index][0];
+
+            if (grapheme_strlen($tag) > self::MAX_TAG_GRAPHEMES || strlen($tag) > self::MAX_TAG_BYTES) {
+                continue;
+            }
+
             $start = (int) $match[1];
-            $end = $start + strlen($hashtag);
+            $end = $start + strlen($match[0]);
 
             $facets[] = [
                 'index' => [
@@ -881,6 +911,18 @@ class BlueskyPublisher
         }
 
         return $facets;
+    }
+
+    /**
+     * Links become spaces of the same byte length, so every facet offset still points into the original text.
+     */
+    private function blankOutLinks(string $text): string
+    {
+        return (string) preg_replace_callback(
+            [UrlDetector::URL_PATTERN, self::BARE_LINK_PATTERN],
+            fn (array $match): string => str_repeat(' ', strlen($match[0])),
+            $text,
+        );
     }
 
     /**

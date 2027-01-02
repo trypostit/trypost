@@ -154,6 +154,7 @@ return [
         'description' => 'Ta bort ditt konto och alla dess resurser',
         'warning' => 'Varning',
         'warning_message' => 'Gå försiktigt fram, det här kan inte ångras. Om du äger det här kontot tas även inbjudna medlemmar bort permanent.',
+        'balance_warning' => 'Du har fortfarande :balance i saldo. Det återbetalas inte och går förlorat när du tar bort ditt konto.',
         'button' => 'Ta bort konto',
         'modal_title' => 'Vill du ta bort ditt konto?',
         'modal_description_password' => 'När ditt konto tas bort raderas även alla dess resurser och all data permanent. Om du äger kontot tas även inbjudna medlemmar bort permanent. Ange ditt lösenord för att bekräfta.',

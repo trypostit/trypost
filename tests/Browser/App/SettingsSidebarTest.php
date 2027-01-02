@@ -50,6 +50,7 @@ function settingsSidebarUser(string $role): User
     ]);
     $workspace->members()->attach($owner->id, membershipPivot('admin'));
     $owner->update(['current_workspace_id' => $workspace->id]);
+    subscribeAccount($owner->account);
 
     if ($role === 'admin') {
         return $owner->fresh();

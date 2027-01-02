@@ -75,7 +75,7 @@ const onOpenChange = (open: boolean) => {
                     :src="person?.photo_url"
                     :name="person?.name ?? name"
                     class="size-10 shrink-0 rounded-lg"
-                    fallback-class="bg-primary-subtle text-sm font-bold text-primary-text"
+                    fallback-class="text-sm font-bold"
                 />
                 <div class="grid min-w-0">
                     <span

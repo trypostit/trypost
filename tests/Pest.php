@@ -125,6 +125,7 @@ pest()->extend(BrowserTestCase::class)
     ->use(RefreshDatabase::class)
     ->beforeEach(function (): void {
         fakePwnedPasswords();
+        Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
         config(['trypost.tours.enabled' => false]);
         Feature::define('inbox', true);
     })
@@ -801,6 +802,33 @@ function putOnGenericTrial(Account $account): void
 {
     $account->subscriptions()->delete();
     $account->forceFill(['trial_ends_at' => now()->addDays(7)])->save();
+}
+
+/** @return list<string> */
+function mediaDownloadTempFiles(): array
+{
+    $directory = sys_get_temp_dir();
+
+    return glob("{$directory}/media_*") ?: [];
+}
+
+/**
+ * The temp folder is shared with the other test processes, whose downloads come and go: only a file that stays was left behind.
+ *
+ * @param  list<string>  $before
+ * @return list<string>
+ */
+function leftoverMediaDownloads(array $before): array
+{
+    $leftovers = collect(mediaDownloadTempFiles())->diff($before);
+
+    for ($attempt = 0; $attempt < 50 && $leftovers->isNotEmpty(); $attempt++) {
+        usleep(100_000);
+        clearstatcache();
+        $leftovers = $leftovers->filter(fn (string $path): bool => file_exists($path));
+    }
+
+    return $leftovers->values()->all();
 }
 
 function microsCorpusPath(): string

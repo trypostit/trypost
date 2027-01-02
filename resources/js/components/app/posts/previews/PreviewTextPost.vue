@@ -16,6 +16,7 @@ import { firstHttpUrl, useLinkCard } from '@/composables/app/useLinkCard';
 import { truncatePreviewText } from '@/lib/app/previewText';
 import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
+import type { PreviewLink } from '@/types/app/preview-link';
 
 const props = withDefaults(
     defineProps<{
@@ -43,6 +44,7 @@ const props = withDefaults(
         linkUrl?: (text: string) => string | null;
         linkCardOptions?: Record<string, boolean>;
         links?: boolean;
+        findLinks?: (text: string) => PreviewLink[];
         actions?: PreviewAction[];
         trailingActions?: PreviewAction[];
         actionsStyle?: 'spread' | 'start' | 'inline-labels' | 'column-labels';
@@ -72,6 +74,7 @@ const props = withDefaults(
         linkUrl: undefined,
         linkCardOptions: () => ({}),
         links: true,
+        findLinks: undefined,
         actions: () => [],
         trailingActions: () => [],
         actionsStyle: 'spread',
@@ -220,6 +223,7 @@ const hasActions = computed(
                         :host-only="hostOnly"
                         :tags="tags"
                         :links="links"
+                        :find-links="findLinks"
                     />
                 </div>
             </div>
@@ -235,6 +239,7 @@ const hasActions = computed(
                     :host-only="hostOnly"
                     :tags="tags"
                     :links="links"
+                    :find-links="findLinks"
                 /><template v-if="isTruncated && !moreBelow"
                     >…
                     <span class="text-muted-foreground">{{

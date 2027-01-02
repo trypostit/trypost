@@ -37,7 +37,7 @@ function welcomeMobileHeaderProblems(mixed $page): array
     return $page->script(<<<'JS'
         (() => {
             const header = document.querySelector('header');
-            const items = [...header.querySelectorAll('[data-testid="welcome-back"], [data-testid="app-logo"], [data-testid="welcome-language-trigger"], [data-testid="theme-toggle"]')]
+            const items = [...header.querySelectorAll('[data-testid="welcome-back"], [data-testid="app-logo"], [data-testid="welcome-language-trigger"], [data-testid="theme-toggle"], [data-testid="welcome-account-menu"]')]
                 .filter((element) => element.getClientRects().length > 0)
                 .map((element) => ({ id: element.dataset.testid, rect: element.getBoundingClientRect() }));
             const problems = [];
@@ -59,7 +59,7 @@ function welcomeMobileHeaderProblems(mixed $page): array
                     }
                 }
             }
-            if (!['app-logo', 'welcome-language-trigger', 'theme-toggle'].every((id) => items.some((item) => item.id === id))) {
+            if (!['app-logo', 'welcome-language-trigger', 'theme-toggle', 'welcome-account-menu'].every((id) => items.some((item) => item.id === id))) {
                 problems.push('missing header items: ' + items.map((item) => item.id).join(','));
             }
             if (header.querySelector('[data-testid^="welcome-step-"]')) {

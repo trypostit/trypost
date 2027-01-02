@@ -71,7 +71,7 @@ const handleCreateWorkspace = (): void => {
                             :src="workspace.logo_url"
                             :name="workspace.name"
                             class="size-9 shrink-0 rounded-lg"
-                            fallback-class="text-sm bg-primary-subtle text-primary-text font-bold"
+                            fallback-class="text-sm font-bold"
                         />
                         <span class="grid min-w-0 flex-1 gap-0.5">
                             <span

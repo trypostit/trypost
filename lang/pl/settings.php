@@ -154,6 +154,7 @@ return [
         'description' => 'Usuń swoje konto i wszystkie jego zasoby',
         'warning' => 'Ostrzeżenie',
         'warning_message' => 'Postępuj ostrożnie: tego nie da się cofnąć. Jeśli jesteś właścicielem tego konta, zaproszeni członkowie również zostaną trwale usunięci.',
+        'balance_warning' => 'Na Twoim saldzie jest jeszcze :balance. Te środki nie podlegają zwrotowi i przepadną po usunięciu konta.',
         'button' => 'Usuń konto',
         'modal_title' => 'Czy na pewno chcesz usunąć swoje konto?',
         'modal_description_password' => 'Po usunięciu konta wszystkie jego zasoby i dane również zostaną trwale usunięte. Jeśli jesteś właścicielem konta, zaproszeni członkowie również zostaną trwale usunięci. Wprowadź hasło, aby potwierdzić.',

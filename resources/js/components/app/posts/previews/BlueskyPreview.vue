@@ -11,6 +11,7 @@ import {
 import PreviewTextPost from '@/components/app/posts/previews/PreviewTextPost.vue';
 import type { PreviewProps } from '@/components/app/posts/previews/types';
 import date from '@/date';
+import { blueskyLinks } from '@/lib/app/blueskyLinks';
 
 
 defineProps<PreviewProps>();
@@ -26,6 +27,7 @@ defineProps<PreviewProps>();
         :caption="date.formatPreviewPostedAt(postedAt, $t('common.just_now'))"
         link-tone="info"
         host-only
+        :find-links="blueskyLinks"
         :actions="[
             { icon: IconMessageCircle },
             { icon: IconRepeat },

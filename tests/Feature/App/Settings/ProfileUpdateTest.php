@@ -13,6 +13,7 @@ use App\Models\Workspace;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Cashier\Subscription;
 
 test('profile page is displayed', function () {
@@ -161,6 +162,62 @@ test('user can delete their account', function () {
 
     $this->assertGuest();
     expect($user->fresh())->toBeNull();
+});
+
+test('an owner without app access opens their profile and deletes their account', function (?string $endedStatus) {
+    config()->set('trypost.self_hosted', false);
+
+    $owner = workspaceOwner();
+    $workspace = $owner->currentWorkspace;
+
+    if (filled($endedStatus)) {
+        subscribeAccount($owner->account, ['stripe_status' => $endedStatus, 'ends_at' => now()->subDay()]);
+    }
+
+    $this->actingAs($owner->fresh())
+        ->get(route('app.profile.edit'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('hasAppAccess', false));
+
+    $this->delete(route('app.profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+    expect(User::find($owner->id))->toBeNull()
+        ->and(Account::find($owner->account_id))->toBeNull()
+        ->and(Workspace::find($workspace->id))->toBeNull();
+})->with([
+    'never subscribed' => [null],
+    'canceled subscription' => ['canceled'],
+]);
+
+test('a subscribed owner has app access on their profile', function () {
+    config()->set('trypost.self_hosted', false);
+
+    $owner = User::factory()->create();
+    subscribeAccount($owner->account);
+
+    $this->actingAs($owner->fresh())
+        ->get(route('app.profile.edit'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('hasAppAccess', true));
+});
+
+test('an owner without a password confirms the deletion with their email', function () {
+    config()->set('trypost.self_hosted', false);
+    $owner = User::factory()->create(['password' => null, 'google_id' => 'google-123']);
+
+    $this->actingAs($owner)
+        ->from(route('app.profile.edit'))
+        ->delete(route('app.profile.destroy'), ['email_confirmation' => 'other@example.com'])
+        ->assertRedirect(route('app.profile.edit'))
+        ->assertSessionHasErrors(['email_confirmation' => __('settings.delete_account.email_mismatch')]);
+    $this->assertModelExists($owner);
+
+    $this->delete(route('app.profile.destroy'), ['email_confirmation' => $owner->email])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('login'));
+    $this->assertModelMissing($owner);
 });
 
 test('owner deleting profile revokes their passport tokens', function () {

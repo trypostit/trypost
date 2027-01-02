@@ -154,6 +154,7 @@ return [
         'description' => '删除你的账户及其所有资源',
         'warning' => '警告',
         'warning_message' => '请谨慎操作，此操作无法撤销。如果你是此账户的所有者，受邀成员也将被永久删除。',
+        'balance_warning' => '你的余额还有 :balance。余额不可退款，删除账户后将会失去。',
         'button' => '删除账户',
         'modal_title' => '确定要删除你的账户吗？',
         'modal_description_password' => '账户一经删除，其所有资源和数据也将被永久删除。如果你是此账户的所有者，受邀成员也将被永久删除。请输入你的密码以确认。',

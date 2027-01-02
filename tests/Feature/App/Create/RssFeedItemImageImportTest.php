@@ -255,13 +255,13 @@ test('creating a post from a feed item copies its image and the item keeps its o
 test('the image is requested uncompressed so a compressed bomb cannot expand on disk', function () {
     Http::fake(['https://93.184.216.34/image.png' => Http::response(gzencode(str_repeat('0', 4096)), 200, ['Content-Type' => 'image/png', 'Content-Encoding' => 'gzip'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
-    $before = glob(sys_get_temp_dir().'/media_*') ?: [];
+    $before = mediaDownloadTempFiles();
 
     $this->actingAs($this->user)->postJson(route('app.create.feed-items.import-image', $item))->assertOk()->assertExactJson(['data' => null]);
 
     Http::assertSent(fn ($request) => $request->hasHeader('Accept-Encoding', 'identity'));
     expect(Media::query()->count())->toBe(0)
-        ->and(glob(sys_get_temp_dir().'/media_*') ?: [])->toBe($before);
+        ->and(leftoverMediaDownloads($before))->toBe([]);
 });
 
 test('saving as an idea and importing an image are throttled the same way', function () {

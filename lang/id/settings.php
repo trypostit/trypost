@@ -154,6 +154,7 @@ return [
         'description' => 'Hapus akunmu beserta semua datanya',
         'warning' => 'Peringatan',
         'warning_message' => 'Lanjutkan dengan hati-hati, tindakan ini tidak bisa dibatalkan. Kalau kamu pemilik akun ini, anggota yang diundang juga akan dihapus permanen.',
+        'balance_warning' => 'Kamu masih punya saldo :balance. Saldo ini tidak bisa dikembalikan dan akan hilang saat kamu menghapus akun.',
         'button' => 'Hapus akun',
         'modal_title' => 'Yakin ingin menghapus akunmu?',
         'modal_description_password' => 'Setelah akunmu dihapus, semua isi dan datanya juga akan dihapus permanen. Kalau kamu pemilik akunnya, anggota yang diundang juga akan dihapus permanen. Masukkan kata sandimu untuk konfirmasi.',
