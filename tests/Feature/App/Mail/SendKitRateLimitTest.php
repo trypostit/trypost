@@ -18,6 +18,7 @@ use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use RuntimeException;
 use SendKit\Client;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
@@ -148,11 +149,25 @@ test('a publish failure email stops retrying after the 24-hour sendkit window', 
     Mail::to($this->user)->send(new PostPublishFailed($this->post));
     $this->worker->runNextJob('database', 'default', $this->workerOptions);
 
+    $job = DB::table('jobs')->sole();
+
+    expect((int) $job->available_at)->toBe(now()->addSeconds(42)->getTimestamp());
+    expect($this->failedJobs)->toBe([]);
+
     $this->travel(86401)->seconds();
     $this->worker->runNextJob('database', 'default', $this->workerOptions);
 
     expect(Queue::connection('database')->size('default'))->toBe(0);
     expect($this->failedJobs)->toBe([PostPublishFailed::class]);
+});
+
+test('a failing non-mail job still fails on the first attempt', function () {
+    dispatch(fn () => throw new RuntimeException('Job failed'));
+
+    $this->worker->runNextJob('database', 'default', $this->workerOptions);
+
+    expect(Queue::connection('database')->size('default'))->toBe(0);
+    expect($this->failedJobs)->toHaveCount(1);
 });
 
 test('smtp mail still fails on the first attempt', function () {
