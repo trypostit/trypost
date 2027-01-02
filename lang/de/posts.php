@@ -390,7 +390,7 @@ return [
             'privacy_required' => 'Bei der Veröffentlichung ist die TikTok-Datenschutzstufe erforderlich.',
             'creator_info_unavailable' => 'TikTok hat nicht geantwortet. Versuche es gleich noch einmal.',
             'creator_info_limit_reached' => 'TikTok-Veröffentlichungslimit erreicht; geplante Beiträge werden automatisch erneut versucht.',
-            'creator_info_reconnect' => 'TikTok hat das nicht erlaubt. Verbinde dein TikTok-Konto erneut und versuche es noch einmal.',
+            'creator_info_reconnect' => 'Du musst TikTok erneut verbinden, um die Veröffentlichungsoptionen zu laden.',
             'branded_cleared_private' => 'Die Privatsphäre wurde zurückgesetzt, da Branded Content nicht privat sein kann.',
             'interaction_disabled_by_creator' => 'In deinen TikTok-Kontoeinstellungen deaktiviert',
             'max_duration_exceeded' => 'Das Video ist :duration s lang, aber dieses Konto kann nur Videos mit bis zu :max s veröffentlichen.',

@@ -214,7 +214,7 @@ test('a tiktok channel that already needs reconnecting answers 401 without askin
     Http::assertNothingSent();
 });
 
-test('a cached creator info is not served after the tiktok channel needs reconnecting', function () {
+test('a cached creator info is not served after the tiktok channel needs reconnecting', function (Status $status) {
     Http::fake([
         $this->creatorInfoUrl => Http::response(['data' => [
             'creator_nickname' => 'Paulo',
@@ -228,7 +228,7 @@ test('a cached creator info is not served after the tiktok channel needs reconne
         ->assertJsonPath('creator_nickname', 'Paulo');
     auth()->forgetGuards();
 
-    $this->tiktok->update(['status' => Status::TokenExpired]);
+    $this->tiktok->update(['status' => $status]);
 
     $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.tiktok-creator-info', $this->tiktok))
         ->assertUnauthorized()
@@ -239,10 +239,48 @@ test('a cached creator info is not served after the tiktok channel needs reconne
         ->assertHasErrors([$message]);
 
     expect(tiktokCreatorInfoCalls($this->creatorInfoUrl))->toBe(1);
-});
+})->with([
+    'token expired' => [Status::TokenExpired],
+    'disconnected' => [Status::Disconnected],
+]);
 
-test('a dead tiktok access token on creator info answers 401 on the api and a reconnect error on mcp, and marks the channel', function (string $code) {
+test('an invalid tiktok access token is refreshed and creator info is retried on the api and mcp', function (string $code) {
     Http::fake([
+        config('trypost.platforms.tiktok.api').'/oauth/token/' => Http::response([
+            'access_token' => 'new-token',
+            'refresh_token' => 'new-refresh',
+            'expires_in' => 3600,
+        ], 200),
+        $this->creatorInfoUrl => Http::sequence()
+            ->push([
+                'error' => ['code' => $code, 'message' => 'The access token is invalid or not found in the request.'],
+            ], 401)
+            ->push(['data' => [
+                'creator_nickname' => 'Paulo',
+                'privacy_level_options' => [PrivacyLevel::PublicToEveryone->value],
+            ]], 200),
+    ]);
+
+    $this->withHeaders(parityApi($this->token))->getJson(route('api.social-accounts.tiktok-creator-info', $this->tiktok))
+        ->assertOk()
+        ->assertJsonPath('creator_nickname', 'Paulo');
+    auth()->forgetGuards();
+
+    TryPostServer::actingAs($this->user)->tool(GetTikTokCreatorInfoTool::class, ['account_id' => $this->tiktok->id])
+        ->assertOk()
+        ->assertSee('Paulo');
+
+    expect($this->tiktok->fresh()->status)->toBe(Status::Connected)
+        ->and(tiktokTokenRefreshCalls())->toBe(1)
+        ->and(tiktokCreatorInfoCalls($this->creatorInfoUrl))->toBe(2);
+})->with(['access_token_invalid', 'access_token_expired']);
+
+test('a failed refresh after an invalid tiktok access token answers 401 on the api and a reconnect error on mcp, and marks the channel', function (string $code) {
+    Http::fake([
+        config('trypost.platforms.tiktok.api').'/oauth/token/' => Http::response([
+            'error' => 'invalid_grant',
+            'error_description' => 'Refresh token is invalid or expired.',
+        ], 400),
         $this->creatorInfoUrl => Http::response([
             'error' => ['code' => $code, 'message' => 'The access token is invalid or not found in the request.'],
         ], 401),
@@ -259,7 +297,8 @@ test('a dead tiktok access token on creator info answers 401 on the api and a re
     TryPostServer::actingAs($this->user)->tool(GetTikTokCreatorInfoTool::class, ['account_id' => $this->tiktok->id])
         ->assertHasErrors([$message]);
 
-    expect(tiktokCreatorInfoCalls($this->creatorInfoUrl))->toBe(1);
+    expect(tiktokTokenRefreshCalls())->toBe(1)
+        ->and(tiktokCreatorInfoCalls($this->creatorInfoUrl))->toBe(1);
 })->with(['access_token_invalid', 'access_token_expired']);
 
 test('the web composer still answers when the tiktok refresh token is dead', function () {

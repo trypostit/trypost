@@ -141,7 +141,7 @@ test('a channel that already needs reconnecting is not asked of tiktok again', f
     Http::assertNothingSent();
 });
 
-test('a cached creator payload is not returned once the channel needs reconnecting', function () {
+test('a cached creator payload is not returned once the channel needs reconnecting', function (Status $status) {
     Http::fake([
         $this->api.'/post/publish/creator_info/query/' => Http::response([
             'data' => [
@@ -153,7 +153,7 @@ test('a cached creator payload is not returned once the channel needs reconnecti
 
     expect($this->service->fetchOrFail($this->account)['creator_nickname'])->toBe('Paulo');
 
-    $this->account->update(['status' => Status::TokenExpired]);
+    $this->account->update(['status' => $status]);
 
     expect(fn () => $this->service->fetchOrFail($this->account->fresh()))
         ->toThrow(TokenExpiredException::class);
@@ -161,12 +161,65 @@ test('a cached creator payload is not returned once the channel needs reconnecti
         ->toThrow(TokenExpiredException::class);
 
     Http::assertSentCount(1);
-});
+})->with([
+    'token expired' => [Status::TokenExpired],
+    'disconnected' => [Status::Disconnected],
+]);
 
-test('a dead tiktok access token on creator info marks the channel and asks to reconnect', function (string $code) {
+test('an invalid tiktok access token is refreshed and creator info is retried', function (string $code) {
     Http::fake([
+        $this->api.'/oauth/token/' => Http::response([
+            'access_token' => 'new-token',
+            'refresh_token' => 'new-refresh',
+            'expires_in' => 3600,
+        ], 200),
+        $this->api.'/post/publish/creator_info/query/' => Http::sequence()
+            ->push([
+                'error' => ['code' => $code, 'message' => 'The access token is invalid or not found in the request.'],
+            ], 401)
+            ->push([
+                'data' => [
+                    'creator_nickname' => 'Paulo',
+                    'privacy_level_options' => [PrivacyLevel::PublicToEveryone->value],
+                ],
+            ], 200),
+    ]);
+
+    $info = $this->service->fetchOrFail($this->account);
+
+    expect($info['creator_nickname'])->toBe('Paulo');
+    expect($this->account->fresh()->status)->toBe(Status::Connected);
+    expect($this->account->fresh()->access_token)->toBe('new-token');
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/oauth/token/'));
+})->with(['access_token_invalid', 'access_token_expired']);
+
+test('a failed refresh after an invalid tiktok access token marks the channel and asks to reconnect', function (string $code) {
+    Http::fake([
+        $this->api.'/oauth/token/' => Http::response([
+            'error' => 'invalid_grant',
+            'error_description' => 'Refresh token is invalid or expired.',
+        ], 400),
         $this->api.'/post/publish/creator_info/query/' => Http::response([
             'error' => ['code' => $code, 'message' => 'The access token is invalid or not found in the request.'],
+        ], 401),
+    ]);
+
+    expect(fn () => $this->service->fetchOrFail($this->account))
+        ->toThrow(TokenExpiredException::class, 'Refresh token is invalid or expired.');
+
+    expect($this->account->fresh()->status)->toBe(Status::TokenExpired);
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/oauth/token/'));
+})->with(['access_token_invalid', 'access_token_expired']);
+
+test('creator info still refused after a refresh marks the channel and asks to reconnect', function () {
+    Http::fake([
+        $this->api.'/oauth/token/' => Http::response([
+            'access_token' => 'new-token',
+            'refresh_token' => 'new-refresh',
+            'expires_in' => 3600,
+        ], 200),
+        $this->api.'/post/publish/creator_info/query/' => Http::response([
+            'error' => ['code' => 'access_token_invalid', 'message' => 'The access token is invalid or not found in the request.'],
         ], 401),
     ]);
 
@@ -174,7 +227,7 @@ test('a dead tiktok access token on creator info marks the channel and asks to r
         ->toThrow(TokenExpiredException::class);
 
     expect($this->account->fresh()->status)->toBe(Status::TokenExpired);
-})->with(['access_token_invalid', 'access_token_expired']);
+});
 
 test('it drops unknown privacy options returned by creator info', function () {
     Http::fake([

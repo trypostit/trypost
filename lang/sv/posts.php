@@ -390,7 +390,7 @@ return [
             'privacy_required' => 'Synlighetsnivå för TikTok krävs vid publicering.',
             'creator_info_unavailable' => 'TikTok svarade inte. Försök igen om en stund.',
             'creator_info_limit_reached' => 'Publiceringsgränsen på TikTok har nåtts; schemalagda inlägg försöker igen automatiskt.',
-            'creator_info_reconnect' => 'TikTok tillät inte detta. Återanslut ditt TikTok-konto och försök igen.',
+            'creator_info_reconnect' => 'Du behöver återansluta TikTok för att läsa in publiceringsalternativen.',
             'branded_cleared_private' => 'Synligheten rensades eftersom sponsrat innehåll inte kan vara privat.',
             'interaction_disabled_by_creator' => 'Avstängt i dina kontoinställningar i TikTok',
             'max_duration_exceeded' => 'Videon är :duration s lång, men det här kontot kan bara publicera videor på upp till :max s.',

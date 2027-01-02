@@ -390,7 +390,7 @@ return [
             'privacy_required' => 'Le niveau de confidentialité TikTok est requis lors de la publication.',
             'creator_info_unavailable' => 'TikTok n\'a pas répondu. Réessayez dans un instant.',
             'creator_info_limit_reached' => 'Limite de publication TikTok atteinte ; les publications planifiées seront retentées automatiquement.',
-            'creator_info_reconnect' => 'TikTok n’a pas autorisé cette action. Reconnectez votre compte TikTok et réessayez.',
+            'creator_info_reconnect' => 'Vous devez reconnecter TikTok pour charger les options de publication.',
             'branded_cleared_private' => 'La confidentialité a été réinitialisée car un contenu de marque ne peut pas être privé.',
             'interaction_disabled_by_creator' => 'Désactivé dans les paramètres de votre compte TikTok',
             'max_duration_exceeded' => 'La vidéo dure :duration s, mais ce compte ne peut publier que des vidéos jusqu\'à :max s.',

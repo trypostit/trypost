@@ -390,7 +390,7 @@ return [
             'privacy_required' => '게시할 때 TikTok 공개 범위는 필수입니다.',
             'creator_info_unavailable' => 'TikTok이 응답하지 않았습니다. 잠시 후 다시 시도하세요.',
             'creator_info_limit_reached' => 'TikTok 게시 한도에 도달했습니다. 예약된 게시물은 자동으로 다시 시도됩니다.',
-            'creator_info_reconnect' => 'TikTok에서 허용하지 않았습니다. TikTok 계정을 다시 연결한 후 다시 시도하세요.',
+            'creator_info_reconnect' => '게시 옵션을 불러오려면 TikTok을 다시 연결해야 합니다.',
             'branded_cleared_private' => '브랜디드 콘텐츠는 나만 보기로 설정할 수 없으므로 공개 범위가 초기화되었습니다.',
             'interaction_disabled_by_creator' => 'TikTok 계정 설정에서 꺼져 있음',
             'max_duration_exceeded' => '동영상 길이가 :duration초이지만 이 계정은 최대 :max초까지만 게시할 수 있습니다.',
