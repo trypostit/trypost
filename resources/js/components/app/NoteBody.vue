@@ -23,6 +23,7 @@ const requestPeople = () => {
 
 <template>
     <p
+        dir="auto"
         class="mt-0.5 text-sm break-words whitespace-pre-wrap"
         data-testid="note-body"
     >
