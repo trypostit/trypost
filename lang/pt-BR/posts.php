@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'O YouTube falhou ao concluir o envio. Confira seu canal antes de tentar de novo: o vídeo pode já estar lá.',
+            'account_suspended' => 'O YouTube suspendeu esta conta. Abra o YouTube para ler o aviso e recorrer.',
         ],
         'google_business' => [
             'no_location' => 'Esta conta do Google Business não tem um local configurado. Reconecte-a.',

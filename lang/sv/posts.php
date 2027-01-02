@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube misslyckades när uppladdningen skulle slutföras. Kontrollera din kanal innan du försöker igen: videon kan redan ligga där.',
+            'account_suspended' => 'YouTube har stängt av det här kontot. Öppna YouTube för att läsa meddelandet och överklaga.',
         ],
         'google_business' => [
             'no_location' => 'Det här Google Business-kontot har ingen plats konfigurerad. Återanslut det.',

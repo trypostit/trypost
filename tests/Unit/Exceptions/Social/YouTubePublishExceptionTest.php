@@ -41,6 +41,19 @@ test('forbidden reason maps to Permission category', function () {
         ->and($exception->category)->toBe(ErrorCategory::Permission);
 });
 
+test('a suspended YouTube account maps to Permission and a clear message', function () {
+    $googleMessage = 'The YouTube account of the authenticated user is suspended.';
+    $e = new Exception($googleMessage, 403, null, [['reason' => 'authenticatedUserAccountSuspended', 'message' => $googleMessage]]);
+
+    $exception = YouTubePublishException::fromGoogleException($e);
+
+    expect($exception->userMessage)->toBe(__('posts.errors.youtube.account_suspended'))
+        ->and($exception->userMessage)->not->toBe($googleMessage)
+        ->and($exception->category)->toBe(ErrorCategory::Permission)
+        ->and($exception->platformErrorCode)->toBe('authenticatedUserAccountSuspended')
+        ->and($exception->isNetworkRejection())->toBeTrue();
+});
+
 test('HTTP 401 throws TokenExpiredException', function () {
     $e = new Exception('Unauthorized', 401, null, [['reason' => 'someReason', 'message' => 'token expired']]);
 
@@ -135,6 +148,28 @@ test('fromApiResponse with invalidTitle reason maps to ContentPolicy', function 
         ->and($exception->platformErrorCode)->toBe('invalidTitle');
 });
 
+test('fromApiResponse maps a suspended YouTube account to Permission', function () {
+    $googleMessage = 'The YouTube account of the authenticated user is suspended.';
+    $response = Http::response([
+        'error' => [
+            'code' => 403,
+            'message' => $googleMessage,
+            'errors' => [
+                ['reason' => 'authenticatedUserAccountSuspended', 'message' => $googleMessage],
+            ],
+        ],
+    ], 403);
+
+    $fakeResponse = Http::fake(['*' => $response])->post('https://www.googleapis.com/youtube/v3/videos');
+
+    $exception = YouTubePublishException::fromApiResponse($fakeResponse);
+
+    expect($exception->userMessage)->toBe(__('posts.errors.youtube.account_suspended'))
+        ->and($exception->category)->toBe(ErrorCategory::Permission)
+        ->and($exception->platformErrorCode)->toBe('authenticatedUserAccountSuspended')
+        ->and($exception->isNetworkRejection())->toBeTrue();
+});
+
 test('fromApiResponse with an unknown reason shows the message Google sent', function () {
     $response = Http::response([
         'error' => [
@@ -165,6 +200,7 @@ test('only a reason YouTube documents as caused by the user is marked as a netwo
     'channel upload limit' => ['uploadLimitExceeded', 400, true],
     'invalid description' => ['invalidDescription', 400, true],
     'channel upload rate limit' => ['uploadRateLimitExceeded', 403, true],
+    'suspended account' => ['authenticatedUserAccountSuspended', 403, true],
     'our project quota' => ['quotaExceeded', 403, false],
     'category we send' => ['invalidCategoryId', 400, false],
     'privacy value we send' => ['forbiddenPrivacySetting', 403, false],
@@ -178,6 +214,7 @@ test('a Google exception is marked only for a reason caused by the user', functi
     expect(YouTubePublishException::fromGoogleException($exception)->isNetworkRejection())->toBe($marked);
 })->with([
     'invalid title' => ['invalidTitle', true],
+    'suspended account' => ['authenticatedUserAccountSuspended', true],
     'our project quota' => ['quotaExceeded', false],
 ]);
 

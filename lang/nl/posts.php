@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube faalde bij het afronden van de upload. Controleer je kanaal voordat je het opnieuw probeert: de video staat er misschien al.',
+            'account_suspended' => 'YouTube heeft dit account geschorst. Open YouTube om de melding te lezen en bezwaar te maken.',
         ],
         'google_business' => [
             'no_location' => 'Dit Google Business-account heeft geen locatie ingesteld. Verbind het opnieuw.',

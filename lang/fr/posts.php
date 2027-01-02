@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube a échoué en finalisant l\'envoi. Vérifie ta chaîne avant de réessayer : la vidéo y est peut-être déjà.',
+            'account_suspended' => 'YouTube a suspendu ce compte. Ouvre YouTube pour lire l\'avis et faire appel.',
         ],
         'google_business' => [
             'no_location' => 'Ce compte Google Business n\'a aucun établissement configuré. Reconnecte-le.',

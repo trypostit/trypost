@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube yüklemeyi tamamlarken başarısız oldu. Tekrar denemeden önce kanalınızı kontrol edin: video zaten orada olabilir.',
+            'account_suspended' => 'YouTube bu hesabı askıya aldı. Bildirimi okumak ve itiraz etmek için YouTube’u açın.',
         ],
         'google_business' => [
             'no_location' => 'Bu Google Business hesabında yapılandırılmış bir konum yok. Yeniden bağlayın.',

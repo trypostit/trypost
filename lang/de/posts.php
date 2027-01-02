@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube ist beim Abschließen des Uploads fehlgeschlagen. Prüfe deinen Kanal, bevor du es erneut versuchst: Das Video ist dort vielleicht schon.',
+            'account_suspended' => 'YouTube hat dieses Konto gesperrt. Öffne YouTube, um den Hinweis zu lesen und Einspruch einzulegen.',
         ],
         'google_business' => [
             'no_location' => 'Dieses Google-Business-Konto hat keinen Standort konfiguriert. Bitte erneut verbinden.',

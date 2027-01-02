@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'فشل YouTube في إنهاء الرفع. تحقق من قناتك قبل المحاولة مرة أخرى: قد يكون الفيديو موجودًا بالفعل.',
+            'account_suspended' => 'علّق YouTube هذا الحساب. افتح YouTube لقراءة الإشعار وتقديم اعتراض.',
         ],
         'google_business' => [
             'no_location' => 'حساب Google Business هذا بلا موقع مُعد. أعد ربطه.',

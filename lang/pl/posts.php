@@ -1031,6 +1031,7 @@ return [
         ],
         'youtube' => [
             'upload_unconfirmed' => 'YouTube nie zdołał dokończyć przesyłania. Sprawdź swój kanał, zanim spróbujesz ponownie: film może już tam być.',
+            'account_suspended' => 'YouTube zawiesił to konto. Otwórz YouTube, aby przeczytać powiadomienie i złożyć odwołanie.',
         ],
         'google_business' => [
             'no_location' => 'To konto Google Business nie ma skonfigurowanej lokalizacji. Połącz je ponownie.',
